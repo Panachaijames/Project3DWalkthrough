@@ -1,0 +1,3 @@
+tower:L30: rule (f): the passage at (2.370, -39.838), 2.453 m, is the mouth of a recess: a door of 1.520 m stands 0.300 m behind it at (1.842, -39.837) (cover 1.00); not an opening
+tower:L30: 33 openings (door 20, window 2, passage 11)  1.5 s
+total 1.7 s -> C:\Users\DWP2\Desktop\Project walkthrough\detector\output_v2\l30_openings.json

@@ -1,0 +1,2 @@
+bank:L2: 25 openings (door 24, window 0, passage 1)  0.6 s
+total 0.8 s -> C:\Users\DWP2\Desktop\Project walkthrough\detector\output_v2\bank2_openings.json
