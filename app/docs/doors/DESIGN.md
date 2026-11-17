@@ -679,6 +679,8 @@ Against the two halves: D1 had 54 h, which included a 7 h landing that D2's pack
 
 ## For the owner
 
+**Answered 17 Nov 2026: yes to both** (the owner: "for both q , yes add it"). The furniture tick (DR-3.7) and adding a door by hand (DR-3.2.6) are built; the round is ~157 h hands-on.
+
 Only the questions whose answer changes scope or cost. Both are needed before O0, because the contract changes only once.
 
 1. **The "also holds loose furniture" tick on the Layers step** (DR-3.7). About +7 h in the app, plus about 4 h for rule (e) in the detector.
