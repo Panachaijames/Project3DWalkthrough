@@ -1,5 +1,6 @@
 """RI (rooms milestone), ACCEPTANCE RA-13 through a SERVED API with the real worker: the new fixes survive a rebuild and a
-re-upload. On the house (new rule, fixtures/upload/settings/house-rooms.json), as a new project `house-fixes`:
+re-upload. On the house (new rule, fixtures/upload/settings/house-rooms.json; since the door finder's second round
+house-doors.json, the same with door finder 2: see main()), as a new project `house-fixes`:
 
   build1 (no fix) -> the fixes below, taken from build1's own report and overlay -> build2: the report lists each fix
   as matched (the one put in no room: unmatched, with its `fix-unmatched` flag) -> the same DWG uploaded again into a
@@ -56,6 +57,12 @@ def inner_point(o: list, holes: list | None = None) -> list[float]:
     return [round((a + b) / 2, 3), round(y, 3)]
 
 
+def with_doors_defaults(fixes: dict) -> dict:
+    """The fixes as the API gives them back since the door finder's second round (O2.md 4.2): `addedOpenings` [] when
+    missing, each room fix's `of` null when missing (test_upload_scaffold.py's with_doors_defaults, for the fixes)."""
+    return {'addedOpenings': [], **fixes, 'rooms': [{'of': None, **x} for x in fixes.get('rooms') or []]}
+
+
 def put_expect(api: acc.Api, b: dict, s: dict) -> dict:
     """A settings PUT that must be refused -> {status, codes}."""
     r = api.c.put(f'{b["url"]}/settings', json={'settings': s, 'layersReviewed': True},
@@ -84,7 +91,12 @@ def main() -> int:
         b = acc.wait(api, b['url'], {})
         assert b['run']['status'] == 'done', b['run']
         rec['draftOptions'] = b['settings']['options']
-        s = acc.settings_for({'settings': {'fixture': 'house-rooms'}}, b)
+        # OI (the door finder's second round, docs/doors/DESIGN.md DR-3.1.2): with house-rooms.json (no `openings`)
+        # builds 1 and 2 ran the first door finder, but the re-upload's draft, made from build 2's build (new rules, no
+        # finder), gets door finder 2 by design, so build 3's model could not equal build 2's. house-doors.json is
+        # house-rooms.json with door finder 2, the finder a new draft gets: all three builds use it and the re-upload's
+        # draft keeps it, so the comparison is like for like again
+        s = acc.settings_for({'settings': {'fixture': 'house-doors'}}, b)
         b = acc.build_once(api, b, s, out, 'build1', rec)
         assert b['run']['status'] == 'done', b['run']
         b1 = b['id']
@@ -183,7 +195,11 @@ def main() -> int:
         c = acc.wait(api, c['url'], {})
         assert c['run']['status'] == 'done', c['run']
         rec['reuploadOptions'] = c['settings']['options']
-        rec['reuploadFixesEqual'] = c['settings']['fixes'] == s2['fixes']
+        # OI (the door finder's second round, docs/doors/contract-issues/O2.md 4.2): the API gives the round's fix keys
+        # back with their defaults (`addedOpenings: []`, each room fix's `of: null`), as services/api/tests/
+        # test_upload_scaffold.py's with_doors_defaults fills them; the fixes this script sent are compared with those
+        # defaults filled in, so nothing lost still reads True
+        rec['reuploadFixesEqual'] = c['settings']['fixes'] == with_doors_defaults(s2['fixes'])
         rec['reuploadOldListsEqual'] = {k: c['settings']['fixes'].get(k) for k in OLD} == {k: s2['fixes'][k] for k in OLD}
         c = acc.build_once(api, c, c['settings'], out, 'build3', rec)
         assert c['run']['status'] == 'done', c['run']

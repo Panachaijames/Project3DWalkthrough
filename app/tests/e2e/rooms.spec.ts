@@ -22,7 +22,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import path from 'node:path';
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { sel as tidSel, TID, type TestId } from '../../apps/web/src/build/testids';
-import { NEW_RULES, OLD_RULES, type BuildDetail, type BuildOverlay, type BuildSettings } from '../../apps/web/src/upload/contracts';
+import { NEW_FINDER, NEW_RULES, OLD_FINDER, OLD_RULES, type BuildDetail, type BuildOverlay, type BuildSettings } from '../../apps/web/src/upload/contracts';
 import { download, MOCK_API, useApi, viewerReady } from '../../apps/web/test/e2e/web-kit';
 import { buildIdOf, getBuild, putBuildSettings, settingsSaved, waitForReading, waitForResult } from '../../apps/web/test/e2e/upload-kit';
 import { APP_DIR, FIXTURES_DIR, PROTOTYPES_DIR } from '../../apps/web/test/mock-api/fixtures';
@@ -391,20 +391,22 @@ test('RA-12 point 2: a project saved before this milestone gets the new rules wi
   await newProject(page, 'E2E Rooms before', projectId);
   await uploadAndContinue(page, referenceDxfs());
   let buildId = await buildIdOf(page);
-  // set-up through the API: built the earlier way, saved as version 1
+  // set-up through the API: built the earlier way (the old rules with the first door finder: since the door finder's
+  // second round "the earlier way" writes both, docs/doors/DESIGN.md DR-3.1.3), saved as version 1
   const read = await waitForReading(request, projectId, buildId);
   const earlier = merged(read, fixture('rooms', 'settings.reference.json'));
-  await putBuildSettings(request, projectId, buildId, { ...earlier, options: { ...earlier.options, ...OLD_RULES } });
+  await putBuildSettings(request, projectId, buildId, { ...earlier, options: { ...earlier.options, ...OLD_RULES, ...OLD_FINDER } });
   const run = await request.post(`/api/projects/${projectId}/builds/${buildId}/run`, { data: {} });
   expect(run.status()).toBe(202);
   await waitForResult(page, request, projectId, buildId, null);
   const saved = await request.post(`/api/projects/${projectId}/builds/${buildId}/save`, { data: { label: 'before the milestone', carryHeights: false, rememberMapping: false } });
   expect(saved.status(), await saved.text()).toBe(201);
-  // a recipe saved before this milestone is exactly a recipe without the three keys
+  // a recipe saved before this milestone is exactly a recipe without the three keys (and without the door finder's
+  // key, which came after it)
   const v1 = path.join(TMP, 'data', 'projects', projectId, 'versions', '1');
   const recipeFile = path.join(v1, 'project-data.json');
   const recipe = JSON.parse(readFileSync(recipeFile, 'utf8'));
-  for (const k of ['slabs', 'ceilings', 'stairs']) delete recipe.options[k];
+  for (const k of ['slabs', 'ceilings', 'stairs', 'openings']) delete recipe.options[k];
   writeFileSync(recipeFile, `${JSON.stringify(recipe, null, 2)}\n`, 'utf8');
   const filesOf = (dir: string): Record<string, string> => {
     const out: Record<string, string> = {};
@@ -426,7 +428,8 @@ test('RA-12 point 2: a project saved before this milestone gets the new rules wi
   await waitForReading(request, projectId, buildId);
   await goStep(page, 'build');
   await expect(T(page, TID.rulesLine)).toHaveAttribute('data-rules', 'new');
-  expect((await getBuild(request, projectId, buildId)).settings!.options).toMatchObject(NEW_RULES);
+  // ... and door finder 2 (DR-3.1.2: a saved version with no rooms keys)
+  expect((await getBuild(request, projectId, buildId)).settings!.options).toMatchObject({ ...NEW_RULES, ...NEW_FINDER });
   await page.getByTestId('run-build').click();
   const d = await waitForResult(page, request, projectId, buildId, null);
   await goStep(page, 'check');

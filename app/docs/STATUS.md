@@ -102,6 +102,63 @@ Restart the app to get these (Ctrl+C, then `npm run dev`), then reload the page.
   viewer harness; then two reviewers, one reading the code and one using the app as you would; their findings fixed
   and the affected tests run again (`docs/contract-issues/BX.md`).
 
+## Added on 18 Nov: the door finder's second round
+
+**Restart the app first**: in the PowerShell window where it runs, press **Ctrl+C**, then type `npm run dev` again and
+reload the page. Until you do, the old server refuses new uploads and room-fix saves.
+
+**What changed for you:**
+
+* **New versions use door finder 2.** On the 3D team's Revit suite it gets 15 of the 16 doorways right instead of 7,
+  once layer 0 is set to wall. On the older drawings nothing is lost: only three openings change, all three passages
+  that were never there (one on the house, one on each tower floor). Saved versions and drafts already open do not
+  change, and "the earlier way" on the Floors step now also brings back the first door finder.
+* **Layers step:** a tick **Also holds loose furniture** beside each wall layer, for a wall layer that also carries
+  furniture drawn as loose lines (the Revit suite's layer 0). The rug, ottomans and armchairs are then read as
+  furniture, not walls: no false openings, no doorway closings between armchairs, fewer stray lines to set aside. A note
+  on the Check step lists what was read as furniture, with **Select**.
+* **Check step:** a card where a door symbol got no opening, with **Not a door**, **Set aside the N lines across it** and
+  **Add a door here**. **Draw a line** can also make a door or a window ("The line makes").
+* **Picking on the plan:** a click takes wall lines first, the line it will take is outlined under the pointer, and a
+  dragged box leaves door symbols out.
+* **Room fixes remember their room.** When the same drawing is uploaded again and a fix would land in another room, it
+  is held back and flagged: **Keep it here**, **Move it to ...** or **Remove the fix**.
+* Also: a name written on a terrace stays the terrace's label; door swings no longer leave slivers of floor (the house);
+  the bank's north stair gets a note that its top has no door; opening fixes are listed under "Fixes on this floor"
+  with **Remove**; the rules line says which door finder the last build used, and if door finder 2 ever fails it offers
+  **Build with the first door finder**.
+
+**What to try** (about 20 minutes):
+
+1. Restart (above).
+2. **Your Revit suite:** **New version**, **Use the files of v1 again** (if that is no longer offered, upload
+   `presidential suite_layout.dwg` from the project folder). On **Layers**, set layer **0** to *wall* and tick **Also
+   holds loose furniture** beside it; **Build**. The rules line says "Doors and windows: door finder 2."
+3. On **Check**: the card "A folded door got no opening" is the wardrobe's bi-fold. Select the five wardrobe lines at
+   its end, **Set aside**, **Rebuild**: the bi-fold is found. The fire-hose cupboard is read as an opening: give it
+   **Not an opening**. The note "Door finder 2 read ... items of layer 0 as loose furniture" (about 1,600 in our
+   tests) has **Select**: check that none of them is a wall.
+4. **Add a door here**: on a door-symbol card, or **Draw a line** with "The line makes: a door" across a wall, then
+   **Rebuild**: the door is cut.
+5. **The bank:** a new version of TEST_BANK (**New version**, **Use the files of v1 again** or the bank's two DWGs,
+   **Build**). The Check step notes "A stair lands in a space with no door" at the top of the north stair on Level 2: no
+   door is drawn there.
+
+**The figures** (development figures, measured on the drawings the rules were made on; the test that counts is a drawing
+the finder has never seen): the Revit suite 7 → 15 of its 16 doorways (16 once the wardrobe lines are set aside); the
+four older drawings 139 of 143 and the tower 54 of 54, as before. Drawing by drawing: `docs/doors/GAPS.md`.
+
+**What is left:** the round's one review (the code, the six rules tried by two adversarial reviewers, the drawings'
+plots, and the Check step timed as staff use it), then the **sixth drawing**: one from another office that the finder
+has never seen, ideally a house with Thai labels. It decides whether door finder 2 stays the default (the bar is 80 %
+right).
+
+**Checked once for the whole round (18 Nov):** unit 1281, the builder's 1201 (with its costliest runs), the API's 744
+(also with the real builder), every acceptance step, the eight old versions walk as on 9 Nov, the whole browser suite
+(416) and the viewer harness (76), all passing. Nothing old moved: versions already saved, and versions built the
+earlier way, are byte for byte as before. One acceptance script was corrected on the way (it compared a build made with
+the first door finder with one made with door finder 2); details in `docs/doors/contract-issues/OI.md`.
+
 ## What is new
 
 ### Floors, holes, rooms and ceilings
