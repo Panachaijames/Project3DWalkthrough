@@ -1,0 +1,228 @@
+{
+ "format": "gate-inputs/1",
+ "made": "2026-11-17T06:45:11Z",
+ "by": "prepare_data.py",
+ "detectorFolder": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\detector",
+ "about": "DR-7.1: the inputs of the door finder gate, fixed for before and after. Paths below are relative to this folder.",
+ "runs": [
+  {
+   "run": "sukhumvit",
+   "mapping": "mappings/sukhumvit.json",
+   "group": "older"
+  },
+  {
+   "run": "presidential",
+   "mapping": "mappings/presidential.json",
+   "group": "older"
+  },
+  {
+   "run": "bank1",
+   "mapping": "mappings/bank1.json",
+   "group": "older"
+  },
+  {
+   "run": "bank2",
+   "mapping": "mappings/bank2.json",
+   "group": "older"
+  },
+  {
+   "run": "l29",
+   "mapping": "mappings/l29.json",
+   "group": "tower"
+  },
+  {
+   "run": "l30",
+   "mapping": "mappings/l30.json",
+   "group": "tower"
+  },
+  {
+   "run": "suite_first_run",
+   "mapping": "mappings/suite_revit_first_run.json",
+   "group": "suite_first_run"
+  },
+  {
+   "run": "suite_declared",
+   "mapping": "mappings/suite_revit_declared.json",
+   "group": "suite_declared"
+  },
+  {
+   "run": "suite_owner",
+   "mapping": "mappings/suite_revit_owner.json",
+   "group": "suite_owner"
+  }
+ ],
+ "groups": {
+  "older": {
+   "key": "keys/final/all.json",
+   "label": "older four drawings (Sukhumvit ground, upper, presidential, bank L1, L2)",
+   "runs": [
+    "sukhumvit",
+    "presidential",
+    "bank1",
+    "bank2"
+   ]
+  },
+  "tower": {
+   "key": "keys/tower/tower_audited.json",
+   "label": "tower L29, L30",
+   "runs": [
+    "l29",
+    "l30"
+   ]
+  },
+  "suite_first_run": {
+   "key": "keys/suite_revit/suite_revit_audited.json",
+   "label": "Revit suite, first-run mapping (layer 0 = wall)",
+   "runs": [
+    "suite_first_run"
+   ]
+  },
+  "suite_declared": {
+   "key": "keys/suite_revit/suite_revit_audited.json",
+   "label": "Revit suite, declared (layer 0 = wall with furniture)",
+   "runs": [
+    "suite_declared"
+   ]
+  },
+  "suite_owner": {
+   "key": "keys/suite_revit/suite_revit_audited.json",
+   "label": "Revit suite, the owner's roles (layer 0 = other)",
+   "runs": [
+    "suite_owner"
+   ]
+  }
+ },
+ "scorer": "score.py",
+ "ownerRoles": {
+  "settings": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\app\\data\\projects\\presidential-suite-layout\\builds\\20261112T005702-ee1ed2\\settings.json",
+  "settingsSha1": "5d06445a362edc2f0d67324a33df910f76e45fe8",
+  "rolesPy": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\app\\services\\builder\\walkthrough_builder\\roles.py",
+  "rolesPySha1": "95cdec35a2eeabf81d0300141e77c3f55a15c6f3",
+  "layer0": "other",
+  "sourceUnits": [
+   "mm"
+  ],
+  "mappingUnits": "mm",
+  "layersBy": {
+   "wall": 2,
+   "column": 1,
+   "glass": 2,
+   "door": 3,
+   "stair": 2,
+   "ignore": 11
+  }
+ },
+ "files": {
+  "sukhumvit/prims.pkl": {
+   "sha1": "e78c119abfb9746662e5598d7f2d978a10f5cd01",
+   "bytes": 5260137,
+   "from": "C:\\Users\\DWP2\\AppData\\Local\\Temp\\wt-u0\\ref\\proj\\detector\\sukhumvit\\prims.pkl",
+   "manifestSha1": "e78c119abfb9746662e5598d7f2d978a10f5cd01"
+  },
+  "presidential/prims.pkl": {
+   "sha1": "35c6f3bd6fded1f4532cd6ab0fcdd5c80512b2b5",
+   "bytes": 2401583,
+   "from": "C:\\Users\\DWP2\\AppData\\Local\\Temp\\wt-u0\\ref\\proj\\detector\\presidential\\prims.pkl",
+   "manifestSha1": "35c6f3bd6fded1f4532cd6ab0fcdd5c80512b2b5"
+  },
+  "bank1/prims.pkl": {
+   "sha1": "116bbf36c525a4200fcf1d17648a95ac94ff9f7c",
+   "bytes": 1397382,
+   "from": "C:\\Users\\DWP2\\AppData\\Local\\Temp\\wt-u0\\ref\\proj\\detector\\bank1\\prims.pkl",
+   "manifestSha1": "116bbf36c525a4200fcf1d17648a95ac94ff9f7c"
+  },
+  "bank2/prims.pkl": {
+   "sha1": "04eb9f8c804c4d788b0327c15f63be042f797ddd",
+   "bytes": 4793105,
+   "from": "C:\\Users\\DWP2\\AppData\\Local\\Temp\\wt-u0\\ref\\proj\\detector\\bank2\\prims.pkl",
+   "manifestSha1": "04eb9f8c804c4d788b0327c15f63be042f797ddd"
+  },
+  "l29/prims.pkl": {
+   "sha1": "3d99c2b63b03700ec01bb6caf84b8b18cb75c35d",
+   "bytes": 3469111,
+   "from": "C:\\Users\\DWP2\\AppData\\Local\\Temp\\wt-u0\\ref\\proj\\detector\\l29\\prims.pkl",
+   "manifestSha1": "3d99c2b63b03700ec01bb6caf84b8b18cb75c35d"
+  },
+  "l30/prims.pkl": {
+   "sha1": "8bafa13f8fdb8f20c06e6f92a228bb0e33017c1e",
+   "bytes": 3903204,
+   "from": "C:\\Users\\DWP2\\AppData\\Local\\Temp\\wt-u0\\ref\\proj\\detector\\l30\\prims.pkl",
+   "manifestSha1": "8bafa13f8fdb8f20c06e6f92a228bb0e33017c1e"
+  },
+  "suite_revit/prims.pkl": {
+   "sha1": "5d276e46839a5b7a3d8d5aac73984c525d2adba6",
+   "bytes": 4166970,
+   "from": "C:\\Users\\DWP2\\AppData\\Local\\Temp\\wt-dr\\m1\\data\\suite_revit\\prims.pkl",
+   "note": "copied from a cache made earlier with tools/prims.py from the app reader DXF"
+  },
+  "mappings/sukhumvit.json": {
+   "sha1": "3d6305c154d251980a32ecec6116e90a99bacba3",
+   "bytes": 653,
+   "from": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\detector\\mappings\\sukhumvit.json"
+  },
+  "mappings/presidential.json": {
+   "sha1": "9a43eb60d9a8ba2e794c9c5204e020c328e903ca",
+   "bytes": 876,
+   "from": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\detector\\mappings\\presidential.json"
+  },
+  "mappings/bank1.json": {
+   "sha1": "b9297b8c45309182738b3ee18c607e8fdaf81c0c",
+   "bytes": 549,
+   "from": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\detector\\mappings\\bank1.json"
+  },
+  "mappings/bank2.json": {
+   "sha1": "74ff669394f8c76492fd75f13c062fc3becfa240",
+   "bytes": 549,
+   "from": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\detector\\mappings\\bank2.json"
+  },
+  "mappings/l29.json": {
+   "sha1": "7434f28fb8587fe148184c93ff4e50e4488b9c13",
+   "bytes": 536,
+   "from": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\detector\\mappings\\l29.json"
+  },
+  "mappings/l30.json": {
+   "sha1": "ecb864d54be5df61758a854ffc93b6a9b6780941",
+   "bytes": 536,
+   "from": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\detector\\mappings\\l30.json"
+  },
+  "mappings/suite_revit_first_run.json": {
+   "sha1": "d36bee9424da6b804cccd857687f078359c6d5c8",
+   "bytes": 658,
+   "from": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\detector\\blind_run_suite_revit\\mappings_first_run\\suite_revit.json",
+   "note": "the suite's first-run mapping (10 Nov), kept as it is"
+  },
+  "mappings/suite_revit_declared.json": {
+   "sha1": "2a8eee1f3e3494ec7b775da4ce60a0107aa41c1a",
+   "bytes": 971,
+   "from": null,
+   "note": "the first-run mapping plus \"wallsWithFurniture\": [\"0\"] (DR-2.5, DR-7.1); OD drops this content as detector/mappings/suite_revit.json"
+  },
+  "mappings/suite_revit_owner.json": {
+   "sha1": "060874f705861a0e75e5a8690c933e6965d412eb",
+   "bytes": 688,
+   "from": null,
+   "note": "the owner's draft roles: settings.json layers -> roles.detector_layers (other / room-outline: no role, read as context)"
+  },
+  "keys/final/all.json": {
+   "sha1": "3333ea537285f579d13aef5659c4614a32a1ea1c",
+   "bytes": 211717,
+   "from": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\detector\\keys\\final\\all.json"
+  },
+  "keys/tower/tower_audited.json": {
+   "sha1": "b302fe7a3d6aa6d2249ecfdb1aa79084fd3f80f5",
+   "bytes": 105718,
+   "from": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\detector\\keys\\tower\\tower_audited.json"
+  },
+  "keys/suite_revit/suite_revit_audited.json": {
+   "sha1": "07ad2201546f044a35b9a65b0c85eccfa28c454c",
+   "bytes": 74154,
+   "from": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\detector\\keys\\suite_revit\\suite_revit_audited.json"
+  },
+  "score.py": {
+   "sha1": "eefd717cd80bd0e302ba530e98ca0cd040c94e00",
+   "bytes": 7849,
+   "from": "C:\\Users\\DWP2\\Desktop\\Project walkthrough\\detector\\tools\\score.py",
+   "note": "detector/tools/score.py, unchanged"
+  }
+ }
+}

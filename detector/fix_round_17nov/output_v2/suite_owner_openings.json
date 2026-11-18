@@ -1,0 +1,809 @@
+{
+ "openings": [
+  {
+   "id": "suite_revit-001",
+   "floor": "suite_revit",
+   "kind": "door",
+   "subtype": "hinged single",
+   "a": [
+    19.1766,
+    0.8591
+   ],
+   "b": [
+    20.1766,
+    0.8591
+   ],
+   "width": 1.0,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "hinge": "b",
+   "swing": "right",
+   "confidence": 0.9,
+   "evidence": [
+    "wall gap (cap-end)",
+    "1 swing arc(s)",
+    "arc on A-DOOR",
+    "wall lines carried across the opening left out (a door symbol stands in it)",
+    "swing cut by the drawing's edge (leaf found square to the closed tip)"
+   ],
+   "eitherKind": false,
+   "glazing": null
+  },
+  {
+   "id": "suite_revit-002",
+   "floor": "suite_revit",
+   "kind": "door",
+   "subtype": "hinged single",
+   "a": [
+    20.8466,
+    0.8591
+   ],
+   "b": [
+    21.8466,
+    0.8591
+   ],
+   "width": 1.0,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "hinge": "a",
+   "swing": "right",
+   "confidence": 0.9,
+   "evidence": [
+    "wall gap (cap-end)",
+    "1 swing arc(s)",
+    "arc on A-DOOR",
+    "wall lines carried across the opening left out (a door symbol stands in it)",
+    "swing cut by the drawing's edge (leaf found square to the closed tip)"
+   ],
+   "eitherKind": false,
+   "glazing": null
+  },
+  {
+   "id": "suite_revit-003",
+   "floor": "suite_revit",
+   "kind": "passage",
+   "subtype": "open",
+   "a": [
+    13.8866,
+    1.1091
+   ],
+   "b": [
+    14.6866,
+    1.1091
+   ],
+   "width": 0.8,
+   "wallThickness": 0.2,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.5,
+   "evidence": [
+    "wall gap (cap-end), nothing drawn in it"
+   ],
+   "eitherKind": false,
+   "glazing": null
+  },
+  {
+   "id": "suite_revit-004",
+   "floor": "suite_revit",
+   "kind": "door",
+   "subtype": "hinged single",
+   "a": [
+    16.1866,
+    1.1091
+   ],
+   "b": [
+    17.0366,
+    1.1091
+   ],
+   "width": 0.85,
+   "wallThickness": 0.2,
+   "host": "wall",
+   "hinge": "b",
+   "swing": "left",
+   "confidence": 0.9,
+   "evidence": [
+    "wall gap (L-end)",
+    "1 swing arc(s)",
+    "arc on A-DOOR"
+   ],
+   "eitherKind": false,
+   "glazing": null
+  },
+  {
+   "id": "suite_revit-005",
+   "floor": "suite_revit",
+   "kind": "door",
+   "subtype": "hinged double",
+   "a": [
+    17.0366,
+    3.4341
+   ],
+   "b": [
+    15.2366,
+    3.4341
+   ],
+   "width": 1.8,
+   "wallThickness": 0.45,
+   "host": "wall",
+   "hinge": null,
+   "swing": "left",
+   "confidence": 0.8,
+   "evidence": [
+    "swing arc + leaf on A-DOOR",
+    "second leaf, closed tips meet",
+    "ends: wall end, wall end"
+   ],
+   "eitherKind": false,
+   "glazing": null
+  },
+  {
+   "id": "suite_revit-006",
+   "floor": "suite_revit",
+   "kind": "door",
+   "subtype": "hinged single",
+   "a": [
+    23.9866,
+    0.9341
+   ],
+   "b": [
+    24.8866,
+    0.9341
+   ],
+   "width": 0.9,
+   "wallThickness": 0.55,
+   "host": "wall",
+   "hinge": "a",
+   "swing": "left",
+   "confidence": 0.65,
+   "evidence": [
+    "swing arc + leaf on A-DOOR",
+    "ends: wall end"
+   ],
+   "eitherKind": false,
+   "glazing": null
+  },
+  {
+   "id": "suite_revit-007",
+   "floor": "suite_revit",
+   "kind": "door",
+   "subtype": "hinged single",
+   "a": [
+    13.3216,
+    3.3091
+   ],
+   "b": [
+    14.1866,
+    3.3015
+   ],
+   "width": 0.865,
+   "wallThickness": 0.1,
+   "host": "none",
+   "hinge": "a",
+   "swing": "left",
+   "confidence": 0.5,
+   "evidence": [
+    "swing arc + leaf on A-DOOR",
+    "ends from the swing",
+    "line work along the opening on another layer"
+   ],
+   "eitherKind": false,
+   "glazing": null
+  },
+  {
+   "id": "suite_revit-008",
+   "floor": "suite_revit",
+   "kind": "door",
+   "subtype": "hinged single",
+   "a": [
+    15.1662,
+    3.3101
+   ],
+   "b": [
+    14.1867,
+    3.3015
+   ],
+   "width": 0.98,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "hinge": "a",
+   "swing": "right",
+   "confidence": 0.65,
+   "evidence": [
+    "swing arc + leaf on A-DOOR",
+    "ends: wall end",
+    "line work along the opening on another layer"
+   ],
+   "eitherKind": false,
+   "glazing": null
+  },
+  {
+   "id": "suite_revit-009",
+   "floor": "suite_revit",
+   "kind": "door",
+   "subtype": "hinged single",
+   "a": [
+    11.7116,
+    3.2291
+   ],
+   "b": [
+    12.4116,
+    3.2352
+   ],
+   "width": 0.7,
+   "wallThickness": 0.1,
+   "host": "none",
+   "hinge": "a",
+   "swing": "right",
+   "confidence": 0.5,
+   "evidence": [
+    "swing arc + leaf on A-DOOR",
+    "ends from the swing",
+    "line work along the opening on another layer"
+   ],
+   "eitherKind": false,
+   "glazing": null
+  },
+  {
+   "id": "suite_revit-010",
+   "floor": "suite_revit",
+   "kind": "door",
+   "subtype": "hinged single",
+   "a": [
+    20.5666,
+    5.1591
+   ],
+   "b": [
+    20.5605,
+    4.4591
+   ],
+   "width": 0.7,
+   "wallThickness": 0.1,
+   "host": "none",
+   "hinge": "a",
+   "swing": "left",
+   "confidence": 0.5,
+   "evidence": [
+    "swing arc + leaf on A-DOOR",
+    "ends from the swing",
+    "line work along the opening on another layer"
+   ],
+   "eitherKind": false,
+   "glazing": null
+  },
+  {
+   "id": "suite_revit-011",
+   "floor": "suite_revit",
+   "kind": "door",
+   "subtype": "hinged single",
+   "a": [
+    20.7616,
+    3.3891
+   ],
+   "b": [
+    21.4616,
+    3.383
+   ],
+   "width": 0.7,
+   "wallThickness": 0.1,
+   "host": "none",
+   "hinge": "a",
+   "swing": "left",
+   "confidence": 0.5,
+   "evidence": [
+    "swing arc + leaf on A-DOOR",
+    "ends from the swing",
+    "line work along the opening on another layer"
+   ],
+   "eitherKind": false,
+   "glazing": null
+  },
+  {
+   "id": "suite_revit-012",
+   "floor": "suite_revit",
+   "kind": "door",
+   "subtype": "hinged single",
+   "a": [
+    11.5067,
+    3.7474
+   ],
+   "b": [
+    11.5145,
+    4.6473
+   ],
+   "width": 0.9,
+   "wallThickness": 0.1,
+   "host": "none",
+   "hinge": "a",
+   "swing": "left",
+   "confidence": 0.5,
+   "evidence": [
+    "swing arc + leaf on A-DOOR",
+    "ends from the swing",
+    "line work along the opening on another layer"
+   ],
+   "eitherKind": false,
+   "glazing": null
+  },
+  {
+   "id": "suite_revit-013",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    5.2965,
+    13.0327
+   ],
+   "b": [
+    4.0692,
+    12.3241
+   ],
+   "width": 1.417,
+   "wallThickness": 0.041,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.029,
+    0.071
+   ]
+  },
+  {
+   "id": "suite_revit-014",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    6.132,
+    12.8393
+   ],
+   "b": [
+    5.3523,
+    13.0481
+   ],
+   "width": 0.807,
+   "wallThickness": 0.141,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.021,
+    0.079
+   ]
+  },
+  {
+   "id": "suite_revit-015",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    3.7573,
+    11.5203
+   ],
+   "b": [
+    3.9661,
+    12.2999
+   ],
+   "width": 0.807,
+   "wallThickness": 0.287,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.143,
+    -0.043
+   ]
+  },
+  {
+   "id": "suite_revit-016",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    9.6715,
+    13.0327
+   ],
+   "b": [
+    8.4442,
+    12.3241
+   ],
+   "width": 1.417,
+   "wallThickness": 0.041,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.029,
+    0.071
+   ]
+  },
+  {
+   "id": "suite_revit-017",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    10.507,
+    12.8393
+   ],
+   "b": [
+    9.7273,
+    13.0481
+   ],
+   "width": 0.807,
+   "wallThickness": 0.141,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.021,
+    0.079
+   ]
+  },
+  {
+   "id": "suite_revit-018",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    8.1323,
+    11.5203
+   ],
+   "b": [
+    8.3411,
+    12.2999
+   ],
+   "width": 0.807,
+   "wallThickness": 0.287,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.143,
+    -0.043
+   ]
+  },
+  {
+   "id": "suite_revit-019",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    14.0465,
+    13.0327
+   ],
+   "b": [
+    12.8192,
+    12.3241
+   ],
+   "width": 1.417,
+   "wallThickness": 0.041,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.029,
+    0.071
+   ]
+  },
+  {
+   "id": "suite_revit-020",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    14.882,
+    12.8393
+   ],
+   "b": [
+    14.1023,
+    13.0481
+   ],
+   "width": 0.807,
+   "wallThickness": 0.141,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.021,
+    0.079
+   ]
+  },
+  {
+   "id": "suite_revit-021",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    12.5073,
+    11.5203
+   ],
+   "b": [
+    12.7161,
+    12.2999
+   ],
+   "width": 0.807,
+   "wallThickness": 0.287,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.55,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "planter / kerb / edge along it outside"
+   ],
+   "eitherKind": false,
+   "glazing": [
+    -0.143,
+    -0.043
+   ]
+  },
+  {
+   "id": "suite_revit-022",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    18.4215,
+    13.0327
+   ],
+   "b": [
+    17.1942,
+    12.3241
+   ],
+   "width": 1.417,
+   "wallThickness": 0.041,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.029,
+    0.071
+   ]
+  },
+  {
+   "id": "suite_revit-023",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    19.257,
+    12.8393
+   ],
+   "b": [
+    18.4773,
+    13.0481
+   ],
+   "width": 0.807,
+   "wallThickness": 0.141,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.021,
+    0.079
+   ]
+  },
+  {
+   "id": "suite_revit-024",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    16.8823,
+    11.5203
+   ],
+   "b": [
+    17.0911,
+    12.2999
+   ],
+   "width": 0.807,
+   "wallThickness": 0.287,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.143,
+    -0.043
+   ]
+  },
+  {
+   "id": "suite_revit-025",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    22.7965,
+    13.0327
+   ],
+   "b": [
+    21.5692,
+    12.3241
+   ],
+   "width": 1.417,
+   "wallThickness": 0.041,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.029,
+    0.071
+   ]
+  },
+  {
+   "id": "suite_revit-026",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    23.632,
+    12.8393
+   ],
+   "b": [
+    22.8523,
+    13.0481
+   ],
+   "width": 0.807,
+   "wallThickness": 0.141,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.4,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "may be a floor-length sliding door (no sill in plan)"
+   ],
+   "eitherKind": true,
+   "glazing": [
+    -0.021,
+    0.079
+   ]
+  },
+  {
+   "id": "suite_revit-027",
+   "floor": "suite_revit",
+   "kind": "window",
+   "subtype": "sliding",
+   "a": [
+    21.2573,
+    11.5203
+   ],
+   "b": [
+    21.4661,
+    12.2999
+   ],
+   "width": 0.807,
+   "wallThickness": 0.287,
+   "host": "wall",
+   "hinge": null,
+   "swing": null,
+   "confidence": 0.55,
+   "evidence": [
+    "glazing between wall ends (bay)",
+    "A-GLAZ-CURT",
+    "A-GLAZ-CWMG",
+    "sliding sashes (4 lines)",
+    "planter / kerb / edge along it outside"
+   ],
+   "eitherKind": false,
+   "glazing": [
+    -0.143,
+    -0.043
+   ]
+  }
+ ]
+}

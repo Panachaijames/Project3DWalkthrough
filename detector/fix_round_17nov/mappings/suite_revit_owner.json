@@ -1,0 +1,42 @@
+{
+  "cache": "suite_revit",
+  "units": "mm",
+  "floors": {
+    "suite_revit": "suite_revit"
+  },
+  "layers": {
+    "wall": [
+      "A-WALL",
+      "A-WALL-PATT"
+    ],
+    "column": [
+      "S-COLS"
+    ],
+    "glass": [
+      "A-GLAZ-CURT",
+      "A-GLAZ-CWMG"
+    ],
+    "door": [
+      "A-DOOR",
+      "A-DOOR-FRAM",
+      "A-DOOR-HDLN"
+    ],
+    "stair": [
+      "S-STRS",
+      "S-STRS-MBND"
+    ],
+    "ignore": [
+      "A-ANNO-DIMS",
+      "A-ANNO-IDEN",
+      "A-ANNO-NOTE",
+      "E-LITE-EQPM",
+      "G-ANNO-TEXT",
+      "I-FURN",
+      "I-FURN-CHAR",
+      "P-SANR-FIXT",
+      "Q-CASE",
+      "Q-CASE-HDLN",
+      "Q-SPCQ"
+    ]
+  }
+}

@@ -101,6 +101,71 @@ leave the question open (see "Limits worth knowing").
 - `run_all.py` re-runs all six drawings from this folder and scores them (41 s with the marked plans). The 27 Oct results are kept
   in `output_original_detector_27oct/`; the new ones are in `output/`.
 
+## Door finder 2 (`openings_v2.py`, the second fix round, 17-18 Nov 2026): development-set figures, not held out
+
+The held-out test of 10 Nov on the 3D team's Revit suite (7 of 16) had one main cause: the wall's lines are drawn on
+across the door opening. Door finder 2 answers it with six general rules. It is a separate file, a full copy of
+`openings.py` with the rules added. `openings.py` (door finder 1, sha1 `14a570251f6d`), `geomkit.py` and
+`tools/prims.py` do not change. The design (`../app/docs/doors/DESIGN.md`) has the app vendor door finder 2 beside door
+finder 1 and use it for new drafts; saved versions do not change. The record of the round is `fix_round_17nov/`, which
+holds the diff, the gate, the blind audit, the tools and the outputs.
+
+**The six rules.** Each reads the drawing's own evidence in physical sizes, with no ids, coordinates or block names.
+Each new limit is a named constant with its measured range, 47 in all (`RULE_CONSTANTS`). Each rule can be switched off
+(`RULES`), and with all six off the records are door finder 1's.
+
+| Rule | What it reads |
+|---|---|
+| a | **Wall lines carried across a door opening.** On the Revit suite the partition's two lines run from frame to frame across every pocket door, both unit doors and two hinged doors, so no gap was found there (the two hinged doors were read from their swings, at the leaf's width). Such a strip is left out of the wall solid when it is door-sized and owned by a door symbol on a door layer (swings that fit it, or a leaf parked in a pocket beyond one end), framed at both ends, alone there, and the wall goes on beyond both ends |
+| b | **A swing cut by the drawing's edge.** When an arc's open end lies on the floor's edge (the view's crop), its leaf is looked for square to the closed tip |
+| c | **A bi-fold drawn folded.** Two or more leaves in a zigzag, stacked against a wall end and filling 70 % of a gap, are a folding door |
+| d | **A dashed head across a doorless opening.** Dashed lines along both faces, covering 95 % of each, count as the drawn frame |
+| e | **Loose furniture on a layer declared as walls with furniture.** The mapping's `"wallsWithFurniture"`, a tick on the app's Layers step. On a declared layer, wall items that touch no wall fill, column or door lose the wall role. Never applied to an undeclared layer: applied to every layer, the older drawings lose four openings |
+| f | **The mouth of a recess.** A passage with a door or window 0.05-0.85 m behind it, parallel, covering 80 % of it, is not an opening |
+
+Beside the records, `extras()` lists the door symbols no opening used and why each was dropped (the app's door-symbol
+flag), the swing items, and the items rule (e) read as furniture. As a script, door finder 2 writes them in a `floors`
+block next to `openings`; `tools/score.py` reads only `openings`. Input errors raise `ValueError`.
+
+**The figures (development set, `fix_round_17nov/reviews/gate.txt`):**
+
+| Set | Door finder 1: right (extras) | Door finder 2: right (extras) |
+|---|---|---|
+| Four older drawings | 139 of 143 (8) | **139 of 143 (7)** |
+| Tower L29, L30 | 54 of 54 (6) | **54 of 54 (4)** |
+| Revit suite, layer 0 mapped as wall | 7 of 16 (8) | **15 of 16 (6)** |
+| Revit suite, layer 0 also declared as holding furniture (`mappings/suite_revit.json`) | 7 of 16 (8) | **15 of 16 (1)** |
+| Revit suite, the owner's draft roles (layer 0 = other) | 5 of 16 (2) | **7 of 16 (2)** |
+
+- **On the older drawings and the tower only three passages change, and all three go.** They are recess mouths that
+  were never openings: Sukhumvit ground-030, L29-020 and L30-028. Nothing else changes in any field; the ids after a
+  removed passage renumber.
+- **On the suite** door finder 2 finds the four pocket doors, the two doors cut by the crop and the 1.975 m doorless
+  opening, and reads two hinged doors at their full opening.
+- **SR-03, a bi-fold behind wardrobe joinery, is the one miss.** With its five joinery lines set aside (a staff fix),
+  rule (c) reads it and the suite is 16 of 16.
+- **Under the owner's draft roles** the doors stand in no mapped wall, so the gain is the two unit doors only.
+
+**How it was checked (`fix_round_17nov/README.md`):**
+- Every record of ten floor runs was compared with door finder 1's in every field at 1 mm: the 30 changes are all on
+  a written list of 21 accepted changes, each naming its rule.
+- Bounds were set equal to the figures above.
+- 19 synthetic scenes passed, among them a critic's three counterexamples and the cut doors turned 17 and 45 degrees.
+- Stress: each rule alone and all together, under item and layer order, moves, turns, a mirror, noise and units.
+- A sweep of every constant: none changes a record at +-5 %.
+- Speed: at most 1.22 x door finder 1 per drawing.
+- Two blind auditors judged 17 places, shuffled and never told a finder exists. Both called the three removed passages
+  not openings and accepted every entry of the list, so the rules stayed as they were.
+
+Merged stress showed three known differences, all on the suite with layer 0 declared and under 1 mm of noise; they
+are under "Limits worth knowing" below.
+
+**Run it** like `openings.py`:
+
+    python -B openings_v2.py mappings/suite_revit.json out.json [--png DIR]
+
+Its outputs are in `output_v2/`: the six drawings, and the suite declared and with its first-run mapping.
+
 ## What it reads
 
 The drawing is flattened to a cache (`<name>/prims.pkl`, made by `tools/prims.py` from the DXF) with every block unpacked.
@@ -194,6 +259,9 @@ new DXF.
 | `blind_run/` | The frozen code and the output of the blind bank run (39 of 41) |
 | `blind_run_L29_L30/` | The held-out test on the fourth drawing (tower floors L29, L30): frozen code, both mappings, outputs, scores, README |
 | `fix_round_28oct/` | What the fix round changed and how it was reviewed: the diff of `openings.py` and `geomkit.py` against the frozen code, the six cluster patches, the reviewers' findings, the checks |
+| `openings_v2.py` | Door finder 2 (sha1 starts `71f71477fed1`): `openings.py` with the six rules of the second fix round and `extras()`; it imports the same `geomkit.py` and `tools/prims.py` |
+| `output_v2/` | Door finder 2's output for the six drawings, the Revit suite declared (`suite_revit_openings.json`) and with its first-run mapping (`suite_revit_first_run_openings.json`), with the logs of what the rules did |
+| `fix_round_17nov/` | The second fix round: the diff against `openings.py`, the gate (records at 1 mm, synthetic scenes, stress, sweep), the blind audit, the tools, door finder 2's outputs and score files, the declared mapping |
 | `history/` | Reports of the agents that labelled, adjudicated, reviewed and fixed (JSON). Written while the work was in a temporary folder: the file paths in them (and in the method notes of `keys/final/parts/`) point there and no longer exist |
 | `sukhumvit/regions.json` | Where the two Sukhumvit plans sit on the sheet (input of the cache step) |
 
@@ -221,7 +289,7 @@ drawings; a drawing with one plan per file, like the bank's, needs nothing. `map
 ## Limits worth knowing
 
 - **The fifth drawing was run held out on 10 Nov and came out below the gate: 7 of 16 right** (the 3D team's Revit export of
-  a presidential suite, `blind_run_suite_revit/README.md`). What it showed, none of it fixed: wall lines drawn on across a door
+  a presidential suite, `blind_run_suite_revit/README.md`). What it showed, none of it fixed in door finder 1 (door finder 2 fixes most of it: see "Door finder 2" above): wall lines drawn on across a door
   opening (every pocket door, both unit doors, one hinged door) leave no gap, so the door is missed, or read from its swing at
   the width of its leaf; a door whose swing is cut by the view's crop is not read from its symbol; a bi-fold door is not a
   door the detector knows; a doorless opening of 1.975 m that ends at a flush corner is dropped (the limit under "Passages
@@ -259,6 +327,26 @@ drawings; a drawing with one plan per file, like the bank's, needs nothing. `map
   older openings in a reviewer's test that split every line at a random point; several limits (door-wide 1.45 m, jamb return, 3 cm strips) each rest on one or two drawings.
   A uniform 10 % resize of the drawing kept the tower at 54 of 54 in a reviewer's test of the 27 Oct merge, 20 % did not: the limits are
   physical sizes, so a drawing in the wrong units is not read.
+- **A bay window's line rests on a 0.15 m limit with no tolerance** (both door finders). A bay facet in no gap takes
+  its window line from the wall solid's section 5 cm beyond the facet's end: the first interval that comes within
+  0.15 m of the glazing band. At one of the Revit suite's curtain-wall bays, the 0.807 m facet at (12.93, 11.82), that
+  interval ends 0.2 mm inside the limit (0.1498 m). Under 1 mm of noise the next interval is taken, and the line jumps
+  0.29 m. Door finder 1 moves the suite's other bay windows by 0.22-0.29 m under the same noise, and this one under
+  other variants. Door finder 2, with layer 0 declared as holding furniture (rule e), changes the wall solid there as
+  designed. That exposes this facet under the noise too: 2 of the 10 runs with 1 mm of noise, a known difference of
+  the second fix round (`fix_round_17nov/README.md`). The opening is optional in the key, and no score changes on the
+  drawing as drawn.
+  Left for a later round: give the limit its 0.5 mm tolerance, or take the interval nearest the band line.
+- **Two wall faces pair only if the far face is straight over its whole length** (both door finders). `find_strips`
+  pairs opposite faces only when both ends of the far face lie within 1 cm of the near face's line, and the thinnest
+  pairing wins. So a long face can stop a short one from pairing. On the Revit suite with layer 0 declared, rule (e)
+  reads a 0.28 m stub as furniture, which leaves the partition's face one 6.95 m edge. A short pier's face turned
+  0.09 degrees against it (11 mm over 6.95 m) then no longer makes its strip, and the gap and the door beside it are
+  lost: SR-02, a 1.10 m pocket door, in 1 of 5 runs with independent 1 mm noise. That the pier's face no longer pairs
+  was read from the code and the printed edges; the loss itself was checked. Door finder 1 never finds SR-02 (its wall
+  lines run across), so only door finder 2 shows it. It belongs with "a gap's direction is taken from one short
+  wall-end face" above, and is a known difference of the second fix round. Left for a later round: measure the far face
+  over the overlap only.
 - Scanned or PDF-only drawings are out of scope (no geometry to read).
 - Windows: windows in the older drawings were all found, but the tower key has no scored window, so window recall on a curtain
   wall building has not been measured.

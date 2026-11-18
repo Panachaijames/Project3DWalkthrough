@@ -1,0 +1,339 @@
+{
+ "auditor": "auditor2",
+ "date": "2026-11-18",
+ "inputsUsed": [
+  "INSTRUCTIONS.md",
+  "places.json",
+  "verdicts_TEMPLATE.json",
+  "places/P01-P17.png",
+  "drawings/*/prims.pkl (l29, l30, presidential, suite_revit, sukhumvit) read with work_auditor2/q.py and work_auditor2/arcs.py",
+  "own pictures drawn from the caches with work_auditor2/draw.py (work_auditor2/*.png)"
+ ],
+ "notRead": [
+  "C:/Users/DWP2/AppData/Local/Temp/wt-od/audit_secret/ - not opened",
+  "anything else under C:/Users/DWP2/AppData/Local/Temp/wt-od/ outside audit/ - not opened",
+  "C:/Users/DWP2/Desktop/Project walkthrough/ (incl. detector/ and app/docs/doors/) - no file opened",
+  "the other auditor's answer file (verdicts_auditor1.json) and working folder (work_auditor1/) - not opened; I only saw their names in a final listing of audit/",
+  "no detector output, earlier audit or answer key opened",
+  "note: my session context showed the project git status and memory titles (file names only); I opened none of those files"
+ ],
+ "verdicts": [
+  {
+   "place": "P01",
+   "verdict": "doorless opening",
+   "width": 0.9,
+   "ends": [
+    [
+     1.78,
+     -35.73
+    ],
+    [
+     2.68,
+     -35.73
+    ]
+   ],
+   "subtype": "cased opening, Revit 'Door-Opening 900 x 2000' (no leaf), toilet entrance",
+   "wallThickness": 0.12,
+   "whatIsThere": null,
+   "confidence": 0.85,
+   "reasons": "E-W wall (A-WALL-PATT, y -35.670/-35.790) is cut between wall ends x 1.7807 and 2.6807 by block 'Door-Opening - 900 x 2000' that draws only Overhead_2_ head lines on both faces and jamb lines, no leaf or swing; door D37 further east (x 3.17-4.17) and the swing door in the cross wall at x 1.52-1.64 are outside the box."
+  },
+  {
+   "place": "P02",
+   "verdict": "doorless opening",
+   "width": 3.3,
+   "ends": [
+    [
+     12.9,
+     15.86
+    ],
+    [
+     12.9,
+     19.16
+    ]
+   ],
+   "subtype": "open side of the gym onto the hall, single edge line drawn across",
+   "wallThickness": 0.1,
+   "whatIsThere": null,
+   "confidence": 0.6,
+   "reasons": "Wall line x 12.85-12.95 has wall ends at y 15.86 (south wall corner) and 19.16 (pier 12.85-12.95 x 19.16-19.46); between them only one WALL polyline at x 12.948 (no second face, nothing on WALL-GL/WIN, no leaf) and the gym has no other door, so the side must be walkable; read as an open side with an edge/threshold line (a glass screen is the less likely reading); the door at x 13.0-14.0, y 15.8 is in the cross wall."
+  },
+  {
+   "place": "P03",
+   "verdict": "doorless opening",
+   "width": 0.9,
+   "ends": [
+    [
+     1.78,
+     -35.74
+    ],
+    [
+     2.68,
+     -35.74
+    ]
+   ],
+   "subtype": "cased opening, Revit 'Door-Opening 900 x 2000' (no leaf), toilet entrance",
+   "wallThickness": 0.1,
+   "whatIsThere": null,
+   "confidence": 0.85,
+   "reasons": "E-W wall (A-WALL-PATT, y -35.690/-35.790) is cut between wall ends x 1.7807 and 2.6807 by block 'Door-Opening - 900 x 2000' (level 30) with Overhead_2_ head lines and jamb lines only, no leaf or swing; door D37 (x 3.18-4.18) is outside the box."
+  },
+  {
+   "place": "P04",
+   "verdict": "door",
+   "width": 0.75,
+   "ends": [
+    [
+     11.71,
+     3.26
+    ],
+    [
+     12.46,
+     3.26
+    ]
+   ],
+   "subtype": "hinged single, 0.70 leaf (frames 11.66-11.71 and 12.41-12.46)",
+   "wallThickness": 0.14,
+   "hinge": {
+    "end": "west end",
+    "hingePoint": [
+     11.71,
+     3.23
+    ],
+    "opensTo": "south"
+   },
+   "whatIsThere": null,
+   "confidence": 0.95,
+   "reasons": "E-W wall (core y 3.209-3.309) cut between wall ends x 11.7116 and 12.4616 with A-DOOR-FRAM jambs; A-DOOR leaf 0.70 drawn open southward (x 11.71-11.75, y 2.53-3.23), swing arc r 0.70 centred (11.712, 3.229) closing on the east jamb; the door at x 11.49-11.64, y 3.75-4.65 is in the cross wall."
+  },
+  {
+   "place": "P05",
+   "verdict": "doorless opening",
+   "width": 1.1,
+   "ends": [
+    [
+     195.91,
+     -3501.76
+    ],
+    [
+     197.01,
+     -3501.76
+    ]
+   ],
+   "subtype": "walk-in closet entrance, no door",
+   "wallThickness": 0.08,
+   "whatIsThere": null,
+   "confidence": 0.8,
+   "reasons": "Closet front partition (A-1.Netcat - tuong, y -3501.718/-3501.798) has wall ends at x 195.91 and 197.01 with no leaf, frame or swing between; the lines across the gap are Defpoints room-boundary polylines (the closet has its own boundary); the hinged door at y -3500.48 (leaf down to -3501.37) is outside the box."
+  },
+  {
+   "place": "P06",
+   "verdict": "not an opening",
+   "width": null,
+   "ends": null,
+   "subtype": null,
+   "wallThickness": null,
+   "whatIsThere": "open outer side of a small external planter pocket (y 15.86-16.61) where the outer wall x 14.85-14.95 stops, closed only by a TREE planter-edge line; the window at the pocket back (x 14.15-14.25, y 15.91-16.56) is outside the box",
+   "confidence": 0.7,
+   "reasons": "Outer wall lines x 14.848/14.948 stop at y 15.81 and resume at 16.61; across the gap only a TREE line at x 14.948 (another at x 14.398), no WIN, jamb or leaf; the WIN/D-JAMB window sits at the pocket back, so this is a recess mouth, neither walkable nor glazed."
+  },
+  {
+   "place": "P07",
+   "verdict": "window",
+   "width": 0.71,
+   "ends": [
+    [
+     12.61,
+     11.54
+    ],
+    [
+     12.79,
+     12.23
+    ]
+   ],
+   "subtype": "fixed glazed curtain-wall panel between two 100x50 mullions (angled facet)",
+   "wallThickness": 0.1,
+   "whatIsThere": null,
+   "confidence": 0.85,
+   "reasons": "A-GLAZ-CURT 'System Panel - GLAZED-2447686' runs parallel to the box's long side (75 deg) from the bottom mullion face (12.61, 11.54) to the top mullion face (12.79, 12.23), 0.71 m, inside the box; the dashed line east of it is an overhead edge, and the next facet turns NE outside the box."
+  },
+  {
+   "place": "P08",
+   "verdict": "door",
+   "width": 0.8,
+   "ends": [
+    [
+     20.51,
+     4.41
+    ],
+    [
+     20.51,
+     5.21
+    ]
+   ],
+   "subtype": "hinged single, 0.70 leaf (frames inside the 0.80 opening)",
+   "wallThickness": 0.2,
+   "hinge": {
+    "end": "north end",
+    "hingePoint": [
+     20.57,
+     5.16
+    ],
+    "opensTo": "east"
+   },
+   "whatIsThere": null,
+   "confidence": 0.95,
+   "reasons": "N-S wall x 20.41-20.61 cut between wall ends y 4.4091 and 5.2091 with A-DOOR-FRAM jambs; leaf 0.70 drawn open eastward along y 5.12-5.16 (x 20.57-21.27), swing arc r 0.70 centred (20.567, 5.159) closing on the south jamb; the door at y approx 3.3 below is in a cross wall."
+  },
+  {
+   "place": "P09",
+   "verdict": "door",
+   "width": 1.0,
+   "ends": [
+    [
+     19.18,
+     0.86
+    ],
+    [
+     20.18,
+     0.86
+    ]
+   ],
+   "subtype": "hinged single unit entrance door (UNIT_DOOR_SWING_1_SOLID D01 1000x2250)",
+   "wallThickness": 0.1,
+   "hinge": {
+    "end": "east end",
+    "hingePoint": [
+     20.14,
+     0.81
+    ],
+    "opensTo": "south"
+   },
+   "whatIsThere": null,
+   "confidence": 0.95,
+   "reasons": "Block 'UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM' in the E-W wall y 0.809-0.909 between wall ends x 19.1766 and 20.1766; leaf drawn open southward at x 20.10-20.14 (cut by the view edge at y 0.01), arc r 0.93 centred (20.142, 0.809) closing on the west jamb."
+  },
+  {
+   "place": "P10",
+   "verdict": "not an opening",
+   "width": null,
+   "ends": null,
+   "subtype": null,
+   "wallThickness": null,
+   "whatIsThere": "the mouth of a 1.67 m-wide door recess between the round column/wall stub (x 196.02) and the curved wall (x 197.69); the door at its back (wall ends x 196.41-197.31, y approx -3500.48) is outside the box",
+   "confidence": 0.75,
+   "reasons": "At y approx -3499.84 the box spans the recess between the column + wall stub (x 195.94-196.02) and the east wall (x 197.69-197.87); nothing closes the mouth, the north room's Defpoints boundary runs into the recess down to the door wall, and the recess has a door at its back, so the mouth is not an opening."
+  },
+  {
+   "place": "P11",
+   "verdict": "door",
+   "width": 1.0,
+   "ends": [
+    [
+     20.85,
+     0.86
+    ],
+    [
+     21.85,
+     0.86
+    ]
+   ],
+   "subtype": "hinged single unit entrance door (UNIT_DOOR_SWING_1_SOLID D01 1000x2250)",
+   "wallThickness": 0.1,
+   "hinge": {
+    "end": "west end",
+    "hingePoint": [
+     20.88,
+     0.81
+    ],
+    "opensTo": "south"
+   },
+   "whatIsThere": null,
+   "confidence": 0.95,
+   "reasons": "Block 'UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM' (rot 180) in the E-W wall y 0.809-0.909 between wall ends x 20.8466 and 21.8466 east of the column; leaf drawn open southward at x 20.88-20.92, arc r 0.93 centred (20.882, 0.809) closing on the east jamb."
+  },
+  {
+   "place": "P12",
+   "verdict": "not an opening",
+   "width": null,
+   "ends": null,
+   "subtype": null,
+   "wallThickness": null,
+   "whatIsThere": "100 mm wall (y -41.89 to -41.99) with a shallow printer niche on its north face (x 15.15-15.78, 90 mm deep); the south face is unbroken",
+   "confidence": 0.8,
+   "reasons": "A-WALL hatch notches the north face between x 15.1503 and 15.7773 only down to y -41.9805 while the south face line y -41.9902 runs continuously from x 14.68 to 20.68; a printer (I-FURN) stands in the notch; the glazed screen and its door are west of x 14.68, outside the box."
+  },
+  {
+   "place": "P13",
+   "verdict": "not an opening",
+   "width": null,
+   "ends": null,
+   "subtype": null,
+   "wallThickness": null,
+   "whatIsThere": "the open side of a washbasin alcove (x 115.52-116.27, y 21.21-23.11, basin TF0560P) off the bathroom lobby; nothing closes it",
+   "confidence": 0.6,
+   "reasons": "Between the end caps of the alcove's side walls (x 116.17-116.27 at y 21.11-21.21 and 23.11-23.36) nothing is drawn; the 0.75 m-deep basin alcove opens full width onto the 0.8 m lobby, so it reads as an alcove mouth; if counted as an opening it would be a 1.90 m doorless opening (y 21.21 to 23.11)."
+  },
+  {
+   "place": "P14",
+   "verdict": "not an opening",
+   "width": null,
+   "ends": null,
+   "subtype": null,
+   "wallThickness": null,
+   "whatIsThere": "the mouth of a 0.6 m-deep recess in the corridor's west wall (y -38.61 to -41.06) in front of the double glass fire door at x approx 1.84; only that door's leaves and swings reach into the box",
+   "confidence": 0.8,
+   "reasons": "Double door 'Door NO_03 - Door_Swing_Double_Fire_Ex__Glass Panel' sits in the wall x 1.77-1.92 (y -39.08 to -40.60), west of the box; at x approx 2.4-2.5 the walls simply end (north wall x 2.37-2.52 at y -38.61, south wall face x 2.52 at y -41.06) with no frame, head or leaf, i.e. a recess mouth with the door at its back."
+  },
+  {
+   "place": "P15",
+   "verdict": "door",
+   "width": 0.7,
+   "ends": [
+    [
+     9.52,
+     5.35
+    ],
+    [
+     9.52,
+     6.05
+    ]
+   ],
+   "subtype": "hinged frameless glass door in a glass screen (10 mm leaf)",
+   "wallThickness": 0.01,
+   "hinge": {
+    "end": "south end",
+    "hingePoint": [
+     9.51,
+     5.35
+    ],
+    "opensTo": "west"
+   },
+   "whatIsThere": null,
+   "confidence": 0.85,
+   "reasons": "Glass screen at x 9.512-9.522 on a 0.10 kerb (x 9.467-9.567): fixed glass y 6.05-6.95 and a 10 mm A-DOOR leaf drawn 30 deg open westward from the hinge (9.512, 5.351), A-DOOR-HDLN arc r 0.70 to the closed position at y 6.051; the pocket sliding door at y approx 5.16 is in the cross wall at the box's south end."
+  },
+  {
+   "place": "P16",
+   "verdict": "not an opening",
+   "width": null,
+   "ends": null,
+   "subtype": null,
+   "wallThickness": null,
+   "whatIsThere": "the mouth of a 0.6 m-deep recess in the corridor's west wall (y -38.61 to -41.06) in front of the double glass fire door at x approx 1.84; only that door's leaves and swings reach into the box",
+   "confidence": 0.8,
+   "reasons": "Level 29 repeats level 30: double door 'Door NO_03 - Door_Swing_Double_Fire_Ex__Glass Panel' in the wall x 1.77-1.92 (y -39.08 to -40.60) is west of the box; at x approx 2.4-2.5 the walls simply end (x 2.37-2.52 at y -38.61, face x 2.52 at y -41.06) with no frame, head or leaf, i.e. a recess mouth."
+  },
+  {
+   "place": "P17",
+   "verdict": "not an opening",
+   "width": null,
+   "ends": null,
+   "subtype": null,
+   "wallThickness": null,
+   "whatIsThere": "the outer side of a 2.9 m external planter/light-well strip (y 8.01-10.91) where the outer wall x 14.85-14.95 is replaced by FLOOR edge lines; the window at its back (x 14.15-14.25) is outside the box",
+   "confidence": 0.7,
+   "reasons": "The outer wall's WALL lines stop at y 8.006 and resume at 10.956; between them only FLOOR lines at x 14.848/14.948 (and 14.398), no WIN, jamb or leaf; the two-pane window with D-JAMBs is at x 14.15-14.25, so the outer line is a recess mouth/planter edge, not an opening."
+  }
+ ]
+}

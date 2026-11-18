@@ -1,0 +1,3 @@
+--- suite_revit
+suite_revit: rule (a): wall lines carried across a door opening left out of the wall solid at (19.677, 0.859): 0.900 m, t 0.100 m, owned by a swing
+suite_revit: rule (a): wall lines carried across a door opening left out of the wall solid at (21.347, 0.859): 0.900 m, t 0.100 m, owned by a swing

@@ -1,0 +1,2 @@
+--- tower:L30
+tower:L30: rule (f): the passage at (2.370, -39.838), 2.453 m, is the mouth of a recess: a door of 1.520 m stands 0.300 m behind it at (1.842, -39.837) (cover 1.00); not an opening

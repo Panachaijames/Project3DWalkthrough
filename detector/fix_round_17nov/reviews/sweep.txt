@@ -1,0 +1,99 @@
+DOOR FINDER v2: CONSTANT SWEEP (DR-7.5) - information, not pass or fail
+made 2026-11-17T09:40:08Z; 23.5 min, 8 workers; v2 v2/openings_v2.py sha1 71f71477fed1; rules abcdef
+unchanged: older 139/143 x 7, tower 54/54 x 4, suite_first_run 15/16 x 6, suite_declared 15/16 x 1, suite_owner 7/16 x 2
+factors x0.5, x0.8, x0.95, x1.05, x1.2, x1.5; a cell is the number of records that change (every field, 1 mm), "=" none
+
+  rule constant                              value    x0.5   x0.8  x0.95  x1.05   x1.2   x1.5   quiet range
+  a    CARRIED_MIN                             0.3       =      =      =      =      =      =   x0.5 .. x1.5
+  a    CARRIED_MAX                             3.6       =      =      =      =      =      =   x0.5 .. x1.5
+  a    CARRIED_REACH                           0.1       =      =      =      =      =      =   x0.5 .. x1.5
+  a    CARRIED_ANGLE                          25.0       =      =      =      =      =      =   x0.5 .. x1.5
+  a    CARRIED_SHARE                          0.55       =      =      =      =      =      =   x0.5 .. x1.5
+  a    CARRIED_SLACK                           0.2       =      =      =      =      =      =   x0.5 .. x1.5
+  a    PARK_LAT                               0.05       =      =      =      =      =      =   x0.5 .. x1.5
+  a    PARK_OVERLAP                           0.15      2*      =      =      =      =      =   x0.8 .. x1.5
+  a    PARK_APART                              0.1       =      =      =      =      =      =   x0.5 .. x1.5
+  a    PARK_RUN                                0.4       =      =      =      =      =      =   x0.5 .. x1.5
+  a    PARK_SHARE                              0.7       =      =      =      =      =     9*   x0.5 .. x1.2
+  a    PARK_POCKET                             0.8       =      =      =      =      =     9*   x0.5 .. x1.2
+  a    LEAF_PAIR_MIN                         0.015       =      =      =      =      =      =   x0.5 .. x1.5
+  a    LEAF_PAIR_MAX                          0.07      9*      =      =      =      =      =   x0.8 .. x1.5
+  a    LEAF_LEVEL                             0.03       =      =      =      =      =      =   x0.5 .. x1.5
+  a    LEAF_MIN                                0.4       =      =      =      =      =      =   x0.5 .. x1.5
+  a    LEAF_PARALLEL                           3.0       =      =      =      =      =      =   x0.5 .. x1.5
+  a    LEAF_STRAIGHT                          0.01       =      =      =      =      =      =   x0.5 .. x1.5
+  a    CARRIED_FRAME                           0.1       =      =      =      =      =      =   x0.5 .. x1.5
+  a    CARRIED_FRAME_LAT                      0.05       =      =      =      =      =      =   x0.5 .. x1.5
+  a    CARRIED_ALONE                           0.1       =      =      =      =      =      =   x0.5 .. x1.5
+  a    CARRIED_OUTSIDE                        0.05       =      =      =      =      =      =   x0.5 .. x1.5
+  a    CARRIED_GOES_ON                        0.15       =      =      =      =      =      =   x0.5 .. x1.5
+  b    CROP_TOL                               0.02       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_SIDE_MIN                           0.3       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_SIDE_MAX                           1.2       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_ANGLE                             45.0       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_REACH                             0.05       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_SPAN                               0.1       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_THICK_MIN                        0.012       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_THICK_MAX                         0.07       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_PARALLEL                           3.0       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_JOINT                             0.02       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_MIRROR                            10.0       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_SLANT                              3.0       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_EQUAL                             0.05       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_STACK                             0.15       =      =      =      =      =      =   x0.5 .. x1.5
+  c    FOLD_SHARE                              0.7       =      =      =      =      =      =   x0.5 .. x1.5
+  d    HEAD_SHARE                             0.95       1      1      =      =     2*     2*   x0.95 .. x1.05
+  d    HEAD_ANGLE                              3.0       =      =      =      =      =      =   x0.5 .. x1.5
+  d    HEAD_RUN                                0.1       =      =      =      =      =      =   x0.5 .. x1.5
+  e    FURN_TOUCH                            0.005       =      =      =      =      =      =   x0.5 .. x1.5
+  e    FURN_BAND                              0.04      3*      =      =      =      =      =   x0.8 .. x1.5
+  f    RECESS_MIN                             0.05       =      =      =      =      =      =   x0.5 .. x1.5
+  f    RECESS_DEPTH                           0.85      2*      =      =      =      =     1*   x0.8 .. x1.2
+  f    RECESS_ANGLE                            5.0       =      =      =      =      =      =   x0.5 .. x1.5
+  f    RECESS_COVER                            0.8       =      =      =      =      =     7*   x0.5 .. x1.2
+
+* = a score or extras count moves
+
+== What changes
+  PARK_OVERLAP x0.5 = 0.075: 2 records; scores {'suite_first_run': [[15, 16, 6], [14, 16, 6]], 'suite_declared': [[15, 16, 1], [14, 16, 1]]}
+      suite_first_run: removed suite_revit-002 door pocket sliding at (7.454, 2.784) w 1.1
+      suite_declared: removed suite_revit-005 door pocket sliding at (7.454, 2.784) w 1.1
+  PARK_SHARE x1.5 = 1.0499999999999998: 9 records; scores {'suite_first_run': [[15, 16, 6], [11, 16, 6]], 'suite_declared': [[15, 16, 1], [11, 16, 1]]}
+      suite_first_run: removed suite_revit-002 door pocket sliding at (7.454, 2.784) w 1.1
+      suite_first_run: removed suite_revit-003 door pocket sliding at (8.679, 5.156) w 1.1
+      suite_first_run: removed suite_revit-013 door pocket sliding at (20.512, 6.634) w 1.1
+      suite_first_run: removed suite_revit-015 door pocket sliding at (7.449, 10.834) w 1.1
+  PARK_POCKET x1.5 = 1.2000000000000002: 9 records; scores {'suite_first_run': [[15, 16, 6], [11, 16, 6]], 'suite_declared': [[15, 16, 1], [11, 16, 1]]}
+      suite_first_run: removed suite_revit-002 door pocket sliding at (7.454, 2.784) w 1.1
+      suite_first_run: removed suite_revit-003 door pocket sliding at (8.679, 5.156) w 1.1
+      suite_first_run: removed suite_revit-013 door pocket sliding at (20.512, 6.634) w 1.1
+      suite_first_run: removed suite_revit-015 door pocket sliding at (7.449, 10.834) w 1.1
+  LEAF_PAIR_MAX x0.5 = 0.035: 9 records; scores {'suite_first_run': [[15, 16, 6], [11, 16, 6]], 'suite_declared': [[15, 16, 1], [11, 16, 1]]}
+      suite_first_run: removed suite_revit-002 door pocket sliding at (7.454, 2.784) w 1.1
+      suite_first_run: removed suite_revit-003 door pocket sliding at (8.679, 5.156) w 1.1
+      suite_first_run: removed suite_revit-013 door pocket sliding at (20.512, 6.634) w 1.1
+      suite_first_run: removed suite_revit-015 door pocket sliding at (7.449, 10.834) w 1.1
+  HEAD_SHARE x0.5 = 0.475: 1 records
+      suite_first_run: changed suite_revit-010->suite_revit-010 passage->passage at (13.019, 7.044) w 0.699->0.699: confidence 0.5 -> 0.6; evidence -[] +['opening head drawn (dashed lines along both faces)']
+  HEAD_SHARE x0.8 = 0.76: 1 records
+      suite_first_run: changed suite_revit-010->suite_revit-010 passage->passage at (13.019, 7.044) w 0.699->0.699: confidence 0.5 -> 0.6; evidence -[] +['opening head drawn (dashed lines along both faces)']
+  HEAD_SHARE x1.2 = 1.14: 2 records; scores {'suite_first_run': [[15, 16, 6], [14, 16, 6]], 'suite_declared': [[15, 16, 1], [14, 16, 1]]}
+      suite_first_run: removed suite_revit-018 passage open at (14.124, 5.136) w 1.975
+      suite_declared: removed suite_revit-016 passage open at (14.124, 5.136) w 1.975
+  HEAD_SHARE x1.5 = 1.4249999999999998: 2 records; scores {'suite_first_run': [[15, 16, 6], [14, 16, 6]], 'suite_declared': [[15, 16, 1], [14, 16, 1]]}
+      suite_first_run: removed suite_revit-018 passage open at (14.124, 5.136) w 1.975
+      suite_declared: removed suite_revit-016 passage open at (14.124, 5.136) w 1.975
+  FURN_BAND x0.5 = 0.02: 3 records; scores {'suite_declared': [[15, 16, 1], [15, 16, 2]]}
+      suite_declared: added   suite_revit-008 passage open at (14.284, 11.209) w 2.761
+      suite_declared: changed suite_revit-007->suite_revit-007 door->door at (9.517, 5.701) w 0.7->0.7: a [9.5166, 5.3507] -> [9.5166, 6.0507]; b [9.5166, 6.0507] -> [9.5166, 5.3507]; hinge a -> b; swing left -> right
+      suite_declared: changed suite_revit-031->suite_revit-032 window->window at (12.893, 11.835) w 0.807->0.807: a [12.7888, 11.4449] -> [12.8295, 11.434]; b [12.9977, 12.2245] -> [13.0383, 12.2136]; glazing [0.148, 0.248] -> [0.19, 0.29]; wallThickness 0.097 -> 0.181
+  RECESS_DEPTH x0.5 = 0.425: 2 records; scores {'older': [[139, 143, 7], [139, 143, 8]], 'tower': [[54, 54, 4], [54, 54, 5]]}
+      sukhumvit: added   ground-030 passage open at (14.898, 16.208) w 0.8
+      l29: added   L29-020 passage open at (2.451, -39.837) w 2.45
+  RECESS_DEPTH x1.5 = 1.275: 1 records; scores {'older': [[139, 143, 7], [138, 143, 7]]}
+      sukhumvit: removed ground-021 passage open at (12.898, 17.509) w 3.301
+  RECESS_COVER x1.5 = 1.2000000000000002: 7 records; scores {'older': [[139, 143, 7], [139, 143, 8]], 'tower': [[54, 54, 4], [54, 54, 6]], 'suite_first_run': [[15, 16, 6], [15, 16, 8]], 'suite_declared': [[15, 16, 1], [15, 16, 3]]}
+      sukhumvit: added   ground-030 passage open at (14.898, 16.208) w 0.8
+      l29: added   L29-020 passage open at (2.451, -39.837) w 2.45
+      l30: added   L30-028 passage open at (2.370, -39.838) w 2.453
+      suite_first_run: added   suite_revit-025 passage open at (19.674, 1.159) w 1.175

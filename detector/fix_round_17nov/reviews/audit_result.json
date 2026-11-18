@@ -1,0 +1,3145 @@
+{
+ "about": "The blind audit of door finder 2 (DR-7.6, step OD): both auditors' verdicts on the 17 places against the secret map, made by analyze_audit.py. Development figures, never the held-out result.",
+ "madeFrom": {
+  "secretMap": {
+   "file": "secret_map.json",
+   "sha1": "7e95530e1fab28822bb8b147ab2fb6d331f1acaa"
+  },
+  "places": {
+   "file": "places.json",
+   "sha1": "fee482d0c77684aa0d6ad29286267202a9155e30"
+  },
+  "verdicts": {
+   "auditor1": {
+    "file": "verdicts_auditor1.json",
+    "sha1": "8853adc6115b2c6b23ca3b58b569c4cd34b2e783",
+    "date": "2026-11-18",
+    "inputsUsed": [
+     "INSTRUCTIONS.md",
+     "places.json",
+     "verdicts_TEMPLATE.json",
+     "places/P01.png ... places/P17.png",
+     "drawings/{l29,l30,presidential,suite_revit,sukhumvit}/prims.pkl (sha1 checked against places.json) read with work_auditor1/q.py (item listing by window and layer) and ad-hoc python -B snippets",
+     "own pictures drawn from the caches with work_auditor1/draw.py (p02_zoom, p02_tight, gym, p05_ctx, p10_ctx, p12_ctx, p13_ctx, upper_wing, p15_ctx, p17_zoom, suk_ground_west, ground_ne)"
+    ],
+    "notRead": [
+     "C:/Users/DWP2/AppData/Local/Temp/wt-od/audit_secret/ (not opened)",
+     "anything else under C:/Users/DWP2/AppData/Local/Temp/wt-od/ outside audit/INSTRUCTIONS.md, places.json, places/, drawings/ and verdicts_TEMPLATE.json (not opened)",
+     "the project folder C:/Users/DWP2/Desktop/Project walkthrough/ (not opened), including detector/ and app/docs/doors/",
+     "any detector output, answer key, earlier audit or list of openings (not opened)",
+     "the other auditor's answer file and working folder (not opened)",
+     "note: the session started with the user's short auto-loaded memory index and git status in context (file names and one-line project notes, no opening lists or answers for these places); nothing forbidden was opened"
+    ]
+   },
+   "auditor2": {
+    "file": "verdicts_auditor2.json",
+    "sha1": "6d960111e8beef239e8b91318117ab6cf411005f",
+    "date": "2026-11-18",
+    "inputsUsed": [
+     "INSTRUCTIONS.md",
+     "places.json",
+     "verdicts_TEMPLATE.json",
+     "places/P01-P17.png",
+     "drawings/*/prims.pkl (l29, l30, presidential, suite_revit, sukhumvit) read with work_auditor2/q.py and work_auditor2/arcs.py",
+     "own pictures drawn from the caches with work_auditor2/draw.py (work_auditor2/*.png)"
+    ],
+    "notRead": [
+     "C:/Users/DWP2/AppData/Local/Temp/wt-od/audit_secret/ - not opened",
+     "anything else under C:/Users/DWP2/AppData/Local/Temp/wt-od/ outside audit/ - not opened",
+     "C:/Users/DWP2/Desktop/Project walkthrough/ (incl. detector/ and app/docs/doors/) - no file opened",
+     "the other auditor's answer file (verdicts_auditor1.json) and working folder (work_auditor1/) - not opened; I only saw their names in a final listing of audit/",
+     "no detector output, earlier audit or answer key opened",
+     "note: my session context showed the project git status and memory titles (file names only); I opened none of those files"
+    ]
+   }
+  },
+  "seed": 1118
+ },
+ "checks": {
+  "scorer": {
+   "path": "score.py",
+   "sha1": "eefd717cd80bd0e302ba530e98ca0cd040c94e00"
+  },
+  "v1": {
+   "sha1": "14a570251f6d0af4e92037db2db69322b31cc065",
+   "inSecretMap": "14a570251f6d0af4e92037db2db69322b31cc065",
+   "same": true
+  },
+  "v2": {
+   "sha1": "71f71477fed110ee2be89ee94e5f164c49dae7f9",
+   "inSecretMap": "71f71477fed110ee2be89ee94e5f164c49dae7f9",
+   "same": true
+  },
+  "gateExceptions": {
+   "sha1": "193290f72533d086c98de0cf33cf7d7d88fc43ef",
+   "inSecretMap": "193290f72533d086c98de0cf33cf7d7d88fc43ef",
+   "same": true
+  },
+  "records v1/sukhumvit": {
+   "sha1": "5af12b043d3f8caacffec9d1293691af9db156bc",
+   "inSecretMap": "5af12b043d3f8caacffec9d1293691af9db156bc",
+   "same": true
+  },
+  "records v1/presidential": {
+   "sha1": "b9fb45f8bdd86da4d3f74e13f61d08856be26bf9",
+   "inSecretMap": "b9fb45f8bdd86da4d3f74e13f61d08856be26bf9",
+   "same": true
+  },
+  "records v1/l29": {
+   "sha1": "14c52c1a59288a0f20c8d9004ef213d316dd64dc",
+   "inSecretMap": "14c52c1a59288a0f20c8d9004ef213d316dd64dc",
+   "same": true
+  },
+  "records v1/l30": {
+   "sha1": "26aaf35bb7eaaee5ac8d55b1adef19abac96b445",
+   "inSecretMap": "26aaf35bb7eaaee5ac8d55b1adef19abac96b445",
+   "same": true
+  },
+  "records v1/suite_first_run": {
+   "sha1": "f362a9852d0385a8387b5b8473739962f07415f9",
+   "inSecretMap": "f362a9852d0385a8387b5b8473739962f07415f9",
+   "same": true
+  },
+  "records v1/suite_declared": {
+   "sha1": "f362a9852d0385a8387b5b8473739962f07415f9",
+   "inSecretMap": "f362a9852d0385a8387b5b8473739962f07415f9",
+   "same": true
+  },
+  "records v1/suite_owner": {
+   "sha1": "2651015d9d6075b17df47e9db9ccc8889154ae09",
+   "inSecretMap": "2651015d9d6075b17df47e9db9ccc8889154ae09",
+   "same": true
+  },
+  "records v2/sukhumvit": {
+   "sha1": "ab0df75dd300de41ecdc86ade48aee3c32708a67",
+   "inSecretMap": "ab0df75dd300de41ecdc86ade48aee3c32708a67",
+   "same": true
+  },
+  "records v2/presidential": {
+   "sha1": "b9fb45f8bdd86da4d3f74e13f61d08856be26bf9",
+   "inSecretMap": "b9fb45f8bdd86da4d3f74e13f61d08856be26bf9",
+   "same": true
+  },
+  "records v2/l29": {
+   "sha1": "7f50d5911bc28c9de21397451e3a6cc7dc019055",
+   "inSecretMap": "7f50d5911bc28c9de21397451e3a6cc7dc019055",
+   "same": true
+  },
+  "records v2/l30": {
+   "sha1": "60f5405314a435f931df41f38a5d101bfb226894",
+   "inSecretMap": "60f5405314a435f931df41f38a5d101bfb226894",
+   "same": true
+  },
+  "records v2/suite_first_run": {
+   "sha1": "94a39016d1c2e75e2488e6a0ddb2b48537ca47ed",
+   "inSecretMap": "94a39016d1c2e75e2488e6a0ddb2b48537ca47ed",
+   "same": true
+  },
+  "records v2/suite_declared": {
+   "sha1": "250b7d98b6da7a23e8feee7f24adf5820475e77e",
+   "inSecretMap": "250b7d98b6da7a23e8feee7f24adf5820475e77e",
+   "same": true
+  },
+  "records v2/suite_owner": {
+   "sha1": "a04bda900925a20b42809ac4d7a8793bd39e59ab",
+   "inSecretMap": "a04bda900925a20b42809ac4d7a8793bd39e59ab",
+   "same": true
+  },
+  "key keys/final/all.json": {
+   "sha1": "3333ea537285f579d13aef5659c4614a32a1ea1c",
+   "inSecretMap": "3333ea537285f579d13aef5659c4614a32a1ea1c",
+   "same": true
+  },
+  "key keys/suite_revit/suite_revit_audited.json": {
+   "sha1": "07ad2201546f044a35b9a65b0c85eccfa28c454c",
+   "inSecretMap": "07ad2201546f044a35b9a65b0c85eccfa28c454c",
+   "same": true
+  },
+  "key keys/tower/tower_audited.json": {
+   "sha1": "b302fe7a3d6aa6d2249ecfdb1aa79084fd3f80f5",
+   "inSecretMap": "b302fe7a3d6aa6d2249ecfdb1aa79084fd3f80f5",
+   "same": true
+  },
+  "cache l29": {
+   "sha1": "3d99c2b63b03700ec01bb6caf84b8b18cb75c35d",
+   "inSecretMap": "3d99c2b63b03700ec01bb6caf84b8b18cb75c35d",
+   "same": true
+  },
+  "cache l30": {
+   "sha1": "8bafa13f8fdb8f20c06e6f92a228bb0e33017c1e",
+   "inSecretMap": "8bafa13f8fdb8f20c06e6f92a228bb0e33017c1e",
+   "same": true
+  },
+  "cache presidential": {
+   "sha1": "35c6f3bd6fded1f4532cd6ab0fcdd5c80512b2b5",
+   "inSecretMap": "35c6f3bd6fded1f4532cd6ab0fcdd5c80512b2b5",
+   "same": true
+  },
+  "cache suite_revit": {
+   "sha1": "5d276e46839a5b7a3d8d5aac73984c525d2adba6",
+   "inSecretMap": "5d276e46839a5b7a3d8d5aac73984c525d2adba6",
+   "same": true
+  },
+  "cache sukhumvit": {
+   "sha1": "e78c119abfb9746662e5598d7f2d978a10f5cd01",
+   "inSecretMap": "e78c119abfb9746662e5598d7f2d978a10f5cd01",
+   "same": true
+  },
+  "auditors' copy l29": {
+   "sha1": "3d99c2b63b03700ec01bb6caf84b8b18cb75c35d",
+   "inSecretMap": "3d99c2b63b03700ec01bb6caf84b8b18cb75c35d",
+   "same": true
+  },
+  "auditors' copy l30": {
+   "sha1": "8bafa13f8fdb8f20c06e6f92a228bb0e33017c1e",
+   "inSecretMap": "8bafa13f8fdb8f20c06e6f92a228bb0e33017c1e",
+   "same": true
+  },
+  "auditors' copy presidential": {
+   "sha1": "35c6f3bd6fded1f4532cd6ab0fcdd5c80512b2b5",
+   "inSecretMap": "35c6f3bd6fded1f4532cd6ab0fcdd5c80512b2b5",
+   "same": true
+  },
+  "auditors' copy suite_revit": {
+   "sha1": "5d276e46839a5b7a3d8d5aac73984c525d2adba6",
+   "inSecretMap": "5d276e46839a5b7a3d8d5aac73984c525d2adba6",
+   "same": true
+  },
+  "auditors' copy sukhumvit": {
+   "sha1": "e78c119abfb9746662e5598d7f2d978a10f5cd01",
+   "inSecretMap": "e78c119abfb9746662e5598d7f2d978a10f5cd01",
+   "same": true
+  }
+ },
+ "outcome": {
+  "rule": "DR-7.6: a passage door finder 2 removes that both auditors judge a real opening changes the rule before drop 2 (a split verdict is reported and changes nothing by itself)",
+  "removedPassages": {
+   "P06": {
+    "tag": "f-ground-030",
+    "agreement": "both not an opening",
+    "verdicts": {
+     "auditor1": "not an opening (0.7)",
+     "auditor2": "not an opening (0.7)"
+    }
+   },
+   "P14": {
+    "tag": "f-L30-028",
+    "agreement": "both not an opening",
+    "verdicts": {
+     "auditor1": "not an opening (0.85)",
+     "auditor2": "not an opening (0.8)"
+    }
+   },
+   "P16": {
+    "tag": "f-L29-020",
+    "agreement": "both not an opening",
+    "verdicts": {
+     "auditor1": "not an opening (0.85)",
+     "auditor2": "not an opening (0.8)"
+    }
+   }
+  },
+  "bothRealOnARemovedPassage": [],
+  "splitOnARemovedPassage": [],
+  "anyRealVerdictOnARemovedPassage": [],
+  "ruleMustChange": false,
+  "drop2": "drop 2 is drop 1: openings_v2.py sha1 71f71477fed110ee2be89ee94e5f164c49dae7f9 (no rule changes)",
+  "gateEntries": {
+   "count": 21,
+   "accepted": 21,
+   "notAccepted": [],
+   "notChecked": []
+  }
+ },
+ "agreementBetweenTheAuditors": {
+  "both real": 10,
+  "both not an opening": 7,
+  "split": 0,
+  "sameKindWhereBothReal": 10,
+  "endsApartWhereBothReal (m, max)": 0.0
+ },
+ "byCategory": {
+  "kept control (both find; a key opening)": {
+   "places": [
+    "P01",
+    "P02",
+    "P03",
+    "P05"
+   ],
+   "both real": 4,
+   "both not an opening": 0,
+   "split": 0,
+   "readAsDoorFinder2Does": 4
+  },
+  "suite: unscored fields of a scored change": {
+   "places": [
+    "P04",
+    "P08",
+    "P09",
+    "P11"
+   ],
+   "both real": 4,
+   "both not an opening": 0,
+   "split": 0,
+   "readAsDoorFinder2Does": 4
+  },
+  "removed by v2 (older drawings and tower)": {
+   "places": [
+    "P06",
+    "P14",
+    "P16"
+   ],
+   "both real": 0,
+   "both not an opening": 3,
+   "split": 0,
+   "readAsDoorFinder2Does": 3
+  },
+  "suite: unscored change (layer 0 declared)": {
+   "places": [
+    "P07",
+    "P15"
+   ],
+   "both real": 2,
+   "both not an opening": 0,
+   "split": 0,
+   "readAsDoorFinder2Does": 2
+  },
+  "not an opening, reported by neither (the key rejects it)": {
+   "places": [
+    "P10",
+    "P12",
+    "P13",
+    "P17"
+   ],
+   "both real": 0,
+   "both not an opening": 4,
+   "split": 0,
+   "readAsDoorFinder2Does": 4
+  }
+ },
+ "gateEntries": {
+  "f-ground-030": {
+   "places": [
+    "P06"
+   ],
+   "acceptedByTheAuditors": true,
+   "how": "this audit (both auditors)"
+  },
+  "f-L29-020": {
+   "places": [
+    "P16"
+   ],
+   "acceptedByTheAuditors": true,
+   "how": "this audit (both auditors)"
+  },
+  "f-L30-028": {
+   "places": [
+    "P14"
+   ],
+   "acceptedByTheAuditors": true,
+   "how": "this audit (both auditors)"
+  },
+  "a-SR-01": {
+   "places": [],
+   "acceptedByTheAuditors": true,
+   "how": "the 10 Nov blind audit (P21, key opening missed): auditor1 real door 1.100 m, auditor2 real door 1.100 m"
+  },
+  "a-SR-02": {
+   "places": [],
+   "acceptedByTheAuditors": true,
+   "how": "the 10 Nov blind audit (P17, key opening missed): auditor1 real door 1.100 m, auditor2 real door 1.100 m"
+  },
+  "a-SR-04": {
+   "places": [],
+   "acceptedByTheAuditors": true,
+   "how": "the 10 Nov blind audit (P08, key opening missed): auditor1 real door 1.100 m, auditor2 real door 1.100 m"
+  },
+  "a-SR-11": {
+   "places": [],
+   "acceptedByTheAuditors": true,
+   "how": "the 10 Nov blind audit (P04, key opening missed): auditor1 real door 1.100 m, auditor2 real door 1.100 m"
+  },
+  "a-SR-06": {
+   "places": [
+    "P04"
+   ],
+   "acceptedByTheAuditors": true,
+   "how": "this audit (both auditors)"
+  },
+  "a-SR-10": {
+   "places": [
+    "P08"
+   ],
+   "acceptedByTheAuditors": true,
+   "how": "this audit (both auditors)"
+  },
+  "ab-SR-15": {
+   "places": [
+    "P09"
+   ],
+   "acceptedByTheAuditors": true,
+   "how": "this audit (both auditors)",
+   "alsoThe10NovAudit": "passage 1.175 m (suite_revit-016): 10 Nov P09: auditor1 not real, auditor2 not real"
+  },
+  "ab-SR-16": {
+   "places": [
+    "P11"
+   ],
+   "acceptedByTheAuditors": true,
+   "how": "this audit (both auditors)",
+   "alsoThe10NovAudit": "passage 1.175 m (suite_revit-017): 10 Nov P02: auditor1 not real, auditor2 not real"
+  },
+  "d-SR-08": {
+   "places": [],
+   "acceptedByTheAuditors": true,
+   "how": "the 10 Nov blind audit (P16, key opening missed): auditor1 real passage 1.975 m, auditor2 real passage 1.975 m"
+  },
+  "ab-SR-15-owner": {
+   "places": [
+    "P09"
+   ],
+   "acceptedByTheAuditors": true,
+   "how": "this audit (both auditors)"
+  },
+  "ab-SR-16-owner": {
+   "places": [
+    "P11"
+   ],
+   "acceptedByTheAuditors": true,
+   "how": "this audit (both auditors)"
+  },
+  "e-extra-003": {
+   "places": [],
+   "acceptedByTheAuditors": true,
+   "how": "the 10 Nov blind audit (P06, detector extra): auditor1 not real, auditor2 not real"
+  },
+  "e-extra-005": {
+   "places": [],
+   "acceptedByTheAuditors": true,
+   "how": "the 10 Nov blind audit (P13, detector extra): auditor1 not real, auditor2 not real"
+  },
+  "e-extra-011": {
+   "places": [],
+   "acceptedByTheAuditors": true,
+   "how": "the 10 Nov blind audit (P19, detector extra): auditor1 not real, auditor2 not real"
+  },
+  "e-extra-012": {
+   "places": [],
+   "acceptedByTheAuditors": true,
+   "how": "the 10 Nov blind audit (P01, detector extra): auditor1 not real, auditor2 not real"
+  },
+  "e-extra-014": {
+   "places": [],
+   "acceptedByTheAuditors": true,
+   "how": "the 10 Nov blind audit (P20, detector extra): auditor1 not real, auditor2 not real"
+  },
+  "e-bay-window": {
+   "places": [
+    "P07"
+   ],
+   "acceptedByTheAuditors": true,
+   "how": "this audit (both auditors)"
+  },
+  "e-hinge-SR-19": {
+   "places": [
+    "P15"
+   ],
+   "acceptedByTheAuditors": true,
+   "how": "this audit (both auditors)"
+  }
+ },
+ "tenNovAudit": {
+  "folder": "audit",
+  "secretMapSha1": "8355eaae9123b7d50b55819ddb046ce014cac3da",
+  "verdictsSha1": {
+   "auditor1": "3eb406025e10c8293b5229a3021d3791d86cc0b2",
+   "auditor2": "e28e5ccfcf932ab89c994473fdc9f4495848d795"
+  },
+  "entries": {
+   "a-SR-01": {
+    "place10Nov": "P21",
+    "source10Nov": "key opening missed",
+    "claim": "door 1.100 m (SR-01)",
+    "verdicts": {
+     "auditor1": {
+      "verdict": "real",
+      "kind": "door",
+      "width": 1.1,
+      "confidence": 0.95
+     },
+     "auditor2": {
+      "verdict": "real",
+      "kind": "door",
+      "width": 1.1,
+      "confidence": "high"
+     }
+    },
+    "samePlaceAsTheEntry": true,
+    "accepted": true
+   },
+   "a-SR-02": {
+    "place10Nov": "P17",
+    "source10Nov": "key opening missed",
+    "claim": "door 1.100 m (SR-02)",
+    "verdicts": {
+     "auditor1": {
+      "verdict": "real",
+      "kind": "door",
+      "width": 1.1,
+      "confidence": 0.94
+     },
+     "auditor2": {
+      "verdict": "real",
+      "kind": "door",
+      "width": 1.1,
+      "confidence": "high"
+     }
+    },
+    "samePlaceAsTheEntry": true,
+    "accepted": true
+   },
+   "a-SR-04": {
+    "place10Nov": "P08",
+    "source10Nov": "key opening missed",
+    "claim": "door 1.100 m (SR-04)",
+    "verdicts": {
+     "auditor1": {
+      "verdict": "real",
+      "kind": "door",
+      "width": 1.1,
+      "confidence": 0.95
+     },
+     "auditor2": {
+      "verdict": "real",
+      "kind": "door",
+      "width": 1.1,
+      "confidence": "high"
+     }
+    },
+    "samePlaceAsTheEntry": true,
+    "accepted": true
+   },
+   "a-SR-11": {
+    "place10Nov": "P04",
+    "source10Nov": "key opening missed",
+    "claim": "door 1.100 m (SR-11)",
+    "verdicts": {
+     "auditor1": {
+      "verdict": "real",
+      "kind": "door",
+      "width": 1.1,
+      "confidence": 0.95
+     },
+     "auditor2": {
+      "verdict": "real",
+      "kind": "door",
+      "width": 1.1,
+      "confidence": "high"
+     }
+    },
+    "samePlaceAsTheEntry": true,
+    "accepted": true
+   },
+   "d-SR-08": {
+    "place10Nov": "P16",
+    "source10Nov": "key opening missed",
+    "claim": "passage 1.975 m (SR-08)",
+    "verdicts": {
+     "auditor1": {
+      "verdict": "real",
+      "kind": "passage",
+      "width": 1.975,
+      "confidence": 0.92
+     },
+     "auditor2": {
+      "verdict": "real",
+      "kind": "passage",
+      "width": 1.975,
+      "confidence": "high"
+     }
+    },
+    "samePlaceAsTheEntry": true,
+    "accepted": true
+   },
+   "e-extra-003": {
+    "place10Nov": "P06",
+    "source10Nov": "detector extra",
+    "claim": "passage 2.761 m (suite_revit-003)",
+    "verdicts": {
+     "auditor1": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": 0.75
+     },
+     "auditor2": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": "high"
+     }
+    },
+    "samePlaceAsTheEntry": true,
+    "accepted": true
+   },
+   "e-extra-005": {
+    "place10Nov": "P13",
+    "source10Nov": "detector extra",
+    "claim": "passage 0.699 m (suite_revit-005)",
+    "verdicts": {
+     "auditor1": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": 0.97
+     },
+     "auditor2": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": "high"
+     }
+    },
+    "samePlaceAsTheEntry": true,
+    "accepted": true
+   },
+   "e-extra-011": {
+    "place10Nov": "P19",
+    "source10Nov": "detector extra",
+    "claim": "passage 0.708 m (suite_revit-011)",
+    "verdicts": {
+     "auditor1": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": 0.95
+     },
+     "auditor2": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": "high"
+     }
+    },
+    "samePlaceAsTheEntry": true,
+    "accepted": true
+   },
+   "e-extra-012": {
+    "place10Nov": "P01",
+    "source10Nov": "detector extra",
+    "claim": "passage 1.071 m (suite_revit-012)",
+    "verdicts": {
+     "auditor1": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": 0.95
+     },
+     "auditor2": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": "high"
+     }
+    },
+    "samePlaceAsTheEntry": true,
+    "accepted": true
+   },
+   "e-extra-014": {
+    "place10Nov": "P20",
+    "source10Nov": "detector extra",
+    "claim": "passage 1.692 m (suite_revit-014)",
+    "verdicts": {
+     "auditor1": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": 0.9
+     },
+     "auditor2": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": "high"
+     }
+    },
+    "samePlaceAsTheEntry": true,
+    "accepted": true
+   },
+   "ab-SR-15 (v1 passage 016)": {
+    "place10Nov": "P09",
+    "source10Nov": "detector extra",
+    "claim": "passage 1.175 m (suite_revit-016)",
+    "verdicts": {
+     "auditor1": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": 0.8
+     },
+     "auditor2": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": "medium-high"
+     }
+    },
+    "samePlaceAsTheEntry": true,
+    "accepted": true
+   },
+   "ab-SR-16 (v1 passage 017)": {
+    "place10Nov": "P02",
+    "source10Nov": "detector extra",
+    "claim": "passage 1.175 m (suite_revit-017)",
+    "verdicts": {
+     "auditor1": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": 0.8
+     },
+     "auditor2": {
+      "verdict": "not real",
+      "kind": null,
+      "width": null,
+      "confidence": "medium-high"
+     }
+    },
+    "samePlaceAsTheEntry": true,
+    "accepted": true
+   }
+  }
+ },
+ "places": [
+  {
+   "place": "P01",
+   "tag": "control-L29W-06",
+   "category": "kept control (both find; a key opening)",
+   "drawing": "l29",
+   "floor": "tower:L29",
+   "mainRun": "l29",
+   "gateEntries": [],
+   "inShort": {
+    "run": "l29",
+    "v1": "passage open 0.900 m (L29-018)",
+    "v2": "passage open 0.900 m (L29-018)",
+    "key": "passage L29W-06 0.900 m"
+   },
+   "why": "L29W-06, a doorless WC entry (Revit Door-Opening family, 0.90 m): rule (d) is true there with no change (DR-2.4); v1 and v2 both report it (L29-018).",
+   "asksHinge": false,
+   "auditor1": {
+    "verdict": "doorless opening",
+    "real": true,
+    "kind": "passage",
+    "ends": [
+     [
+      1.78,
+      -35.73
+     ],
+     [
+      2.68,
+      -35.73
+     ]
+    ],
+    "width": 0.9,
+    "widthGiven": 0.9,
+    "subtype": "open passage (toilet entry), Revit 'Door-Opening' family, no leaf",
+    "wallThickness": 0.12,
+    "whatIsThere": "doorless entry from the corridor into the toilet's entry lobby",
+    "confidence": 0.9,
+    "reasons": "Block 'Door-Opening - 900 x 2000' at (2.22,-35.73) cuts the 120 mm A-WALL-PATT wall (y -35.79..-35.67) between jamb lines x=1.7807 and x=2.6807 (A-DETL-MEDM) with dashed overhead head lines; no leaf or swing anywhere; it links the corridor to the toilet vestibule.",
+    "against": {
+     "key": {
+      "id": "L29W-06",
+      "kind": "passage",
+      "width": 0.9,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.0,
+      "endsError": 0.001,
+      "widthDiff": 0.0,
+      "wallThickness": 0.12
+     },
+     "v1": {
+      "id": "L29-018",
+      "kind": "passage",
+      "width": 0.9,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.0,
+      "endsError": 0.001,
+      "widthDiff": 0.0,
+      "wallThickness": 0.12
+     },
+     "v2": {
+      "id": "L29-018",
+      "kind": "passage",
+      "width": 0.9,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.0,
+      "endsError": 0.001,
+      "widthDiff": 0.0,
+      "wallThickness": 0.12
+     }
+    },
+    "nearerFinder": "same"
+   },
+   "auditor2": {
+    "verdict": "doorless opening",
+    "real": true,
+    "kind": "passage",
+    "ends": [
+     [
+      1.78,
+      -35.73
+     ],
+     [
+      2.68,
+      -35.73
+     ]
+    ],
+    "width": 0.9,
+    "widthGiven": 0.9,
+    "subtype": "cased opening, Revit 'Door-Opening 900 x 2000' (no leaf), toilet entrance",
+    "wallThickness": 0.12,
+    "whatIsThere": null,
+    "confidence": 0.85,
+    "reasons": "E-W wall (A-WALL-PATT, y -35.670/-35.790) is cut between wall ends x 1.7807 and 2.6807 by block 'Door-Opening - 900 x 2000' that draws only Overhead_2_ head lines on both faces and jamb lines, no leaf or swing; door D37 further east (x 3.17-4.17) and the swing door in the cross wall at x 1.52-1.64 are outside the box.",
+    "against": {
+     "key": {
+      "id": "L29W-06",
+      "kind": "passage",
+      "width": 0.9,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.0,
+      "endsError": 0.001,
+      "widthDiff": 0.0,
+      "wallThickness": 0.12
+     },
+     "v1": {
+      "id": "L29-018",
+      "kind": "passage",
+      "width": 0.9,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.0,
+      "endsError": 0.001,
+      "widthDiff": 0.0,
+      "wallThickness": 0.12
+     },
+     "v2": {
+      "id": "L29-018",
+      "kind": "passage",
+      "width": 0.9,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.0,
+      "endsError": 0.001,
+      "widthDiff": 0.0,
+      "wallThickness": 0.12
+     }
+    },
+    "nearerFinder": "same"
+   },
+   "agreement": "both real",
+   "sameKindBetweenAuditors": true,
+   "endsApartBetweenAuditors": 0.0,
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P02",
+   "tag": "control-GW-10",
+   "category": "kept control (both find; a key opening)",
+   "drawing": "sukhumvit",
+   "floor": "sukhumvit:ground",
+   "mainRun": "sukhumvit",
+   "gateEntries": [],
+   "inShort": {
+    "run": "sukhumvit",
+    "v1": "passage open 3.301 m (ground-021)",
+    "v2": "passage open 3.301 m (ground-021)",
+    "key": "passage GW-10 3.300 m"
+   },
+   "why": "GW-10, the open side of the gym (3.30 m passage, key confidence low): the nearest key passage to rule (f), window GW-06 1.10 m clear behind it (DR-2.6); v1 and v2 both report it (ground-021).",
+   "asksHinge": false,
+   "auditor1": {
+    "verdict": "doorless opening",
+    "real": true,
+    "kind": "passage",
+    "ends": [
+     [
+      12.9,
+      15.86
+     ],
+     [
+      12.9,
+      19.16
+     ]
+    ],
+    "width": 3.3,
+    "widthGiven": 3.3,
+    "subtype": "open east side of the gym onto the corridor, a single edge/threshold line drawn across",
+    "wallThickness": 0.1,
+    "whatIsThere": "the gym's whole east side between the wall corner at y=15.8585 and the wall stub ending at y=19.159",
+    "confidence": 0.5,
+    "reasons": "On the wall line x 12.85-12.95 the double wall lines stop at y=15.8585 and at the closed stub end y=19.159; between them is only one WALL line (x=12.9483, h=10452), with no inner face, door, jambs or glass layers, and the gym has no other inside entrance (its west side is a sliding glass door to outside), so I read an open side with an edge line; the other reading is a thin wall or glass screen drawn as one line; the door at y=15.81 (x 13.0-14.0) is in a cross wall and crosses the box.",
+    "against": {
+     "key": {
+      "id": "GW-10",
+      "kind": "passage",
+      "width": 3.3,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": -0.0,
+      "wallThickness": 0.1
+     },
+     "v1": {
+      "id": "ground-021",
+      "kind": "passage",
+      "width": 3.3,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": -0.0,
+      "wallThickness": 0.1
+     },
+     "v2": {
+      "id": "ground-021",
+      "kind": "passage",
+      "width": 3.3,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": -0.0,
+      "wallThickness": 0.1
+     }
+    },
+    "nearerFinder": "same"
+   },
+   "auditor2": {
+    "verdict": "doorless opening",
+    "real": true,
+    "kind": "passage",
+    "ends": [
+     [
+      12.9,
+      15.86
+     ],
+     [
+      12.9,
+      19.16
+     ]
+    ],
+    "width": 3.3,
+    "widthGiven": 3.3,
+    "subtype": "open side of the gym onto the hall, single edge line drawn across",
+    "wallThickness": 0.1,
+    "whatIsThere": null,
+    "confidence": 0.6,
+    "reasons": "Wall line x 12.85-12.95 has wall ends at y 15.86 (south wall corner) and 19.16 (pier 12.85-12.95 x 19.16-19.46); between them only one WALL polyline at x 12.948 (no second face, nothing on WALL-GL/WIN, no leaf) and the gym has no other door, so the side must be walkable; read as an open side with an edge/threshold line (a glass screen is the less likely reading); the door at x 13.0-14.0, y 15.8 is in the cross wall.",
+    "against": {
+     "key": {
+      "id": "GW-10",
+      "kind": "passage",
+      "width": 3.3,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": -0.0,
+      "wallThickness": 0.1
+     },
+     "v1": {
+      "id": "ground-021",
+      "kind": "passage",
+      "width": 3.3,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": -0.0,
+      "wallThickness": 0.1
+     },
+     "v2": {
+      "id": "ground-021",
+      "kind": "passage",
+      "width": 3.3,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": -0.0,
+      "wallThickness": 0.1
+     }
+    },
+    "nearerFinder": "same"
+   },
+   "agreement": "both real",
+   "sameKindBetweenAuditors": true,
+   "endsApartBetweenAuditors": 0.0,
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P03",
+   "tag": "control-L30W-05",
+   "category": "kept control (both find; a key opening)",
+   "drawing": "l30",
+   "floor": "tower:L30",
+   "mainRun": "l30",
+   "gateEntries": [],
+   "inShort": {
+    "run": "l30",
+    "v1": "passage open 0.900 m (L30-014)",
+    "v2": "passage open 0.900 m (L30-014)",
+    "key": "passage L30W-05 0.899 m"
+   },
+   "why": "L30W-05, the doorless WC entry of level 30 (0.90 m): rule (d) is true there with no change (DR-2.4); v1 and v2 both report it (L30-014).",
+   "asksHinge": false,
+   "auditor1": {
+    "verdict": "doorless opening",
+    "real": true,
+    "kind": "passage",
+    "ends": [
+     [
+      1.78,
+      -35.74
+     ],
+     [
+      2.68,
+      -35.74
+     ]
+    ],
+    "width": 0.9,
+    "widthGiven": 0.9,
+    "subtype": "open passage (toilet entry), Revit 'Door-Opening' family, no leaf",
+    "wallThickness": 0.1,
+    "whatIsThere": "doorless entry from the corridor into the toilet's entry lobby",
+    "confidence": 0.9,
+    "reasons": "Block 'Door-Opening - 900 x 2000' at (2.22,-35.74) cuts the 100 mm A-WALL-PATT wall (y -35.79..-35.69) between jamb lines x=1.7807 and x=2.6807 with dashed overhead head lines; no leaf or swing; the same toilet entry as on level 29.",
+    "against": {
+     "key": {
+      "id": "L30W-05",
+      "kind": "passage",
+      "width": 0.899,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.0,
+      "endsError": 0.001,
+      "widthDiff": 0.001,
+      "wallThickness": 0.1
+     },
+     "v1": {
+      "id": "L30-014",
+      "kind": "passage",
+      "width": 0.9,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.0,
+      "endsError": 0.001,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "v2": {
+      "id": "L30-014",
+      "kind": "passage",
+      "width": 0.9,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.0,
+      "endsError": 0.001,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     }
+    },
+    "nearerFinder": "same"
+   },
+   "auditor2": {
+    "verdict": "doorless opening",
+    "real": true,
+    "kind": "passage",
+    "ends": [
+     [
+      1.78,
+      -35.74
+     ],
+     [
+      2.68,
+      -35.74
+     ]
+    ],
+    "width": 0.9,
+    "widthGiven": 0.9,
+    "subtype": "cased opening, Revit 'Door-Opening 900 x 2000' (no leaf), toilet entrance",
+    "wallThickness": 0.1,
+    "whatIsThere": null,
+    "confidence": 0.85,
+    "reasons": "E-W wall (A-WALL-PATT, y -35.690/-35.790) is cut between wall ends x 1.7807 and 2.6807 by block 'Door-Opening - 900 x 2000' (level 30) with Overhead_2_ head lines and jamb lines only, no leaf or swing; door D37 (x 3.18-4.18) is outside the box.",
+    "against": {
+     "key": {
+      "id": "L30W-05",
+      "kind": "passage",
+      "width": 0.899,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.0,
+      "endsError": 0.001,
+      "widthDiff": 0.001,
+      "wallThickness": 0.1
+     },
+     "v1": {
+      "id": "L30-014",
+      "kind": "passage",
+      "width": 0.9,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.0,
+      "endsError": 0.001,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "v2": {
+      "id": "L30-014",
+      "kind": "passage",
+      "width": 0.9,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.0,
+      "endsError": 0.001,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     }
+    },
+    "nearerFinder": "same"
+   },
+   "agreement": "both real",
+   "sameKindBetweenAuditors": true,
+   "endsApartBetweenAuditors": 0.0,
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P04",
+   "tag": "suite-SR-06",
+   "category": "suite: unscored fields of a scored change",
+   "drawing": "suite_revit",
+   "floor": "suite_revit",
+   "mainRun": "suite_declared",
+   "gateEntries": [
+    "a-SR-06"
+   ],
+   "inShort": {
+    "run": "suite_declared",
+    "v1": "door hinged single 0.700 m (suite_revit-021), hinged at the west end, opens south",
+    "v2": "door hinged single 0.750 m (suite_revit-003), hinged at the west end, opens south",
+    "key": "door SR-06 0.750 m"
+   },
+   "why": "SR-06 (scored): v1 0.70 m, v2 0.75 m, both right by the scorer's 0.10 m: the width decides which is nearer. Hinge and swing are the same in both (a control for the hinge question).",
+   "asksHinge": true,
+   "auditor1": {
+    "verdict": "door",
+    "real": true,
+    "kind": "door",
+    "ends": [
+     [
+      11.71,
+      3.26
+     ],
+     [
+      12.46,
+      3.26
+     ]
+    ],
+    "width": 0.75,
+    "widthGiven": 0.75,
+    "subtype": "hinged single, 0.70 m leaf (frame 11.71-12.41 clear)",
+    "wallThickness": 0.1,
+    "whatIsThere": "door from the foyer (north) into the WC (south)",
+    "confidence": 0.92,
+    "reasons": "Gap in the 100 mm layer-0 wall (y 3.21-3.31) between wall ends x=11.7116 and 12.4616, with A-DOOR-FRAM frames; a 0.70 m A-DOOR leaf is drawn open from (11.71,3.23) to (11.71,2.53); its dashed arc is centred on (11.7116,3.2291) and reaches the east frame at (12.41,3.24); the leaf swings into the WC to the south.",
+    "hinge": {
+     "end": "west end",
+     "hingePoint": [
+      11.71,
+      3.23
+     ],
+     "opensTo": "south"
+    },
+    "against": {
+     "key": {
+      "id": "SR-06",
+      "kind": "door",
+      "width": 0.75,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.002,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "v1": {
+      "id": "suite_revit-021",
+      "kind": "door",
+      "width": 0.7,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.004,
+      "endsError": 0.049,
+      "widthDiff": 0.05,
+      "wallThickness": 0.14
+     },
+     "v2": {
+      "id": "suite_revit-003",
+      "kind": "door",
+      "width": 0.75,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.004,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.14
+     }
+    },
+    "hingeAgainst": {
+     "v1": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.034
+     },
+     "v2": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.034
+     },
+     "key": {
+      "sameHingeEnd": true,
+      "hingePointApart": 0.002
+     }
+    },
+    "nearerFinder": "v2"
+   },
+   "auditor2": {
+    "verdict": "door",
+    "real": true,
+    "kind": "door",
+    "ends": [
+     [
+      11.71,
+      3.26
+     ],
+     [
+      12.46,
+      3.26
+     ]
+    ],
+    "width": 0.75,
+    "widthGiven": 0.75,
+    "subtype": "hinged single, 0.70 leaf (frames 11.66-11.71 and 12.41-12.46)",
+    "wallThickness": 0.14,
+    "whatIsThere": null,
+    "confidence": 0.95,
+    "reasons": "E-W wall (core y 3.209-3.309) cut between wall ends x 11.7116 and 12.4616 with A-DOOR-FRAM jambs; A-DOOR leaf 0.70 drawn open southward (x 11.71-11.75, y 2.53-3.23), swing arc r 0.70 centred (11.712, 3.229) closing on the east jamb; the door at x 11.49-11.64, y 3.75-4.65 is in the cross wall.",
+    "hinge": {
+     "end": "west end",
+     "hingePoint": [
+      11.71,
+      3.23
+     ],
+     "opensTo": "south"
+    },
+    "against": {
+     "key": {
+      "id": "SR-06",
+      "kind": "door",
+      "width": 0.75,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.002,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "v1": {
+      "id": "suite_revit-021",
+      "kind": "door",
+      "width": 0.7,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.004,
+      "endsError": 0.049,
+      "widthDiff": 0.05,
+      "wallThickness": 0.14
+     },
+     "v2": {
+      "id": "suite_revit-003",
+      "kind": "door",
+      "width": 0.75,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.004,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.14
+     }
+    },
+    "hingeAgainst": {
+     "v1": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.034
+     },
+     "v2": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.034
+     },
+     "key": {
+      "sameHingeEnd": true,
+      "hingePointApart": 0.002
+     }
+    },
+    "nearerFinder": "v2"
+   },
+   "agreement": "both real",
+   "sameKindBetweenAuditors": true,
+   "endsApartBetweenAuditors": 0.0,
+   "tenNovAudit": {
+    "place10Nov": "P24",
+    "source10Nov": "control: key opening found right",
+    "auditor1": {
+     "verdict": "real",
+     "kind": "door",
+     "subtype": "single hinged door: 0.665-0.70 m leaf (x 11.712-11.752, y 2.529-3.229) hinged at the west jamb, drawn open 90 deg into the small room south of the foyer (probably a WC), dashed swing r 0.70; frames; layer-0 threshold line y 3.309 across",
+     "width": 0.75,
+     "ends": [
+      [
+       11.712,
+       3.259
+      ],
+      [
+       12.462,
+       3.259
+      ]
+     ],
+     "confidence": 0.95,
+     "evidence": "Wall core y 3.209-3.309 with linings: west piece x 11.612-11.712, east piece from x 12.462."
+    },
+    "auditor2": {
+     "verdict": "real",
+     "kind": "door",
+     "subtype": "hinged, single leaf",
+     "width": 0.75,
+     "ends": [
+      [
+       11.712,
+       3.259
+      ],
+      [
+       12.462,
+       3.259
+      ]
+     ],
+     "confidence": "high",
+     "evidence": "Wall y 3.209-3.309 (+ linings) ends at x 11.712 (a 0.075 m stub beside the partition x 11.487-11.637) and 12.462. Frame lines at both jambs (12.412-12.462 east). Leaf 0.665 (x 11.712-11.752, y 2.529-3.194) drawn open 90 degrees into the small room, dashed swing r 0.70; threshold line y 3.309. A 15 mm lining fill on the small room's side (y 3.194-3.209) is drawn on across the opening (a finish line, it does not close the door)."
+    }
+   },
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P05",
+   "tag": "control-O5",
+   "category": "kept control (both find; a key opening)",
+   "drawing": "presidential",
+   "floor": "presidential:suite",
+   "mainRun": "presidential",
+   "gateEntries": [],
+   "inShort": {
+    "run": "presidential",
+    "v1": "passage open 1.100 m (suite-002)",
+    "v2": "passage open 1.100 m (suite-002)",
+    "key": "passage O5 1.100 m"
+   },
+   "why": "O5, the doorless doorway from the bedroom hall into the walk-in closet (1.10 m): the presidential passage of DR-2.6 with door D4 1.20 m clear behind it (cover 0.66); v1 and v2 both report it (suite-002).",
+   "asksHinge": false,
+   "auditor1": {
+    "verdict": "doorless opening",
+    "real": true,
+    "kind": "passage",
+    "ends": [
+     [
+      195.91,
+      -3501.76
+     ],
+     [
+      197.01,
+      -3501.76
+     ]
+    ],
+    "width": 1.1,
+    "widthGiven": 1.1,
+    "subtype": "open entry into a walk-through wardrobe",
+    "wallThickness": 0.08,
+    "whatIsThere": "gap in the north wall of the walk-in wardrobe, between the bedroom's entry zone and the wardrobe aisle",
+    "confidence": 0.8,
+    "reasons": "The thin wardrobe wall (A-1.Netcat - tuong, y -3501.72..-3501.80) ends with end lines at x=195.91 and x=197.01; nothing on any layer spans the gap except non-plotting Defpoints room outlines; the wardrobe's south wall has the same gap, so it is a walk-through closet; the door above at y=-3500.48 is outside the box.",
+    "against": {
+     "key": {
+      "id": "O5",
+      "kind": "passage",
+      "width": 1.1,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": 0.0,
+      "wallThickness": 0.08
+     },
+     "v1": {
+      "id": "suite-002",
+      "kind": "passage",
+      "width": 1.1,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": 0.0,
+      "wallThickness": 0.08
+     },
+     "v2": {
+      "id": "suite-002",
+      "kind": "passage",
+      "width": 1.1,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": 0.0,
+      "wallThickness": 0.08
+     }
+    },
+    "nearerFinder": "same"
+   },
+   "auditor2": {
+    "verdict": "doorless opening",
+    "real": true,
+    "kind": "passage",
+    "ends": [
+     [
+      195.91,
+      -3501.76
+     ],
+     [
+      197.01,
+      -3501.76
+     ]
+    ],
+    "width": 1.1,
+    "widthGiven": 1.1,
+    "subtype": "walk-in closet entrance, no door",
+    "wallThickness": 0.08,
+    "whatIsThere": null,
+    "confidence": 0.8,
+    "reasons": "Closet front partition (A-1.Netcat - tuong, y -3501.718/-3501.798) has wall ends at x 195.91 and 197.01 with no leaf, frame or swing between; the lines across the gap are Defpoints room-boundary polylines (the closet has its own boundary); the hinged door at y -3500.48 (leaf down to -3501.37) is outside the box.",
+    "against": {
+     "key": {
+      "id": "O5",
+      "kind": "passage",
+      "width": 1.1,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": 0.0,
+      "wallThickness": 0.08
+     },
+     "v1": {
+      "id": "suite-002",
+      "kind": "passage",
+      "width": 1.1,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": 0.0,
+      "wallThickness": 0.08
+     },
+     "v2": {
+      "id": "suite-002",
+      "kind": "passage",
+      "width": 1.1,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": 0.0,
+      "wallThickness": 0.08
+     }
+    },
+    "nearerFinder": "same"
+   },
+   "agreement": "both real",
+   "sameKindBetweenAuditors": true,
+   "endsApartBetweenAuditors": 0.0,
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P06",
+   "tag": "f-ground-030",
+   "category": "removed by v2 (older drawings and tower)",
+   "drawing": "sukhumvit",
+   "floor": "sukhumvit:ground",
+   "mainRun": "sukhumvit",
+   "gateEntries": [
+    "f-ground-030"
+   ],
+   "inShort": {
+    "run": "sukhumvit",
+    "v1": "passage open 0.800 m (ground-030)",
+    "v2": "nothing",
+    "key": "no opening (rejected: R-02)"
+   },
+   "why": "v1's passage ground-030 (0.80 m, an extra of the key); v2 removes it by rule (f): the mouth of a recess in front of window GW-06, 0.599 m clear behind it. The key rejects the place (g-west R-02).",
+   "asksHinge": false,
+   "auditor1": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": "mouth of a planter recess in the facade",
+    "wallThickness": null,
+    "whatIsThere": "the courtyard side of a 0.7 x 0.8 m planter recess in the facade: TREE (planter) lines at x=14.9483 and x=14.398 run between facade wall ends y=15.808 and y=16.608; the window at its back (x 14.15-14.25) is outside the box",
+    "confidence": 0.7,
+    "reasons": "The facade wall (WALL, x 14.85-14.95) stops at y=15.8083 and y=16.608, but only planter (TREE) lines span the gap, with no door, jambs or glazing; walls at y 15.71-15.81 and 16.61-16.71 close the planter's sides and a WIN window stands at its back, so by the recess rule the window is the opening, not this mouth."
+   },
+   "auditor2": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": null,
+    "wallThickness": null,
+    "whatIsThere": "open outer side of a small external planter pocket (y 15.86-16.61) where the outer wall x 14.85-14.95 stops, closed only by a TREE planter-edge line; the window at the pocket back (x 14.15-14.25, y 15.91-16.56) is outside the box",
+    "confidence": 0.7,
+    "reasons": "Outer wall lines x 14.848/14.948 stop at y 15.81 and resume at 16.61; across the gap only a TREE line at x 14.948 (another at x 14.398), no WIN, jamb or leaf; the WIN/D-JAMB window sits at the pocket back, so this is a recess mouth, neither walkable nor glazed."
+   },
+   "agreement": "both not an opening",
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P07",
+   "tag": "suite-bay-window",
+   "category": "suite: unscored change (layer 0 declared)",
+   "drawing": "suite_revit",
+   "floor": "suite_revit",
+   "mainRun": "suite_declared",
+   "gateEntries": [
+    "e-bay-window"
+   ],
+   "inShort": {
+    "run": "suite_declared",
+    "v1": "window sliding 0.807 m (suite_revit-031)",
+    "v2": "window sliding 0.807 m (suite_revit-031)",
+    "key": "optional window SR-34 0.807 m"
+   },
+   "why": "the optional curtain-wall bay facet SR-34: v1's window line and v2's lie 4 cm apart (wall thickness 0.181 -> 0.097 m); the key's glass line lies about 0.20 m west of v2's and 0.24 m west of v1's. The auditors' ends and wall thickness decide which is nearer.",
+   "asksHinge": false,
+   "auditor1": {
+    "verdict": "window",
+    "real": true,
+    "kind": "window",
+    "ends": [
+     [
+      12.61,
+      11.54
+     ],
+     [
+      12.79,
+      12.23
+     ]
+    ],
+    "width": 0.713,
+    "widthGiven": 0.71,
+    "subtype": "fixed glazed curtain-wall panel between two mullions (bay facade facet at 75 deg)",
+    "wallThickness": 0.1,
+    "whatIsThere": "one glazed facet of the exterior curtain-wall bay",
+    "confidence": 0.85,
+    "reasons": "The glass of 'System Panel - GLAZED-2447686' (A-GLAZ-CURT, 10 mm) runs from the face of 'Rectangular Mullion - 100X50' at (12.61,11.54) to the face of the next mullion at (12.79,12.23); there is no leaf or swing; it is the exterior bay facade, with curtains along it inside.",
+    "against": {
+     "key": {
+      "id": "SR-34",
+      "kind": "window",
+      "width": 0.807,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.37,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.049,
+      "widthDiff": -0.094,
+      "wallThickness": 0.1
+     },
+     "v1": {
+      "id": "suite_revit-031",
+      "kind": "window",
+      "width": 0.807,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.37,
+      "offsetOfMiddle": 0.242,
+      "endsError": 0.249,
+      "widthDiff": -0.094,
+      "wallThickness": 0.181
+     },
+     "v2": {
+      "id": "suite_revit-031",
+      "kind": "window",
+      "width": 0.807,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.38,
+      "offsetOfMiddle": 0.2,
+      "endsError": 0.208,
+      "widthDiff": -0.094,
+      "wallThickness": 0.097
+     }
+    },
+    "nearerFinder": "v2"
+   },
+   "auditor2": {
+    "verdict": "window",
+    "real": true,
+    "kind": "window",
+    "ends": [
+     [
+      12.61,
+      11.54
+     ],
+     [
+      12.79,
+      12.23
+     ]
+    ],
+    "width": 0.713,
+    "widthGiven": 0.71,
+    "subtype": "fixed glazed curtain-wall panel between two 100x50 mullions (angled facet)",
+    "wallThickness": 0.1,
+    "whatIsThere": null,
+    "confidence": 0.85,
+    "reasons": "A-GLAZ-CURT 'System Panel - GLAZED-2447686' runs parallel to the box's long side (75 deg) from the bottom mullion face (12.61, 11.54) to the top mullion face (12.79, 12.23), 0.71 m, inside the box; the dashed line east of it is an overhead edge, and the next facet turns NE outside the box.",
+    "against": {
+     "key": {
+      "id": "SR-34",
+      "kind": "window",
+      "width": 0.807,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.37,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.049,
+      "widthDiff": -0.094,
+      "wallThickness": 0.1
+     },
+     "v1": {
+      "id": "suite_revit-031",
+      "kind": "window",
+      "width": 0.807,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.37,
+      "offsetOfMiddle": 0.242,
+      "endsError": 0.249,
+      "widthDiff": -0.094,
+      "wallThickness": 0.181
+     },
+     "v2": {
+      "id": "suite_revit-031",
+      "kind": "window",
+      "width": 0.807,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.38,
+      "offsetOfMiddle": 0.2,
+      "endsError": 0.208,
+      "widthDiff": -0.094,
+      "wallThickness": 0.097
+     }
+    },
+    "nearerFinder": "v2"
+   },
+   "agreement": "both real",
+   "sameKindBetweenAuditors": true,
+   "endsApartBetweenAuditors": 0.0,
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P08",
+   "tag": "suite-SR-10",
+   "category": "suite: unscored fields of a scored change",
+   "drawing": "suite_revit",
+   "floor": "suite_revit",
+   "mainRun": "suite_declared",
+   "gateEntries": [
+    "a-SR-10"
+   ],
+   "inShort": {
+    "run": "suite_declared",
+    "v1": "door hinged single 0.700 m (suite_revit-022), hinged at the north end, opens east",
+    "v2": "door hinged single 0.800 m (suite_revit-010), hinged at the north end, opens east",
+    "key": "door SR-10 0.800 m"
+   },
+   "why": "SR-10 (scored): v1 0.70 m from the swing, v2 0.80 m in the opened gap (the scorer sees that); a/b, hinge and swing labels change too (a/left -> b/right), which no score sees. Also a hinge-question control: the 10 Nov auditors described its hinge.",
+   "asksHinge": true,
+   "auditor1": {
+    "verdict": "door",
+    "real": true,
+    "kind": "door",
+    "ends": [
+     [
+      20.51,
+      4.41
+     ],
+     [
+      20.51,
+      5.21
+     ]
+    ],
+    "width": 0.8,
+    "widthGiven": 0.8,
+    "subtype": "hinged single, 0.70 m leaf (frames inside the opening)",
+    "wallThickness": 0.2,
+    "whatIsThere": "door in the north-south wall into the BOH room to the east",
+    "confidence": 0.92,
+    "reasons": "Gap in the layer-0 north-south wall (x 20.41/20.44 to 20.61) between wall ends y=4.4091 and y=5.2091, with A-DOOR-FRAM frames inside it; a 0.70 m leaf is drawn open eastward from (20.57,5.16) to (21.27,5.16); its dashed arc is centred on (20.5666,5.1591) and reaches the south frame; it swings into the BOH room.",
+    "hinge": {
+     "end": "north end",
+     "hingePoint": [
+      20.57,
+      5.16
+     ],
+     "opensTo": "east"
+    },
+    "against": {
+     "key": {
+      "id": "SR-10",
+      "kind": "door",
+      "width": 0.8,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": -0.0,
+      "wallThickness": 0.175
+     },
+     "v1": {
+      "id": "suite_revit-022",
+      "kind": "door",
+      "width": 0.7,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": false,
+      "rightByScorer": false,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.051,
+      "widthDiff": 0.1,
+      "wallThickness": 0.2
+     },
+     "v2": {
+      "id": "suite_revit-010",
+      "kind": "door",
+      "width": 0.8,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": -0.0,
+      "wallThickness": 0.2
+     }
+    },
+    "hingeAgainst": {
+     "v1": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.058
+     },
+     "v2": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.076
+     },
+     "key": {
+      "sameHingeEnd": true,
+      "hingePointApart": 0.003
+     }
+    },
+    "nearerFinder": "v2"
+   },
+   "auditor2": {
+    "verdict": "door",
+    "real": true,
+    "kind": "door",
+    "ends": [
+     [
+      20.51,
+      4.41
+     ],
+     [
+      20.51,
+      5.21
+     ]
+    ],
+    "width": 0.8,
+    "widthGiven": 0.8,
+    "subtype": "hinged single, 0.70 leaf (frames inside the 0.80 opening)",
+    "wallThickness": 0.2,
+    "whatIsThere": null,
+    "confidence": 0.95,
+    "reasons": "N-S wall x 20.41-20.61 cut between wall ends y 4.4091 and 5.2091 with A-DOOR-FRAM jambs; leaf 0.70 drawn open eastward along y 5.12-5.16 (x 20.57-21.27), swing arc r 0.70 centred (20.567, 5.159) closing on the south jamb; the door at y approx 3.3 below is in a cross wall.",
+    "hinge": {
+     "end": "north end",
+     "hingePoint": [
+      20.57,
+      5.16
+     ],
+     "opensTo": "east"
+    },
+    "against": {
+     "key": {
+      "id": "SR-10",
+      "kind": "door",
+      "width": 0.8,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": -0.0,
+      "wallThickness": 0.175
+     },
+     "v1": {
+      "id": "suite_revit-022",
+      "kind": "door",
+      "width": 0.7,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": false,
+      "rightByScorer": false,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.051,
+      "widthDiff": 0.1,
+      "wallThickness": 0.2
+     },
+     "v2": {
+      "id": "suite_revit-010",
+      "kind": "door",
+      "width": 0.8,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.002,
+      "endsError": 0.002,
+      "widthDiff": -0.0,
+      "wallThickness": 0.2
+     }
+    },
+    "hingeAgainst": {
+     "v1": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.058
+     },
+     "v2": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.076
+     },
+     "key": {
+      "sameHingeEnd": true,
+      "hingePointApart": 0.003
+     }
+    },
+    "nearerFinder": "v2"
+   },
+   "agreement": "both real",
+   "sameKindBetweenAuditors": true,
+   "endsApartBetweenAuditors": 0.0,
+   "tenNovAudit": {
+    "place10Nov": "P22",
+    "source10Nov": "key opening found but not right",
+    "auditor1": {
+     "verdict": "real",
+     "kind": "door",
+     "subtype": "single hinged door: 0.70 m leaf (x 20.567-21.267, y 5.119-5.159) hinged at the north jamb, drawn open 90 deg into the BOH (east), dashed swing to (20.561, 4.459); 50 mm frames; the partition's core lines x 20.437 / 20.587 run across",
+     "width": 0.8,
+     "ends": [
+      [
+       20.512,
+       4.409
+      ],
+      [
+       20.512,
+       5.209
+      ]
+     ],
+     "confidence": 0.95,
+     "evidence": "Layer-0 partition: south piece x 20.437-20.612 ends at y 4.409 (the bar back-counter line also ends there), north piece x 20.412-20.612 starts at y 5.209."
+    },
+    "auditor2": {
+     "verdict": "real",
+     "kind": "door",
+     "subtype": "hinged, single leaf",
+     "width": 0.8,
+     "ends": [
+      [
+       20.512,
+       4.409
+      ],
+      [
+       20.512,
+       5.209
+      ]
+     ],
+     "confidence": "high",
+     "evidence": "Partition x 20.412-20.612 ends at y 4.409 and resumes at 5.209. Frames 4.409-4.459 and 5.159-5.209. Leaf 0.70 (x 20.567-21.267, y 5.119-5.159) drawn open 90 degrees into the BOH, dashed swing r 0.70. Core lines x 20.437/20.587 run on across."
+    }
+   },
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P09",
+   "tag": "suite-SR-15",
+   "category": "suite: unscored fields of a scored change",
+   "drawing": "suite_revit",
+   "floor": "suite_revit",
+   "mainRun": "suite_declared",
+   "gateEntries": [
+    "ab-SR-15",
+    "ab-SR-15-owner"
+   ],
+   "inShort": {
+    "run": "suite_declared",
+    "v1": "passage open 1.175 m (suite_revit-016)",
+    "v2": "door hinged single 1.000 m (suite_revit-002), hinged at the east end, opens south",
+    "key": "door SR-15 1.000 m"
+   },
+   "why": "SR-15 (scored), the unit door cut by the crop: v1 has only the recess-mouth passage 016 (judged not an opening on 10 Nov); v2 the door, hinge b (east) and swing right (south), fields no score sees.",
+   "asksHinge": true,
+   "auditor1": {
+    "verdict": "door",
+    "real": true,
+    "kind": "door",
+    "ends": [
+     [
+      19.18,
+      0.86
+     ],
+     [
+      20.18,
+      0.86
+     ]
+    ],
+    "width": 1.0,
+    "widthGiven": 1.0,
+    "subtype": "hinged single, UNIT_DOOR_SWING_1_SOLID D01 1000x2250",
+    "wallThickness": 0.1,
+    "whatIsThere": "west door of a pair either side of a column",
+    "confidence": 0.93,
+    "reasons": "Block 'UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM' at (19.68,0.86) sits in the 100 mm A-WALL (y 0.81-0.91) between wall ends x=19.1766 and x=20.1766, with frames inside; the leaf is drawn south from (20.14,0.81) and its dashed arc is centred on (20.1416,0.8091), ending at the west frame; the twin door east of the column is outside the box.",
+    "hinge": {
+     "end": "east end",
+     "hingePoint": [
+      20.14,
+      0.81
+     ],
+     "opensTo": "south"
+    },
+    "against": {
+     "key": {
+      "id": "SR-15",
+      "kind": "door",
+      "width": 1.0,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "v1": {
+      "id": "suite_revit-016",
+      "kind": "passage",
+      "width": 1.175,
+      "matchedByScorer": true,
+      "sameKind": false,
+      "sameClass": true,
+      "widthRight": false,
+      "rightByScorer": false,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.299,
+      "endsError": 0.313,
+      "widthDiff": -0.175,
+      "wallThickness": 0.1
+     },
+     "v2": {
+      "id": "suite_revit-002",
+      "kind": "door",
+      "width": 1.0,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     }
+    },
+    "hingeAgainst": {
+     "v2": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.061
+     },
+     "key": {
+      "sameHingeEnd": true,
+      "hingePointApart": 0.002
+     }
+    },
+    "nearerFinder": "v2 (by kind)"
+   },
+   "auditor2": {
+    "verdict": "door",
+    "real": true,
+    "kind": "door",
+    "ends": [
+     [
+      19.18,
+      0.86
+     ],
+     [
+      20.18,
+      0.86
+     ]
+    ],
+    "width": 1.0,
+    "widthGiven": 1.0,
+    "subtype": "hinged single unit entrance door (UNIT_DOOR_SWING_1_SOLID D01 1000x2250)",
+    "wallThickness": 0.1,
+    "whatIsThere": null,
+    "confidence": 0.95,
+    "reasons": "Block 'UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM' in the E-W wall y 0.809-0.909 between wall ends x 19.1766 and 20.1766; leaf drawn open southward at x 20.10-20.14 (cut by the view edge at y 0.01), arc r 0.93 centred (20.142, 0.809) closing on the west jamb.",
+    "hinge": {
+     "end": "east end",
+     "hingePoint": [
+      20.14,
+      0.81
+     ],
+     "opensTo": "south"
+    },
+    "against": {
+     "key": {
+      "id": "SR-15",
+      "kind": "door",
+      "width": 1.0,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "v1": {
+      "id": "suite_revit-016",
+      "kind": "passage",
+      "width": 1.175,
+      "matchedByScorer": true,
+      "sameKind": false,
+      "sameClass": true,
+      "widthRight": false,
+      "rightByScorer": false,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.299,
+      "endsError": 0.313,
+      "widthDiff": -0.175,
+      "wallThickness": 0.1
+     },
+     "v2": {
+      "id": "suite_revit-002",
+      "kind": "door",
+      "width": 1.0,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     }
+    },
+    "hingeAgainst": {
+     "v2": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.061
+     },
+     "key": {
+      "sameHingeEnd": true,
+      "hingePointApart": 0.002
+     }
+    },
+    "nearerFinder": "v2 (by kind)"
+   },
+   "agreement": "both real",
+   "sameKindBetweenAuditors": true,
+   "endsApartBetweenAuditors": 0.0,
+   "ownerRolesV2": [
+    {
+     "auditor1": {
+      "id": "suite_revit-001",
+      "kind": "door",
+      "width": 1.0,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "auditor2": {
+      "id": "suite_revit-001",
+      "kind": "door",
+      "width": 1.0,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "hinge": {
+      "auditor1": {
+       "sameHingeEnd": true,
+       "sameOpeningSide": true,
+       "hingePointApart": 0.061
+      },
+      "auditor2": {
+       "sameHingeEnd": true,
+       "sameOpeningSide": true,
+       "hingePointApart": 0.061
+      }
+     }
+    }
+   ],
+   "tenNovAudit": {
+    "place10Nov": "P23",
+    "source10Nov": "key opening missed",
+    "auditor1": {
+     "verdict": "real",
+     "kind": "door",
+     "subtype": "single hinged unit door (block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM, rot 0): leaf hinged at the east jamb (x 20.102-20.142) drawn open 90 deg to the south, leaf and swing cut by the crop at y 0.009; frames; the A-WALL face lines run on across; door of the neighbouring unit",
+     "width": 1.0,
+     "ends": [
+      [
+       19.177,
+       0.859
+      ],
+      [
+       20.177,
+       0.859
+      ]
+     ],
+     "confidence": 0.93,
+     "evidence": "A-WALL fills y 0.809-0.909 end at x 19.177 and restart at x 20.177 (piece against the column)."
+    },
+    "auditor2": {
+     "verdict": "real",
+     "kind": "door",
+     "subtype": "hinged, single leaf (block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM-3324155)",
+     "width": 1.0,
+     "ends": [
+      [
+       19.177,
+       0.859
+      ],
+      [
+       20.177,
+       0.859
+      ]
+     ],
+     "confidence": "high",
+     "evidence": "100 mm A-WALL y 0.809-0.909; wall stubs end at x 19.177 (stub 19.087-19.177) and 20.177 (stub 20.177-20.262 beside the column). Frames at both jambs. Leaf at x 20.102-20.142 and dashed swing point south, cut by the crop at y 0.009; the wall's face lines run on across."
+    }
+   },
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P10",
+   "tag": "none-presidential-R5",
+   "category": "not an opening, reported by neither (the key rejects it)",
+   "drawing": "presidential",
+   "floor": "presidential:suite",
+   "mainRun": "presidential",
+   "gateEntries": [],
+   "inShort": {
+    "run": "presidential",
+    "v1": "nothing",
+    "v2": "nothing",
+    "key": "no opening (rejected: R5)"
+   },
+   "why": "presidential R5: the 1.67 m mouth of the living-room alcove in front of door D4 (0.60 m clear behind it); one room outline runs round it. A recess mouth in front of a door that neither finder reports.",
+   "asksHinge": false,
+   "auditor1": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": "mouth of an entry recess (vestibule)",
+    "wallThickness": null,
+    "whatIsThere": "the mouth of a 1.67 m wide, 1.0 m deep entry recess between two rounded wall returns (faces x=196.02 and x=197.69) off the north room; the door at its back (y about -3500.48, x 196.44-197.29) is the opening",
+    "confidence": 0.75,
+    "reasons": "The walls (A-1.Netcat - tuong) turn from the y about -3499.48 wall line down into the recess sides; the recess lies inside the north room's Defpoints area outline and has the door at its back, so its mouth is not an opening; nothing (no head line, leaf or glazing) spans the box."
+   },
+   "auditor2": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": null,
+    "wallThickness": null,
+    "whatIsThere": "the mouth of a 1.67 m-wide door recess between the round column/wall stub (x 196.02) and the curved wall (x 197.69); the door at its back (wall ends x 196.41-197.31, y approx -3500.48) is outside the box",
+    "confidence": 0.75,
+    "reasons": "At y approx -3499.84 the box spans the recess between the column + wall stub (x 195.94-196.02) and the east wall (x 197.69-197.87); nothing closes the mouth, the north room's Defpoints boundary runs into the recess down to the door wall, and the recess has a door at its back, so the mouth is not an opening."
+   },
+   "agreement": "both not an opening",
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P11",
+   "tag": "suite-SR-16",
+   "category": "suite: unscored fields of a scored change",
+   "drawing": "suite_revit",
+   "floor": "suite_revit",
+   "mainRun": "suite_declared",
+   "gateEntries": [
+    "ab-SR-16",
+    "ab-SR-16-owner"
+   ],
+   "inShort": {
+    "run": "suite_declared",
+    "v1": "passage open 1.175 m (suite_revit-017)",
+    "v2": "door hinged single 1.000 m (suite_revit-008), hinged at the west end, opens south",
+    "key": "door SR-16 1.000 m"
+   },
+   "why": "SR-16 (scored), as SR-15: v1's recess-mouth passage 017; v2's door, hinge a (west), swing right (south).",
+   "asksHinge": true,
+   "auditor1": {
+    "verdict": "door",
+    "real": true,
+    "kind": "door",
+    "ends": [
+     [
+      20.85,
+      0.86
+     ],
+     [
+      21.85,
+      0.86
+     ]
+    ],
+    "width": 1.0,
+    "widthGiven": 1.0,
+    "subtype": "hinged single, UNIT_DOOR_SWING_1_SOLID D01 1000x2250",
+    "wallThickness": 0.1,
+    "whatIsThere": "east door of a pair either side of a column",
+    "confidence": 0.93,
+    "reasons": "Block 'UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM' at (21.35,0.86) sits in the 100 mm A-WALL between wall ends x=20.8466 and x=21.8466, with frames inside; the leaf is drawn south from (20.88,0.81) and its dashed arc is centred on (20.8816,0.8091), ending at the east frame; it mirrors the door west of the column.",
+    "hinge": {
+     "end": "west end",
+     "hingePoint": [
+      20.88,
+      0.81
+     ],
+     "opensTo": "south"
+    },
+    "against": {
+     "key": {
+      "id": "SR-16",
+      "kind": "door",
+      "width": 1.0,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "v1": {
+      "id": "suite_revit-017",
+      "kind": "passage",
+      "width": 1.175,
+      "matchedByScorer": true,
+      "sameKind": false,
+      "sameClass": true,
+      "widthRight": false,
+      "rightByScorer": false,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.299,
+      "endsError": 0.312,
+      "widthDiff": -0.175,
+      "wallThickness": 0.1
+     },
+     "v2": {
+      "id": "suite_revit-008",
+      "kind": "door",
+      "width": 1.0,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     }
+    },
+    "hingeAgainst": {
+     "v2": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.059
+     },
+     "key": {
+      "sameHingeEnd": true,
+      "hingePointApart": 0.002
+     }
+    },
+    "nearerFinder": "v2 (by kind)"
+   },
+   "auditor2": {
+    "verdict": "door",
+    "real": true,
+    "kind": "door",
+    "ends": [
+     [
+      20.85,
+      0.86
+     ],
+     [
+      21.85,
+      0.86
+     ]
+    ],
+    "width": 1.0,
+    "widthGiven": 1.0,
+    "subtype": "hinged single unit entrance door (UNIT_DOOR_SWING_1_SOLID D01 1000x2250)",
+    "wallThickness": 0.1,
+    "whatIsThere": null,
+    "confidence": 0.95,
+    "reasons": "Block 'UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM' (rot 180) in the E-W wall y 0.809-0.909 between wall ends x 20.8466 and 21.8466 east of the column; leaf drawn open southward at x 20.88-20.92, arc r 0.93 centred (20.882, 0.809) closing on the east jamb.",
+    "hinge": {
+     "end": "west end",
+     "hingePoint": [
+      20.88,
+      0.81
+     ],
+     "opensTo": "south"
+    },
+    "against": {
+     "key": {
+      "id": "SR-16",
+      "kind": "door",
+      "width": 1.0,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "v1": {
+      "id": "suite_revit-017",
+      "kind": "passage",
+      "width": 1.175,
+      "matchedByScorer": true,
+      "sameKind": false,
+      "sameClass": true,
+      "widthRight": false,
+      "rightByScorer": false,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.299,
+      "endsError": 0.312,
+      "widthDiff": -0.175,
+      "wallThickness": 0.1
+     },
+     "v2": {
+      "id": "suite_revit-008",
+      "kind": "door",
+      "width": 1.0,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     }
+    },
+    "hingeAgainst": {
+     "v2": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.059
+     },
+     "key": {
+      "sameHingeEnd": true,
+      "hingePointApart": 0.002
+     }
+    },
+    "nearerFinder": "v2 (by kind)"
+   },
+   "agreement": "both real",
+   "sameKindBetweenAuditors": true,
+   "endsApartBetweenAuditors": 0.0,
+   "ownerRolesV2": [
+    {
+     "auditor1": {
+      "id": "suite_revit-002",
+      "kind": "door",
+      "width": 1.0,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "auditor2": {
+      "id": "suite_revit-002",
+      "kind": "door",
+      "width": 1.0,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.001,
+      "endsError": 0.004,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "hinge": {
+      "auditor1": {
+       "sameHingeEnd": true,
+       "sameOpeningSide": true,
+       "hingePointApart": 0.059
+      },
+      "auditor2": {
+       "sameHingeEnd": true,
+       "sameOpeningSide": true,
+       "hingePointApart": 0.059
+      }
+     }
+    }
+   ],
+   "tenNovAudit": {
+    "place10Nov": "P10",
+    "source10Nov": "key opening missed",
+    "auditor1": {
+     "verdict": "real",
+     "kind": "door",
+     "subtype": "single hinged unit door (block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM, rot 180): leaf hinged at the west jamb (x 20.882-20.922) drawn open 90 deg to the south, leaf and swing cut by the view crop at y 0.009; frames; the A-WALL face lines y 0.809 / 0.909 run on across the opening; door of the neighbouring unit (its room is not drawn)",
+     "width": 1.0,
+     "ends": [
+      [
+       20.847,
+       0.859
+      ],
+      [
+       21.847,
+       0.859
+      ]
+     ],
+     "confidence": 0.93,
+     "evidence": "A-WALL fills y 0.809-0.909 end at x 20.847 (piece from the column) and restart at x 21.847."
+    },
+    "auditor2": {
+     "verdict": "real",
+     "kind": "door",
+     "subtype": "hinged, single leaf (block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM-3324157, rotated 180)",
+     "width": 1.0,
+     "ends": [
+      [
+       20.847,
+       0.859
+      ],
+      [
+       21.847,
+       0.859
+      ]
+     ],
+     "confidence": "high",
+     "evidence": "100 mm A-WALL y 0.809-0.909; wall stubs end at x 20.847 (stub 20.762-20.847 beside the column) and 21.847 (stub 21.847-21.937). Frames in the block at both jambs (rebates 0.93 apart). Leaf at x 20.882-20.922 and dashed swing point south and are cut by the view crop at y 0.009. The wall's two face lines run on across the opening (as the description says)."
+    }
+   },
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P12",
+   "tag": "none-L29-printer-niche",
+   "category": "not an opening, reported by neither (the key rejects it)",
+   "drawing": "l29",
+   "floor": "tower:L29",
+   "mainRun": "l29",
+   "gateEntries": [],
+   "inShort": {
+    "run": "l29",
+    "v1": "nothing",
+    "v2": "nothing",
+    "key": "no opening (rejected: check-printer-niche)"
+   },
+   "why": "tower check-printer-niche: a 0.62 m break in the north face of the 0.10 m wall y -41.94, notched 0.09 m for a printer; the wall's hatch and south face run on.",
+   "asksHinge": false,
+   "auditor1": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": "equipment niche in a solid partition",
+    "wallThickness": null,
+    "whatIsThere": "a solid 100 mm partition (A-WALL, y -41.99..-41.89) with a copier set into a 0.63 m shallow niche on its north face (x 15.15-15.78, 10 mm skin left); the glazed screen and its door are west of the box",
+    "confidence": 0.85,
+    "reasons": "The wall hatch keeps a 1 cm skin (y -41.99..-41.98) at x 15.15-15.78 where the PRINTER_CANON block cuts in, and the south face line y=-41.9902 runs unbroken from x=14.68 to 20.68, so this is a niche that does not go through; the curtain-wall door (x 13.55-14.42) is outside the box."
+   },
+   "auditor2": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": null,
+    "wallThickness": null,
+    "whatIsThere": "100 mm wall (y -41.89 to -41.99) with a shallow printer niche on its north face (x 15.15-15.78, 90 mm deep); the south face is unbroken",
+    "confidence": 0.8,
+    "reasons": "A-WALL hatch notches the north face between x 15.1503 and 15.7773 only down to y -41.9805 while the south face line y -41.9902 runs continuously from x 14.68 to 20.68; a printer (I-FURN) stands in the notch; the glazed screen and its door are west of x 14.68, outside the box."
+   },
+   "agreement": "both not an opening",
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P13",
+   "tag": "none-sukhumvit-U-P10",
+   "category": "not an opening, reported by neither (the key rejects it)",
+   "drawing": "sukhumvit",
+   "floor": "sukhumvit:upper",
+   "mainRun": "sukhumvit",
+   "gateEntries": [],
+   "inShort": {
+    "run": "sukhumvit",
+    "v1": "nothing",
+    "v2": "nothing",
+    "key": "no opening (rejected: E:U-P10)"
+   },
+   "why": "u-east E:U-P10: the open side of a 0.75 m wash niche (basin on its back wall) between the stub end y 21.209 and the north wall end y 23.109, both ending on x 116.27: a niche mouth.",
+   "asksHinge": false,
+   "auditor1": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": "mouth of a washbasin alcove",
+    "wallThickness": null,
+    "whatIsThere": "the open front of a washbasin alcove (fixture TF0560P: bowl with tap, not a WC) off the upstairs lobby, between the ends of two cross walls at x=116.27 (y 21.21 and y 23.11); nothing spans it",
+    "confidence": 0.6,
+    "reasons": "No wall runs along x about 116.22 between the stub end (y=21.2089) and the top wall/window jamb (y=23.109); the 0.75 m deep space holds a basin and opens onto a lobby that runs on into the corridor, so I read it as an alcove mouth (recess rule); the other reading is a 1.90 m doorless opening between the two wall ends."
+   },
+   "auditor2": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": null,
+    "wallThickness": null,
+    "whatIsThere": "the open side of a washbasin alcove (x 115.52-116.27, y 21.21-23.11, basin TF0560P) off the bathroom lobby; nothing closes it",
+    "confidence": 0.6,
+    "reasons": "Between the end caps of the alcove's side walls (x 116.17-116.27 at y 21.11-21.21 and 23.11-23.36) nothing is drawn; the 0.75 m-deep basin alcove opens full width onto the 0.8 m lobby, so it reads as an alcove mouth; if counted as an opening it would be a 1.90 m doorless opening (y 21.21 to 23.11)."
+   },
+   "agreement": "both not an opening",
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P14",
+   "tag": "f-L30-028",
+   "category": "removed by v2 (older drawings and tower)",
+   "drawing": "l30",
+   "floor": "tower:L30",
+   "mainRun": "l30",
+   "gateEntries": [
+    "f-L30-028"
+   ],
+   "inShort": {
+    "run": "l30",
+    "v1": "passage open 2.453 m (L30-028)",
+    "v2": "nothing",
+    "key": "no opening listed"
+   },
+   "why": "v1's passage L30-028 (2.453 m, an extra of the key); v2 removes it by rule (f): the mouth of a recess in front of the fire-exit double door 0.30 m clear behind it.",
+   "asksHinge": false,
+   "auditor1": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": "corridor widening / recess mouth in front of a double door",
+    "wallThickness": null,
+    "whatIsThere": "the open east side of a 0.6 m deep lobby off the corridor in front of the double fire door, between corridor wall ends y=-38.61 and y=-41.06; the door's own line (x about 1.85) is west of the box and only its leaves and swings reach in",
+    "confidence": 0.85,
+    "reasons": "Door NO_03 Door_Swing_Double_Fire_Ex (1.0 + 0.4 m leaves) stands in the wall at x 1.78-1.92, outside the box; the box spans the corridor widening at x about 2.45 between wall ends y=-38.6116 and y=-41.0616, which is a recess mouth with the door at its back, not an opening."
+   },
+   "auditor2": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": null,
+    "wallThickness": null,
+    "whatIsThere": "the mouth of a 0.6 m-deep recess in the corridor's west wall (y -38.61 to -41.06) in front of the double glass fire door at x approx 1.84; only that door's leaves and swings reach into the box",
+    "confidence": 0.8,
+    "reasons": "Double door 'Door NO_03 - Door_Swing_Double_Fire_Ex__Glass Panel' sits in the wall x 1.77-1.92 (y -39.08 to -40.60), west of the box; at x approx 2.4-2.5 the walls simply end (north wall x 2.37-2.52 at y -38.61, south wall face x 2.52 at y -41.06) with no frame, head or leaf, i.e. a recess mouth with the door at its back."
+   },
+   "agreement": "both not an opening",
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P15",
+   "tag": "suite-SR-19",
+   "category": "suite: unscored change (layer 0 declared)",
+   "drawing": "suite_revit",
+   "floor": "suite_revit",
+   "mainRun": "suite_declared",
+   "gateEntries": [
+    "e-hinge-SR-19"
+   ],
+   "inShort": {
+    "run": "suite_declared",
+    "v1": "door hinged single 0.700 m (suite_revit-004), hinged at the south end, opens west",
+    "v2": "door hinged single 0.700 m (suite_revit-007), hinged at the south end, opens west",
+    "key": "optional door SR-19 0.700 m"
+   },
+   "why": "the glass door of the WC compartment (optional SR-19): the declared run's v2 record swaps a/b and with them the hinge and swing labels (b/right -> a/left). The question asks the hinge end and the opening side.",
+   "asksHinge": true,
+   "auditor1": {
+    "verdict": "door",
+    "real": true,
+    "kind": "door",
+    "ends": [
+     [
+      9.52,
+      5.35
+     ],
+     [
+      9.52,
+      6.05
+     ]
+    ],
+    "width": 0.7,
+    "widthGiven": 0.7,
+    "subtype": "frameless glass door in a glass screen (WC enclosure)",
+    "wallThickness": 0.1,
+    "whatIsThere": "glass door from the bathroom (west) into the WC (east)",
+    "confidence": 0.85,
+    "reasons": "The 10 mm glass screen (lines x=9.5116 and x=9.5216) has a gap from the top of a 0.1 m glass stub (y=5.3507) to the fixed panel starting at y=6.0507; a 10 mm A-DOOR leaf is drawn 30 deg open to (9.16,5.96), with a dashed A-DOOR-HDLN arc centred on (9.5116,5.3507) and glass-door hardware; it opens west into the bathroom from the WC.",
+    "hinge": {
+     "end": "south end",
+     "hingePoint": [
+      9.51,
+      5.35
+     ],
+     "opensTo": "west"
+    },
+    "against": {
+     "key": {
+      "id": "SR-19",
+      "kind": "door",
+      "width": 0.7,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.003,
+      "endsError": 0.003,
+      "widthDiff": 0.0,
+      "wallThickness": 0.01
+     },
+     "v1": {
+      "id": "suite_revit-004",
+      "kind": "door",
+      "width": 0.7,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.003,
+      "endsError": 0.003,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "v2": {
+      "id": "suite_revit-007",
+      "kind": "door",
+      "width": 0.7,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.003,
+      "endsError": 0.003,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     }
+    },
+    "hingeAgainst": {
+     "v1": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.007
+     },
+     "v2": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.007
+     },
+     "key": {
+      "sameHingeEnd": true,
+      "hingePointApart": 0.002
+     }
+    },
+    "nearerFinder": "same"
+   },
+   "auditor2": {
+    "verdict": "door",
+    "real": true,
+    "kind": "door",
+    "ends": [
+     [
+      9.52,
+      5.35
+     ],
+     [
+      9.52,
+      6.05
+     ]
+    ],
+    "width": 0.7,
+    "widthGiven": 0.7,
+    "subtype": "hinged frameless glass door in a glass screen (10 mm leaf)",
+    "wallThickness": 0.01,
+    "whatIsThere": null,
+    "confidence": 0.85,
+    "reasons": "Glass screen at x 9.512-9.522 on a 0.10 kerb (x 9.467-9.567): fixed glass y 6.05-6.95 and a 10 mm A-DOOR leaf drawn 30 deg open westward from the hinge (9.512, 5.351), A-DOOR-HDLN arc r 0.70 to the closed position at y 6.051; the pocket sliding door at y approx 5.16 is in the cross wall at the box's south end.",
+    "hinge": {
+     "end": "south end",
+     "hingePoint": [
+      9.51,
+      5.35
+     ],
+     "opensTo": "west"
+    },
+    "against": {
+     "key": {
+      "id": "SR-19",
+      "kind": "door",
+      "width": 0.7,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.003,
+      "endsError": 0.003,
+      "widthDiff": 0.0,
+      "wallThickness": 0.01
+     },
+     "v1": {
+      "id": "suite_revit-004",
+      "kind": "door",
+      "width": 0.7,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.003,
+      "endsError": 0.003,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     },
+     "v2": {
+      "id": "suite_revit-007",
+      "kind": "door",
+      "width": 0.7,
+      "matchedByScorer": true,
+      "sameKind": true,
+      "sameClass": true,
+      "widthRight": true,
+      "rightByScorer": true,
+      "angleDeg": 0.0,
+      "offsetOfMiddle": 0.003,
+      "endsError": 0.003,
+      "widthDiff": 0.0,
+      "wallThickness": 0.1
+     }
+    },
+    "hingeAgainst": {
+     "v1": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.007
+     },
+     "v2": {
+      "sameHingeEnd": true,
+      "sameOpeningSide": true,
+      "hingePointApart": 0.007
+     },
+     "key": {
+      "sameHingeEnd": true,
+      "hingePointApart": 0.002
+     }
+    },
+    "nearerFinder": "same"
+   },
+   "agreement": "both real",
+   "sameKindBetweenAuditors": true,
+   "endsApartBetweenAuditors": 0.0,
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P16",
+   "tag": "f-L29-020",
+   "category": "removed by v2 (older drawings and tower)",
+   "drawing": "l29",
+   "floor": "tower:L29",
+   "mainRun": "l29",
+   "gateEntries": [
+    "f-L29-020"
+   ],
+   "inShort": {
+    "run": "l29",
+    "v1": "passage open 2.450 m (L29-020)",
+    "v2": "nothing",
+    "key": "no opening listed"
+   },
+   "why": "v1's passage L29-020 (2.45 m, an extra of the key); v2 removes it by rule (f): the mouth of a recess in front of the fire-exit double door 0.46 m clear behind it.",
+   "asksHinge": false,
+   "auditor1": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": "corridor widening / recess mouth in front of a double door",
+    "wallThickness": null,
+    "whatIsThere": "the open east side of a 0.6 m deep lobby off the corridor in front of the double fire door, between corridor wall ends y=-38.61 and y=-41.06; the door's own line (x about 1.85) is west of the box and only its leaves and swings reach in",
+    "confidence": 0.85,
+    "reasons": "Door NO_03 Door_Swing_Double_Fire_Ex (1.0 + 0.4 m leaves) stands in the wall at x 1.78-1.92, outside the box; the box spans the corridor widening at x about 2.45 between wall ends y=-38.6116 and y=-41.0616 (same as level 30), which is a recess mouth with the door at its back, not an opening."
+   },
+   "auditor2": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": null,
+    "wallThickness": null,
+    "whatIsThere": "the mouth of a 0.6 m-deep recess in the corridor's west wall (y -38.61 to -41.06) in front of the double glass fire door at x approx 1.84; only that door's leaves and swings reach into the box",
+    "confidence": 0.8,
+    "reasons": "Level 29 repeats level 30: double door 'Door NO_03 - Door_Swing_Double_Fire_Ex__Glass Panel' in the wall x 1.77-1.92 (y -39.08 to -40.60) is west of the box; at x approx 2.4-2.5 the walls simply end (x 2.37-2.52 at y -38.61, face x 2.52 at y -41.06) with no frame, head or leaf, i.e. a recess mouth."
+   },
+   "agreement": "both not an opening",
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  },
+  {
+   "place": "P17",
+   "tag": "none-sukhumvit-R-06",
+   "category": "not an opening, reported by neither (the key rejects it)",
+   "drawing": "sukhumvit",
+   "floor": "sukhumvit:ground",
+   "mainRun": "sukhumvit",
+   "gateEntries": [],
+   "inShort": {
+    "run": "sukhumvit",
+    "v1": "nothing",
+    "v2": "nothing",
+    "key": "no opening (rejected: R-06)"
+   },
+   "why": "g-west R-06: the facade line x 14.85-14.95 stops between y 8.006 and 10.956 (WALL ends; FLOOR lines of a planter strip between) in front of the spa glazing GW-07 (0.6 m behind): the same situation as ground-030.",
+   "asksHinge": false,
+   "auditor1": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": "mouth of an exterior bay / planter strip in the facade",
+    "wallThickness": null,
+    "whatIsThere": "the courtyard side of a 0.7 m deep strip in the facade (FLOOR lines at x=14.85 and x=14.95 between facade wall ends y=8.006 and y=10.956); the salon window at its back (x 14.15-14.25) is the opening and is outside the box",
+    "confidence": 0.7,
+    "reasons": "The facade wall (WALL, x 14.85-14.95) stops at y=8.0062 and y=10.9562 and only FLOOR lines (a kerb or floor edge) continue across, with no door, jambs or glazing; walls close the strip's ends and the WIN window block 'hjkhkk' (x 14.15-14.25, y 8.01-10.91) stands at its back, so by the recess rule the mouth is not an opening."
+   },
+   "auditor2": {
+    "verdict": "not an opening",
+    "real": false,
+    "kind": null,
+    "ends": null,
+    "width": null,
+    "widthGiven": null,
+    "subtype": null,
+    "wallThickness": null,
+    "whatIsThere": "the outer side of a 2.9 m external planter/light-well strip (y 8.01-10.91) where the outer wall x 14.85-14.95 is replaced by FLOOR edge lines; the window at its back (x 14.15-14.25) is outside the box",
+    "confidence": 0.7,
+    "reasons": "The outer wall's WALL lines stop at y 8.006 and resume at 10.956; between them only FLOOR lines at x 14.848/14.948 (and 14.398), no WIN, jamb or leaf; the two-pane window with D-JAMBs is at x 14.15-14.25, so the outer line is a recess mouth/planter edge, not an opening."
+   },
+   "agreement": "both not an opening",
+   "tenNovAudit": null,
+   "readAsDoorFinder2Does": true
+  }
+ ]
+}

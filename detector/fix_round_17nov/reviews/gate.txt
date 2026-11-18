@@ -1,0 +1,140 @@
+DOOR FINDER GATE (DR-7.3) - development figures only, never the held-out result
+made 2026-11-17T09:04:16Z, 80.6 s
+v1   C:\Users\DWP2\Desktop\Project walkthrough\detector\openings.py  sha1 14a570251f6d
+v2   C:\Users\DWP2\AppData\Local\Temp\wt-od\v2\openings_v2.py  sha1 71f71477fed1  RULES abcdef (default abcdef)
+data C:\Users\DWP2\AppData\Local\Temp\wt-od\data (made 2026-11-17T06:45:11Z)
+exceptions tools\gate_exceptions.json (21 entries, 21 used); bounds design
+
+== Scores (right / scored keys, extras = detections no key lists)
+  group                        v1             v2   bound
+  older             139/143 x 8     139/143 x 7     >= 139/143, <= 7 extras  ok
+  tower              54/54  x 6      54/54  x 4     >= 54/54, <= 4 extras  ok
+  suite_first_run     7/16  x 8      15/16  x 6     >= 15/16, <= 6 extras  ok
+  suite_declared      7/16  x 8      15/16  x 1     >= 15/16, <= 1 extras  ok
+  suite_owner         5/16  x 2       7/16  x 2     >= 7/16, <= 2 extras  ok
+    older/sukhumvit:ground: v1 missed ['GE-17'] wrong ['GW-19'] extras 1 -> v2 missed ['GE-17'] wrong ['GW-19'] extras 0
+    tower/tower:L29: v1 missed [] wrong [] extras 2 -> v2 missed [] wrong [] extras 1
+    tower/tower:L30: v1 missed [] wrong [] extras 4 -> v2 missed [] wrong [] extras 3
+    suite_first_run/suite_revit: v1 missed ['SR-01', 'SR-02', 'SR-03', 'SR-04', 'SR-08', 'SR-11', 'SR-15', 'SR-16'] wrong ['SR-10'] extras 8 -> v2 missed ['SR-03'] wrong [] extras 6
+    suite_declared/suite_revit: v1 missed ['SR-01', 'SR-02', 'SR-03', 'SR-04', 'SR-08', 'SR-11', 'SR-15', 'SR-16'] wrong ['SR-10'] extras 8 -> v2 missed ['SR-03'] wrong [] extras 1
+    suite_owner/suite_revit: v1 missed ['SR-01', 'SR-02', 'SR-03', 'SR-04', 'SR-08', 'SR-11', 'SR-12', 'SR-15', 'SR-16'] wrong ['SR-05', 'SR-07'] extras 2 -> v2 missed ['SR-01', 'SR-02', 'SR-03', 'SR-04', 'SR-08', 'SR-11', 'SR-12'] wrong ['SR-05', 'SR-07'] extras 2
+
+== Records, v1 against v2: every field, 1 mm (renumbering apart)
+  sukhumvit        sukhumvit:ground      43 ->  42: same 42 (renumbered 13), changed 0, evidence only 0, removed 1, added 0
+  sukhumvit        sukhumvit:upper       43 ->  43: same 43 (renumbered 0), changed 0, evidence only 0, removed 0, added 0   identical
+  presidential     presidential:suite    25 ->  25: same 25 (renumbered 0), changed 0, evidence only 0, removed 0, added 0   identical
+  bank1            bank:L1               24 ->  24: same 24 (renumbered 0), changed 0, evidence only 0, removed 0, added 0   identical
+  bank2            bank:L2               25 ->  25: same 25 (renumbered 0), changed 0, evidence only 0, removed 0, added 0   identical
+  l29              tower:L29             31 ->  30: same 30 (renumbered 11), changed 0, evidence only 0, removed 1, added 0
+  l30              tower:L30             34 ->  33: same 33 (renumbered 6), changed 0, evidence only 0, removed 1, added 0
+  suite_first_run  suite_revit           37 ->  42: same 33 (renumbered 32), changed 4, evidence only 0, removed 0, added 5
+  suite_declared   suite_revit           37 ->  37: same 26 (renumbered 11), changed 6, evidence only 0, removed 5, added 5
+  suite_owner      suite_revit           25 ->  27: same 25 (renumbered 25), changed 0, evidence only 0, removed 0, added 2
+  changes:
+    sukhumvit        removed ground-030 passage open at (14.898, 16.208) w 0.8   [f-ground-030]
+    l29              removed L29-020 passage open at (2.451, -39.837) w 2.45   [f-L29-020]
+    l30              removed L30-028 passage open at (2.370, -39.838) w 2.453   [f-L30-028]
+    suite_first_run  added   suite_revit-002 door pocket sliding at (7.454, 2.784) w 1.1   [a-SR-01]
+    suite_first_run  added   suite_revit-003 door pocket sliding at (8.679, 5.156) w 1.1   [a-SR-04]
+    suite_first_run  added   suite_revit-013 door pocket sliding at (20.512, 6.634) w 1.1   [a-SR-11]
+    suite_first_run  added   suite_revit-015 door pocket sliding at (7.449, 10.834) w 1.1   [a-SR-02]
+    suite_first_run  added   suite_revit-018 passage open at (14.124, 5.136) w 1.975   [d-SR-08]
+    suite_first_run  changed suite_revit-022->suite_revit-012 door->door at (20.512, 4.809) w 0.7->0.8: a [20.5116, 5.1591] -> [20.5116, 4.4091]; b [20.5116, 4.4591] -> [20.5116, 5.2091]; confidence 0.5 -> 0.9; evidence -['ends from the swing', 'swing arc + leaf on A-DOOR'] +['1 swing arc(s)', 'arc on A-DOOR', 'wall gap (cap-end)', 'wall lines carried across the opening left out (a door symbol stands in it)']; hinge a -> b; swing left -> right; width 0.7 -> 0.8   [a-SR-10]
+    suite_first_run  changed suite_revit-021->suite_revit-005 door->door at (12.062, 3.264) w 0.7->0.75: b [12.4116, 3.2641] -> [12.4616, 3.2641]; confidence 0.5 -> 0.9; evidence -['ends from the swing', 'swing arc + leaf on A-DOOR'] +['1 swing arc(s)', 'arc on A-DOOR', 'wall gap (cap-end)', 'wall lines carried across the opening left out (a door symbol stands in it)']; width 0.7 -> 0.75   [a-SR-06]
+    suite_first_run  changed suite_revit-016->suite_revit-004 passage->door at (19.674, 1.159) w 1.175->1.0: a [19.0866, 1.1591] -> [19.1766, 0.8591]; b [20.2616, 1.1591] -> [20.1766, 0.8591]; confidence 0.5 -> 0.9; evidence -['wall gap (L-end), nothing drawn in it'] +['1 swing arc(s)', 'arc on A-DOOR', "swing cut by the drawing's edge (leaf found square to the closed tip)", 'wall gap (cap-end)', 'wall lines carried across the opening left out (a door symbol stands in it)']; hinge None -> b; kind passage -> door; subtype open -> hinged single; swing None -> right; width 1.175 -> 1.0   [ab-SR-15]
+    suite_first_run  changed suite_revit-017->suite_revit-009 passage->door at (21.349, 1.159) w 1.175->1.0: a [21.9366, 1.1591] -> [20.8466, 0.8591]; b [20.7616, 1.1591] -> [21.8466, 0.8591]; confidence 0.5 -> 0.9; evidence -['wall gap (L-end), nothing drawn in it'] +['1 swing arc(s)', 'arc on A-DOOR', "swing cut by the drawing's edge (leaf found square to the closed tip)", 'wall gap (cap-end)', 'wall lines carried across the opening left out (a door symbol stands in it)']; hinge None -> a; kind passage -> door; subtype open -> hinged single; swing None -> right; width 1.175 -> 1.0   [ab-SR-16]
+    suite_declared   removed suite_revit-003 passage open at (14.284, 11.209) w 2.761   [e-extra-003]
+    suite_declared   removed suite_revit-005 passage open at (13.019, 7.044) w 0.699   [e-extra-005]
+    suite_declared   removed suite_revit-011 passage open at (12.365, 6.751) w 0.708   [e-extra-011]
+    suite_declared   removed suite_revit-012 passage open at (14.601, 6.751) w 1.071   [e-extra-012]
+    suite_declared   removed suite_revit-014 passage open at (16.946, 11.197) w 1.692   [e-extra-014]
+    suite_declared   added   suite_revit-005 door pocket sliding at (7.454, 2.784) w 1.1   [a-SR-01]
+    suite_declared   added   suite_revit-006 door pocket sliding at (8.679, 5.156) w 1.1   [a-SR-04]
+    suite_declared   added   suite_revit-011 door pocket sliding at (20.512, 6.634) w 1.1   [a-SR-11]
+    suite_declared   added   suite_revit-015 door pocket sliding at (7.449, 10.834) w 1.1   [a-SR-02]
+    suite_declared   added   suite_revit-016 passage open at (14.124, 5.136) w 1.975   [d-SR-08]
+    suite_declared   changed suite_revit-004->suite_revit-007 door->door at (9.517, 5.701) w 0.7->0.7: a [9.5166, 6.0507] -> [9.5166, 5.3507]; b [9.5166, 5.3507] -> [9.5166, 6.0507]; hinge b -> a; swing right -> left   [e-hinge-SR-19]
+    suite_declared   changed suite_revit-022->suite_revit-010 door->door at (20.512, 4.809) w 0.7->0.8: a [20.5116, 5.1591] -> [20.5116, 4.4091]; b [20.5116, 4.4591] -> [20.5116, 5.2091]; confidence 0.5 -> 0.9; evidence -['ends from the swing', 'swing arc + leaf on A-DOOR'] +['1 swing arc(s)', 'arc on A-DOOR', 'wall gap (cap-end)', 'wall lines carried across the opening left out (a door symbol stands in it)']; hinge a -> b; swing left -> right; width 0.7 -> 0.8   [a-SR-10]
+    suite_declared   changed suite_revit-021->suite_revit-003 door->door at (12.062, 3.264) w 0.7->0.75: b [12.4116, 3.2641] -> [12.4616, 3.2641]; confidence 0.5 -> 0.9; evidence -['ends from the swing', 'swing arc + leaf on A-DOOR'] +['1 swing arc(s)', 'arc on A-DOOR', 'wall gap (cap-end)', 'wall lines carried across the opening left out (a door symbol stands in it)']; width 0.7 -> 0.75   [a-SR-06]
+    suite_declared   changed suite_revit-031->suite_revit-031 window->window at (12.934, 11.824) w 0.807->0.807: a [12.8295, 11.434] -> [12.7888, 11.4449]; b [13.0383, 12.2136] -> [12.9977, 12.2245]; glazing [0.19, 0.29] -> [0.148, 0.248]; wallThickness 0.181 -> 0.097   [e-bay-window]
+    suite_declared   changed suite_revit-016->suite_revit-002 passage->door at (19.674, 1.159) w 1.175->1.0: a [19.0866, 1.1591] -> [19.1766, 0.8591]; b [20.2616, 1.1591] -> [20.1766, 0.8591]; confidence 0.5 -> 0.9; evidence -['wall gap (L-end), nothing drawn in it'] +['1 swing arc(s)', 'arc on A-DOOR', "swing cut by the drawing's edge (leaf found square to the closed tip)", 'wall gap (cap-end)', 'wall lines carried across the opening left out (a door symbol stands in it)']; hinge None -> b; kind passage -> door; subtype open -> hinged single; swing None -> right; width 1.175 -> 1.0   [ab-SR-15]
+    suite_declared   changed suite_revit-017->suite_revit-008 passage->door at (21.349, 1.159) w 1.175->1.0: a [21.9366, 1.1591] -> [20.8466, 0.8591]; b [20.7616, 1.1591] -> [21.8466, 0.8591]; confidence 0.5 -> 0.9; evidence -['wall gap (L-end), nothing drawn in it'] +['1 swing arc(s)', 'arc on A-DOOR', "swing cut by the drawing's edge (leaf found square to the closed tip)", 'wall gap (cap-end)', 'wall lines carried across the opening left out (a door symbol stands in it)']; hinge None -> a; kind passage -> door; subtype open -> hinged single; swing None -> right; width 1.175 -> 1.0   [ab-SR-16]
+    suite_owner      added   suite_revit-001 door hinged single at (19.677, 0.859) w 1.0   [ab-SR-15-owner]
+    suite_owner      added   suite_revit-002 door hinged single at (21.347, 0.859) w 1.0   [ab-SR-16-owner]
+
+== extras() rows per floor (v2): rows by kind/role, why; swing and furniture items
+  sukhumvit        sukhumvit:ground     rows   9: swing glass 1/none 8; why: glass-screen 1, unbounded 2, undecided 6; swingItems 75, furnitureItems 0
+  sukhumvit        sukhumvit:upper      rows   6: swing door 1/glass 1/window 4; why: glass-screen 1, leaves-short 1, undecided 4; swingItems 78, furnitureItems 0
+  presidential     presidential:suite   rows   0: -; why: -; swingItems 60, furnitureItems 0
+  bank1            bank:L1              rows   0: -; why: -; swingItems 58, furnitureItems 0
+  bank2            bank:L2              rows   0: -; why: -; swingItems 100, furnitureItems 0
+  l29              tower:L29            rows   0: -; why: -; swingItems 89, furnitureItems 0
+  l30              tower:L30            rows   0: -; why: -; swingItems 86, furnitureItems 0
+  suite_first_run  suite_revit          rows   3: folded leaves door 1, swing door 2; why: no-gap 1, undecided 2; swingItems 52, furnitureItems 0
+  suite_declared   suite_revit          rows   3: folded leaves door 1, swing door 2; why: no-gap 1, undecided 2; swingItems 52, furnitureItems 1634
+  suite_owner      suite_revit          rows   8: swing door 8; why: unbounded 6, undecided 2; swingItems 65, furnitureItems 0
+
+== Time per floor and drawing (fastest of 3+; Floor + detect_floor + finish; extras() apart; detect = fl.T total; x = median of the back-to-back v2/v1 pairs)
+  sukhumvit        sukhumvit:ground     v1   0.76 s (detect  0.74)   v2   0.87 s (detect  0.84)
+  sukhumvit        sukhumvit:upper      v1   0.62 s (detect  0.58)   v2   0.79 s (detect  0.73)
+  sukhumvit        drawing              v1   1.38 s                  v2   1.65 s                  x 1.196   (v2 extras 0.07 s)
+  presidential     presidential:suite   v1   0.37 s (detect  0.34)   v2   0.44 s (detect  0.39)
+  presidential     drawing              v1   0.37 s                  v2   0.44 s                  x 1.156   (v2 extras 0.04 s)
+  bank1            bank:L1              v1   0.27 s (detect  0.26)   v2   0.28 s (detect  0.28)
+  bank1            drawing              v1   0.27 s                  v2   0.28 s                  x 1.027   (v2 extras 0.02 s)
+  bank2            bank:L2              v1   0.40 s (detect  0.39)   v2   0.48 s (detect  0.47)
+  bank2            drawing              v1   0.40 s                  v2   0.48 s                  x 1.149   (v2 extras 0.03 s)
+  l29              tower:L29            v1   1.08 s (detect  1.06)   v2   1.06 s (detect  1.04)
+  l29              drawing              v1   1.08 s                  v2   1.06 s                  x 1.031   (v2 extras 0.03 s)
+  l30              tower:L30            v1   1.20 s (detect  1.18)   v2   1.26 s (detect  1.23)
+  l30              drawing              v1   1.20 s                  v2   1.26 s                  x 1.077   (v2 extras 0.04 s)
+  suite_first_run  suite_revit          v1   1.89 s (detect  1.87)   v2   2.26 s (detect  2.25)
+  suite_first_run  drawing              v1   1.89 s                  v2   2.26 s                  x 1.215   (v2 extras 0.14 s)
+  suite_declared   suite_revit          v1   1.90 s (detect  1.89)   v2   1.32 s (detect  1.30)
+  suite_declared   drawing              v1   1.90 s                  v2   1.32 s                  x 0.696   (v2 extras 0.06 s)
+  suite_owner      suite_revit          v1   0.23 s (detect  0.22)   v2   0.28 s (detect  0.26)
+  suite_owner      drawing              v1   0.23 s                  v2   0.28 s                  x 1.201   (v2 extras 0.03 s)
+
+== Checks
+  PASS  interface: scaled
+  PASS  interface: Floor
+  PASS  interface: detect_floor
+  PASS  interface: finish
+  PASS  interface: run
+  PASS  interface: UNITS
+  PASS  interface: role_matcher
+  PASS  interface: dedupe
+  PASS  interface: area_tagger
+  PASS  interface: detect_floor(fl, furniture_layers=())
+  PASS  interface: SLOW_FLOOR 60: 60.0
+  PASS  interface: FRAME_ROWS_MAX 3000: 3000
+  PASS  interface: the frame-rows warning, as the app reads it: WARNING gate:frame-rows: 1 small shapes stand against walls (more than 0); frame-only sliding units are not looked for. Map tile, hatch or symbol layers to "ign
+  PASS  interface: RULES default abcdef: abcdef
+  PASS  interface: RULE_CONSTANTS names module-level numbers: 47 constants over rules abcdef
+  PASS  interface: extras(fl, ops)
+  PASS  interface: never imports openings
+  PASS  interface: geomkit beside v2 is a byte copy of v1's: C:\Users\DWP2\AppData\Local\Temp\wt-od\v2\geomkit.py sha1 6d4f8178794e (v1 6d4f8178794e)
+  PASS  interface: prims beside v2 is a byte copy of v1's: C:\Users\DWP2\AppData\Local\Temp\wt-od\v2\tools\prims.py sha1 0e5566a0cf5b (v1 0e5566a0cf5b)
+  PASS  input check: an unknown layer role: ValueError: unknown layer role 'walls' (allowed: wall, column, glass, window, screen, door, stair, ignore)
+  PASS  input check: an area without a bbox: ValueError: area 'x': give "bbox": [x0, y0, x1, y1] (drawing metres) or "wholeFile": true
+  PASS  input check: unknown units in run(): ValueError: unknown units 'furlong' in C:\Users\DWP2\AppData\Local\Temp\wt-od\gate\tmp\bad_units.json (allowed: mm, cm, m, in, inch,
+  PASS  input check: a declared layer that is not wall-role (A-DOOR) in run(): ValueError: walls with furniture: layer 'A-DOOR' is not mapped as wall (only a wall layer can be declared)
+  PASS  determinism: the repeated runs give the same records: 3 runs each
+  PASS  v1 reproduces its baseline: older: 139/143, extras 8 (baseline 139/143, 8)
+  PASS  bound (design): older: v2 139/143, extras 7; bound >= 139/143, <= 7 extras
+  PASS  v1 reproduces its baseline: tower: 54/54, extras 6 (baseline 54/54, 6)
+  PASS  bound (design): tower: v2 54/54, extras 4; bound >= 54/54, <= 4 extras
+  PASS  v1 reproduces its baseline: suite_first_run: 7/16, extras 8 (baseline 7/16, 8)
+  PASS  bound (design): suite_first_run: v2 15/16, extras 6; bound >= 15/16, <= 6 extras
+  PASS  v1 reproduces its baseline: suite_declared: 7/16, extras 8 (baseline 7/16, 8)
+  PASS  bound (design): suite_declared: v2 15/16, extras 1; bound >= 15/16, <= 1 extras
+  PASS  v1 reproduces its baseline: suite_owner: 5/16, extras 2 (baseline 5/16, 2)
+  PASS  bound (design): suite_owner: v2 7/16, extras 2; bound >= 7/16, <= 2 extras
+  PASS  records: every change is on the exceptions list: 30 changes, 0 not on the list
+  PASS  extras: rows as DR-2.8 (fields, kinds, roles, why, bbox >= 1.5 m, furnitureItems): all rows conform
+  PASS  extras: pure (a second call and finish() give the same): yes
+  PASS  extras: the 'no-gap' chain search lists SR-03 on the suite and nothing else (DR-2.3, C1-9): SR-03 listed in 2 suite runs; other floors []; elsewhere on the suite []
+  PASS  speed: v2 at most 1.5 x v1 per drawing: all runs 8.7 s -> 9.0 s (1.03 x)
+  PASS  script mode: v2's run() writes the same openings and a 'floors' block: 9 mappings
+
+VERDICT: PASS

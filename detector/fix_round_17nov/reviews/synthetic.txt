@@ -1,0 +1,49 @@
+SYNTHETIC GATE SET (DR-7.4) - development checks
+v1 C:\Users\DWP2\Desktop\Project walkthrough\detector\openings.py sha1 14a570251f6d
+v2 C:\Users\DWP2\AppData\Local\Temp\wt-od\v2\openings_v2.py sha1 71f71477fed1
+
+PASS  cubicles                 C1's cubicles (C1-1) -> as v1
+        ok  v2 = v1 (every field, 1 mm)
+PASS  closet                   C1's closet (C1-1) -> as v1
+        ok  v2 = v1 (every field, 1 mm)
+PASS  pocket-beyond            C1's wall beyond a pocket (C1-1) -> as v1; the wall beyond the pocket stays
+        ok  v2 = v1 (every field, 1 mm)
+        ok  nothing spans (2.450, 0.050)
+PASS  wipeout                  a door block with a wipeout over an untrimmed wall -> as v1
+        ok  v2 = v1 (every field, 1 mm)
+PASS  fills-nonwall            wall fills on a non-wall layer -> as v1
+        ok  v2 = v1 (every field, 1 mm)
+PASS  fills-nonwall-declared   wall fills on a non-wall layer, the wall layer declared (DR-2.5 anchors) -> as v1   [declared ['WALL']]
+        ok  v2 = v1 (every field, 1 mm)
+PASS  unit-door-0              the unit door cropped, not turned (control) -> found by (b) with (a) off   [v2 rules bcdef]
+        ok  want door w 0.85-1.05 at (19.677, 0.859); v2: ['door hinged single w 0.93 at (19.677, 0.859)']; v1: nothing there
+PASS  unit-door-17             the unit doors cropped and turned 17 degrees -> found by (b) with (a) off   [v2 rules bcdef]
+        ok  want door w 0.85-1.05 at (18.566, 6.574); v2: ['door hinged single w 0.93 at (18.566, 6.574)']; v1: nothing there
+PASS  unit-door-45             the unit doors cropped and turned 45 degrees -> found by (b) with (a) off   [v2 rules bcdef]
+        ok  want door w 0.85-1.05 at (13.306, 14.521); v2: ['door hinged single w 0.93 at (13.306, 14.521)']; v1: nothing there
+PASS  ottoman                  an ottoman-like dashed outline across a gap -> no head (as v1)
+        ok  v2 = v1 (every field, 1 mm)
+PASS  ottoman-92               the same outline over 92 % of the gap (the 0.95 margin) -> no head (as v1)
+        ok  v2 = v1 (every field, 1 mm)
+PASS  dashed-head              a dashed head across a doorless opening (control) -> passage (d)
+        ok  want passage w 1.9-2.05 at (0.988, 0.000); v2: ['passage open w 1.975 at (0.988, 0.000)']; v1: nothing there
+PASS  d16                      a folding partition of parallel stacked panels (as D16) -> not read, as v1
+        ok  v2 = v1 (every field, 1 mm)
+PASS  bifold                   a zigzag bi-fold in a clean gap -> folding
+        ok  want door folding (leaves drawn open) w 1.95-2.05 at (1.000, 0.000); v2: ['door folding (leaves drawn open) w 2.0 at (1.000, 0.000)']; v1: ['passage open w 2.0 at (1.000, 0.000)']
+PASS  pocket-core-lines        a pocket door with core lines across -> found
+        ok  want door pocket w 1.04-1.16 at (0.550, 0.000); v2: ['door pocket sliding w 1.1 at (0.550, 0.000)']; v1: nothing there
+PASS  hinged-lines-across      a hinged door with face lines across -> found
+        ok  want door w 0.77-0.83 at (0.400, 0.000); v2: ['door hinged single w 0.8 at (0.400, 0.000)']; v1: ['door hinged single w 0.7 at (0.400, 0.000)']
+PASS  pier                     a pier between two such doors -> both doors found; the pier stays
+        ok  want door w 0.77-0.83 at (0.400, 0.000); v2: ['door hinged single w 0.8 at (0.400, 0.000)']; v1: ['door hinged single w 0.7 at (0.400, 0.000)']
+        ok  want door w 0.77-0.83 at (1.500, 0.000); v2: ['door hinged single w 0.8 at (1.500, 0.000)']; v1: ['door hinged single w 0.7 at (1.500, -0.000)']
+        ok  nothing spans (0.950, 0.000)
+PASS  pocket-wall-leaf         a pocket wall holding its leaf -> stays (as v1)
+        ok  v2 = v1 (every field, 1 mm)
+        ok  nothing spans (1.500, 0.000)
+PASS  leaf-shut                a sliding leaf drawn shut behind carried-across lines -> as v1, documented
+        ok  v2 = v1 (every field, 1 mm)
+
+19 of 19 scenes pass (1.2 s)
+VERDICT: PASS

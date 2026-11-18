@@ -1,0 +1,3 @@
+--- sukhumvit:ground
+sukhumvit:ground: rule (f): the passage at (14.898, 16.208), 0.800 m, is the mouth of a recess: a window of 0.750 m stands 0.599 m behind it at (14.148, 16.233) (cover 1.00); not an opening
+--- sukhumvit:upper

@@ -1,0 +1,342 @@
+{
+ "floors": {
+  "suite_revit": {
+   "keyCount": 16,
+   "detCount": 11,
+   "optionalKeys": 26,
+   "optionalFound": [
+    {
+     "key": "SR-38",
+     "det": "suite_revit-022"
+    },
+    {
+     "key": "SR-41",
+     "det": "suite_revit-025"
+    },
+    {
+     "key": "SR-29",
+     "det": "suite_revit-013"
+    },
+    {
+     "key": "SR-32",
+     "det": "suite_revit-016"
+    },
+    {
+     "key": "SR-35",
+     "det": "suite_revit-019"
+    },
+    {
+     "key": "SR-33",
+     "det": "suite_revit-017"
+    },
+    {
+     "key": "SR-36",
+     "det": "suite_revit-020"
+    },
+    {
+     "key": "SR-30",
+     "det": "suite_revit-014"
+    },
+    {
+     "key": "SR-39",
+     "det": "suite_revit-023"
+    },
+    {
+     "key": "SR-42",
+     "det": "suite_revit-026"
+    },
+    {
+     "key": "SR-31",
+     "det": "suite_revit-018"
+    },
+    {
+     "key": "SR-34",
+     "det": "suite_revit-021"
+    },
+    {
+     "key": "SR-28",
+     "det": "suite_revit-015"
+    },
+    {
+     "key": "SR-37",
+     "det": "suite_revit-024"
+    },
+    {
+     "key": "SR-40",
+     "det": "suite_revit-027"
+    },
+    {
+     "key": "SR-18",
+     "det": "suite_revit-006"
+    }
+   ],
+   "matched": 9,
+   "width": 7,
+   "ends": 7,
+   "class": 9,
+   "kind": 9,
+   "right": 7,
+   "recall": 0.562,
+   "precision": 0.818,
+   "rightShare": 0.438,
+   "byKind": {
+    "door": {
+     "key": 15,
+     "right": 7,
+     "share": 0.467
+    },
+    "passage": {
+     "key": 1,
+     "right": 0,
+     "share": 0.0
+    }
+   },
+   "missed": [
+    {
+     "key": "SR-01",
+     "kind": "door",
+     "at": [
+      7.454,
+      2.784
+     ],
+     "width": 1.1,
+     "subtype": "pocket (cavity) sliding door, leaf 1.00 m"
+    },
+    {
+     "key": "SR-02",
+     "kind": "door",
+     "at": [
+      7.454,
+      10.834
+     ],
+     "width": 1.1,
+     "subtype": "pocket (cavity) sliding door, leaf 1.00 m"
+    },
+    {
+     "key": "SR-03",
+     "kind": "door",
+     "at": [
+      9.462,
+      2.072
+     ],
+     "width": 2.225,
+     "subtype": "bi-fold door, 4 panels (drawn folded)"
+    },
+    {
+     "key": "SR-04",
+     "kind": "door",
+     "at": [
+      8.679,
+      5.156
+     ],
+     "width": 1.1,
+     "subtype": "pocket (cavity) sliding door, leaf 1.00 m"
+    },
+    {
+     "key": "SR-08",
+     "kind": "passage",
+     "at": [
+      14.124,
+      5.136
+     ],
+     "width": 1.975,
+     "subtype": "doorless opening with a drawn head (dashed face lines across)"
+    },
+    {
+     "key": "SR-11",
+     "kind": "door",
+     "at": [
+      20.512,
+      6.634
+     ],
+     "width": 1.1,
+     "subtype": "pocket (cavity) sliding door, leaf 1.00 m"
+    },
+    {
+     "key": "SR-12",
+     "kind": "door",
+     "at": [
+      22.812,
+      6.434
+     ],
+     "width": 0.8,
+     "subtype": "hinged single, leaf 0.70 m"
+    }
+   ],
+   "extra": [
+    {
+     "det": "suite_revit-003",
+     "kind": "passage",
+     "at": [
+      14.287,
+      1.109
+     ],
+     "width": 0.8,
+     "why": [
+      "wall gap (cap-end), nothing drawn in it"
+     ]
+    },
+    {
+     "det": "suite_revit-008",
+     "kind": "door",
+     "at": [
+      14.676,
+      3.306
+     ],
+     "width": 0.98,
+     "why": [
+      "swing arc + leaf on A-DOOR",
+      "ends: wall end",
+      "line work along the opening on another layer"
+     ]
+    }
+   ],
+   "pairs": [
+    {
+     "key": "SR-15",
+     "det": "suite_revit-001",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.0,
+     "widthKey": 1.0,
+     "widthDet": 1.0,
+     "endErr": 0.0,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "SR-16",
+     "det": "suite_revit-002",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.0,
+     "widthKey": 1.0,
+     "widthDet": 1.0,
+     "endErr": 0.0,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "SR-09",
+     "det": "suite_revit-011",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.027,
+     "widthKey": 0.8,
+     "widthDet": 0.7,
+     "endErr": 0.058,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "SR-06",
+     "det": "suite_revit-009",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.037,
+     "widthKey": 0.75,
+     "widthDet": 0.7,
+     "endErr": 0.055,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "SR-14",
+     "det": "suite_revit-004",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.05,
+     "widthKey": 0.85,
+     "widthDet": 0.85,
+     "endErr": 0.05,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "SR-05",
+     "det": "suite_revit-012",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.051,
+     "widthKey": 1.001,
+     "widthDet": 0.9,
+     "endErr": 0.074,
+     "widthOk": false,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": false
+    },
+    {
+     "key": "SR-10",
+     "det": "suite_revit-010",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.052,
+     "widthKey": 0.8,
+     "widthDet": 0.7,
+     "endErr": 0.074,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "SR-13",
+     "det": "suite_revit-005",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.175,
+     "widthKey": 1.8,
+     "widthDet": 1.8,
+     "endErr": 0.175,
+     "widthOk": true,
+     "endsOk": false,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "SR-07",
+     "det": "suite_revit-007",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.435,
+     "widthKey": 1.8,
+     "widthDet": 0.865,
+     "endErr": 0.901,
+     "widthOk": false,
+     "endsOk": false,
+     "classOk": true,
+     "kindOk": true,
+     "right": false
+    }
+   ]
+  }
+ },
+ "total": {
+  "keyCount": 16,
+  "detCount": 11,
+  "matched": 9,
+  "right": 7,
+  "recall": 0.562,
+  "precision": 0.818,
+  "rightShare": 0.438
+ }
+}
