@@ -29,7 +29,7 @@ from ..models_upload import (BuildDetail, BuildFlagCounts, BuildFloorResult, Bui
                              BuildSourceInfo, BuildSourceUnits, BuildSourceUrls, BuildSummary, BuildUrls, JobRecord,
                              JobSpec, LayerSuggestion, NewBuildRequest, OpeningCounts, RunApiRecord)
 from ..settings import Settings
-from ..settings_check import settings_issues
+from ..settings_check import scaled_issues, settings_issues
 from ..store.base import (BuildRecord, BuildSettingsFile, FromBuild, FromNone, FromVersion, NotFound, SourceRecord,
                           Store, StoreError)
 from . import adopt as adoption
@@ -205,8 +205,25 @@ def result_run(runs: list[RunView]) -> RunView | None:
 
 def _recipe(settings: dict[str, Any]) -> dict[str, Any]:
     """The settings the model is made from: all but `office`, which only names the layer memory read at the prepare and
-    written at save (U-8.4); no build step reads it."""
-    return {k: v for k, v in settings.items() if k != 'office'}
+    written at save (U-8.4); no build step reads it.
+
+    Without the door finder's second round's members while they hold their defaults (docs/doors/DESIGN.md DRA-5): a null
+    `options.openings`, an empty `wallsWithFurniture`, a room fix's null `of` and an empty `fixes.addedOpenings`. A run
+    made before the round has none of them in its spec, and the settings now come back with them filled in, so without
+    this every such run would be stale after a save that changes nothing. Dropped on both sides; the dict given is not
+    changed (a run's spec is a cached record, runs.read_record)."""
+    out = {k: v for k, v in settings.items() if k != 'office' and not (k == 'wallsWithFurniture' and v == [])}
+    options = out.get('options')
+    if isinstance(options, dict) and 'openings' in options and options['openings'] is None:
+        out['options'] = {k: v for k, v in options.items() if k != 'openings'}
+    fixes = out.get('fixes')
+    if isinstance(fixes, dict):
+        fixes = {k: v for k, v in fixes.items() if not (k == 'addedOpenings' and v == [])}
+        if isinstance(fixes.get('rooms'), list):
+            fixes['rooms'] = [{k: v for k, v in r.items() if not (k == 'of' and v is None)} if isinstance(r, dict)
+                              else r for r in fixes['rooms']]
+        out['fixes'] = fixes
+    return out
 
 
 def is_stale(rv: RunView, sf: BuildSettingsFile) -> bool:
@@ -219,6 +236,16 @@ def is_stale(rv: RunView, sf: BuildSettingsFile) -> bool:
     if not isinstance(ran, dict):
         return True
     return _recipe(ran) != _recipe(sf.settings.model_dump(mode='json', by_alias=True))
+
+
+def door_finder(rv: RunView) -> str:
+    """The door finder a build run used (docs/doors/DESIGN.md DR-3.1.4, BuildResultInfo.doorFinder): its spec's
+    `options.openings`, 'v1' when the spec names none (missing or null: a run made before the round, or a draft that
+    never chose door finder 2, ran the first finder)."""
+    settings = (rv.spec or {}).get('settings')
+    options = settings.get('options') if isinstance(settings, dict) else None
+    named = options.get('openings') if isinstance(options, dict) else None
+    return named if named in ('v1', 'v2') else 'v1'
 
 
 def _result(project_id: str, build_id: str, rv: RunView, sf: BuildSettingsFile) -> BuildResultInfo | None:
@@ -258,7 +285,7 @@ def _result(project_id: str, build_id: str, rv: RunView, sf: BuildSettingsFile) 
         stamp=model_sha1[:12], presentation=presentation,
         urls=BuildResultUrls(model=f'{url}/model', stages=f'{url}/stages', overlay=f'{url}/overlay',
                              diff=f'{url}/diff', topview=f'{url}/topview', max_script=f'{url}/max-script'),
-        seconds=seconds)
+        seconds=seconds, door_finder=door_finder(rv))
 
 
 def _summary_fields(store: Store, build: BuildRecord, runs: list[RunView]) -> dict[str, Any]:
@@ -382,6 +409,7 @@ def create_build(store: Store, jobs: JobRunner, settings: Settings, project_id: 
     from_record: FromNone | FromVersion | FromBuild = FromNone(kind='none')
     reviewed = False
     new_rules = False                                     # a recipe whose file names none of the rooms options
+    finder: dict[str, str] | None = None                  # the door finder revision 0 gets (DR-3.1.2; None: no recipe)
     recipe_sources: list[str] = []
     if wanted in ('latest', 'version'):
         n = body.from_.version if wanted == 'version' else meta.latest_version          # type: ignore[union-attr]
@@ -401,8 +429,10 @@ def create_build(store: Store, jobs: JobRunner, settings: Settings, project_id: 
                     raise StoreError(f'projects/{project_id}/versions/{n}/project-data.json is not BuildSettings: '
                                      f'{exc}') from exc
                 # the raw file, before the defaults are filled in: written before the rooms milestone (none of the
-                # three option keys), the new draft gets the new rules (docs/rooms/DESIGN.md R-1.3)
+                # three option keys), the new draft gets the new rules (docs/rooms/DESIGN.md R-1.3); its door finder
+                # by docs/doors/DESIGN.md DR-3.1.2's table
                 new_rules = not adoption.carries_rules(stored)
+                finder = adoption.finder_for(stored)
                 from_record, reviewed = FromVersion(kind='version', version=n), True
     elif wanted == 'build':
         other = store.get_build(project_id, body.from_.build)                             # type: ignore[union-attr]
@@ -412,6 +442,8 @@ def create_build(store: Store, jobs: JobRunner, settings: Settings, project_id: 
             recipe = osf.settings.model_dump(mode='json', by_alias=True)
             stored_other = _stored_build_settings(store, project_id, other.id)
             new_rules = stored_other is not None and not adoption.carries_rules(stored_other)
+            # a file that cannot be read keeps its rules (above): its finder then follows them as the read one's would
+            finder = adoption.finder_for(stored_other if stored_other is not None else recipe)
             from_record, reviewed = FromBuild(kind='build', build=other.id), other.layers_reviewed_at is not None
     sha1s = body.sources
     if sha1s is None:
@@ -431,7 +463,7 @@ def create_build(store: Store, jobs: JobRunner, settings: Settings, project_id: 
 
     frame = adoption.project_frame(store, project_id)
     if recipe is not None:
-        start = adoption.recipe_settings(recipe, records, frame, new_rules=new_rules)
+        start = adoption.recipe_settings(recipe, records, frame, new_rules=new_rules, finder=finder)
     else:
         start = adoption.fresh_settings(store, project_id, records, frame)
     now = iso_utc()
@@ -502,6 +534,13 @@ def put_settings(store: Store, jobs: JobRunner, settings: Settings, project_id: 
                 raise ApiError(409, 'run_in_progress', 'a run is going: change the units once it is done')
             for sha1, was, now in changes:
                 adoption.rescale(new, sha1, adoption.FACTORS[now] / adoption.FACTORS[was])
+            # the door finder's second round (step O2): the issues were found before the rescale; a units change that
+            # leaves an added opening's width or a room fix memory's area out of range is refused, since the save that
+            # would put the units back carries the same fix and would be refused for it
+            scaled = scaled_issues(BuildSettings.model_validate(new, by_alias=True, by_name=False))
+            if scaled:
+                raise ApiError(422, 'invalid_settings', f'with these units, {scaled[0]["message"]}: check the units, '
+                                                        f'or remove that fix first', {'issues': scaled})
             _builder_missing(jobs, {r.kind for r in records if r.sha1 in {c[0] for c in changes}})
         saved = BuildSettings.model_validate(new, by_alias=True, by_name=False)
         now_iso = iso_utc()

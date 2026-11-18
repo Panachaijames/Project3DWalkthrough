@@ -9,6 +9,10 @@
 // the ticks Rooms, Floor plate, Furniture; the counts in the page; the tools Draw a line and Rooms and stairs with the
 // room and stair panels; the flag cards' buttons; "Fixes on this floor" with Remove; the fixes waiting for a Rebuild
 // drawn on the plan (plan/marks.ts) and marked; the set-aside tick "The floor runs past it"; the ceiling height.
+// The door finder's second round (docs/doors/DESIGN.md DR-3.2, DR-3.3.5, DR-3.5; O3): the door-symbol and moved-fix cards'
+// buttons; Draw a line's "The line makes: a closing line / a door / a window"; the editor of a door or window added by
+// hand (its dashed mark, or the opening the build made of it); the opening fixes and added openings in "Fixes on this
+// floor"; the picking hint under the canvas's own; after door finder 2 failed, "Build with the first door finder".
 import { useQuery } from '@tanstack/react-query';
 import type { Vec2 } from '@walkthrough/viewer';
 import { EyeOff, Hammer, Maximize2, RotateCcw, Search, X, ZoomIn, ZoomOut } from 'lucide-react';
@@ -19,7 +23,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { runBuild } from '@/api/generated/sdk.gen';
 import { PlanCanvas, type DecodedPlan, type PickMode, type PlanShow } from '@/plan';
-import { hasMarks, NO_MARKS, withMarks } from '@/plan/marks';
+import { addedIndexOf, hasMarks, NO_MARKS, withMarks } from '@/plan/marks';
 import type { Bbox, BuildDetail, BuildDiff, BuildOverlay, Flag, FlagKind, ItemRef, OpeningFix, SetAside } from '@/upload/contracts';
 import { rawQueryOptions } from '@/upload/raw';
 import { errorReason, formatNumber } from '@/lib/format';
@@ -28,16 +32,22 @@ import { isRunInProgress, STARTED_ELSEWHERE } from './BuildStep';
 import { useBuildContext, useLockText, usePlan } from './context';
 import { DiffPanel } from './DiffPanel';
 import { NativeSelect, NumberField } from './fields';
-import { FLAG_KIND_TEXT, FlagList, type FlagRoomsActions } from './FlagList';
+import { FLAG_KIND_TEXT, FlagList, type FlagDoorsActions, type FlagRoomsActions } from './FlagList';
 import { FurnitureWords } from './FurnitureWords';
-import { OpeningEditor } from './OpeningEditor';
+import { useFirstFinder } from './firstFinder';
+import { AddedOpeningEditor, OpeningEditor } from './OpeningEditor';
 import { CheckCounts, FixesList, RoomPanel, ShowTicks, StairPanel, type RoomTarget } from './RoomsPanels';
-import { closeHereFix, fixMarks, flagFix, notDoorwayFix, outdoorsFix, pointIn, sameEnds, stairFixFor, xHoleFloorFix } from './roomsFixes';
+import {
+  addDoorFix, addedFixOfOpening, addedOpeningOf, closeHereFix, doorCardState, fixMarks, flagFix, keepHereMemory, memoryAt, movedCardState,
+  notDoorwayFix, outdoorsFix, pointIn, refsOfKeys, sameEnds, stairFixFor, xHoleFloorFix,
+} from './roomsFixes';
 import { RulesLine } from './RulesLine';
 import { RunPanel } from './RunPanel';
 import {
-  addClosing, addSetAside, asideOf, closingsOf, defaultCeilingHeight, itemRef, removeClosing, restoreSetAside, roleOf, rulesOf,
-  setDefaults, setFloorPast, setFurnitureWord, setOpeningFix, setOutlineEdge, setRoomFix, setRules, setStairFix, updateFloor,
+  addClosing, addedLengthOk, addedOpeningsOf, addSetAside, asideOf, closingsOf, defaultCeilingHeight, itemRef, keepRoomFix,
+  MAX_ADDED_OPENING, MIN_ADDED_OPENING, moveRoomFix, removeAddedOpening, removeClosing, removeRoomFix, restoreSetAside, roleOf, rulesOf,
+  setAddedOpening, setAsideNotDoor, setDefaults, setFloorPast, setFurnitureWord, setOpeningFix, setOutlineEdge, setRoomFix, setRules,
+  setStairFix, updateFloor,
 } from './settingsEdit';
 import { CHECK_TOOLS, TID, type CheckTool } from './testids';
 
@@ -113,6 +123,16 @@ export function greyCount(f: Pick<Flag, 'title' | 'detail'>): number | null {
 
 /** The canvas's controls, said once above it (UR, V2-13: nothing on the screen said how the canvas works). */
 export const CANVAS_HINT = 'Wheel: zoom · drag: select a box (Shift adds, Alt takes what it touches) · middle button or the Pan tool: move · F: fit';
+/** The door finder's round (DR-3.3.5): how a click picks, under the canvas's own hint (with the Select tool). */
+export const PICK_HINT = 'Click: the nearest line, wall lines first (outlined under the pointer) · Alt+click: the line under a flag or an opening · a box leaves door symbols out';
+/** Its test id, and the Draw a line tool's select "The line makes" (DR-3.2.6; testids.ts is frozen: the ids live here). */
+export const PICK_HINT_ID = 'pick-hint';
+export const LINE_MAKES = 'draw-line-makes';
+export const LINE_MAKES_ERROR = 'draw-line-error';
+export type LineMakes = 'closing' | 'door' | 'window';
+export const LINE_MAKES_TEXT: Record<LineMakes, string> = { closing: 'a closing line', door: 'a door', window: 'a window' };
+export const addedLengthError = (len: number) =>
+  `A door or window added by hand is ${MIN_ADDED_OPENING} - ${MAX_ADDED_OPENING.toFixed(1)} m wide: this line is ${len.toFixed(2)} m. Draw it again across the wall.`;
 
 /** RR (S1): the plan column: sticky under the app bar (h-12) on a wide screen, scrolling by itself when taller than
  *  the window. */
@@ -192,6 +212,9 @@ export function CheckStep() {
   const [starting, setStarting] = useState(false);
   const [flagKind, setFlagKind] = useState<'' | FlagKind>('');
   const [checkOnly, setCheckOnly] = useState(false);
+  /** The door finder's round (DR-3.2.6): what Draw a line makes, and why the last line made nothing. */
+  const [lineMakes, setLineMakes] = useState<LineMakes>('closing');
+  const [lineError, setLineError] = useState<string | null>(null);
   const canvasBox = useRef<HTMLDivElement>(null);
 
   const flags = useMemo(() => (overlay?.flags ?? []).filter(f => f.floor === key || f.floor === null), [overlay, key]);
@@ -256,7 +279,14 @@ export function CheckStep() {
     [fixes, ofloor, pickedRoom, stairId]);
   const canvasOverlay = useMemo(() => (ofloor && marks && hasMarks(marks) ? withMarks(ofloor, marks) : ofloor), [ofloor, marks]);
   const closePanels = () => { setRoomTarget(null); setStairId(null); setStairPick(null); };
-  const onLine = (a: Vec2, b: Vec2) => { if (key) change(addClosing({ floor: key, a, b, use: 'line' })); };
+  const onLine = (a: Vec2, b: Vec2) => {
+    if (!key) return;
+    setLineError(null);
+    if (lineMakes === 'closing') { change(addClosing({ floor: key, a, b, use: 'line' })); return; }
+    // the door finder's round (DR-3.2.6): a door or a window added by hand, cut where the wall stands at the next build
+    if (!addedLengthOk(a, b)) { setLineError(addedLengthError(Math.hypot(b[0] - a[0], b[1] - a[1]))); return; }
+    change(setAddedOpening({ floor: key, a, b, kind: lineMakes, head: null, sill: null }));
+  };
   /** A click on one of the app's closings: it is taken out (one room), or put back when it was. */
   const onClosing = (index: number) => {
     const c = ofloor?.closings?.[index];
@@ -287,6 +317,27 @@ export function CheckStep() {
     onItIsFloor: f => { const fx = xHoleFloorFix(f); if (fx) change(setRoomFix(fx)); },
     earlier: !!settings && rulesOf(settings) === 'earlier',
     onUseNew: () => change(setRules('new')),
+  };
+  // ---- the door finder's round: the door-symbol and moved-fix cards (DR-3.2.3, DR-3.5.5), each fix found by its floor
+  // and point, never by a list index
+  const keyRefs = (f: Flag, keys: readonly string[] | undefined) =>
+    (plan && f.floor ? refsOfKeys(keys, k => itemRef(plan, f.floor!, k)) : []);
+  const doorActions: FlagDoorsActions = {
+    doorOf: f => doorCardState(f, settings, stale),
+    onNotDoor: f => { const refs = keyRefs(f, f.ref.keys); if (refs.length) change(setAsideNotDoor(refs)); },
+    onLinesAcross: f => { const refs = keyRefs(f, f.ref.across); if (refs.length) change(addSetAside(refs)); },
+    onAddDoor: f => { const fx = addDoorFix(f); if (fx) change(setAddedOpening(fx)); },
+    movedOf: f => movedCardState(f, settings, ofloor, stale),
+    onKeepHere: f => {
+      if (!f.floor || !f.at) return;
+      change(keepRoomFix(f.floor, f.at, keepHereMemory(movedCardState(f, settings, ofloor, stale), f, ofloor)));
+    },
+    onMoveTo: f => {
+      const st = movedCardState(f, settings, ofloor, stale);
+      if (!f.floor || !f.at || !st.to) return;
+      change(moveRoomFix(f.floor, f.at, st.to.at, memoryAt(ofloor, st.to.at, st.to.space)));
+    },
+    onRemoveFix: f => { if (f.floor && f.at) change(removeRoomFix({ floor: f.floor, at: f.at })); },
   };
   const canvasTool = stairPick ? 'pick-point' as const : tool;
   /** RR (S1): on a screen too narrow for the sticky plan column, Show brings the plan into view (nothing moves when it
@@ -325,7 +376,21 @@ export function CheckStep() {
       setStarting(false);
     }
   };
+  // the door finder's round (DR-3.1.5): after door finder 2 failed, save the first finder and build again
+  const firstFinder = useFirstFinder(() => rebuild());
   const editing = opening && ofloor ? ofloor.openings.find(o => o.id === opening) ?? null : null;
+  // the door finder's round (DR-3.2.6): a click on an added opening's mark ('added:<index>'), or on the opening the build
+  // made of one (<floor>-A<nn>), opens the editor on the fix itself
+  const addedEdit = (() => {
+    if (!opening || !settings || !key) return null;
+    const i = addedIndexOf(opening);
+    if (i !== null) {
+      const fix = addedOpeningsOf(settings)[i];
+      return fix && fix.floor === key ? { fix, built: addedOpeningOf(fix, ofloor) } : null;
+    }
+    const found = editing ? addedFixOfOpening(settings, key, editing) : null;
+    return found ? { fix: found.fix, built: editing } : null;
+  })();
   const fixOf = (o: { a: [number, number]; b: [number, number] }): OpeningFix | null => (settings?.fixes.openings ?? []).find(f => f.floor === key
     && ((Math.abs(f.a[0] - o.a[0]) < 0.005 && Math.abs(f.a[1] - o.a[1]) < 0.005 && Math.abs(f.b[0] - o.b[0]) < 0.005 && Math.abs(f.b[1] - o.b[1]) < 0.005)
       || (Math.abs(f.a[0] - o.b[0]) < 0.005 && Math.abs(f.a[1] - o.b[1]) < 0.005 && Math.abs(f.b[0] - o.a[0]) < 0.005 && Math.abs(f.b[1] - o.a[1]) < 0.005))) ?? null;
@@ -388,6 +453,18 @@ export function CheckStep() {
             {stairPick ? 'Click the stair\'s bottom tread on the plan.' : tool === 'draw-line' ? DRAW_LINE_HINT : ROOMS_TOOL_HINT}
           </p>
         )}
+        {tool === 'draw-line' && !stairPick && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <label className="flex items-center gap-2">
+              The line makes:
+              <NativeSelect aria-label="The line makes" value={lineMakes} data-testid={LINE_MAKES}
+                onChange={e => { const v = e.target.value; setLineMakes(v === 'door' || v === 'window' ? v : 'closing'); setLineError(null); }}>
+                {(['closing', 'door', 'window'] as const).map(m => <option key={m} value={m}>{LINE_MAKES_TEXT[m]}</option>)}
+              </NativeSelect>
+            </label>
+            {lineError && <span className="text-xs text-destructive" data-testid={LINE_MAKES_ERROR}>{lineError}</span>}
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2" data-testid="canvas-help">
           <p className="text-xs text-muted-foreground">{CANVAS_HINT}</p>
           <div className="flex items-center gap-1">
@@ -403,6 +480,7 @@ export function CheckStep() {
             </Button>
           </div>
         </div>
+        {tool === 'select' && <p className="text-xs text-muted-foreground" data-testid={PICK_HINT_ID}>{PICK_HINT}</p>}
         <div ref={canvasBox} className="h-[560px] overflow-hidden rounded-lg border bg-white" data-testid="check-canvas" tabIndex={-1}>
           {plan && settings ? (
             <PlanCanvas
@@ -472,8 +550,16 @@ export function CheckStep() {
           {result.stale && <span className="text-xs text-amber-700" data-testid="check-stale">Changes wait for the next build.</span>}
         </div>
         {runError && <Alert variant="destructive" data-testid="rebuild-error"><AlertDescription>{runError}</AlertDescription></Alert>}
-        {run && run.kind === 'build' && (active || run.status === 'failed' || run.status === 'cancelled') && <RunPanel run={run} />}
-        {editing && key && (
+        {run && run.kind === 'build' && (active || run.status === 'failed' || run.status === 'cancelled') && (
+          <RunPanel run={run} finder2={firstFinder.finder2} onFirstFinder={firstFinder.onFirstFinder}
+            firstFinderBusy={firstFinder.busy || starting || !!active} />
+        )}
+        {addedEdit && key && opening && (
+          <AddedOpeningEditor key={opening} fix={addedEdit.fix} id={opening} built={addedEdit.built} disabled={!editable}
+            onApply={fx => { change(setAddedOpening(fx, addedEdit.fix)); setOpening(null); }}
+            onRemove={() => { change(removeAddedOpening(addedEdit.fix)); setOpening(null); }} onClose={() => setOpening(null)} />
+        )}
+        {editing && key && !addedEdit && (
           <OpeningEditor floor={key} opening={editing} fix={fixOf(editing)} disabled={!editable}
             onApply={fix => { change(setOpeningFix(fix)); setOpening(null); }} onClose={() => setOpening(null)} />
         )}
@@ -493,7 +579,7 @@ export function CheckStep() {
           )}
         </section>
         {settings && key && (
-          <FixesList settings={settings} floor={key} of={ofloor} stale={stale} editable={editable}
+          <FixesList settings={settings} floor={key} of={ofloor} stale={stale} editable={editable} flags={canvasFlags}
             onShow={at => showAt([at[0] - 3, at[1] - 3, at[0] + 3, at[1] + 3])} />
         )}
         {flags.length > 0 && (
@@ -521,6 +607,7 @@ export function CheckStep() {
           onOutline={(f, as) => { if (key && f.ref.edge) change(setOutlineEdge({ floor: key, a: f.ref.edge[0], b: f.ref.edge[1], as })); }}
           onFamily={name => setFamily(f => ({ name, seq: (f?.seq ?? 0) + 1 }))}
           rooms={flagActions}
+          doors={doorActions}
         />
         {settings && (
           <FurnitureWords families={greyFamilies} settings={settings} disabled={!editable} focus={family?.name ?? null} focusSeq={family?.seq}

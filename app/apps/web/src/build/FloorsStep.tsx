@@ -10,6 +10,9 @@
 // check of 9 Nov). Locked while a source is read again (U-7.4). Names from the drawing are text.
 // The rooms milestone (docs/rooms/DESIGN.md R-5.1, R-12.6): the line that says which way the draft is built, each floor's
 // ceiling height (placeholder: the default), and the fold "Earlier build rules" with its two controls.
+// The door finder's second round (docs/doors/DESIGN.md DR-3.1.3 - 3.1.4; O3): the fold's first select sets the door finder
+// too, its second select "Doors and floors" chooses the finder, with a line of what the first one leaves out; the issues
+// shown include what the API refuses of the round's settings.
 import { ArrowDown, ArrowUp, Crosshair, Plus, SquareDashed, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -24,9 +27,9 @@ import { OfficeSelect } from './OfficeSelect';
 import { WALL_ROLES } from './roles';
 import { RulesLine } from './RulesLine';
 import {
-  addFloor, boxArea, ceilingsOn, defaultCeilingHeight, defaultWallHeight, floorIssues, furnitureIssues, moveFloor, namingIssues,
-  removeFloor, roleOf, roomsIssues, round3, rulesOf, setCeilings, setDefaults, setFurnitureLimits, setOffice, setOptions,
-  setPieceLayer, setProject, setRules, updateFloor, DEFAULT_MATCH, DEFAULT_PAD,
+  addFloor, boxArea, ceilingsOn, defaultCeilingHeight, doorsIssues, defaultWallHeight, finderOf, FINDER_CHOICE_TEXT, FIRST_FINDER_LEAVES_OUT, floorIssues,
+  furnitureIssues, moveFloor, namingIssues, removeFloor, roleOf, roomsIssues, round3, rulesOf, setCeilings, setDefaults, setFinder,
+  setFurnitureLimits, setOffice, setOptions, setPieceLayer, setProject, setRules, updateFloor, DEFAULT_MATCH, DEFAULT_PAD,
 } from './settingsEdit';
 import { TID } from './testids';
 
@@ -254,11 +257,18 @@ export function ceilingPlaceholder(settings: BuildSettings, index: number): stri
 export const CEILINGS_OFF_HELP = 'not used now: ceilings are off';
 export const EARLIER_RULES_HELP = 'the earlier way: a floor plate only where walls close a room, no ceilings, stairs as lines';
 
+/** The door finder's round (DR-3.1.4): the fold's select "Doors and floors" and the line under it when the first finder
+ *  is chosen (testids.ts is frozen: the ids live here). */
+export const FINDER_CHOICE = 'finder-choice';
+export const FINDER_LEAVES_OUT = 'finder-leaves-out';
+
 /** The fold "Earlier build rules" (R-12.6), closed by default: one choice for the three options, and ceilings on / off
- *  with the new floor plates. */
+ *  with the new floor plates. The door finder's round (DR-3.1.3 - 3.1.4): the first choice sets the door finder too, and
+ *  a second select, "Doors and floors", takes either finder with either rules (any combination is legal). */
 function EarlierRules({ settings, editable }: { settings: BuildSettings; editable: boolean }) {
   const { change } = useBuildContext();
   const rules = rulesOf(settings);
+  const finder = finderOf(settings);
   return (
     <details className="rounded-lg border bg-background p-3 text-sm" data-testid={TID.earlierRules}>
       <summary className="cursor-pointer text-xs font-medium text-muted-foreground">Earlier build rules</summary>
@@ -279,6 +289,16 @@ function EarlierRules({ settings, editable }: { settings: BuildSettings; editabl
             </NativeSelect>
           </FieldRow>
         )}
+        <div className="grid min-w-0 gap-1">
+          <FieldRow label="Doors and floors" className="min-w-0">
+            <NativeSelect className="w-full min-w-0" value={finder} disabled={!editable} data-testid={FINDER_CHOICE}
+              onChange={e => change(setFinder(e.target.value === 'v1' ? 'v1' : 'v2'))}>
+              <option value="v2">{FINDER_CHOICE_TEXT.v2}</option>
+              <option value="v1">{FINDER_CHOICE_TEXT.v1}</option>
+            </NativeSelect>
+          </FieldRow>
+          {finder === 'v1' && <p className="text-xs text-muted-foreground" data-testid={FINDER_LEAVES_OUT}>{FIRST_FINDER_LEAVES_OUT}</p>}
+        </div>
       </div>
     </details>
   );
@@ -395,7 +415,7 @@ export function FloorsStep() {
   const drawing = useDrawing(sheetSrc);
 
   if (!settings) return <p className="text-sm text-muted-foreground" data-testid="floors-step">Reading the drawings...</p>;
-  const issues = [...floorIssues(settings), ...roomsIssues(settings)];
+  const issues = [...floorIssues(settings), ...roomsIssues(settings), ...doorsIssues(settings)];
 
   const proposalsFor = (sha1: string | undefined): Proposal[] => {
     if (!sha1) return [];

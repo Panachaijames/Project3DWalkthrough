@@ -4,8 +4,13 @@
 // The rooms milestone (docs/rooms/DESIGN.md R-1.2, R-1.3, R-5.1, R-6.2, R-12.6; R6) adds, at the end: which way a draft
 // is built and the switch (setRules), the default ceiling height, the new fixes (closings, rooms, stairs; each matched
 // by its own points, never by a list index, so a 412 re-applies it on the right record) and "the floor runs past it".
+// The door finder's second round (docs/doors/DESIGN.md DR-3.1, DR-3.2, DR-3.5, DR-3.7; O3) adds, at the end: the door
+// finder (setRules writes both pairs; finderOf, setFinder), the layers that also hold loose furniture, the one names
+// rule (fixtures/doors/room-names.cases.json), what a room fix was made for (memoryOf; setRoomFix keeps `of`; Keep it
+// here, Move it to), "Not a door", the doors and windows added by hand, and what the API refuses of them.
 import type { Vec2 } from '@walkthrough/viewer';
 import type {
+  AddedOpening,
   Bbox,
   BuildDefaults,
   BuildSettings,
@@ -18,12 +23,13 @@ import type {
   OutlineEdgeFix,
   ProjectNaming,
   RoomFix,
+  RoomFixMemory,
   SetAside,
   Sha1,
   StairFix,
   Units,
 } from '@/upload/contracts';
-import { NEW_RULES, OLD_RULES } from '@/upload/contracts';
+import { NEW_FINDER, NEW_RULES, OLD_FINDER, OLD_RULES } from '@/upload/contracts';
 import type { RulesState } from './testids';
 
 export type Change = (s: BuildSettings) => BuildSettings;
@@ -48,11 +54,19 @@ export const MAX_SET_ASIDE = 20_000;
 /** A layer's role in the settings (a layer not listed is 'other', U-1 contracts). */
 export const roleOf = (s: BuildSettings, layer: string): LayerRole => s.layers[layer] ?? 'other';
 
-/** Sets the role of the given layers (one select, or "apply to all rows shown"). */
+/** Sets the role of the given layers (one select, or "apply to all rows shown"). A layer that stops being a wall layer
+ *  also stops "also holding loose furniture" (DR-3.7: the API refuses a declared layer that is not wall-role). */
 export const setRoles = (names: readonly string[], role: LayerRole): Change => s => {
   const layers = { ...s.layers };
   for (const n of names) layers[n] = role;
-  return { ...s, layers };
+  const next = { ...s, layers };
+  const declared = s.wallsWithFurniture;
+  if (role !== 'wall' && declared?.length) {
+    const gone = new Set(names);
+    const keep = declared.filter(n => !gone.has(n));
+    if (keep.length !== declared.length) next.wallsWithFurniture = keep;
+  }
+  return next;
 };
 
 /** The units of one source, confirmed (a change re-reads that source at once, U-7.4). */
@@ -357,12 +371,14 @@ export const RULES_NEED_NETWORK = 'ceilings and climbable stairs need floor plat
  *  reads 'earlier'. */
 export const rulesOf = (s: Pick<BuildSettings, 'options'>): RulesState => (s.options.slabs === 'network' ? 'new' : 'earlier');
 
-/** The three options set together, NEW_RULES or OLD_RULES (R-1.3: one saved change). The same rules again: no change. */
+/** The three options set together with the door finder, NEW_RULES + NEW_FINDER or OLD_RULES + OLD_FINDER (R-1.3; the
+ *  door finder's round DR-3.1.3, C2-2: "the earlier way is the earlier way"), in one saved change. The same again: no
+ *  change. */
 export const setRules = (rules: RulesState): Change => s => {
-  const want = rules === 'new' ? NEW_RULES : OLD_RULES;
+  const want = rules === 'new' ? { ...NEW_RULES, ...NEW_FINDER } : { ...OLD_RULES, ...OLD_FINDER };
   const o = s.options;
-  if (o.slabs === want.slabs && o.ceilings === want.ceilings && o.stairs === want.stairs) return s;
-  return { ...s, options: { ...o, slabs: want.slabs, ceilings: want.ceilings, stairs: want.stairs } };
+  if (o.slabs === want.slabs && o.ceilings === want.ceilings && o.stairs === want.stairs && o.openings === want.openings) return s;
+  return { ...s, options: { ...o, slabs: want.slabs, ceilings: want.ceilings, stairs: want.stairs, openings: want.openings } };
 };
 
 /** Ceilings on or off (the fold's second control; only with the new floor plates). */
@@ -396,12 +412,12 @@ export const stairFixesOf = (s: BuildSettings): StairFix[] => s.fixes.stairs ?? 
 
 /** Sheet points of the new fixes are kept to the millimetre. */
 const mm = (p: Vec2): Vec2 => [round3(p[0]), round3(p[1])];
-const ROOM_NAME_MAX = 200;
-/** A room name as the API takes it (R5.md N-3): one line of plain text, at most 200 characters; blank is no name. */
+/** A room name as the API takes it (R5.md N-3): one line of plain text, at most 200 characters; blank is no name. The
+ *  door finder's round (DR-3.5.6): by the one names rule (cleanName below: control characters and every run of white
+ *  space become one space, trimmed, cut at 200 code points, trimmed again), so what the web stores passes the API. */
 export function cleanRoomName(name: string | null | undefined): string | null {
   if (name === null || name === undefined) return null;
-  const one = Array.from(name).map(c => { const k = c.codePointAt(0)!; return k < 0x20 || (k >= 0x7f && k <= 0x9f) ? ' ' : c; }).join('').trim();
-  return one ? Array.from(one).slice(0, ROOM_NAME_MAX).join('') : null;
+  return cleanName(name) || null;
 }
 
 /** A closing line staff drew or asked for (use 'line'), or one of the app's closings left out (use 'none'), R-6.2. The
@@ -424,13 +440,18 @@ export const removeClosing = (fix: ClosingFix): Change => s => {
 };
 
 const defaultRoom = (f: RoomFix) => f.name === null && f.slab === 'auto' && f.ceiling === 'auto';
-const sameRoom = (f: RoomFix, g: RoomFix) => f.floor === g.floor && near(f.at, g.at, 0.0005) && f.name === g.name && f.slab === g.slab && f.ceiling === g.ceiling;
+const sameRoom = (f: RoomFix, g: RoomFix) => f.floor === g.floor && near(f.at, g.at, 0.0005) && f.name === g.name && f.slab === g.slab
+  && f.ceiling === g.ceiling && sameMemory(f.of, g.of);
 
 /** A room fix (R-6.2): a name, "no floor here" (slab 'none'), "floor here" ('floor'), "it is outdoors" ('none' on an
  *  area with no room), "no ceiling". It replaces the fix whose point is `was` (the panel's fix of that room; default:
- *  the new fix's own point, 1 mm); a fix that asks for nothing (no name, auto, auto) takes it out ("set back"). */
+ *  the new fix's own point, 1 mm); a fix that asks for nothing (no name, auto, auto) takes it out ("set back").
+ *  The door finder's round (DR-3.5.1): the fix keeps the `of` it is given (memoryOf: what it is made for), cleaned as
+ *  the API takes it; none given (or null): the key is left out (not checked at build). */
 export const setRoomFix = (fix: RoomFix, was: Vec2 | null = null): Change => s => {
   const f: RoomFix = { floor: fix.floor, at: mm(fix.at), name: cleanRoomName(fix.name), slab: fix.slab, ceiling: fix.ceiling };
+  const of = cleanMemory(fix.of);
+  if (of) f.of = of;
   const list = roomFixesOf(s);
   const key = was ?? f.at;
   const i = list.findIndex(g => g.floor === f.floor && near(g.at, key, 0.001));
@@ -485,14 +506,20 @@ export const setFloorPast = (floor: string, key: string, on: boolean): Change =>
   return changed ? { ...s, fixes: { ...s.fixes, setAside } } : s;
 };
 
-/** The cap of "other fixes" (U-13.2), which counts the new lists too (R-12.4). */
+/** The cap of "other fixes" (U-13.2), which counts the new lists too (R-12.4; the door finder's round: the added
+ *  openings, DR-4). */
 export const MAX_OTHER_FIXES = 5000;
 export const otherFixCount = (s: BuildSettings): number =>
-  s.fixes.openings.length + s.fixes.outlineEdges.length + closingsOf(s).length + roomFixesOf(s).length + stairFixesOf(s).length;
+  s.fixes.openings.length + s.fixes.outlineEdges.length + closingsOf(s).length + roomFixesOf(s).length + stairFixesOf(s).length
+  + addedOpeningsOf(s).length;
+
+/** The API's rule for a room name (settings_check: at most 200 code points, no control character). */
+const apiNameOk = (name: string) => Array.from(name).length <= MAX_NAME_CHARS && !Array.from(name).some(c => isControl(c.codePointAt(0)!));
 
 /** What the API's settings_issues would refuse of the rooms milestone's settings (R-1.2, R-12.4; R5.md section 1): the
  *  old floor plates with ceilings or climbable stairs, the fix cap, a room name that is not one line of 200 characters.
- *  (The ceiling heights are floorIssues'.) */
+ *  (The ceiling heights are floorIssues'.) The door finder's round: a name is refused by the API's own rule (200 code
+ *  points, no control character), not by the web's cleaning, so a name saved before (two spaces) blocks nothing. */
 export function roomsIssues(s: BuildSettings): Issue[] {
   const out: Issue[] = [];
   const o = s.options;
@@ -503,7 +530,274 @@ export function roomsIssues(s: BuildSettings): Issue[] {
   const n = otherFixCount(s);
   if (n > MAX_OTHER_FIXES) out.push({ path: 'fixes', message: `at most 5,000 fixes besides the set-asides (there are ${n})` });
   roomFixesOf(s).forEach((r, i) => {
-    if (r.name !== null && r.name !== cleanRoomName(r.name)) out.push({ path: `fixes/rooms/${i}/name`, message: 'a room name is one line of at most 200 characters' });
+    if (r.name !== null && !apiNameOk(r.name)) out.push({ path: `fixes/rooms/${i}/name`, message: 'a room name is one line of at most 200 characters' });
+  });
+  return out;
+}
+
+// =====================================================================================================================
+// The door finder's second round (docs/doors/DESIGN.md DR-3.1, DR-3.2, DR-3.5, DR-3.7; O3)
+// =====================================================================================================================
+
+// ---------------------------------------------------------------------------------------------- the door finder (DR-3.1)
+export type Finder = 'v1' | 'v2';
+/** The door finder a draft is built with (DR-3.1.1): 'v2' only when the settings say so; missing or null is the first
+ *  finder (a settings document of before the round). */
+export const finderOf = (s: Pick<BuildSettings, 'options'>): Finder => (s.options.openings === 'v2' ? 'v2' : 'v1');
+/** The finder alone ("Doors and floors" on the Floors step, "Use door finder 2", "Build with the first door finder"):
+ *  one saved change; the same finder written again is no change ('v1' over a missing key is one: it writes the key). */
+export const setFinder = (finder: Finder): Change => s =>
+  (s.options.openings === finder ? s : { ...s, options: { ...s.options, openings: finder } });
+
+/** The finders' names in the staff's words (DR-3.1.4). */
+export const FINDER_NAME: Record<Finder, string> = { v2: 'door finder 2', v1: 'the first door finder (28 Oct)' };
+/** The Floors step's select "Doors and floors" (DR-3.1.4). */
+export const FINDER_CHOICE_TEXT: Record<Finder, string> = { v2: 'door finder 2 (this round)', v1: 'the first door finder (28 Oct)' };
+/** The line under that select when the first finder is chosen (C3-13). */
+export const FIRST_FINDER_LEAVES_OUT = 'Leaves out door finder 2, swings left out of floors, loose furniture read as furniture, '
+  + 'terrace names as labels and the note on a stair with no door';
+/** The rules line's second sentence (DR-3.1.4): the finder of the last build (before any build: of the settings). */
+export const finderSentence = (f: Finder) => `Doors and windows: ${FINDER_NAME[f]}.`;
+/** ... and when the settings ask for the other one. */
+export const nextFinderSentence = (f: Finder) => `The next build uses ${FINDER_NAME[f]}.`;
+export const USE_V2_TEXT = 'Use door finder 2';
+/** DR-3.1.5: the run-error button after door finder 2 failed. */
+export const BUILD_FIRST_FINDER_TEXT = 'Build with the first door finder';
+
+// --------------------------------------------------------------------- walls that also hold loose furniture (DR-3.7)
+/** At most this many declared layers (the API's settings_check). */
+export const MAX_FURNITURE_LAYERS = 50;
+export const LOOSE_FURNITURE_TEXT = 'Also holds loose furniture';
+export const LOOSE_FURNITURE_HELP = 'Tick when furniture is drawn as loose lines on this wall layer (rugs, armchairs). Door finder 2 '
+  + 'then reads the pieces that touch no wall fill, column or door as furniture. Only for a layer whose walls are drawn filled.';
+export const wallsWithFurnitureOf = (s: Pick<BuildSettings, 'wallsWithFurniture'>): string[] => s.wallsWithFurniture ?? [];
+export const holdsFurniture = (s: Pick<BuildSettings, 'wallsWithFurniture'>, layer: string): boolean => wallsWithFurnitureOf(s).includes(layer);
+/** The Layers step's tick "Also holds loose furniture" (DR-3.7.1): on a wall-role layer only, never ticked by itself;
+ *  the same value again is no change. */
+export const setHoldsFurniture = (layer: string, on: boolean): Change => s => {
+  const list = wallsWithFurnitureOf(s);
+  if (list.includes(layer) === on) return s;
+  if (on && roleOf(s, layer) !== 'wall') return s;
+  return { ...s, wallsWithFurniture: on ? [...list, layer] : list.filter(n => n !== layer) };
+};
+
+// ------------------------------------------------------------------------------------- the one names rule (DR-3.5.6)
+/** fixtures/doors/room-names.cases.json, its seven steps: the API's control characters, and the white space that
+ *  Python's str.split() splits on (Unicode White_Space without the controls; not U+FEFF or U+200B, so never JS \s or
+ *  String.prototype.trim()). */
+export const MAX_NAME_CHARS = 200;
+export const MAX_NAMES = 50;
+const isControl = (k: number) => k <= 0x1f || (k >= 0x7f && k <= 0x9f);
+const NAME_SPACE = new Set([0x20, 0xa0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009,
+  0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000]);
+
+/** One name by the rule (steps 1 - 5): every control character and every run of white space becomes one space, the ends
+ *  are trimmed, the name is cut to its first 200 code points and its end trimmed again; '' when nothing is left. */
+export function cleanName(name: string): string {
+  const out: string[] = [];
+  let space = false;
+  for (const ch of name) {                                     // code points, never UTF-16 units
+    const k = ch.codePointAt(0)!;
+    if (isControl(k) || NAME_SPACE.has(k)) { space = true; continue; }
+    if (space && out.length) out.push(' ');
+    space = false;
+    out.push(ch);
+  }
+  const cut = out.slice(0, MAX_NAME_CHARS);
+  while (cut.length && cut[cut.length - 1] === ' ') cut.pop();
+  return cut.join('');
+}
+
+/** A room's names by the rule (step 6): each cleaned, the empty ones dropped, the first 50 kept in reading order; not
+ *  de-duplicated. */
+export function cleanNames(names: readonly unknown[] | null | undefined): string[] {
+  const out: string[] = [];
+  for (const n of names ?? []) {
+    if (typeof n !== 'string') continue;
+    const c = cleanName(n);
+    if (!c) continue;
+    out.push(c);
+    if (out.length === MAX_NAMES) break;
+  }
+  return out;
+}
+
+/** A name's key (step 7): its lower case (no case folding, no normalisation). Two name lists are the same room's when
+ *  their sets of keys are equal. */
+export const nameKey = (name: string): string => name.toLowerCase();
+export const sameNames = (a: readonly string[], b: readonly string[]): boolean => {
+  const ka = new Set(cleanNames(a).map(nameKey)), kb = new Set(cleanNames(b).map(nameKey));
+  return ka.size === kb.size && [...ka].every(k => kb.has(k));
+};
+
+// ------------------------------------------------------------------------------ what a room fix is made for (DR-3.5)
+/** The API's limit of RoomFixMemory.area (settings_check). */
+export const MAX_MEMORY_AREA = 100_000;
+
+/** The centre (area centroid) of a polygon with holes, sheet m; null for a polygon with no area. */
+export function polygonCentre(o: readonly Vec2[], holes: readonly (readonly Vec2[])[] = []): Vec2 | null {
+  if (o.length < 3) return null;
+  const [ox, oy] = o[0]!;                                      // moments about the first point: no loss far from the origin
+  let A = 0, X = 0, Y = 0;
+  const add = (r: readonly Vec2[], sign: 1 | -1) => {
+    if (r.length < 3) return;
+    let a = 0, mx = 0, my = 0;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const x0 = r[j]![0] - ox, y0 = r[j]![1] - oy, x1 = r[i]![0] - ox, y1 = r[i]![1] - oy;
+      const cr = x0 * y1 - x1 * y0;
+      a += cr; mx += (x0 + x1) * cr; my += (y0 + y1) * cr;
+    }
+    const s = Math.sign(a) * sign;                             // |a| * centre = sign(a) * moment
+    A += (Math.abs(a) / 2) * sign; X += (mx / 6) * s; Y += (my / 6) * s;
+  };
+  add(o, 1);
+  for (const h of holes) add(h, -1);
+  if (!(A > 1e-12) || !Number.isFinite(X) || !Number.isFinite(Y)) return null;
+  return [ox + X / A, oy + Y / A];
+}
+
+/** RoomFix.of (DR-3.5.1): what a fix is made for. A room: its m2 and its names (the overlay space's) by the names rule;
+ *  an unfloored area: its m2 and no names; `c` the centre of its polygon (o less h, sheet m, to the millimetre); `source`
+ *  the floor's source sha1. null when the shape cannot be told (no area, no centre, no source). */
+export function memoryOf(shape: { area: number; names?: readonly string[] | null; o: readonly Vec2[]; h?: readonly (readonly Vec2[])[] | null },
+  source: Sha1 | null | undefined): RoomFixMemory | null {
+  if (!source || !Number.isFinite(shape.area) || !(shape.area > 0) || shape.area > MAX_MEMORY_AREA) return null;
+  const c = polygonCentre(shape.o, shape.h ?? []);
+  if (!c) return null;
+  return { area: round3(shape.area), names: cleanNames(shape.names ?? []), c: mm(c), source };
+}
+
+/** A memory as the API takes it (names by the rule, the point to the millimetre), or null when it is not one. */
+function cleanMemory(of: RoomFixMemory | null | undefined): RoomFixMemory | null {
+  if (!of || typeof of !== 'object' || !Array.isArray(of.c) || typeof of.source !== 'string' || !of.source) return null;
+  if (!Number.isFinite(of.area) || !(of.area > 0) || of.area > MAX_MEMORY_AREA || !Number.isFinite(of.c[0]) || !Number.isFinite(of.c[1])) return null;
+  return { area: of.area, names: cleanNames(of.names), c: mm(of.c), source: of.source };
+}
+
+function sameMemory(a: RoomFixMemory | null | undefined, b: RoomFixMemory | null | undefined): boolean {
+  if (!a || !b) return !a && !b;
+  return a.area === b.area && a.source === b.source && near(a.c, b.c, 0.0005) && a.names.length === b.names.length
+    && a.names.every((n, i) => n === b.names[i]);
+}
+
+/** "Keep it here" on a moved room fix (DR-3.5.5): the fix of that floor at `at` (1 mm, never by ref.fix) gets `of`
+ *  written again from the room it lands in now (null: none, the key goes). No such fix, or the same memory: no change. */
+export const keepRoomFix = (floor: string, at: Vec2, of: RoomFixMemory | null): Change => s => {
+  const list = roomFixesOf(s);
+  const i = list.findIndex(g => g.floor === floor && near(g.at, at, 0.001));
+  if (i < 0) return s;
+  const was = list[i]!;
+  const memory = cleanMemory(of);
+  if (sameMemory(was.of, memory) && (memory !== null || !('of' in was))) return s;
+  const next: RoomFix = { ...was };
+  if (memory) next.of = memory; else delete next.of;
+  return { ...s, fixes: { ...s.fixes, rooms: list.map((g, k) => (k === i ? next : g)) } };
+};
+
+/** "Move it to <room>" (DR-3.5.5): the fix of that floor at `at` (1 mm) moves to `to` (ref.a, a point in the room it was
+ *  made for), with `of` from that room. A fix already at `to` is replaced (one fix per point). */
+export const moveRoomFix = (floor: string, at: Vec2, to: Vec2, of: RoomFixMemory | null): Change => s => {
+  const list = roomFixesOf(s);
+  const i = list.findIndex(g => g.floor === floor && near(g.at, at, 0.001));
+  if (i < 0) return s;
+  const next: RoomFix = { ...list[i]!, at: mm(to) };
+  const memory = cleanMemory(of);
+  if (memory) next.of = memory; else delete next.of;
+  const rooms = list.flatMap((g, k) => (k === i ? [next] : g.floor === floor && near(g.at, next.at, 0.001) ? [] : [g]));
+  return { ...s, fixes: { ...s.fixes, rooms } };
+};
+
+/** The room fix of a floor at a point (1 mm), as the moved card's buttons find it (DR-3.5.5). */
+export const roomFixAt = (s: BuildSettings, floor: string, at: Vec2): RoomFix | null =>
+  roomFixesOf(s).find(g => g.floor === floor && near(g.at, at, 0.001)) ?? null;
+
+// ------------------------------------------------------------------------------------------ "Not a door" (DR-3.2.3)
+/** "Not a door: set it aside": one SetAside per item of the symbol, each with floorPast true, in one change (an item set
+ *  aside already gets the tick). Nothing new: no change. */
+export const setAsideNotDoor = (refs: readonly ItemRef[]): Change => s => {
+  const added = addSetAside(refs)(s);
+  const want = new Set(refs.map(refId));
+  let ticked = false;
+  const setAside = added.fixes.setAside.map(r => {
+    if (r.floorPast || !want.has(refId(r))) return r;
+    ticked = true;
+    return { ...r, floorPast: true };
+  });
+  return ticked ? { ...added, fixes: { ...added.fixes, setAside } } : added;
+};
+
+// ------------------------------------------------------------------------------ doors and windows added by hand (DR-3.2.6)
+/** An added opening is 0.3 - 7.0 m long (the API's settings_check). */
+export const MIN_ADDED_OPENING = 0.3;
+export const MAX_ADDED_OPENING = 7.0;
+export const addedOpeningsOf = (s: BuildSettings): AddedOpening[] => s.fixes.addedOpenings ?? [];
+const segLength = (a: Vec2, b: Vec2) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+export const addedLengthOk = (a: Vec2, b: Vec2) => {
+  const l = segLength(mm(a), mm(b));
+  return l >= MIN_ADDED_OPENING - 1e-9 && l <= MAX_ADDED_OPENING + 1e-9;
+};
+const sameAdded = (f: AddedOpening, g: AddedOpening) => sameSegment(f, g) && f.kind === g.kind && f.head === g.head && f.sill === g.sill;
+const withAdded = (s: BuildSettings, list: AddedOpening[]): BuildSettings => {
+  const fixes = { ...s.fixes };
+  if (list.length) fixes.addedOpenings = list; else delete fixes.addedOpenings;
+  return { ...s, fixes };
+};
+
+/** A door or window added by hand (DR-3.2.6: "Add a door here", or Draw a line making a door or a window), sheet m to the
+ *  millimetre. It replaces the added opening of the same segment (`was`, default its own; either order, 5 mm). A segment
+ *  outside 0.3 - 7.0 m is no change (the API refuses it). */
+export const setAddedOpening = (fix: AddedOpening, was: Pick<AddedOpening, 'floor' | 'a' | 'b'> | null = null): Change => s => {
+  const f: AddedOpening = { floor: fix.floor, a: mm(fix.a), b: mm(fix.b), kind: fix.kind === 'window' ? 'window' : 'door', head: fix.head ?? null, sill: fix.sill ?? null };
+  if (!addedLengthOk(f.a, f.b)) return s;
+  const list = addedOpeningsOf(s);
+  const key = was ?? f;
+  const i = list.findIndex(g => sameSegment(g, key));
+  if (i >= 0 && sameAdded(list[i]!, f)) return s;
+  // one added opening per segment: the one replaced keeps its place, any other on the new segment goes
+  const out: AddedOpening[] = [];
+  list.forEach((g, k) => { if (k === i) out.push(f); else if (!sameSegment(g, f)) out.push(g); });
+  if (i < 0) out.push(f);
+  return withAdded(s, out);
+};
+
+/** Takes an added opening back (Remove in its editor or in "Fixes on this floor"): the one of that floor and segment. */
+export const removeAddedOpening = (fix: Pick<AddedOpening, 'floor' | 'a' | 'b'>): Change => s => {
+  const list = addedOpeningsOf(s);
+  const keep = list.filter(g => !sameSegment(g, fix));
+  return keep.length === list.length ? s : withAdded(s, keep);
+};
+
+// ------------------------------------------------------------------------------------- what the API refuses (O2's rules)
+/** What the API's settings_check refuses of the round's settings (DR-3.7.2, DR-6.2 O2), said before the save is sent:
+ *  a declared layer that is not a wall-role layer, a repeat, more than 50; a room fix's memory out of range; an added
+ *  opening on no floor, of no length or outside 0.3 - 7.0 m, or with a head or sill out of range. */
+export function doorsIssues(s: BuildSettings): Issue[] {
+  const out: Issue[] = [];
+  const declared = s.wallsWithFurniture ?? [];
+  const seen = new Set<string>();
+  declared.forEach((n, i) => {
+    if (seen.has(n)) out.push({ path: `wallsWithFurniture/${i}`, message: `the layer ${n} is ticked twice as holding loose furniture` });
+    else if (roleOf(s, n) !== 'wall') out.push({ path: `wallsWithFurniture/${i}`, message: `only a wall layer can also hold loose furniture: ${n} is not one` });
+    seen.add(n);
+  });
+  if (declared.length > MAX_FURNITURE_LAYERS) out.push({ path: 'wallsWithFurniture', message: `at most ${MAX_FURNITURE_LAYERS} layers can hold loose furniture` });
+  roomFixesOf(s).forEach((r, i) => {
+    const of = r.of;
+    if (!of) return;
+    const names = Array.isArray(of.names) ? of.names : [];
+    const ok = Number.isFinite(of.area) && of.area > 0 && of.area <= MAX_MEMORY_AREA && Array.isArray(of.c) && Number.isFinite(of.c[0])
+      && Number.isFinite(of.c[1]) && typeof of.source === 'string' && of.source.length <= 64 && names.length <= MAX_NAMES
+      && names.every(n => typeof n === 'string' && n !== '' && cleanName(n) === n);
+    if (!ok) out.push({ path: `fixes/rooms/${i}/of`, message: 'what a room fix was made for is not readable: remove the fix and make it again' });
+  });
+  const floors = new Set(s.floors.map(f => f.key));
+  addedOpeningsOf(s).forEach((a, i) => {
+    const at = `fixes/addedOpenings/${i}`;
+    if (!floors.has(a.floor)) out.push({ path: `${at}/floor`, message: `a door or window added on ${a.floor}, which is no floor of the build` });
+    if (!addedLengthOk(a.a, a.b)) out.push({ path: at, message: 'a door or window added by hand is 0.3 - 7.0 m wide' });
+    if (a.head !== null && !(a.head >= MIN_HEIGHT && a.head <= MAX_HEIGHT)) out.push({ path: `${at}/head`, message: 'an opening head must be 0.05 - 50 m' });
+    if (a.sill !== null && !(a.sill >= 0 && a.sill <= MAX_HEIGHT)) out.push({ path: `${at}/sill`, message: 'an opening sill must be 0 - 50 m' });
+    if (a.head !== null && a.sill !== null && a.sill >= a.head) out.push({ path: `${at}/sill`, message: 'the sill must be below the head' });
   });
   return out;
 }

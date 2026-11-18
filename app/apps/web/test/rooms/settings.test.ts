@@ -11,12 +11,13 @@ import {
   setRules, setStairFix, stairFixesOf, updateFloor,
 } from '@/build/settingsEdit';
 import { checklist, RULES_ITEM } from '@/build/steps';
-import { NEW_RULES, OLD_RULES, type BuildDetail, type BuildSettings, type SetAside } from '@/upload/contracts';
+import { NEW_FINDER, NEW_RULES, OLD_FINDER, OLD_RULES, type BuildDetail, type BuildSettings, type SetAside } from '@/upload/contracts';
 import { FIXTURES_DIR } from '../mock-api/fixtures';
 
 const load = (...p: string[]) => JSON.parse(readFileSync(path.join(FIXTURES_DIR, ...p), 'utf8')) as BuildSettings;
 const BANK = load('upload', 'settings', 'bank.json');
 const BANK_ROOMS = load('upload', 'settings', 'bank-rooms.json');
+const BANK_DOORS = load('upload', 'settings', 'bank-doors.json');
 const HOUSE_ROOMS = load('upload', 'settings', 'house-rooms.json');
 const SUITE = load('upload', 'settings', 'suite.json');
 const TOWER = load('upload', 'settings', 'tower.json');
@@ -40,11 +41,12 @@ describe('which way a draft is built (R-1.2, R-1.3, R-12.6)', () => {
   });
 
   it('setRules writes the three options together, in one change; the same rules again is no change', () => {
+    // the door finder's round (docs/doors/DESIGN.md DR-3.1.3, DR-5; O3, on purpose): with the door finder pair
     const now = setRules('new')(BANK);
-    expect(now.options).toEqual({ ...BANK.options, ...NEW_RULES });
-    expect(now.options).toEqual(BANK_ROOMS.options);
+    expect(now.options).toEqual({ ...BANK.options, ...NEW_RULES, ...NEW_FINDER });
+    expect(now.options).toEqual(BANK_DOORS.options);
     const back = setRules('earlier')(now);
-    expect(back.options).toEqual({ ...BANK.options, ...OLD_RULES });
+    expect(back.options).toEqual({ ...BANK.options, ...OLD_RULES, ...OLD_FINDER });
     expect(setRules('new')(now)).toBe(now);
     expect(setRules('earlier')(back)).toBe(back);
     // a legal mix (network, ceilings off) put back to the earlier way takes all three keys

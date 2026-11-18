@@ -2,6 +2,9 @@
 // PlanCanvasProps (frozen, the rooms scaffold R0) has no place for them, so they ride on the overlay object the Check
 // step hands the canvas: withMarks() returns a shallow copy of the floor's overlay and remembers its marks; the canvas
 // reads them with marksOf() whenever the overlay prop changes (docs/rooms/contract-issues/R6.md, R6-1). Sheet metres.
+// The door finder's second round (docs/doors/DESIGN.md DR-3.2.6; O3) adds the doors and windows added by hand that the
+// last build does not show (`added`), which the canvas draws and reports clicks on (the controller converts them: the
+// overlay's local frame, plan/overlay.ts, is not O3's).
 import type { Vec2 } from '@walkthrough/viewer';
 import type { OverlayFloor } from '@/upload/contracts';
 
@@ -22,9 +25,24 @@ export interface FixMarks {
    *  strong colour, so a small room picked on the plan can be found again. */
   pickedRoom?: string | null;
   pickedStair?: string | null;
+  /** The door finder's second round (DR-3.2.6): doors and windows staff added by hand that the last build does not show
+   *  (dashed in their opening colour); `index` is the fix's index in fixes.addedOpenings, and a click on one reports
+   *  onOpening(addedOpeningId(index)). */
+  added?: { a: Vec2; b: Vec2; kind: 'door' | 'window'; index: number }[];
 }
 
 export const NO_MARKS: FixMarks = { lines: [], removed: [], rooms: [], points: [], outdoors: [], bottoms: [] };
+
+/** The id the canvas reports (onOpening) for a click on an added opening's mark: never an overlay opening id, whose
+ *  floor key has no ':' (U-13.2). */
+export const ADDED_PREFIX = 'added:';
+export const addedOpeningId = (index: number) => `${ADDED_PREFIX}${index}`;
+/** The index in fixes.addedOpenings of an id from addedOpeningId, else null. */
+export function addedIndexOf(id: string): number | null {
+  if (!id.startsWith(ADDED_PREFIX)) return null;
+  const n = Number(id.slice(ADDED_PREFIX.length));
+  return Number.isInteger(n) && n >= 0 ? n : null;
+}
 
 const marks = new WeakMap<OverlayFloor, FixMarks>();
 
@@ -40,5 +58,5 @@ export function marksOf(overlay: OverlayFloor | null | undefined): FixMarks | nu
 }
 
 export const hasMarks = (m: FixMarks | null): boolean =>
-  !!m && ((m.lines.length + m.removed.length + m.rooms.length + m.points.length + m.outdoors.length + m.bottoms.length) > 0
-    || !!m.pickedRoom || !!m.pickedStair);
+  !!m && ((m.lines.length + m.removed.length + m.rooms.length + m.points.length + m.outdoors.length + m.bottoms.length
+    + (m.added?.length ?? 0)) > 0 || !!m.pickedRoom || !!m.pickedStair);

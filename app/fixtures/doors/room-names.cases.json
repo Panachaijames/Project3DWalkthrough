@@ -1,0 +1,650 @@
+{
+  "format": "room-names-cases/1",
+  "about": "The one names rule of the door finder's second round (docs/doors/DESIGN.md DR-3.5.6, DRA-16), written once in the web and once in the builder against these cases; the API takes what the web writes. Written by the round's scaffold O0 (17-18 Nov 2026) and frozen after it. Each case: `input`, a room's names in reading order as the drawing or the overlay gives them; `names`, what the rule keeps (what the web stores in RoomFix.of.names, and what the builder compares); `keys`, the key of each kept name, in the same order (two name lists are the same when their sets of keys are equal). Every case's `names`, cleaned again, are themselves (the rule changes nothing in a clean name).",
+  "rule": {
+    "steps": [
+      "1. Every control character (U+0000 - U+001F and U+007F - U+009F, the API's settings_check._CONTROL) becomes a space (U+0020).",
+      "2. Every run of whitespace becomes one space. Whitespace is Unicode White_Space without the controls: U+0020, U+00A0, U+1680, U+2000 - U+200A, U+2028, U+2029, U+202F, U+205F and U+3000 (what Python's str.split() splits on once step 1 is done; not U+FEFF or U+200B, so not JS \\s or String.trim()).",
+      "3. Spaces at the start and the end are trimmed.",
+      "4. The name is cut to its first 200 characters, counted as Unicode code points (Python len(), JS Array.from(name).length), never UTF-16 units.",
+      "5. Spaces at the end are trimmed again (a cut can end on a space).",
+      "6. A name that is empty is dropped; of the rest, only the first 50 are kept, in reading order. Names are not de-duplicated.",
+      "7. The key of a name is its lower case: Python str.lower(), JS String.prototype.toLowerCase() (both locale-free, full Unicode mapping); not str.casefold(). No Unicode normalisation anywhere."
+    ],
+    "maxChars": 200,
+    "maxNames": 50,
+    "control": [
+      "U+0000-U+001F",
+      "U+007F-U+009F"
+    ],
+    "whitespace": [
+      "U+0020",
+      "U+00A0",
+      "U+1680",
+      "U+2000-U+200A",
+      "U+2028",
+      "U+2029",
+      "U+202F",
+      "U+205F",
+      "U+3000"
+    ]
+  },
+  "cases": [
+    {
+      "id": "plain",
+      "why": "A clean name is kept as it is; its key is lower case.",
+      "input": [
+        "BEDROOM 2"
+      ],
+      "names": [
+        "BEDROOM 2"
+      ],
+      "keys": [
+        "bedroom 2"
+      ]
+    },
+    {
+      "id": "case-folds",
+      "why": "Names differing only in case have the same key (comparisons fold case); both are kept.",
+      "input": [
+        "Living Room",
+        "LIVING ROOM"
+      ],
+      "names": [
+        "Living Room",
+        "LIVING ROOM"
+      ],
+      "keys": [
+        "living room",
+        "living room"
+      ]
+    },
+    {
+      "id": "tabs-and-line-breaks",
+      "why": "Tabs, line breaks and runs of spaces become one space; the ends are trimmed.",
+      "input": [
+        "MASTER\tBED",
+        "WALK-IN\r\nCLOSET",
+        "  STORE   ROOM  ",
+        "\tLAUNDRY\n",
+        "A\u000bB\fC"
+      ],
+      "names": [
+        "MASTER BED",
+        "WALK-IN CLOSET",
+        "STORE ROOM",
+        "LAUNDRY",
+        "A B C"
+      ],
+      "keys": [
+        "master bed",
+        "walk-in closet",
+        "store room",
+        "laundry",
+        "a b c"
+      ]
+    },
+    {
+      "id": "c1-control-9f",
+      "why": "U+009F and the other C1 controls (U+007F - U+009F, NEL U+0085 among them) become spaces, as the API's rule names them (settings_check._CONTROL): JS \\s does not match them, so a web implementation that only collapses \\s fails here.",
+      "input": [
+        "BATH\u009fROOM",
+        "\u009fWC\u0085",
+        "PANTRY\u007f\u0080\u009f"
+      ],
+      "names": [
+        "BATH ROOM",
+        "WC",
+        "PANTRY"
+      ],
+      "keys": [
+        "bath room",
+        "wc",
+        "pantry"
+      ]
+    },
+    {
+      "id": "c0-controls",
+      "why": "U+0000 - U+001F become spaces; U+001C - U+001F are whitespace to Python's str.split() but not to JS \\s, and the rule makes them spaces first, so both agree.",
+      "input": [
+        "A\u0000B",
+        "E\u001bF",
+        "G\u001cH\u001fI",
+        "\u0000"
+      ],
+      "names": [
+        "A B",
+        "E F",
+        "G H I"
+      ],
+      "keys": [
+        "a b",
+        "e f",
+        "g h i"
+      ]
+    },
+    {
+      "id": "unicode-spaces",
+      "why": "No-break, ideographic, em and other Unicode spaces (White_Space) collapse like a space.",
+      "input": [
+        "LIVING\u00a0ROOM",
+        "DINING\u3000ROOM",
+        "BED\u2003\u2003ROOM",
+        "LINE\u2028BREAK",
+        "\u202fHALL\u205f"
+      ],
+      "names": [
+        "LIVING ROOM",
+        "DINING ROOM",
+        "BED ROOM",
+        "LINE BREAK",
+        "HALL"
+      ],
+      "keys": [
+        "living room",
+        "dining room",
+        "bed room",
+        "line break",
+        "hall"
+      ]
+    },
+    {
+      "id": "not-whitespace",
+      "why": "U+FEFF (no-break zero width) and U+200B (zero width space) are neither control characters nor White_Space: they are kept, also at the ends. JS \\s and String.prototype.trim() treat U+FEFF as whitespace, so the web must not use them.",
+      "input": [
+        "\ufeffFOYER",
+        "GYM\ufeff",
+        "A\u200bB"
+      ],
+      "names": [
+        "\ufeffFOYER",
+        "GYM\ufeff",
+        "A\u200bB"
+      ],
+      "keys": [
+        "\ufefffoyer",
+        "gym\ufeff",
+        "a\u200bb"
+      ]
+    },
+    {
+      "id": "no-normalisation",
+      "why": "No Unicode normalisation: a decomposed e-acute stays two code points, in the name and in its key.",
+      "input": [
+        "CAFE\u0301",
+        "Café"
+      ],
+      "names": [
+        "CAFE\u0301",
+        "Café"
+      ],
+      "keys": [
+        "cafe\u0301",
+        "café"
+      ]
+    },
+    {
+      "id": "not-casefold",
+      "why": "The key is lower case (Python str.lower(), JS String.prototype.toLowerCase()), not Unicode case folding: STRASSE and Strasse with a sharp s stay two keys; E-acute lowers to e-acute.",
+      "input": [
+        "Straße",
+        "STRASSE",
+        "ÉTAGE 2"
+      ],
+      "names": [
+        "Straße",
+        "STRASSE",
+        "ÉTAGE 2"
+      ],
+      "keys": [
+        "straße",
+        "strasse",
+        "étage 2"
+      ]
+    },
+    {
+      "id": "thai",
+      "why": "Thai names (no letter case) keep their marks; their key is the name itself.",
+      "input": [
+        "ห้องนอน\u00a01",
+        "ห้องน้ำ\tรวม"
+      ],
+      "names": [
+        "ห้องนอน 1",
+        "ห้องน้ำ รวม"
+      ],
+      "keys": [
+        "ห้องนอน 1",
+        "ห้องน้ำ รวม"
+      ]
+    },
+    {
+      "id": "long-250",
+      "why": "A 250-character name is cut to its first 200 characters.",
+      "input": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "names": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "keys": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    },
+    {
+      "id": "cut-lands-on-space",
+      "why": "The cut can end on a space: the name is trimmed again after it (199 characters), so cleaning a clean name changes nothing.",
+      "input": [
+        "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      ],
+      "names": [
+        "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      ],
+      "keys": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ]
+    },
+    {
+      "id": "collapse-before-cut",
+      "why": "Spaces are collapsed before the cut: a 250-character name with a run of 100 spaces keeps all its letters (151 characters).",
+      "input": [
+        "D                                                                                                    EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+      ],
+      "names": [
+        "D EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+      ],
+      "keys": [
+        "d eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      ]
+    },
+    {
+      "id": "astral-code-points",
+      "why": "200 characters are 200 Unicode code points, as the API's len() counts them, not UTF-16 units (JS .length): a name of 199 letters, one character outside the BMP (U+20BB7) and 9 more letters keeps the first 200 code points (201 UTF-16 units).",
+      "input": [
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF𠮷GGGGGGGGG"
+      ],
+      "names": [
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF𠮷"
+      ],
+      "keys": [
+        "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff𠮷"
+      ]
+    },
+    {
+      "id": "blanks-dropped",
+      "why": "A name that is empty after cleaning is dropped.",
+      "input": [
+        "",
+        "   ",
+        "\t\u009f\n",
+        "KITCHEN",
+        "\u3000"
+      ],
+      "names": [
+        "KITCHEN"
+      ],
+      "keys": [
+        "kitchen"
+      ]
+    },
+    {
+      "id": "duplicates-kept",
+      "why": "Names are not de-duplicated (the comparison is by the set of keys).",
+      "input": [
+        "WC",
+        "wc",
+        "WC"
+      ],
+      "names": [
+        "WC",
+        "wc",
+        "WC"
+      ],
+      "keys": [
+        "wc",
+        "wc",
+        "wc"
+      ]
+    },
+    {
+      "id": "sixty-names",
+      "why": "60 names: only the first 50, in reading order, are kept.",
+      "input": [
+        "ROOM 01",
+        "ROOM 02",
+        "ROOM 03",
+        "ROOM 04",
+        "ROOM 05",
+        "ROOM 06",
+        "ROOM 07",
+        "ROOM 08",
+        "ROOM 09",
+        "ROOM 10",
+        "ROOM 11",
+        "ROOM 12",
+        "ROOM 13",
+        "ROOM 14",
+        "ROOM 15",
+        "ROOM 16",
+        "ROOM 17",
+        "ROOM 18",
+        "ROOM 19",
+        "ROOM 20",
+        "ROOM 21",
+        "ROOM 22",
+        "ROOM 23",
+        "ROOM 24",
+        "ROOM 25",
+        "ROOM 26",
+        "ROOM 27",
+        "ROOM 28",
+        "ROOM 29",
+        "ROOM 30",
+        "ROOM 31",
+        "ROOM 32",
+        "ROOM 33",
+        "ROOM 34",
+        "ROOM 35",
+        "ROOM 36",
+        "ROOM 37",
+        "ROOM 38",
+        "ROOM 39",
+        "ROOM 40",
+        "ROOM 41",
+        "ROOM 42",
+        "ROOM 43",
+        "ROOM 44",
+        "ROOM 45",
+        "ROOM 46",
+        "ROOM 47",
+        "ROOM 48",
+        "ROOM 49",
+        "ROOM 50",
+        "ROOM 51",
+        "ROOM 52",
+        "ROOM 53",
+        "ROOM 54",
+        "ROOM 55",
+        "ROOM 56",
+        "ROOM 57",
+        "ROOM 58",
+        "ROOM 59",
+        "ROOM 60"
+      ],
+      "names": [
+        "ROOM 01",
+        "ROOM 02",
+        "ROOM 03",
+        "ROOM 04",
+        "ROOM 05",
+        "ROOM 06",
+        "ROOM 07",
+        "ROOM 08",
+        "ROOM 09",
+        "ROOM 10",
+        "ROOM 11",
+        "ROOM 12",
+        "ROOM 13",
+        "ROOM 14",
+        "ROOM 15",
+        "ROOM 16",
+        "ROOM 17",
+        "ROOM 18",
+        "ROOM 19",
+        "ROOM 20",
+        "ROOM 21",
+        "ROOM 22",
+        "ROOM 23",
+        "ROOM 24",
+        "ROOM 25",
+        "ROOM 26",
+        "ROOM 27",
+        "ROOM 28",
+        "ROOM 29",
+        "ROOM 30",
+        "ROOM 31",
+        "ROOM 32",
+        "ROOM 33",
+        "ROOM 34",
+        "ROOM 35",
+        "ROOM 36",
+        "ROOM 37",
+        "ROOM 38",
+        "ROOM 39",
+        "ROOM 40",
+        "ROOM 41",
+        "ROOM 42",
+        "ROOM 43",
+        "ROOM 44",
+        "ROOM 45",
+        "ROOM 46",
+        "ROOM 47",
+        "ROOM 48",
+        "ROOM 49",
+        "ROOM 50"
+      ],
+      "keys": [
+        "room 01",
+        "room 02",
+        "room 03",
+        "room 04",
+        "room 05",
+        "room 06",
+        "room 07",
+        "room 08",
+        "room 09",
+        "room 10",
+        "room 11",
+        "room 12",
+        "room 13",
+        "room 14",
+        "room 15",
+        "room 16",
+        "room 17",
+        "room 18",
+        "room 19",
+        "room 20",
+        "room 21",
+        "room 22",
+        "room 23",
+        "room 24",
+        "room 25",
+        "room 26",
+        "room 27",
+        "room 28",
+        "room 29",
+        "room 30",
+        "room 31",
+        "room 32",
+        "room 33",
+        "room 34",
+        "room 35",
+        "room 36",
+        "room 37",
+        "room 38",
+        "room 39",
+        "room 40",
+        "room 41",
+        "room 42",
+        "room 43",
+        "room 44",
+        "room 45",
+        "room 46",
+        "room 47",
+        "room 48",
+        "room 49",
+        "room 50"
+      ]
+    },
+    {
+      "id": "blanks-not-counted",
+      "why": "Blank names are dropped before the 50 are counted: two blanks and 51 names keep names 1 - 50.",
+      "input": [
+        "",
+        " \t ",
+        "ROOM 01",
+        "ROOM 02",
+        "ROOM 03",
+        "ROOM 04",
+        "ROOM 05",
+        "ROOM 06",
+        "ROOM 07",
+        "ROOM 08",
+        "ROOM 09",
+        "ROOM 10",
+        "ROOM 11",
+        "ROOM 12",
+        "ROOM 13",
+        "ROOM 14",
+        "ROOM 15",
+        "ROOM 16",
+        "ROOM 17",
+        "ROOM 18",
+        "ROOM 19",
+        "ROOM 20",
+        "ROOM 21",
+        "ROOM 22",
+        "ROOM 23",
+        "ROOM 24",
+        "ROOM 25",
+        "ROOM 26",
+        "ROOM 27",
+        "ROOM 28",
+        "ROOM 29",
+        "ROOM 30",
+        "ROOM 31",
+        "ROOM 32",
+        "ROOM 33",
+        "ROOM 34",
+        "ROOM 35",
+        "ROOM 36",
+        "ROOM 37",
+        "ROOM 38",
+        "ROOM 39",
+        "ROOM 40",
+        "ROOM 41",
+        "ROOM 42",
+        "ROOM 43",
+        "ROOM 44",
+        "ROOM 45",
+        "ROOM 46",
+        "ROOM 47",
+        "ROOM 48",
+        "ROOM 49",
+        "ROOM 50",
+        "ROOM 51"
+      ],
+      "names": [
+        "ROOM 01",
+        "ROOM 02",
+        "ROOM 03",
+        "ROOM 04",
+        "ROOM 05",
+        "ROOM 06",
+        "ROOM 07",
+        "ROOM 08",
+        "ROOM 09",
+        "ROOM 10",
+        "ROOM 11",
+        "ROOM 12",
+        "ROOM 13",
+        "ROOM 14",
+        "ROOM 15",
+        "ROOM 16",
+        "ROOM 17",
+        "ROOM 18",
+        "ROOM 19",
+        "ROOM 20",
+        "ROOM 21",
+        "ROOM 22",
+        "ROOM 23",
+        "ROOM 24",
+        "ROOM 25",
+        "ROOM 26",
+        "ROOM 27",
+        "ROOM 28",
+        "ROOM 29",
+        "ROOM 30",
+        "ROOM 31",
+        "ROOM 32",
+        "ROOM 33",
+        "ROOM 34",
+        "ROOM 35",
+        "ROOM 36",
+        "ROOM 37",
+        "ROOM 38",
+        "ROOM 39",
+        "ROOM 40",
+        "ROOM 41",
+        "ROOM 42",
+        "ROOM 43",
+        "ROOM 44",
+        "ROOM 45",
+        "ROOM 46",
+        "ROOM 47",
+        "ROOM 48",
+        "ROOM 49",
+        "ROOM 50"
+      ],
+      "keys": [
+        "room 01",
+        "room 02",
+        "room 03",
+        "room 04",
+        "room 05",
+        "room 06",
+        "room 07",
+        "room 08",
+        "room 09",
+        "room 10",
+        "room 11",
+        "room 12",
+        "room 13",
+        "room 14",
+        "room 15",
+        "room 16",
+        "room 17",
+        "room 18",
+        "room 19",
+        "room 20",
+        "room 21",
+        "room 22",
+        "room 23",
+        "room 24",
+        "room 25",
+        "room 26",
+        "room 27",
+        "room 28",
+        "room 29",
+        "room 30",
+        "room 31",
+        "room 32",
+        "room 33",
+        "room 34",
+        "room 35",
+        "room 36",
+        "room 37",
+        "room 38",
+        "room 39",
+        "room 40",
+        "room 41",
+        "room 42",
+        "room 43",
+        "room 44",
+        "room 45",
+        "room 46",
+        "room 47",
+        "room 48",
+        "room 49",
+        "room 50"
+      ]
+    },
+    {
+      "id": "none",
+      "why": "No names at all.",
+      "input": [],
+      "names": [],
+      "keys": []
+    }
+  ]
+}

@@ -24,6 +24,12 @@ values: FloorSetup.ceilingHeight (None), BuilderOptions.slabs / ceilings / stair
 closings / unfloored (absent with the old rule), eight flag kinds, four Flag.ref keys, three part kinds, and the two
 rule sets OLD_RULES and NEW_RULES. Fields with defaults do not split the schemas into -Input and -Output (FastAPI 0.150,
 pydantic 2.14; checked on these models by R0).
+
+The door finder's second round (docs/doors/DESIGN.md DR-4; its scaffold O0, 17 Nov 2026; frozen again after it) added,
+again every field OPTIONAL with a default, so a settings document of before still validates and comes back with null or
+an empty list: BuilderOptions.openings (None: the first door finder), BuildSettings.wallsWithFurniture ([]), RoomFix.of
+(None; RoomFixMemory), Fixes.addedOpenings ([]; AddedOpening), three flag kinds, FlagRef.across, BuildResultInfo.
+doorFinder (None), and the finder sets OLD_FINDER and NEW_FINDER (a pair of their own: the rule sets stay as pinned).
 """
 from __future__ import annotations
 
@@ -59,7 +65,9 @@ FlagKind = Literal['opening', 'single-line', 'lost', 'outline-wall', 'outline-gl
                    'room-label', 'plate-dropped', 'alignment', 'units', 'fix-unmatched', 'detector-skipped', 'slow',
                    # the rooms milestone (docs/rooms/DESIGN.md R-6.1)
                    'slab-gap', 'room-open', 'room-names', 'doorway', 'stair', 'stairs-none', 'stair-clash',
-                   'hole-skipped']
+                   'hole-skipped',
+                   # the door finder's second round (docs/doors/DESIGN.md DR-3.2, DR-3.5, DR-3.7)
+                   'door-symbol', 'room-fix-moved', 'loose-furniture']
 PartKind = Literal['wall', 'column', 'lintel', 'sill', 'parapet', 'glass', 'mullion', 'railing', 'single', 'step', 'slab',
                    'pane', 'balustrade', 'low', 'builtin', 'deck', 'post',
                    'tread', 'landing', 'ceiling']                                     # BuiltModel v2 (rooms R-12.1)
@@ -68,6 +76,11 @@ PartKind = Literal['wall', 'column', 'lintel', 'sill', 'parapet', 'glass', 'mull
 OLD_RULES: dict[str, str] = {'slabs': 'closed-rooms', 'ceilings': 'off', 'stairs': 'lines'}
 #: The three options as every new draft gets them (R-1.3).
 NEW_RULES: dict[str, str] = {'slabs': 'network', 'ceilings': 'auto', 'stairs': 'climb'}
+#: The door finder's second round (docs/doors/DESIGN.md DR-3.1): the first door finder, what a missing or null
+#: `openings` means; the earlier way writes it together with OLD_RULES.
+OLD_FINDER: dict[str, str] = {'openings': 'v1'}
+#: Door finder 2, as every new draft gets it (DR-3.1.2), together with NEW_RULES.
+NEW_FINDER: dict[str, str] = {'openings': 'v2'}
 LevelLevel = Literal['info', 'warn', 'error']
 
 STRICT = ConfigDict(**ApiModel.model_config, extra='forbid')
@@ -201,6 +214,10 @@ class BuilderOptions(StrictModel):
     ceilings: Literal['off', 'auto'] = Field(default='off', description="'auto': ceilings (R-5); needs slabs 'network'.")
     stairs: Literal['lines', 'climb'] = Field(default='lines', description="'climb': stairs you can climb (R-7, R-8); "
                                                                            "needs slabs 'network'.")
+    openings: Literal['v1', 'v2'] | None = Field(
+        default=None, description="The door finder (the door finder's second round, DR-3.1). 'v2': "
+                                  'detector/openings_v2.py with the floors rules that read it. Missing or null: '
+                                  "'v1', the 28 Oct finder.")
 
 
 class ItemRef(StrictModel):
@@ -245,6 +262,14 @@ class ClosingFix(StrictModel):
     use: Literal['line', 'none']
 
 
+class RoomFixMemory(StrictModel):
+    """The door finder's second round (DR-3.5, L): what a room fix was made for, written by the Check step with it."""
+    area: float = Field(description='m2 of the room, or of the unfloored area.')
+    names: list[str] = Field(description="The room's names by the one names rule; none for an unfloored area.")
+    c: Vec2 = Field(description='The centre of its polygon (sheet m, as `at`).')
+    source: str = Field(description="The sha1 of the floor's source file at the time.")
+
+
 class RoomFix(StrictModel):
     """Rooms milestone (R-6.2): the room, or the unfloored area, that contains `at` (sheet m)."""
     floor: FloorKey
@@ -253,6 +278,10 @@ class RoomFix(StrictModel):
     slab: Literal['auto', 'none', 'floor'] = Field(description="'none': no floor here (or: it is outdoors); 'floor': "
                                                                'floor here.')
     ceiling: Literal['auto', 'none']
+    of: RoomFixMemory | None = Field(default=None, description="The door finder's second round (DR-3.5): what the fix "
+                                                               "was made for: m2, the room's names (none for an "
+                                                               "unfloored area), its centre (sheet m) and the floor's "
+                                                               'source file. Missing or null: not checked.')
 
 
 class StairFix(StrictModel):
@@ -264,6 +293,17 @@ class StairFix(StrictModel):
                                                                'its riser is outside 0.14 - 0.21 m (up to 0.25 m).')
 
 
+class AddedOpening(StrictModel):
+    """The door finder's second round (DR-3.2.6, question 2): a door or window staff added by hand, sheet m. The builder
+    moves a and b onto the centre line of the wall the segment crosses and cuts it there."""
+    floor: FloorKey
+    a: Vec2
+    b: Vec2
+    kind: Literal['door', 'window']
+    head: float | None = Field(description="null: the floor's or the project's.")
+    sill: float | None = Field(description="null: the floor's or the project's.")
+
+
 class Fixes(StrictModel):
     set_aside: list[SetAside]
     openings: list[OpeningFix]
@@ -272,6 +312,9 @@ class Fixes(StrictModel):
                                                                          'cap of 5,000 other fixes counts these too.')
     rooms: list[RoomFix] = Field(default_factory=list)
     stairs: list[StairFix] = Field(default_factory=list)
+    added_openings: list[AddedOpening] = Field(default_factory=list, alias='addedOpenings',
+                                               description="The door finder's second round (question 2); a missing key "
+                                                           'is none. Counted in the 5,000 other fixes too.')
 
 
 class BuildSettings(StrictModel):
@@ -287,6 +330,10 @@ class BuildSettings(StrictModel):
     vocabulary: Vocabulary
     options: BuilderOptions
     fixes: Fixes
+    walls_with_furniture: list[str] = Field(default_factory=list, alias='wallsWithFurniture',
+                                            description="The door finder's second round (DR-3.7, question 1): wall-role "
+                                                        'layers that also hold loose furniture (door finder 2). A '
+                                                        'missing key is none.')
 
 
 # ===================================================================== 2. store records the worker reads (not in routes)
@@ -828,6 +875,8 @@ class FlagRef(TypedDict, total=False):
     stair: str
     a: Vec2
     b: Vec2
+    # the door finder's second round (DR-3.2): the wall lines across a door symbol's opening (item keys)
+    across: list[str]
 
 
 class Flag(StrictModel):
@@ -1121,6 +1170,10 @@ class BuildResultInfo(ApiModel):
     presentation: dict[str, Any]
     urls: BuildResultUrls
     seconds: dict[str, float]
+    door_finder: Literal['v1', 'v2'] | None = Field(default=None, alias='doorFinder',
+                                                    description="The door finder's second round (DR-3.1.4): the door "
+                                                                "finder the run used, from its spec ('v1' when the spec "
+                                                                'names none); null before a run.')
 
 
 class BuildSummary(ApiModel):

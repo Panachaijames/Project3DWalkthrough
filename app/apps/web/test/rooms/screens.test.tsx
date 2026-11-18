@@ -247,7 +247,9 @@ describe('the Check step (R-6.2, R-6.4, R-12.6)', () => {
     const hostile = 'Kitchen <img src=x onerror=alert(1)>';
     await enter(panel.querySelector(sel(TID.roomName)), hostile);
     const put = await waitForPut(mock, s => (s.fixes.rooms ?? []).some(r => r.name === hostile));
-    expect(put.settings.fixes.rooms).toEqual([{ floor: 'ground', at: [x, y], name: hostile, slab: 'auto', ceiling: 'auto' }]);
+    // the door finder round (docs/doors/DESIGN.md DR-3.5.1): a room fix written from the room panel remembers its room
+    expect(put.settings.fixes.rooms).toEqual([{ floor: 'ground', at: [x, y], name: hostile, slab: 'auto', ceiling: 'auto',
+      of: expect.objectContaining({ area: 19.7, names: ['KITCHEN'] }) }]);
     expect(document.querySelectorAll('img[src="x"], [onerror]').length).toBe(0);
     await saved();
     await click(by(TID.roomNoFloor));
@@ -255,7 +257,8 @@ describe('the Check step (R-6.2, R-6.4, R-12.6)', () => {
     await saved();
     await click(by(TID.roomNoCeiling));
     const put3 = await waitForPut(mock, s => s.fixes.rooms?.[0]?.ceiling === 'none');
-    expect(put3.settings.fixes.rooms).toEqual([{ floor: 'ground', at: [x, y], name: hostile, slab: 'none', ceiling: 'none' }]);
+    expect(put3.settings.fixes.rooms).toEqual([{ floor: 'ground', at: [x, y], name: hostile, slab: 'none', ceiling: 'none',
+      of: expect.objectContaining({ area: 19.7, names: ['KITCHEN'] }) }]);
     await waitFor(() => by(TID.roomPanel)?.querySelector(sel(TID.fixWaiting)));
     expect(text(q(`${sel(TID.fixRow)}[data-kind=room]`))).toContain(`named “${hostile}”, no floor here, no ceiling`);
     await saved();

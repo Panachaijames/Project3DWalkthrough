@@ -1,8 +1,12 @@
 // The Build page's six steps (docs/upload/DESIGN.md U-2 screen 5, U-14.3): which are reachable, and the pre-build
 // checklist. Pure functions of the BuildDetail and the settings on screen. The rooms milestone (R-12.6) adds the
 // checklist's warning line when the draft is built the earlier way, and the API's refusals of its settings.
+// The door finder's second round (docs/doors/DESIGN.md DR-3.1.5; O3): the API's refusals of the round's settings, and the
+// advice after door finder 2 failed ("or build with the first door finder", with its button on the run panel).
 import type { BuildDetail, BuildSettings, RunInfo, Units } from '@/upload/contracts';
-import { floorIssues, furnitureIssues, namingIssues, roomsIssues, rulesOf, RULES_EARLIER_TEXT, UNIT_NAMES, UNITS } from './settingsEdit';
+import {
+  doorsIssues, finderOf, floorIssues, furnitureIssues, namingIssues, roomsIssues, rulesOf, RULES_EARLIER_TEXT, UNIT_NAMES, UNITS,
+} from './settingsEdit';
 
 export const STEPS = ['files', 'layers', 'floors', 'build', 'check', 'save'] as const;
 export type StepId = (typeof STEPS)[number];
@@ -106,7 +110,7 @@ export function checklist(d: BuildDetail, s: BuildSettings | null,
     }
   });
   const seen = new Set(out.map(i => i.text));
-  for (const issue of [...floorIssues(s), ...namingIssues(s), ...furnitureIssues(s), ...roomsIssues(s)]) {
+  for (const issue of [...floorIssues(s), ...namingIssues(s), ...furnitureIssues(s), ...roomsIssues(s), ...doorsIssues(s)]) {
     if (seen.has(issue.message)) continue;
     seen.add(issue.message);
     out.push({ id: `issue:${issue.path}`, step: 'floors', text: issue.message, level: 'block' });
@@ -125,7 +129,9 @@ export const RULES_ITEM = 'rules';
 
 /** What to change after a failed run (RunErrorCode, U-3.4 / contracts section 3), in a plain sentence. A reading run
  *  (prepare) that stopped is read again from the Files step, not built (UR, V3-4). */
-export function errorAdvice(code: string, kind: RunInfo['kind'] = 'build'): string {
+export function errorAdvice(code: string, kind: RunInfo['kind'] = 'build', opts: { finder2?: boolean } = {}): string {
+  // the door finder's round (DR-3.1.5): door finder 2 failed on a floor: the first door finder is the way round
+  if (kind === 'build' && code === 'detect_failed' && opts.finder2) return DETECT_FAILED_V2_ADVICE;
   if (kind === 'prepare') {
     switch (code) {
       case 'cancelled': return 'The reading was cancelled: read the drawings again, or delete this draft.';
@@ -158,4 +164,16 @@ export function errorAdvice(code: string, kind: RunInfo['kind'] = 'build'): stri
     case 'interrupted': return 'The run stopped (the API or the computer restarted): build again.';
     default: return 'Build again; if it fails again, report it with the message above.';
   }
+}
+
+/** DR-3.1.5: the advice after door finder 2 failed (`detect_failed` on a v2 run): the Layers step's, "or build with the
+ *  first door finder" (the run panel's button "Build with the first door finder" saves openings 'v1' and runs again). */
+export const DETECT_FAILED_V2_ADVICE = 'Check the Layers step (a hatch or symbol layer set to walls can do this), then build again, '
+  + 'or build with the first door finder.';
+
+/** The run failed in door finder 2 (DR-3.1.5): `detect_failed`, and the wrapper's message names it ("door finder 2 failed
+ *  on <floor>: ...") or the draft is built with it (a run of before the round names no finder). */
+export function failedInFinder2(run: Pick<RunInfo, 'kind' | 'status' | 'error'> | null | undefined, settings: Pick<BuildSettings, 'options'> | null): boolean {
+  if (!run || run.kind !== 'build' || run.status !== 'failed' || run.error?.code !== 'detect_failed') return false;
+  return /door finder 2/i.test(run.error.message) || (!!settings && finderOf(settings) === 'v2');
 }

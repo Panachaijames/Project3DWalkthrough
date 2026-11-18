@@ -4,9 +4,11 @@
 // as thick segments by kind), the diff (added green, removed red), the set-aside items crossed, the selection; then, in
 // screen pixels, the flags as rings, the room names and opening numbers (fillText: drawing text is never HTML), the
 // rubber band. Every width is in screen pixels: divided by the scale while the transform is the plan's.
+// The door finder's second round (docs/doors/DESIGN.md DR-3.3.2, DR-3.2.6; O3): the outline of the item a click would
+// take (on top of the selection), and the doors and windows added by hand that the last build does not show, dashed.
 import {
-  AREA_EDGE, BACKGROUND, BUILT_ASIDE, CLOSING_APP, CLOSING_STAFF, DIFF_ADDED, DIFF_REMOVED, DIM_VEIL, FILL_ALPHA, FLAG_COLOUR,
-  FLAG_RADIUS, FURNITURE, FURNITURE_FILL, HATCH_PX, HIGHLIGHT, HIGHLIGHT_VEIL, HOLE_HATCH, LABEL, LINE_DRAFT, MOUTH, OPENING_COLOUR,
+  ADDED_ALPHA, AREA_EDGE, BACKGROUND, BUILT_ASIDE, CLOSING_APP, CLOSING_STAFF, DIFF_ADDED, DIFF_REMOVED, DIM_VEIL, FILL_ALPHA, FLAG_COLOUR,
+  FLAG_RADIUS, FURNITURE, FURNITURE_FILL, HATCH_PX, HIGHLIGHT, HIGHLIGHT_VEIL, HOLE_HATCH, HOVER, LABEL, LINE_DRAFT, MOUTH, OPENING_COLOUR,
   OPENING_WIDTH, OUTDOORS_HATCH, PART_ALPHA, PART_FILL, PATTERN_ALPHA, PICK_MARK, PICKED, PICKED_ALPHA, ROOM_ALPHA, ROOM_EDGE,
   ROOM_FILL, RUBBER_BAND, SELECTED, SET_ASIDE, SLAB_ALPHA, SLAB_EDGE, SLAB_FILL, STAIR_OUTLINE, STAIR_WALK, STRUCK, UNFLOORED_HATCH, WAITING, roleStroke, type Stroke,
 } from './colours';
@@ -59,6 +61,12 @@ export interface Scene<P> {
   /** The tool 'draw-line': its first end and the pointer (quanta), until the second click. */
   lineStart: [number, number] | null;
   lineEnd: [number, number] | null;
+  /** The door finder's second round (DR-3.3.2): the item a click would take, outlined while the pointer rests: its path,
+   *  or its point (a text) as a small square; null: none. */
+  hover?: P | null;
+  hoverPoint?: [number, number] | null;
+  /** DR-3.2.6: the doors and windows added by hand that the last build does not show (quanta): dashed. */
+  added?: { a: [number, number]; b: [number, number]; kind: 'door' | 'window' }[];
 }
 
 /** Draw order of the roles: faint ones first, so the built ones are on top. */
@@ -216,6 +224,12 @@ export function drawFrame<P>(ctx: Ctx, sc: Scene<P>, view: View, size: Size, dpr
       if (stair) { polygon(ctx, stair.outline, []); edge(ctx, PICKED, s); ctx.stroke(); }
     }
   }
+  // the door finder's round (DR-3.2.6): a door or window added by hand, not built yet, dashed in its colour
+  for (const o of sc.added ?? []) {
+    edge(ctx, { colour: OPENING_COLOUR[o.kind] ?? OPENING_COLOUR.door, alpha: ADDED_ALPHA, width: OPENING_WIDTH }, s, [6, 4]);
+    segment(ctx, o.a, o.b);
+    ctx.setLineDash([]);
+  }
   if (sc.lineStart) {
     const [x, y] = sc.lineStart, g = 5 / s;
     edge(ctx, LINE_DRAFT, s);
@@ -260,6 +274,13 @@ export function drawFrame<P>(ctx: Ctx, sc: Scene<P>, view: View, size: Size, dpr
     for (const b of sc.selectedBoxes) ctx.rect(b[0] - g, b[1] - g, b[2] - b[0] + 2 * g, b[3] - b[1] + 2 * g);
     ctx.stroke();
     ctx.setLineDash([]);
+  }
+  // the door finder's round (DR-3.3.2): the item a click would take, outlined under the pointer
+  if (sc.hover) { edge(ctx, HOVER, s); draw.stroke(ctx, sc.hover); }
+  if (sc.hoverPoint) {
+    const [x, y] = sc.hoverPoint, g = 4 / s;
+    edge(ctx, HOVER, s);
+    ctx.beginPath(); ctx.rect(x - g, y - g, 2 * g, 2 * g); ctx.stroke();
   }
 
   // ---- screen space: flags, labels, the rubber band, the picked point

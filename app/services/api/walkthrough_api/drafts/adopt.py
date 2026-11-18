@@ -13,7 +13,8 @@
   and adds the proposal's role for every layer the recipe does not name.
 * **Units change** (putBuildSettings): everything of that source in sheet metres is rescaled by newFactor / oldFactor
   about the sheet origin: its floors' boxes and pads, alignment points on its sheet, and the opening, outline-edge,
-  closing, room and stair fixes of its floors (set-aside keys need nothing).
+  closing, room and stair fixes of its floors (set-aside keys need nothing); since the door finder's second round also
+  its added openings, and each room fix's memory `of` (its centre times the ratio, its area times the ratio squared).
 
 **Which rules a new draft gets** (the rooms milestone, docs/rooms/DESIGN.md R-1.2, R-1.3; step R5). A settings document
 without the three keys `options.slabs / ceilings / stairs` means the OLD rules (models_upload.OLD_RULES: the pydantic
@@ -27,6 +28,19 @@ defaults fill them, and they are written out at the next save). Every NEW draft 
 * a recipe that carries the keys, old or new or any legal mix, is kept as it is (a project put back to the earlier way
   stays there).
 Saved versions never change; switching a draft to the earlier way is a settings save with OLD_RULES.
+
+**Which door finder a new draft gets** (the door finder's second round, docs/doors/DESIGN.md DR-3.1.2; step O2). The
+finder is a pair of its own, `options.openings` (OLD_FINDER 'v1', NEW_FINDER 'v2'; missing or null: the first finder,
+v1), with its own carry rule, read like the rules from the recipe's file AS STORED (`finder_for`):
+* a draft with no recipe gets NEW_RULES + NEW_FINDER (OPTIONS at revision 0, and `adopt` writes both over the
+  proposal's);
+* a recipe written before the rooms milestone (none of the three rule keys) gets NEW_RULES + NEW_FINDER;
+* a recipe that carries the rule keys but names no finder (absent or null) gets NEW_FINDER when its slabs are
+  'network', and OLD_FINDER, 'v1' written, when they are 'closed-rooms' (a project put back to the earlier way stays
+  on the first finder too, C2-2);
+* a recipe that names 'v1' or 'v2' keeps it.
+An open draft is never rewritten: with no key it builds v1 until staff choose door finder 2 (a settings save). The
+declared layers `wallsWithFurniture` (DR-3.7) are carried as far as they are still wall-role layers of the new draft.
 """
 from __future__ import annotations
 
@@ -36,7 +50,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .. import views
-from ..models_upload import NEW_RULES
+from ..models_upload import NEW_FINDER, NEW_RULES, OLD_FINDER, OLD_RULES
 from ..store.base import NotFound, SourceRecord, Store
 from . import naming as names
 
@@ -47,9 +61,10 @@ DEFAULTS = {'doorHead': 2.1, 'windowSill': 0.9, 'windowHead': 2.1, 'railingHeigh
 FURNITURE = {'heights': {}, 'bases': {}, 'words': {}, 'skip': [], 'minSize': 0.08, 'minDepth': None, 'looseLayers': [],
              'pieceLayer': 'insert'}
 #: The options of a draft with no recipe. Since the rooms milestone they differ on purpose from the builder's own
-#: (build/settings.py fills the OLD rules for a missing key): every new draft gets the NEW rules (R-1.2, R-1.3).
+#: (build/settings.py fills the OLD rules for a missing key): every new draft gets the NEW rules (R-1.2, R-1.3), and
+#: since the door finder's second round door finder 2 (NEW_FINDER, DR-3.1.2).
 OPTIONS = {'revitWallTypes': 'auto', 'parapets': 'auto', 'objectClosures': True, 'liftShafts': True, 'plinth': 'auto',
-           'outlineWalls': 'off', 'offset': 'auto', **NEW_RULES}
+           'outlineWalls': 'off', 'offset': 'auto', **NEW_RULES, **NEW_FINDER}
 #: The three option keys of the rooms milestone (a recipe "carries the keys" when its raw file has any of them).
 RULE_KEYS = tuple(NEW_RULES)
 _PHOTO = re.compile(r'[A-Za-z0-9_.-]{1,64}')
@@ -118,14 +133,46 @@ def carries_rules(raw: Any) -> bool:
     return isinstance(options, dict) and any(k in options for k in RULE_KEYS)
 
 
+def finder_for(raw: Any) -> dict[str, str]:
+    """The door finder a new draft from a recipe gets (docs/doors/DESIGN.md DR-3.1.2), from the recipe's settings
+    document AS STORED (its raw JSON, before the defaults are filled in, as for `carries_rules`):
+    * `options.openings` 'v1' or 'v2' in the file: kept (whatever its rule keys);
+    * absent or null in a file written before the rooms milestone (none of the three rule keys): NEW_FINDER, with the
+      NEW rules;
+    * absent or null with slabs 'network': NEW_FINDER;
+    * absent or null with slabs 'closed-rooms' (put back to the earlier way; a missing slabs key is that old rule):
+      OLD_FINDER, so 'v1' is written into the new draft (C2-2: the earlier way stays the earlier way)."""
+    options = raw.get('options') if isinstance(raw, dict) else None
+    options = options if isinstance(options, dict) else {}
+    named = options.get('openings')
+    if named in (OLD_FINDER['openings'], NEW_FINDER['openings']):
+        return {'openings': named}
+    if not carries_rules(raw):
+        return dict(NEW_FINDER)
+    return dict(NEW_FINDER) if options.get('slabs', OLD_RULES['slabs']) == NEW_RULES['slabs'] else dict(OLD_FINDER)
+
+
+def declared_walls(settings: dict[str, Any]) -> list[str]:
+    """The settings' `wallsWithFurniture` (DR-3.7) that are wall-role layers of their own `layers`, each once, in their
+    order: what a new draft carries (a layer whose role is no longer wall is dropped, never refused there)."""
+    layers = settings.get('layers') or {}
+    return list(dict.fromkeys(n for n in settings.get('wallsWithFurniture') or [] if layers.get(n) == 'wall'))
+
+
 def recipe_settings(recipe: dict[str, Any], sources: list[SourceRecord], frame: ProjectFrame,
-                    new_rules: bool = False) -> dict[str, Any]:
+                    new_rules: bool = False, finder: dict[str, str] | None = None) -> dict[str, Any]:
     """Revision-0 settings of a build from a version's or another build's recipe: the new sources, the floors re-pointed
-    by file name, the pinned offset when the recipe leaves it to 'auto'; and the NEW rules when the recipe's file was
-    written before the rooms milestone (`new_rules`, from `carries_rules` on the raw file)."""
+    by file name, the pinned offset when the recipe leaves it to 'auto'; the NEW rules when the recipe's file was
+    written before the rooms milestone (`new_rules`, from `carries_rules` on the raw file); the door finder `finder`
+    (`finder_for` on the raw file; None: the recipe's own, as it is); and the recipe's declared layers that are still
+    wall-role layers of the new draft (DR-3.7)."""
     s = copy.deepcopy(recipe)
     if new_rules:
         s['options'] = {**s.get('options', {}), **NEW_RULES}
+    if finder is not None:
+        s['options'] = {**s.get('options', {}), **finder}
+    if 'wallsWithFurniture' in s:
+        s['wallsWithFurniture'] = declared_walls(s)
     old = {src['sha1']: src for src in recipe.get('sources', [])}
     new_by_name = {r.name: r.sha1 for r in sources}
     new = {r.sha1 for r in sources}
@@ -164,8 +211,9 @@ def adopt(current: dict[str, Any], proposal: dict[str, Any], from_kind: str, fra
           drawings: dict[str, dict[str, Any] | None]) -> dict[str, Any]:
     """The settings revision 1 of a build (see the module text). `current` = its revision-0 settings, `proposal` = the
     first prepare's proposed-settings.json, `drawings` = each source's drawing.json (for units the proposal lacks).
-    A recipe build keeps its revision 0's rules (createBuild chose them); a build with no recipe gets the NEW rules
-    whatever the proposal says (a worker of before the rooms milestone, or the fake one, proposes none)."""
+    A recipe build keeps its revision 0's rules and door finder (createBuild chose them); a build with no recipe gets
+    the NEW rules and door finder 2 whatever the proposal says (a worker of before the rooms milestone, or the fake one,
+    proposes no rule; one of before the door finder's second round proposes no finder)."""
     proposed = {src['sha1']: src for src in proposal.get('sources', [])}
 
     def units_for(src: dict[str, Any]) -> dict[str, Any]:
@@ -190,7 +238,7 @@ def adopt(current: dict[str, Any], proposal: dict[str, Any], from_kind: str, fra
     if current.get('office') is not None or frame.office is not None:
         s['office'] = current.get('office') or frame.office
     s['sources'] = [units_for({**src, 'units': None, 'unitsConfirmed': False}) for src in current['sources']]
-    s['options'] = {**s['options'], **NEW_RULES}                # every new draft gets the new rules (R-1.3)
+    s['options'] = {**s['options'], **NEW_RULES, **NEW_FINDER}  # every new draft: R-1.3; door finder 2, DR-3.1.2
     if frame.offset is not None:
         s['options']['offset'] = list(frame.offset)
     if frame.latest_model is not None:                        # a seeded project: its floor keys and names
@@ -220,7 +268,8 @@ def _scale(point: list[float], r: float) -> list[float]:
 
 
 def rescale(settings: dict[str, Any], sha1: str, ratio: float) -> None:
-    """Everything of source `sha1` in sheet metres times `ratio`, about the sheet origin (in place)."""
+    """Everything of source `sha1` in sheet metres times `ratio`, about the sheet origin (in place); a room fix's memory
+    `of` (DR-3.5.7): its centre times `ratio`, its area times `ratio` squared."""
     floors = settings.get('floors', [])
     keys = {f['key'] for f in floors if f['source'] == sha1}
     first_on_it = bool(floors) and floors[0]['source'] == sha1
@@ -236,7 +285,8 @@ def rescale(settings: dict[str, Any], sha1: str, ratio: float) -> None:
                 if f['source'] == sha1:
                     pair[1] = _scale(pair[1], ratio)
     fixes = settings.get('fixes', {})
-    for group in ('openings', 'outlineEdges', 'closings'):
+    # the door finder's second round adds the added openings (DR-3.2.6), segments like the opening fixes
+    for group in ('openings', 'outlineEdges', 'closings', 'addedOpenings'):
         for fix in fixes.get(group, []):
             if fix['floor'] in keys:
                 fix['a'], fix['b'] = _scale(fix['a'], ratio), _scale(fix['b'], ratio)
@@ -244,6 +294,9 @@ def rescale(settings: dict[str, Any], sha1: str, ratio: float) -> None:
     for fix in fixes.get('rooms', []):
         if fix['floor'] in keys:
             fix['at'] = _scale(fix['at'], ratio)
+            of = fix.get('of')
+            if of is not None:                                # L: what the fix was made for, in the same sheet metres
+                fix['of'] = {**of, 'area': of['area'] * ratio * ratio, 'c': _scale(of['c'], ratio)}
     for fix in fixes.get('stairs', []):
         if fix['floor'] in keys:
             fix['at'] = _scale(fix['at'], ratio)

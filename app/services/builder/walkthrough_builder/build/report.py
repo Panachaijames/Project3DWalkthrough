@@ -2,6 +2,7 @@
 upload report, the replay input recorded from the real build, the detector records with the model opening each became.
 Coordinates: report positions in each floor's SHEET metres (its source's own frame: the build frame minus the floor's
 alignment shift); replay data in MODEL coordinates (sheet - toSheet), unrounded except `sheet` (the bank's 2 decimals).
+The door finder's second round (docs/doors/DESIGN.md DR-3.2, DR-3.7; O1): `doors_report`, a door finder 2 floor's keys.
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ from shapely.geometry import LineString, Polygon
 
 from .. import roles as R
 from .bank import axis_of, cat_of, lines_of, segs_of
+from .doors import answered
 
 NOISE_LINES = 6000          # per floor: the longest lines the build sets aside (the bank's)
 
@@ -180,6 +182,17 @@ def facts(floors, A, built, X, align_reps, replay_floors) -> dict:
         'furniturePieces': len(A['furniture']),
         'furnitureKinds': len(A['furn_kinds']),
     }
+
+
+def doors_report(det: dict, added: list) -> dict:
+    """contracts.FloorReportDoors' keys of a door finder 2 floor (docs/doors/DESIGN.md DR-3.2.1, DR-3.7; O1), in the
+    floor's sheet frame as the detector gives them: `doorSymbols`, door finder 2's symbolsUnmatched rows (DR-2.8; their
+    keys the app reader's item keys, build/detect.py), each with `answered` (an added opening covers its span,
+    doors.answered; `added`: the floor's added openings as built, sheet m); `looseFurniture`, what the declared
+    walls-with-furniture layers gave: { declared, items, layers: { layer: count }, keys, bbox }."""
+    rows = [{**r, 'answered': answered(r, added)} for r in det.get('doorSymbols') or []]
+    loose = det.get('looseFurniture') or {'declared': [], 'items': 0, 'layers': {}, 'keys': [], 'bbox': None}
+    return {'doorSymbols': rows, 'looseFurniture': dict(loose)}
 
 
 def rooms_facts(built, A, X) -> dict:

@@ -23,6 +23,20 @@ detached piece under 12 m2 only with an opening on it).
 `NetworkResult` carries one key more than the contract names, `more`: R1's own working data for its later passes
 (plate_of, slabs.cut_slab, ceilings.ceilings_of, bank.build_floors_network). Nobody else reads it, and every reader
 here copes with a net that has none (the reference tool's nets, a test's hand-made net).
+
+The door finder's second round (docs/doors/DESIGN.md DR-3.4, DR-3.5, DR-3.6, DR-3.8; owner O1):
+* FID-2 (door finder 2 builds, doors.v2): the drawn strips (point 4) leave out the door swings and their leaves: the
+  items door finder 2 read as swings (X.floor_info[key]['swingItems']), and, by M4's test (doors.m4_swings), the swings
+  among the lines staff set aside (never seen by the finder), or among every line when extras() failed (swingItems
+  None). Walls, glass and the detector are untouched.
+* In plate_of (door finder 2 builds): K's outside list `more['outside']` (the fenced faces, door or not, that no "Floor
+  here" floors, and the unfloored areas staff answered "It is outdoors": a name standing in no room in one is its label,
+  rooms.name_rooms), and `more['stairRoomsOpen']`, the stair rooms (the places floored as mostly stair) with no door
+  span, passage span or doorway closing within 5 cm (bank.build_floors_network makes their `room-open` rows, DR-3.8).
+* L, with either finder: a room fix that carries `of` (RoomFixMemory) and was made on another file than the floor's
+  source (`of.source` differs from X.floor_info[key]['source']: a re-upload) is checked against what it lands on now;
+  when it moved (`_moved`) it is held back, not applied, and its row says so (`moved`). Fixes on the same file, and
+  fixes with no `of`, are applied as before, unchecked.
 """
 from __future__ import annotations
 
@@ -34,6 +48,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import nearest_points, unary_union
 from shapely.strtree import STRtree
 
+from . import doors as DR
 from . import fixes as FX
 from . import rooms as RM
 from .bank import R3, plates_of, polys
@@ -75,6 +90,8 @@ STAIR_ROOM_WHY = "floored: a stair's room"                 # its row in the repo
 BIG_ROOM = 150.0            # m2: a room over this with no opening on its edge is asked about (R-4.1)
 BIG_SHAPE = 10.0            # m2: a face of this or more that is left an enclosed shape, in no room, is asked about
 SMALL_ROOM = 4.0            # m2: a name given by distance (R-3.2 rule 4) to a room under this is asked about
+STAIR_ROOM_OPEN = 'stair room'                             # DR-3.8: the room-open row of a stair's room with no door
+MOVED_CENTRE = (0.5, 0.25)  # DR-3.5.2: a fix moved when its target's centre is over max(0.5 m, 0.25 sqrt(area)) from `c`
 
 
 # ------------------------------------------------------------------------------------------------------ small helpers
@@ -99,9 +116,11 @@ def union(geoms):
 
 def floor_info(X, key: str) -> dict:
     """{ shift: the floor's alignment shift (sheet -> build frame), aside: the lines staff set aside that still bound
-    the floor } of one floor (build/__init__.py fills it; absent: no shift, nothing set aside)."""
+    the floor, swingItems: the ids of the items door finder 2 read as swings or None (DR-3.6), source: the floor's
+    source sha1 or None (DR-3.5) } of one floor (build/__init__.py fills it; absent: no shift, nothing set aside)."""
     info = (getattr(X, 'floor_info', None) or {}).get(key) or {}
-    return {'shift': tuple(info.get('shift') or (0.0, 0.0)), 'aside': info.get('aside') or []}
+    return {'shift': tuple(info.get('shift') or (0.0, 0.0)), 'aside': info.get('aside') or [],
+            'swingItems': info.get('swingItems'), 'source': info.get('source')}
 
 
 def to_build(p, shift):
@@ -155,17 +174,36 @@ def line_strips(paths: list) -> list:
     return [g for g in out.tolist() if not g.is_empty]
 
 
-def boundary_paths(items) -> list:
-    """R-2.1 point 4: every continuous line on a wall, column, glass, window or screen layer."""
+def boundary_paths(items, skip=None) -> list:
+    """R-2.1 point 4: every continuous line on a wall, column, glass, window or screen layer; with door finder 2, less
+    the items whose id is in `skip` (the door swings and their leaves, DR-3.6; swing_skip)."""
     out = []
     for d in items:
         r = d['roles']
         if 'ignore' in r or not (r & BOUND_ROLES) or not d.get('cont'):
             continue
+        if skip is not None and id(d) in skip:
+            continue
         p = item_path(d)
         if p is not None:
             out.append(p)
     return out
+
+
+def swing_skip(fb, info, X) -> set | None:
+    """FID-2 (DR-3.6), door finder 2 builds only (else None: nothing is left out): the ids of the floor's items (and of
+    the lines staff set aside) that are door swings or their leaves: door finder 2's swing items, plus M4's test among
+    the set-aside lines (their leaves may be the floor's own lines); M4's test among them all when extras() failed."""
+    if not DR.v2(X):
+        return None
+    aside = list(info.get('aside') or [])
+    found = info.get('swingItems')
+    if found is None:                                      # extras() failed (or a hand-made floor without the list)
+        return DR.m4_swings(list(fb['items']) + aside)
+    skip = set(found)
+    if aside:
+        skip |= DR.m4_swings(aside, fb['items'])
+    return skip
 
 
 def outline_items(items):
@@ -489,8 +527,9 @@ def network_of(fb, fixes, X):
     built = union(fb['e_walls'])
     spans = [r['span'] for r in fb['recs'] if r.get('span') is not None and not r['span'].is_empty]
     singles = list(fb.get('singles') or [])
-    aside = line_strips(boundary_paths(info['aside']))
-    drawn = line_strips(boundary_paths(fb['items'])) + aside
+    skip = swing_skip(fb, info, X)                          # FID-2 (DR-3.6): None with the first finder
+    aside = line_strips(boundary_paths(info['aside'], skip))
+    drawn = line_strips(boundary_paths(fb['items'], skip)) + aside
     out_polys, out_open = outline_items(fb['items'])
     outlines = [p.exterior.buffer(STRIP / 2, join_style='mitre', mitre_limit=2.0) for p in out_polys] + line_strips(out_open)
     base = union([built] + spans + singles + drawn + outlines)
@@ -800,7 +839,13 @@ def plate_of(fb, net, fixes, X):
     rows, floor_here, no_floor, no_ceiling, names = [], [], [], [], []
     keep_floor = []                                        # the points of the "floor here" fixes: an X hole holding one stays floor
     x_holes = None
+    # L (DR-3.5): a fix made on another file than this floor's source, that now lands on something else, is held back
+    held = _memory_checks(fb, key, fixes, spaces, unfloored, fenced_open, terraces, plate_a, net, shift,
+                          floor_info(X, key)['source'], X)
     for k, f in FX.floor_fixes(fixes, 'rooms', key):
+        if k in held:                                      # not applied: flagged room-fix-moved (out/overlay.py)
+            rows.append({'fix': k, 'matched': True, 'moved': held[k]})
+            continue
         pt = Point(to_build(f['at'], shift))
         slab, ceiling, name = f.get('slab') or 'auto', f.get('ceiling') or 'auto', (f.get('name') or '').strip()
         kind, what = FX.room_target(pt, spaces, unfloored, fenced_open, slab, ceiling, plate_a, net)
@@ -856,8 +901,119 @@ def plate_of(fb, net, fixes, X):
                for t in fenced_open if not any(h['poly'].intersection(t).area > 0.5 * t.area for h in floor_here)]
     dropped += [{'area': round(g.area, 2), 'at': to_sheet(RM.label_point(g).coords[0], shift), 'why': STAIR_ROOM_WHY} for g in stair_rooms]
     more['dropped'] = dropped
+    if DR.v2(X):                                           # door finder 2's floors rules (DR-3.4, DR-3.8)
+        more['outside'] = _outside(terraces, fenced_open, [h['poly'] for h in floor_here],
+                                   [u['poly'] for u in unfloored if u.get('answered')])
+        more['stairRoomsOpen'] = [g for g in stair_rooms if not _door_near(g, fb, more)]
     out = [{k: u[k] for k in ('poly', 'area', 'at', 'mouth', 'answered', 'kind')} for u in unfloored]
     report = {'ring': round(ring.area, 1), 'terraces': round(union(terraces).area, 1), 'old': round(old.area, 1),
               'plate': round(plate0.area, 1), 'holes': [], 'unfloored': unfloored_rows(out, shift),
               'closings': closing_rows(net['closings'], shift), 'dropped': list(dropped)}
     return plate0, out, report
+
+
+# ------------------------------------------------------------------------------- the door finder's second round (O1)
+def _outside(terraces, fenced_open, floored, answered) -> list:
+    """K's terraces (DR-3.4): the fenced faces, door or not, that no "Floor here" floors, and the unfloored areas staff
+    answered "It is outdoors" (polygons, build frame). Plate in no room inside the ring is not among them."""
+    out = [t for t in list(terraces) + list(fenced_open) if not any(h.intersection(t).area > 0.5 * t.area for h in floored)]
+    return out + list(answered)
+
+
+def _door_near(g, fb, more) -> bool:
+    """DR-3.8: a door span, a passage span or a doorway closing within 5 cm of the place g."""
+    spans = [r['span'] for r in fb['recs'] if r['o']['kind'] in ('door', 'passage') and r.get('span') is not None]
+    spans += [closing_geom(c) for c in more['doorways']]
+    return any(g.distance(s) <= DOOR_NEAR for s in spans)
+
+
+def _memory_checks(fb, key, fixes, spaces, unfloored, fenced_open, terraces, plate_a, net, shift, source, X) -> dict:
+    """L (DR-3.5.2, 3.5.3): the room fixes of the floor that carry `of`, were made on another file (`of.source` is not
+    the floor's `source`) and now land on something else -> { fix index: its report row's `moved` }. The target is the
+    one today's rule finds (fixes.room_target). A fix is moved when (`_moved`) its area is off by more than
+    max(15 %, 0.5 m2), its names (by the names rule, less the names room fixes give) are another set, its centre lies
+    over max(0.5 m, 0.25 sqrt(area)) from `of.c`, or `of` names a room and it lands on a fenced face or on plate in no
+    room. A fix that lands on nothing is left to today's rule (unmatched). The names a room gets are the drawn names
+    (rooms.space_names) with K's terraces as the build will have them: from the fixes that are applied (a fix whose
+    target is no room is decided first, with no names), so the check and the build agree."""
+    mine = FX.floor_fixes(fixes, 'rooms', key)
+    todo = [(k, f) for k, f in mine if isinstance(f.get('of'), dict) and f['of'].get('source') != source]
+    if not todo:
+        return {}
+    target = {}
+    for k, f in mine:
+        pt = Point(to_build(f['at'], shift))
+        slab, ceiling = f.get('slab') or 'auto', f.get('ceiling') or 'auto'
+        target[k] = FX.room_target(pt, spaces, unfloored, fenced_open, slab, ceiling, plate_a, net)
+    staff = {RM.room_name_key(f['name']) for _k, f in mine if f.get('name')}
+    held = {}
+    for k, f in todo:                                      # 1. the fixes that land on no room: no names to compare
+        kind, what = target[k]
+        if kind is not None and kind != 'room':
+            m = _moved(f['of'], kind, what, [], staff, shift)
+            if m is not None:
+                held[k] = m
+    outside = None
+    if DR.v2(X):                                           # K's terraces, from the fixes that are applied
+        floored, answered = [], []
+        for k, f in mine:
+            kind, what = target[k]
+            slab = f.get('slab') or 'auto'
+            if k in held:
+                continue
+            if kind == 'unfloored' and slab == 'none':
+                answered.append(what['poly'])
+            elif kind == 'unfloored' and slab == 'floor':
+                floored.append(what['poly'])
+            elif kind == 'fenced':
+                floored.append(what)
+        outside = _outside(terraces, fenced_open, floored, answered)
+    by_space = None
+    for k, f in todo:                                      # 2. the fixes that land in a room
+        kind, what = target[k]
+        if kind != 'room':
+            continue
+        if by_space is None:
+            by_space = RM.space_names(spaces, RM.names_of(fb['items'], X)[0], outside=outside)
+        m = _moved(f['of'], kind, what, by_space.get(what['id'], []), staff, shift)
+        if m is not None:
+            held[k] = m
+    for k, m in held.items():                              # 3. the room each was made for, when it is the only one
+        f = dict(mine)[k]
+        was = {RM.room_name_key(n) for n in RM.room_names(f['of'].get('names'))} - staff
+        if not was:
+            continue
+        if by_space is None:
+            by_space = RM.space_names(spaces, RM.names_of(fb['items'], X)[0], outside=outside)
+        cands = [s for s in spaces if RM.fits(s['poly'].area, float(f['of']['area']))
+                 and {RM.room_name_key(n) for n in RM.room_names(by_space.get(s['id'], []))} - staff == was]
+        if len(cands) == 1:
+            m['to'] = to_sheet(cands[0]['at'], shift)
+    return held
+
+
+def _moved(of: dict, kind: str, what, names_now: list, staff: set, shift) -> dict | None:
+    """One fix's check (DR-3.5.2): None when it lands on what it was made for; else its report row's `moved`:
+    { area: [was, now], names: [was, now], to: None (set by the caller), room: the space it lands in or None, lands:
+    'room' | 'unfloored' | 'fenced' | 'plate', centre: how far the centre moved (m), why: [area, names, centre, no room] }."""
+    poly = what['poly'] if kind in ('room', 'unfloored') else what
+    now_area = float(poly.area)
+    was_area = float(of.get('area') or 0.0)
+    was_names = RM.room_names(of.get('names'))
+    now_names = RM.room_names(names_now)
+    c = to_build(of.get('c') or (0.0, 0.0), shift)
+    cen = poly.centroid
+    far = math.dist((cen.x, cen.y), c)
+    why = []
+    if not RM.fits(now_area, was_area):
+        why.append('area')
+    if {RM.room_name_key(n) for n in was_names} - staff != {RM.room_name_key(n) for n in now_names} - staff:
+        why.append('names')
+    if far > max(MOVED_CENTRE[0], MOVED_CENTRE[1] * math.sqrt(max(was_area, 0.0))):
+        why.append('centre')
+    if was_names and kind in ('fenced', 'plate'):
+        why.append('no room')
+    if not why:
+        return None
+    return {'area': [round(was_area, 1), round(now_area, 1)], 'names': [was_names, now_names], 'to': None,
+            'room': what['id'] if kind == 'room' else None, 'lands': kind, 'centre': round(far, 2), 'why': why}

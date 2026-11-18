@@ -8,6 +8,9 @@
 // and every layer coloured by its role. A warning chip on an `ignore` row whose items lie within 1 m of wall-role lines
 // (nearLayers). Changes save as settings (800 ms debounce, If-Match); every save from this step carries
 // layersReviewed: true, and seeing the step once sends it with no change too (U-8.3). Layer names are text only.
+// The door finder's second round (docs/doors/DESIGN.md DR-3.7.1; O3): each wall-role row has a tick "Also holds loose
+// furniture" (its own narrow column; the picked layer's panel repeats it with its help), never ticked by itself, saved as
+// BuildSettings.wallsWithFurniture; a layer that leaves the wall role leaves the list (setRoles).
 import { useQueries } from '@tanstack/react-query';
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -26,7 +29,12 @@ import {
   CLOSE_TO_WALLS, CLOSE_TO_WALLS_M, isRole, roleHelp, roleLabel, ROLES, SUGGESTION_FROM, SUGGESTION_FROM_SHORT, suggestionToCheck,
   WALL_ROLES,
 } from './roles';
-import { roleOf, setRoles } from './settingsEdit';
+import { holdsFurniture, LOOSE_FURNITURE_HELP, LOOSE_FURNITURE_TEXT, roleOf, setHoldsFurniture, setRoles } from './settingsEdit';
+
+/** The door finder's round (DR-3.7.1): each wall-role row's tick, and the picked layer's panel's (testids.ts is frozen:
+ *  the ids live here; the row's tick sits in its `layer-row`, which carries data-layer). */
+export const LAYER_FURNITURE = 'layer-furniture';
+export const LAYER_DETAIL_FURNITURE = 'layer-detail-furniture';
 
 /** The Doors column (UR, V2-12: '0/8' had no legend). */
 export const DOORS_HELP = 'door swings with a leaf, of the door-sized arcs on the layer';
@@ -246,8 +254,9 @@ export function LayersStep() {
         >
           <table className="w-full table-fixed text-sm" data-testid="layers-table" data-windowed={windowed ? '' : undefined}>
             <colgroup>
-              <col className="w-[24%]" /><col className="w-[5%]" /><col className="w-[6%]" /><col className="w-[5%]" /><col className="w-[7%]" />
-              <col className="w-[5%]" /><col className="w-[6%]" /><col className="w-[10%]" /><col className="w-[14%]" /><col className="w-[18%]" />
+              <col className="w-[22%]" /><col className="w-[5%]" /><col className="w-[6%]" /><col className="w-[5%]" /><col className="w-[7%]" />
+              <col className="w-[5%]" /><col className="w-[6%]" /><col className="w-[8%]" /><col className="w-[14%]" /><col className="w-[18%]" />
+              <col className="w-[4%]" />
             </colgroup>
             <thead className="sticky top-0 z-10 bg-muted text-left text-xs text-muted-foreground">
               <tr style={{ height: ROW_HEIGHT }}>
@@ -256,6 +265,7 @@ export function LayersStep() {
                 <th className="font-medium" title={DOORS_HELP}>Doors</th>
                 <th className="font-medium">Texts</th><th className="font-medium">Inserts</th><th className="font-medium">Blocks</th>
                 <th className="font-medium" title="The role suggested, and where it came from">Suggested</th><th className="pr-2 font-medium">Role</th>
+                <th className="pr-2 font-medium" title={`${LOOSE_FURNITURE_TEXT}: ${LOOSE_FURNITURE_HELP}`}>Furn.</th>
               </tr>
             </thead>
             <tbody>
@@ -300,6 +310,13 @@ export function LayersStep() {
                     <td className="min-w-0 pr-1"><SuggestionCell s={suggestions[r.name]} /></td>
                     <td className="pr-2" onClick={e => e.stopPropagation()}>
                       <RoleSelect value={value} name={r.name} disabled={!editable} onChange={x => setRole([r.name], x)} />
+                    </td>
+                    <td className="pr-2" onClick={e => e.stopPropagation()}>
+                      {value === 'wall' && settings && (
+                        <Checkbox checked={holdsFurniture(settings, r.name)} disabled={!editable} aria-label={`${LOOSE_FURNITURE_TEXT}: ${r.name}`}
+                          title={`${LOOSE_FURNITURE_TEXT}: ${LOOSE_FURNITURE_HELP}`} data-testid={LAYER_FURNITURE}
+                          onCheckedChange={v => change(setHoldsFurniture(r.name, v === true), { layersReviewed: true })} />
+                      )}
                     </td>
                   </tr>
                 );
@@ -353,6 +370,16 @@ export function LayersStep() {
               </div>
             )}
             {role(pickedRow.name) === 'ignore' && near.has(pickedRow.name) && <p className="text-xs text-amber-700">{CLOSE_TO_WALLS}</p>}
+            {role(pickedRow.name) === 'wall' && settings && (
+              <div className="grid gap-1 text-xs">
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={holdsFurniture(settings, pickedRow.name)} disabled={!editable} data-testid={LAYER_DETAIL_FURNITURE}
+                    onCheckedChange={v => change(setHoldsFurniture(pickedRow.name, v === true), { layersReviewed: true })} />
+                  {LOOSE_FURNITURE_TEXT}
+                </label>
+                <p className="text-muted-foreground">{LOOSE_FURNITURE_HELP}</p>
+              </div>
+            )}
           </div>
         )}
       </section>

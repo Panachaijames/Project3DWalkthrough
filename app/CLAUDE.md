@@ -363,3 +363,111 @@ Nothing of 5710 - 5739 / 8710 - 8739 / 4710 - 4739 / 9710 - 9739, nothing of the
 | `node tools/check-openapi-additive.mjs [--base 9eb2d58]` | additive against `66b4c06` (the default: the API before this milestone) or the foundation |
 | `node tools/run-builder-py.mjs tools/rooms/make-suite-cache.py` | the new suite's reader cache into `%TEMP%\wt-r0\ref\suite-revit` |
 | `WT_ACCEPTANCE=1 npm run test:builder` | also the tests marked `acceptance` |
+
+---
+
+# The door finder's second round (17 - 18 Nov 2026): door finder 2, the door-symbol flag, K and L
+
+Design: `docs/doors/DESIGN.md` (sections cited DR-n, criteria DRA-1 ... DRA-24; its section 6 binds every step: the
+work packages, owners, ports and order). The owner said yes to both questions on 17 Nov: the Layers step's tick "also
+holds loose furniture" (Q1, DR-3.7) and adding a door by hand (Q2, DR-3.2.6) are built. Contract issues:
+`docs/doors/contract-issues/<O0 ... O4, OI, OR>.md`, each step its own (OD keeps its record in
+`detector/fix_round_<date>/`). Everything above still holds; this adds:
+
+* **Git**: the branch is `doors-round`, the main session's. No step commits, switches branches, stashes or pushes, and
+  nothing is pushed by the agents. `git show`, `git diff` and `git status` are fine.
+* **The owner's app serves this working tree** (no worktree, DR-6.1). Its `npm run dev` (5710 / 8710) keeps the API's old
+  code until it is restarted: from O1 on, a new upload's reading fails there (the old API refuses `options.openings`),
+  and from O3 on, saving a room fix does too (`of`). The owner was told; STATUS and the hand-over say "restart
+  `npm run dev` after the merge". Never start a server on 5710 or 8710, never write `app/data`, `dist/` or the default
+  cache: every run sets `WT_TMP`, `WALKTHROUGH_DATA_DIR=<WT_TMP>\data`, `WALKTHROUGH_CACHE_DIR=<WT_TMP>\cache` and your
+  ports. One headless Edge at a time (`tools/edge-lock.mjs`); heavy builder tests take the machine run lock themselves.
+* **One batch, tested once, reviewed once** (the owner's way since 16 Nov): each step runs quick targeted checks only (its
+  new tests, the existing tests of the files it touches, the typecheck), never the full suites or the full e2e run.
+  OI runs everything once (DRA-23) and OR reviews once (DR-7.7).
+* **The door finder is an option** (DR-3.1): `BuildSettings.options.openings` is `'v1' | 'v2' | null`. Missing, null or
+  `'v1'`: the first finder (`vendor/openings.py`, 28 Oct) and today's floors rules, byte for byte. `'v2'`: door finder 2
+  and the floors rules that read it. Its two sets are named once in each of the four contracts (both TypeScript copies,
+  `models_upload.py`, `walkthrough_builder/contracts.py`): `OLD_FINDER = {openings: 'v1'}`, `NEW_FINDER = {openings:
+  'v2'}`, a pair of their own beside `OLD_RULES` / `NEW_RULES`, which stay as pinned. New drafts get `NEW_RULES` +
+  `NEW_FINDER`; "the earlier way" writes `OLD_RULES` + `OLD_FINDER`; an open draft is never rewritten (DR-3.1.2's
+  table). The other new members (all optional): `BuildSettings.wallsWithFurniture`, `RoomFix.of` (`RoomFixMemory`),
+  `Fixes.addedOpenings` (`AddedOpening`), the flag kinds `door-symbol`, `room-fix-moved`, `loose-furniture`,
+  `Flag.ref.across`, `BuildResultInfo.doorFinder`; the builder's report classes `FloorReportDoors`, `FixesReportDoors`.
+* **Door finder 2** is `detector/openings_v2.py` (OD's: never edit anything under `detector/`), vendored byte for byte as
+  `walkthrough_builder/vendor/openings_v2.py`. `load('openings_v2')` loads it beside the first finder: both need
+  OPENINGS_DATA and share one `geomkit` and one `prims`, and either loads first or alone. Its interface is DR-2.8:
+  `Floor`, `scaled`, `detect_floor(fl, furniture_layers=())`, `finish`, `SLOW_FLOOR` 60, `FRAME_ROWS_MAX` 3000, and the
+  new `extras(fl, ops)` -> `symbolsUnmatched`, `swingItems`, `furnitureItems`; its input checks raise `ValueError`.
+  Drop 1 (sha1 `71f71477fed1`, gate-checked) is vendored by O0. Drop 2 changes rule internals only: OI copies it in at
+  its start (the copy and its `VENDOR.json` row only). Its row in `test_vendor.py`'s `EXPECTED` has no sha1 prefix, so
+  `test_vendor.py` is not edited again. Reference outputs: `detector/output_v2/`.
+* **Nothing old moves** (DR-5), green and unedited after every change: `test_r_old_rule.py` with
+  `fixtures/rooms/old-rule.sha1.json`; `walk-parity.test.ts`; `test_r_rooms_golden.py` (the `-rooms` settings name no
+  finder, so they build v1); `test_u3_detect.py` (the v1 oracle, 24 / 25 / 86 / 25 / 31 / 34); `BANK_NEW_RULE_SHA1` in
+  both files; `test_contracts.py`, `test_r_tracer.py`, `test_r_fixtures.py`, `rooms-testids.test.ts`,
+  `upload-contracts-copy.test.ts`; `node tools/rooms/reference.mjs versions --check` and `store %TEMP%\wt-r0\acc-9nov
+  --check docs/rooms/reference/acc-9nov.versions.sha1`; `git status --porcelain -- . ":(exclude)app"` lists only OD's
+  detector files. A guarded or frozen file is edited only where DR-5's "Updated on purpose" table names it for your
+  step, with the reason in your note.
+* **The round's test drawings and fixtures** (O0's): `tools/doors/make-door-dxf.py` (six variants, each a DXF and a
+  manifest of what is drawn and what is expected: `measured` figures read off the vendored finders, `design` ones for
+  the steps to make true); `fixtures/upload/settings/<bank, house, suite, tower, suite-revit>-doors.json` (the `-rooms`
+  ones plus `options.openings: 'v2'`; `suite-revit-doors.json` also `wallsWithFurniture: ["0"]`);
+  `fixtures/doors/room-names.cases.json` (the one names rule of DR-3.5.6, written out step by step: the web and the
+  builder each pass every case, and the API takes every case's `names`).
+* **Drawing text is untrusted**, as everywhere: layer names, room names (also in `of`), a symbol's layer into the DOM as
+  text only.
+* **Frozen after O0, for everyone**: the four contract copies, `apps/web/openapi.json` and `src/api/generated/**`;
+  `walkthrough_builder/vendor/**` (but for OI's drop 2, and OR's re-vendor if a fix touches door finder 2) and
+  `test_vendor.py`; `with_doors_defaults` and the fixture round trip in `services/api/tests/test_upload_scaffold.py`;
+  `fixtures/upload/settings/*-doors.json`, `fixtures/doors/**`, `tools/doors/make-door-dxf.py`; and everything the
+  earlier milestones froze. A defect goes in your own
+  `docs/doors/contract-issues/<step>.md`: work around it in your own files and say so.
+
+## Ports and temp folders (docs/doors/DESIGN.md DR-6.2)
+
+This round's block, free in every table above and in the docs: 5770 - 5776, 8770 - 8776, 4770 - 4776, 9770 - 9776.
+Nothing of the prototypes' 93xx - 94xx.
+
+| Step | Web dev / harness | API | Preview | CDP | `WT_TMP` |
+|---|---|---|---|---|---|
+| OD detector | - | - | - | - | `%TEMP%\wt-od` |
+| O0 scaffold | 5770 | 8770 | 4770 | 9770 | `%TEMP%\wt-o0` |
+| O1 builder | 5771 | 8771 | 4771 | 9771 | `%TEMP%\wt-o1` |
+| O2 API | 5772 | 8772 | 4772 | 9772 | `%TEMP%\wt-o2` |
+| O3 staff app | 5773 | 8773 (mock) | 4773 | 9773 | `%TEMP%\wt-o3` |
+| O4 browser specs | 5774 | 8774 | 4774 | 9774 | `%TEMP%\wt-o4` |
+| OI integration | 5775; the e2e config's 5711 / 8711 | 8775 | 4775 | 9775 | `%TEMP%\wt-oi` |
+| OR review and fix | 5776 | 8776 | 4776 | 9776 | `%TEMP%\wt-or` |
+
+## Who owns what in this round (docs/doors/DESIGN.md DR-6.2; read anything, write only what you own)
+
+* **OD** detector: private work in `%TEMP%\wt-od`; in the project only at its drops: `detector/openings_v2.py`,
+  `detector/output_v2/**`, `detector/mappings/suite_revit.json`, `detector/fix_round_<date>/**`, the detector README's
+  section.
+* **O0** scaffold (frozen after it): the contract change of DR-4 in the four copies and the generated client;
+  `walkthrough_builder/vendor/**` (drop 1) and `services/builder/tests/test_vendor.py`; the `FLAG_KIND_TEXT`
+  placeholders; `test_upload_scaffold.py`'s helper; `fixtures/upload/settings/*-doors.json`, `fixtures/doors/**`,
+  `tools/doors/make-door-dxf.py`; `docs/doors/contract-issues/O0.md`; this section.
+* **O1** builder: `walkthrough_builder/build/{detect, settings, doors (new), report, network, rooms, bank,
+  __init__}.py`, `propose.py`, `out/overlay.py`; `services/builder/tests/test_o1_*.py`.
+* **O2** API: `walkthrough_api/drafts/{adopt, builds}.py`, `settings_check.py`; `services/api/tests/test_o2_*.py` and the
+  lines DR-5 updates on purpose (`test_r5_rules.py:113`, `test_r5_builder.py:45-51` and `:151-157`). No route, decorator
+  or path changes.
+* **O3** staff app: `apps/web/src/build/**` (the `FLAG_KIND_TEXT` words are O3's from now on), `src/plan/{controller,
+  hit, draw, colours, marks}.ts` (no signature of `plan/index.ts` changes), `apps/web/test/doors/**`, the mock API, and
+  the rooms tests' updates DR-5 names. Test ids are declared where they are used (`testids.ts` is frozen).
+* **O4** browser specs: `tests/e2e/doors.spec.ts`; `plan-canvas.spec.ts`'s box test (DR-5); checks of `rooms.spec.ts`
+  and `upload.spec.ts`.
+* **OI** integration: drop 2 (the copy and its `VENDOR.json` row only); `test_o_doors_golden.py` (provisional, marked
+  acceptance); `test_o2_builder.py::test_bank_new_draft_v2`; the acceptance tools' updates and figures (DR-5); the one
+  full run; `docs/doors/GAPS.md`, the STATUS section, the plan row. **OR**: the one review and its fixes, the affected
+  tests again; a re-vendor if a fix touches `openings_v2.py`.
+
+## Commands added (from `app/`)
+
+| Command | Does |
+|---|---|
+| `node tools/run-builder-py.mjs tools/doors/make-door-dxf.py <variant>\|all <dir>` | the synthetic door drawings (found, fill, lines-across, casement, terrace, folded), one DXF per variant (floor L1, mm) and a manifest of what is drawn and what is expected; deterministic; `services/builder/tests/rooms_kit.py`'s `_plan` and `plan_settings` read a manifest as they read a stair drawing's |
+| `node tools/check-openapi-additive.mjs --base 8195ec1` | the API change is additive against the API before this round (the default base, `66b4c06`, must pass too) |

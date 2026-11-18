@@ -213,19 +213,36 @@ def with_rooms_defaults(raw: dict) -> dict:
     return s
 
 
+def with_doors_defaults(raw: dict) -> dict:
+    """with_rooms_defaults, then the door finder's second round (docs/doors/DESIGN.md DR-4; its scaffold O0): a key of
+    that round that is missing comes back as null (options.openings, each room fix's `of`) or an empty list
+    (wallsWithFurniture, fixes.addedOpenings)."""
+    s = with_rooms_defaults(raw)
+    s['options'] = {'openings': None, **s['options']}
+    s['wallsWithFurniture'] = s.get('wallsWithFurniture', [])
+    s['fixes'] = {'addedOpenings': [], **s['fixes'], 'rooms': [{'of': None, **x} for x in s['fixes']['rooms']]}
+    return s
+
+
 @pytest.mark.parametrize('name', ['bank', 'house', 'suite', 'tower', 'small',
                                   # the saved versions' recipes (no key of the rooms milestone) and the new-rule fixtures
                                   'recipes/house', 'recipes/suite', 'recipes/tower', 'recipes/suite-revit',
-                                  'bank-rooms', 'house-rooms', 'suite-rooms', 'tower-rooms', 'suite-revit-rooms'])
+                                  'bank-rooms', 'house-rooms', 'suite-rooms', 'tower-rooms', 'suite-revit-rooms',
+                                  # the door finder's round (O0): the -rooms fixtures with door finder 2
+                                  'bank-doors', 'house-doors', 'suite-doors', 'tower-doors', 'suite-revit-doors'])
 def test_settings_fixtures_validate(name: str) -> None:
     raw = (FX / 'settings' / f'{name}.json').read_bytes()
     assert check_file.issues('settings', raw) == []
     s = BuildSettings.model_validate_json(raw)
-    # nothing lost or renamed on a round trip; the rooms milestone's missing keys come back with their defaults
-    assert json.loads(s.model_dump_json()) == with_rooms_defaults(json.loads(raw))
+    # nothing lost or renamed on a round trip; the missing keys of the rooms milestone and of the door finder's round
+    # come back with their defaults
+    assert json.loads(s.model_dump_json()) == with_doors_defaults(json.loads(raw))
     old = name.split('/')[-1] in ('bank', 'house', 'suite', 'tower', 'small', 'suite-revit')
     assert (s.options.slabs, s.options.ceilings, s.options.stairs) == (
         ('closed-rooms', 'off', 'lines') if old else ('network', 'auto', 'climb'))
+    doors = name.endswith('-doors')
+    assert (s.options.openings, s.walls_with_furniture) == (
+        ('v2' if doors else None), (['0'] if name == 'suite-revit-doors' else []))
 
 
 def test_settings_refuse_what_the_contract_does_not_name() -> None:

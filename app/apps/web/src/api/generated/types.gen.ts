@@ -5,6 +5,51 @@ export type ClientOptions = {
 };
 
 /**
+ * AddedOpening
+ *
+ * The door finder's second round (DR-3.2.6, question 2): a door or window staff added by hand, sheet m. The builder
+ * moves a and b onto the centre line of the wall the segment crosses and cuts it there.
+ */
+export type AddedOpening = {
+    /**
+     * A
+     */
+    a: [
+        number,
+        number
+    ];
+    /**
+     * B
+     */
+    b: [
+        number,
+        number
+    ];
+    /**
+     * Floor
+     *
+     * Floor key, ^[A-Za-z0-9_]{1,32}$.
+     */
+    floor: string;
+    /**
+     * Head
+     *
+     * null: the floor's or the project's.
+     */
+    head: number | null;
+    /**
+     * Kind
+     */
+    kind: 'door' | 'window';
+    /**
+     * Sill
+     *
+     * null: the floor's or the project's.
+     */
+    sill: number | null;
+};
+
+/**
  * AssetInfo
  */
 export type AssetInfo = {
@@ -314,6 +359,12 @@ export type BuildProject = {
 export type BuildResultInfo = {
     counts: VersionCounts;
     /**
+     * Doorfinder
+     *
+     * The door finder's second round (DR-3.1.4): the door finder the run used, from its spec ('v1' when the spec names none); null before a run.
+     */
+    doorFinder?: 'v1' | 'v2' | null;
+    /**
      * Finishedat
      */
     finishedAt: string;
@@ -423,6 +474,12 @@ export type BuildSettings = {
      */
     sources: Array<SourceSetting>;
     vocabulary: Vocabulary;
+    /**
+     * Wallswithfurniture
+     *
+     * The door finder's second round (DR-3.7, question 1): wall-role layers that also hold loose furniture (door finder 2). A missing key is none.
+     */
+    wallsWithFurniture?: Array<string>;
 };
 
 /**
@@ -620,6 +677,12 @@ export type BuilderOptions = {
         number
     ];
     /**
+     * Openings
+     *
+     * The door finder (the door finder's second round, DR-3.1). 'v2': detector/openings_v2.py with the floors rules that read it. Missing or null: 'v1', the 28 Oct finder.
+     */
+    openings?: 'v1' | 'v2' | null;
+    /**
      * Outlinewalls
      */
     outlineWalls: 'off' | 'suggest';
@@ -778,6 +841,12 @@ export type ErrorResponse = {
  * Fixes
  */
 export type Fixes = {
+    /**
+     * Addedopenings
+     *
+     * The door finder's second round (question 2); a missing key is none. Counted in the 5,000 other fixes too.
+     */
+    addedOpenings?: Array<AddedOpening>;
     /**
      * Closings
      *
@@ -1609,11 +1678,50 @@ export type RoomFix = {
      */
     name: string | null;
     /**
+     * The door finder's second round (DR-3.5): what the fix was made for: m2, the room's names (none for an unfloored area), its centre (sheet m) and the floor's source file. Missing or null: not checked.
+     */
+    of?: RoomFixMemory | null;
+    /**
      * Slab
      *
      * 'none': no floor here (or: it is outdoors); 'floor': floor here.
      */
     slab: 'auto' | 'none' | 'floor';
+};
+
+/**
+ * RoomFixMemory
+ *
+ * The door finder's second round (DR-3.5, L): what a room fix was made for, written by the Check step with it.
+ */
+export type RoomFixMemory = {
+    /**
+     * Area
+     *
+     * m2 of the room, or of the unfloored area.
+     */
+    area: number;
+    /**
+     * C
+     *
+     * The centre of its polygon (sheet m, as `at`).
+     */
+    c: [
+        number,
+        number
+    ];
+    /**
+     * Names
+     *
+     * The room's names by the one names rule; none for an unfloored area.
+     */
+    names: Array<string>;
+    /**
+     * Source
+     *
+     * The sha1 of the floor's source file at the time.
+     */
+    source: string;
 };
 
 /**

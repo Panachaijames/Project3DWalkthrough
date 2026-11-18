@@ -11,12 +11,20 @@ The rooms milestone (docs/rooms/DESIGN.md R-1.2, R-6.2, R-12.4; owner R1): the t
 exactly as it did; `floors[].ceilingHeight` (None: the default rule; read only with the new rule); the three new fix
 lists `closings`, `rooms`, `stairs` kept (their points coerced, their choices checked, a missing choice = the plain
 one), empty when missing; and a set-aside's `floorPast` as a bool (missing: false, the line still bounds the floor).
+
+The door finder's second round (docs/doors/DESIGN.md DR-3.1, DR-3.2.6, DR-3.5, DR-3.7, DR-6.2; owner O1): the option
+`openings` ('v1' | 'v2'), a missing or null one filled with the first finder (contracts.OLD_FINDER), so every settings
+document of before builds with it, byte for byte; `wallsWithFurniture` kept as a list of layer names (empty when
+missing); a room fix's `of` (RoomFixMemory) kept when given: its area a float, its names text, `c` a point, its source
+text (missing or null: kept as it is, and the fix is not checked); and `fixes.addedOpenings` (AddedOpening) kept, its
+points and heights coerced and its kind checked, the key written only when the list is not empty (C2-10: until this
+round the six named lists were rebuilt and any other list was dropped without a word).
 """
 from __future__ import annotations
 
 import copy
 
-from ..contracts import OLD_RULES
+from ..contracts import OLD_FINDER, OLD_RULES
 from .errors import BuildError
 
 DEFAULTS = {'doorHead': 2.1, 'windowSill': 0.9, 'windowHead': 2.1, 'railingHeight': 1.1, 'slabThickness': 0.25,
@@ -24,8 +32,11 @@ DEFAULTS = {'doorHead': 2.1, 'windowSill': 0.9, 'windowHead': 2.1, 'railingHeigh
 FURNITURE = {'heights': {}, 'bases': {}, 'words': {}, 'skip': [], 'minSize': 0.08, 'minDepth': None, 'looseLayers': [],
              'pieceLayer': 'insert'}
 OPTIONS = {'revitWallTypes': 'auto', 'parapets': 'auto', 'objectClosures': True, 'liftShafts': True, 'plinth': 'auto',
-           'outlineWalls': 'off', 'offset': 'auto', **OLD_RULES}
-RULE_VALUES = {'slabs': ('closed-rooms', 'network'), 'ceilings': ('off', 'auto'), 'stairs': ('lines', 'climb')}
+           'outlineWalls': 'off', 'offset': 'auto', **OLD_RULES, **OLD_FINDER}
+RULE_VALUES = {'slabs': ('closed-rooms', 'network'), 'ceilings': ('off', 'auto'), 'stairs': ('lines', 'climb'),
+               'openings': ('v1', 'v2')}
+#: an added opening's kinds (DR-3.2.6: passages are not cut)
+ADDED_KINDS = ('door', 'window')
 #: the choices of the new fixes (R-6.2): field -> (allowed, what a missing one means)
 FIX_CHOICES = {'closings': {'use': (('line', 'none'), 'line')},
                'rooms': {'slab': (('auto', 'none', 'floor'), 'auto'), 'ceiling': (('auto', 'none'), 'auto')},
@@ -72,12 +83,15 @@ def coerce(settings: dict) -> dict:
     op = {**OPTIONS, **(s.get('options') or {})}
     if op['offset'] != 'auto':
         op['offset'] = _vec(op['offset'], 'options.offset')
+    if op.get('openings') is None:                         # null: the first finder, as a missing key (DR-3.1.1)
+        op['openings'] = OLD_FINDER['openings']
     for k, allowed in RULE_VALUES.items():
         if op[k] not in allowed:
             raise BuildError('bad_settings', f'options.{k} is {op[k]!r}; it is one of {", ".join(allowed)}')
     if op['slabs'] == 'closed-rooms' and (op['ceilings'] != 'off' or op['stairs'] != 'lines'):
         raise BuildError('bad_settings', 'ceilings and climbable stairs need floor plates from the wall network')
     s['options'] = op
+    s['wallsWithFurniture'] = _names(s.get('wallsWithFurniture'), 'wallsWithFurniture')
     s['vocabulary'] = dict(s.get('vocabulary') or {})
     floors = s.get('floors') or []
     for i, f in enumerate(floors):
@@ -114,6 +128,17 @@ def coerce(settings: dict) -> dict:
         if name is not None and not isinstance(name, str):
             raise BuildError('bad_settings', f'fixes.rooms.name is not text: {name!r}')
         o['name'] = (name or '').strip() or None
+        if o.get('of') is not None:                        # DR-3.5: what the fix was made for (kept only when given)
+            o['of'] = _memory(o['of'])
+    for o in fx.get('addedOpenings') or []:                # DR-3.2.6 (question 2)
+        if not isinstance(o, dict):
+            raise BuildError('bad_settings', 'fixes.addedOpenings holds something that is not an added opening')
+        o['a'], o['b'] = _vec(o.get('a'), 'fixes.addedOpenings.a'), _vec(o.get('b'), 'fixes.addedOpenings.b')
+        if o.get('kind') not in ADDED_KINDS:
+            raise BuildError('bad_settings', f'fixes.addedOpenings.kind is {o.get("kind")!r}; it is one of '
+                                             f'{", ".join(ADDED_KINDS)}')
+        o['head'] = _opt_f(o.get('head'), 'fixes.addedOpenings.head')
+        o['sill'] = _opt_f(o.get('sill'), 'fixes.addedOpenings.sill')
     for o in fx.get('stairs') or []:
         o['at'] = _vec(o['at'], 'fixes.stairs.at')
         o['bottom'] = _vec(o['bottom'], 'fixes.stairs.bottom') if o.get('bottom') is not None else None
@@ -133,7 +158,33 @@ def coerce(settings: dict) -> dict:
                   'outlineEdges': list(fx.get('outlineEdges') or []),
                   'closings': list(fx.get('closings') or []), 'rooms': list(fx.get('rooms') or []),
                   'stairs': list(fx.get('stairs') or [])}
+    if fx.get('addedOpenings'):                            # written only when there are some (DR-3.2.6)
+        s['fixes']['addedOpenings'] = list(fx['addedOpenings'])
     return s
+
+
+def _names(v, what) -> list[str]:
+    """A list of layer names (wallsWithFurniture), as text; missing or null: none."""
+    if v is None:
+        return []
+    if not isinstance(v, (list, tuple)) or not all(isinstance(x, str) for x in v):
+        raise BuildError('bad_settings', f'{what} is not a list of layer names')
+    return [str(x) for x in v]
+
+
+def _memory(of) -> dict:
+    """RoomFix.of (RoomFixMemory, DR-3.5): {area, names, c, source} with the area a float, the names text, `c` a point
+    (sheet m) and the source text. The API checks the values (settings_check); the builder only needs their types."""
+    if not isinstance(of, dict):
+        raise BuildError('bad_settings', 'fixes.rooms.of is not an object')
+    names = of.get('names') or []
+    if not isinstance(names, (list, tuple)) or not all(isinstance(n, str) for n in names):
+        raise BuildError('bad_settings', 'fixes.rooms.of.names is not a list of names')
+    source = of.get('source')
+    if not isinstance(source, str):
+        raise BuildError('bad_settings', f'fixes.rooms.of.source is not text: {source!r}')
+    return {'area': _f(of.get('area'), 'fixes.rooms.of.area'), 'names': [str(n) for n in names],
+            'c': _vec(of.get('c'), 'fixes.rooms.of.c'), 'source': source}
 
 
 def check(s: dict, source_shas: set[str]) -> None:

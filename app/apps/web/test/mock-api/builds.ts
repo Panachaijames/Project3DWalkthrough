@@ -12,7 +12,7 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import type * as C from '../../src/upload/contracts';
-import { NEW_RULES, OLD_RULES } from '../../src/upload/contracts';
+import { NEW_FINDER, NEW_RULES, OLD_FINDER, OLD_RULES } from '../../src/upload/contracts';
 import type { VersionDetail } from '../../src/api/generated/types.gen';
 import { FIXTURES_DIR, PROTOTYPES_DIR, readBytes, readJson, type MockVersionSource } from './fixtures';
 import { error, file, json, JSON_TYPE, noContent, sha1Hex, validation, type MockRequest, type MockResponse } from './http';
@@ -25,10 +25,24 @@ import { syntheticConversion, syntheticDrawing, syntheticPlan, syntheticSuggesti
 // reference building's two DXFs read as rooms.ts's plan, and its builds get the rooms overlay (rooms.ts).
 const RULE_KEYS = ['slabs', 'ceilings', 'stairs'] as const;
 export const carriesRules = (o: Partial<C.BuilderOptions> | undefined) => RULE_KEYS.some(k => o?.[k] !== undefined);
-const withNewRules = (s: C.BuildSettings): C.BuildSettings => ({ ...s, options: { ...s.options, ...NEW_RULES } });
+// The door finder's second round (docs/doors/DESIGN.md DR-3.1.2; O3), as the API: a new draft gets NEW_RULES +
+// NEW_FINDER; one made from a version or a build takes its finder from the raw stored settings (finderFor); a missing
+// `openings` is written out as null at the save (the model's default), and a run's result names its finder (doorFinder).
+const withNewRules = (s: C.BuildSettings): C.BuildSettings => ({ ...s, options: { ...s.options, ...NEW_RULES, ...NEW_FINDER } });
 const withOldDefaults = (s: C.BuildSettings): C.BuildSettings => ({
-  ...s, options: { ...s.options, slabs: s.options.slabs ?? OLD_RULES.slabs, ceilings: s.options.ceilings ?? OLD_RULES.ceilings, stairs: s.options.stairs ?? OLD_RULES.stairs },
+  ...s, options: {
+    ...s.options, slabs: s.options.slabs ?? OLD_RULES.slabs, ceilings: s.options.ceilings ?? OLD_RULES.ceilings, stairs: s.options.stairs ?? OLD_RULES.stairs,
+    openings: s.options.openings ?? null,
+  },
 });
+/** DR-3.1.2's table: the finder revision 0 gets from the raw stored settings it starts from (null: none, a proposal). */
+export function finderFor(raw: C.BuildSettings | null | undefined): 'v1' | 'v2' {
+  if (!raw) return NEW_FINDER.openings;
+  const o = raw.options ?? ({} as C.BuilderOptions);
+  if (o.openings === 'v1' || o.openings === 'v2') return o.openings;                // kept
+  if (!carriesRules(o)) return NEW_FINDER.openings;                                   // before the rooms keys: the new rules
+  return o.slabs === 'network' ? NEW_FINDER.openings : OLD_FINDER.openings;          // the earlier way: the first finder
+}
 
 const F = (...p: string[]) => path.join(FIXTURES_DIR, ...p);
 const P = (...p: string[]) => path.join(PROTOTYPES_DIR, ...p);
@@ -465,6 +479,7 @@ export function createUploadMock(host: UploadHost): UploadMock {
     if (b.startFrom) {
       // a recipe that names none of the three keys was written before the milestone: the new rules (R-1.3)
       const s = carriesRules(b.startFrom.settings.options) ? clone(b.startFrom.settings) : withNewRules(clone(b.startFrom.settings));
+      s.options = { ...s.options, openings: finderFor(b.startFrom.settings) };
       s.sources = b.sources.map(sha => {
         const prev = s.sources.find(x => x.sha1 === sha);
         const r = srcRec(b, sha);
@@ -605,6 +620,8 @@ export function createUploadMock(host: UploadHost): UploadMock {
       presentation: readJson(BUILD_FILES.presentation) as Record<string, unknown>,
       urls: { model: `${url}/model`, stages: `${url}/stages`, overlay: `${url}/overlay`, diff: `${url}/diff`, topview: `${url}/topview`, maxScript: `${url}/max-script` },
       seconds: { total: 4.5 },
+      // the door finder's round (DR-3.1.4): the run's finder, 'v1' when its settings name none
+      doorFinder: r.settings.options.openings === 'v2' ? 'v2' : 'v1',
     };
   }
 
@@ -701,12 +718,14 @@ export function createUploadMock(host: UploadHost): UploadMock {
       const c = f.ceilingHeight;
       if (c !== null && c !== undefined && !(c >= 0.5 && c <= 20)) out.push({ path: `floors/${i}/ceilingHeight`, message: 'a ceiling height is 0.5 - 20 m' });
     });
-    const others = s.fixes.openings.length + s.fixes.outlineEdges.length + (s.fixes.closings ?? []).length + (s.fixes.rooms ?? []).length + (s.fixes.stairs ?? []).length;
+    const others = s.fixes.openings.length + s.fixes.outlineEdges.length + (s.fixes.closings ?? []).length + (s.fixes.rooms ?? []).length + (s.fixes.stairs ?? []).length
+      + (s.fixes.addedOpenings ?? []).length;
     if (others > 5000) out.push({ path: 'fixes', message: 'at most 5,000 other fixes' });
     (s.fixes.rooms ?? []).forEach((r, i) => {
       // eslint-disable-next-line no-control-regex
       if (r.name !== null && (Array.from(r.name).length > 200 || /[\u0000-\u001f\u007f-\u009f]/.test(r.name))) out.push({ path: `fixes/rooms/${i}/name`, message: 'a room name is one line of at most 200 characters' });
     });
+    out.push(...doorsSettingsIssues(s));
     return out;
   }
 
@@ -723,7 +742,16 @@ export function createUploadMock(host: UploadHost): UploadMock {
         outlineEdges: s.fixes.outlineEdges.map(o => floorsOf.has(o.floor) ? { ...o, a: [r(o.a[0]), r(o.a[1])], b: [r(o.b[0]), r(o.b[1])] } : o),
         // the rooms milestone's fixes are points too (R-6.3: adopt.rescale)
         ...(s.fixes.closings ? { closings: s.fixes.closings.map(o => floorsOf.has(o.floor) ? { ...o, a: [r(o.a[0]), r(o.a[1])] as C.ClosingFix['a'], b: [r(o.b[0]), r(o.b[1])] as C.ClosingFix['b'] } : o) } : {}),
-        ...(s.fixes.rooms ? { rooms: s.fixes.rooms.map(o => floorsOf.has(o.floor) ? { ...o, at: [r(o.at[0]), r(o.at[1])] as C.RoomFix['at'] } : o) } : {}),
+        ...(s.fixes.rooms ? {
+          rooms: s.fixes.rooms.map(o => (!floorsOf.has(o.floor) ? o : {
+            ...o, at: [r(o.at[0]), r(o.at[1])] as C.RoomFix['at'],
+            // the door finder's round (DR-3.5.7): a memory's area by the ratio squared, its centre by the ratio
+            ...(o.of ? { of: { ...o.of, area: Math.round(o.of.area * k * k * 1e6) / 1e6, c: [r(o.of.c[0]), r(o.of.c[1])] as C.RoomFix['at'] } } : {}),
+          })),
+        } : {}),
+        ...(s.fixes.addedOpenings ? {
+          addedOpenings: s.fixes.addedOpenings.map(o => (floorsOf.has(o.floor) ? { ...o, a: [r(o.a[0]), r(o.a[1])] as C.RoomFix['at'], b: [r(o.b[0]), r(o.b[1])] as C.RoomFix['at'] } : o)),
+        } : {}),
         ...(s.fixes.stairs ? {
           stairs: s.fixes.stairs.map(o => floorsOf.has(o.floor)
             ? { ...o, at: [r(o.at[0]), r(o.at[1])] as C.StairFix['at'], bottom: o.bottom ? [r(o.bottom[0]), r(o.bottom[1])] as C.StairFix['at'] : null } : o),
@@ -871,7 +899,10 @@ export function createUploadMock(host: UploadHost): UploadMock {
       id: buildId(), projectId: pid, createdAt: t, updatedAt: t, status: 'open', sources: list.slice(), from, savedVersion: null,
       layersReviewedAt: null, revision: 0,
       settings: {
-        ...clone(base), options: { ...base.options, slabs: rules.slabs ?? OLD_RULES.slabs, ceilings: rules.ceilings ?? OLD_RULES.ceilings, stairs: rules.stairs ?? OLD_RULES.stairs },
+        ...clone(base), options: {
+          ...base.options, slabs: rules.slabs ?? OLD_RULES.slabs, ceilings: rules.ceilings ?? OLD_RULES.ceilings, stairs: rules.stairs ?? OLD_RULES.stairs,
+          openings: finderFor(startFrom?.settings ?? null),
+        },
         sources: list.map(sha => { const s = sourcesOf(pid).get(sha)!; return { sha1: sha, name: s.name, kind: s.kind, units: null, unitsConfirmed: false }; }), floors: [], layers: {},
       },
       startFrom, runs: [], read: new Map(), suggestions: {}, results: [],
@@ -1122,4 +1153,53 @@ export function createUploadMock(host: UploadHost): UploadMock {
       return b;
     },
   };
+}
+
+// ---------------------------------------------------------------------------------------------- the door finder's round
+const NAME_SPACE = new Set([0x20, 0xa0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009,
+  0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000]);
+/** A name the names rule leaves as it is (fixtures/doors/room-names.cases.json): no control character, no white space
+ *  but single inner spaces, at most 200 code points, not empty. */
+function cleanByRule(n: unknown): boolean {
+  if (typeof n !== 'string' || !n) return false;
+  const cps = Array.from(n);
+  if (cps.length > 200 || cps[0] === ' ' || cps[cps.length - 1] === ' ') return false;
+  return cps.every((c, i) => {
+    const k = c.codePointAt(0)!;
+    if (k <= 0x1f || (k >= 0x7f && k <= 0x9f)) return false;
+    if (NAME_SPACE.has(k)) return c === ' ' && cps[i - 1] !== ' ';
+    return true;
+  });
+}
+
+/** What the API's settings_check refuses of the round's settings (DR-3.7.2, DR-6.2 O2): a declared layer that is not a
+ *  wall-role layer, a repeat, more than 50; a room fix's memory out of range; an added opening on no floor, outside
+ *  0.3 - 7.0 m, or with a head or sill out of range. */
+export function doorsSettingsIssues(s: C.BuildSettings): { path: string; message: string }[] {
+  const out: { path: string; message: string }[] = [];
+  const declared = s.wallsWithFurniture ?? [];
+  const seen = new Set<string>();
+  declared.forEach((n, i) => {
+    if (seen.has(n)) out.push({ path: `wallsWithFurniture/${i}`, message: `${n} is named twice` });
+    else if (s.layers[n] !== 'wall') out.push({ path: `wallsWithFurniture/${i}`, message: `${n} is not a wall layer` });
+    seen.add(n);
+  });
+  if (declared.length > 50) out.push({ path: 'wallsWithFurniture', message: 'at most 50 layers' });
+  (s.fixes.rooms ?? []).forEach((r, i) => {
+    const of = r.of;
+    if (!of) return;
+    const ok = Number.isFinite(of.area) && of.area > 0 && of.area <= 100_000 && Array.isArray(of.c) && Number.isFinite(of.c[0]) && Number.isFinite(of.c[1])
+      && typeof of.source === 'string' && of.source.length <= 64 && Array.isArray(of.names) && of.names.length <= 50 && of.names.every(cleanByRule);
+    if (!ok) out.push({ path: `fixes/rooms/${i}/of`, message: 'not a room fix memory the builder can check' });
+  });
+  const floors = new Set(s.floors.map(f => f.key));
+  (s.fixes.addedOpenings ?? []).forEach((a, i) => {
+    const len = Math.hypot(a.b[0] - a.a[0], a.b[1] - a.a[1]);
+    if (!floors.has(a.floor)) out.push({ path: `fixes/addedOpenings/${i}/floor`, message: 'no such floor' });
+    if (!(len >= 0.3 - 1e-9 && len <= 7.0 + 1e-9)) out.push({ path: `fixes/addedOpenings/${i}`, message: 'an added opening is 0.3 - 7.0 m wide' });
+    if (a.head !== null && !(a.head >= 0.05 && a.head <= 50)) out.push({ path: `fixes/addedOpenings/${i}/head`, message: 'an opening head must be 0.05 - 50 m' });
+    if (a.sill !== null && !(a.sill >= 0 && a.sill <= 50)) out.push({ path: `fixes/addedOpenings/${i}/sill`, message: 'an opening sill must be 0 - 50 m' });
+    if (a.head !== null && a.sill !== null && a.sill >= a.head) out.push({ path: `fixes/addedOpenings/${i}/sill`, message: 'the sill must be below the head' });
+  });
+  return out;
 }

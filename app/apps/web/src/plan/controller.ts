@@ -8,20 +8,39 @@
 // snapped as 'pick-point' snaps; Esc or a tool change drops the first end) and 'rooms' (a click goes to a stair, then to
 // one of the app's closings, then to a room, else reports the point), `show`, the rooms' area in the hover text, and
 // the test hook `window.__plan` (testHook()).
+// The door finder's second round (docs/doors/DESIGN.md DR-3.3, DR-3.2.6; O3): with the select tool a click and the
+// hover take "wall lines first" (hit.ts pickEntry: within 6 px, the nearest structure line unless a line of another drawn
+// role is more than 1 px nearer; grid, other and ignore last), and the item a click would take is outlined under the
+// pointer; a flag marker takes a click on its dot (5 px), and in the rest of its ring only when no line is in reach;
+// Alt+click never takes a marker or an opening; a One-item box leaves the door-role items out unless it holds nothing
+// else; the doors and windows added by hand that the last build does not show (plan/marks.ts `added`) are drawn dashed,
+// and a click on one reports onOpening('added:<index>'). Every other tool, and the hover on the pan tool (the Layers
+// step's), picks the nearest item as before.
 import type { Vec2 } from '@walkthrough/viewer';
 import type { Bbox, LayerRole } from '@/upload/contracts';
-import { coveredBox, coveredEntries, isAnchor, planData, TYPE_NAMES, type PlanData, type QBox } from './decode';
+import { coveredBox, coveredEntries, isAnchor, planData, T_INSERT, T_TEXT, TYPE_NAMES, type PlanData, type QBox } from './decode';
 import { drawFrame, type Ctx, type Scene } from './draw';
 import { d2Polyline, polyContains, ringBox, ringContains } from './geom';
-import { boxKeys, buildGrid, clickKey, dist2PointSegment, entriesInBox, nearest, type Grid, type Mode } from './hit';
+import {
+  boxKeys, buildGrid, clickKey, dist2PointSegment, entriesInBox, nearest, pickEntry, tierOfRole, withoutDoorItems, type Grid, type Mode,
+  type Tier,
+} from './hit';
 import type { PlanCanvasProps, PlanShow, PlanTestHook } from './index';
+import { addedOpeningId, marksOf } from './marks';
 import { areaBox, localBox, localDiff, localFlags, localOverlay, type LocalOverlay, type LocalSpace } from './overlay';
 import { buildLayerPaths, pathOfEntries, textAnchors, type LayerPath, type PathSink } from './paths';
 import { boxFromScreen, clamp, fitView, panBy, sameView, scaleLimits, toLocal, toScreen, wheelFactor, zoomAt, type Size, type View } from './view';
-import { FLAG_RADIUS } from './colours';
+import { FLAG_DOT_PX, FLAG_RADIUS } from './colours';
 
 /** Pick radius in screen pixels (U-12.1: "the nearest item within 6 px"). */
 export const PICK_PX = 6;
+/** DR-3.3.1: a structure line is taken unless a line of another drawn role is more than this many pixels nearer. */
+export const PICK_MARGIN_PX = 1;
+/** A flag's ring: a click within this many pixels of a marker's centre is on its ring (FLAG_RADIUS + 4, U7's). */
+export const FLAG_RING_PX = FLAG_RADIUS + 4;
+
+/** What a click with the select or pan tool takes (DR-3.3.3). */
+export type ClickTarget = { kind: 'flag'; id: string } | { kind: 'opening'; id: string } | { kind: 'entry'; entry: number };
 /** A press that moves less than this is a click. */
 export const DRAG_PX = 4;
 
@@ -60,8 +79,14 @@ export class PlanController {
   private roles: LayerRole[] = [];
   private scene: Omit<Scene<P>, 'data' | 'paths' | 'texts' | 'roles' | 'band' | 'pickMark' | 'lineStart' | 'lineEnd'> = {
     area: null, highlight: null, overlay: null, flags: [], diff: null, selected: null, selectedBoxes: [], setAside: null,
-    setAsideBoxes: [], builtAside: null, builtAsideBoxes: [], show: SHOW_ALL,
+    setAsideBoxes: [], builtAside: null, builtAsideBoxes: [], show: SHOW_ALL, hover: null, hoverPoint: null, added: [],
   };
+  /** DR-3.2.6: the added openings' marks (quanta) with their index in fixes.addedOpenings. */
+  private addedLocal: { index: number; kind: 'door' | 'window'; a: [number, number]; b: [number, number] }[] = [];
+  /** DR-3.3.2: the key whose items are outlined under the pointer ('' none), and whether Alt was held on the last move. */
+  private hoverKeyOutlined = '';
+  private hoverAlt = false;
+  private readonly tierOf = (e: number): Tier => tierOfRole(this.roles[this.data.layer[e]!]);
   private drag: Drag | null = null;
   private band: [number, number, number, number] | null = null;
   private pickMark: [number, number] | null = null;
@@ -129,6 +154,12 @@ export class PlanController {
       sc.overlay = p.overlay ? localOverlay(d, p.overlay) : null;
       const [path, boxes] = this.asidePath(sc.overlay?.setAside ?? []);
       sc.builtAside = path; sc.builtAsideBoxes = boxes;
+      // the door finder's round (DR-3.2.6): the added openings the last build does not show, from the overlay's marks
+      const ok = (v: unknown): v is Vec2 => Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1]);
+      this.addedLocal = (marksOf(p.overlay)?.added ?? []).filter(o => ok(o.a) && ok(o.b) && Number.isInteger(o.index)).map(o => ({
+        index: o.index, kind: o.kind === 'window' ? 'window' as const : 'door' as const, a: d.toLocal(o.a[0], o.a[1]), b: d.toLocal(o.b[0], o.b[1]),
+      }));
+      sc.added = this.addedLocal.map(o => ({ a: o.a, b: o.b, kind: o.kind }));
       dirty = true;
     }
     if (planChanged || prev!.overlay !== p.overlay || prev!.area !== p.area) {
@@ -149,6 +180,12 @@ export class PlanController {
       sc.selected = entries.length ? pathOfEntries(d, entries, this.makePath) : null;
       sc.selectedBoxes = boxes;
       dirty = true;
+    }
+    // DR-3.3.2: the outline follows what a click would take, which a new plan, roles, tool, pick mode or selection (a
+    // block pick climbs) can change: dropped, and found again where the pointer rests
+    if (planChanged || rolesChanged || !prev || prev.tool !== p.tool || prev.pick !== p.pick || prev.selected !== p.selected) {
+      if (this.hoverKeyOutlined || planChanged) { this.outline(-1); dirty = true; }
+      if (this.hoverAt && !planChanged) this.scheduleHover();
     }
     if (planChanged || prev!.setAside !== p.setAside) {
       const [path, boxes] = this.asidePath([...p.setAside]);
@@ -258,25 +295,30 @@ export class PlanController {
     return this.grid;
   }
 
-  /** The drawn entry within PICK_PX of a screen point, or -1. */
-  entryAt(px: number, py: number): number {
+  /** The drawn entry a click takes within PICK_PX of a screen point, or -1: with the select tool "wall lines first"
+   *  (DR-3.3.1, `tiered`), else (and with tiered false) the nearest as U-12.1 had it. */
+  entryAt(px: number, py: number, tiered = this.props.tool === 'select'): number {
     if (!this.view) return -1;
     const [qx, qy] = toLocal(this.view, this.size, px, py);
-    return nearest(this.data, this.gridNow(), qx, qy, PICK_PX / this.view.s)?.entry ?? -1;
+    const r = PICK_PX / this.view.s;
+    if (tiered) return pickEntry(this.data, this.gridNow(), qx, qy, r, PICK_MARGIN_PX / this.view.s, this.tierOf)?.entry ?? -1;
+    return nearest(this.data, this.gridNow(), qx, qy, r)?.entry ?? -1;
   }
 
-  private flagAt(px: number, py: number): string | null {
+  /** The flag marker nearest a screen point within its ring (FLAG_RING_PX), with its distance in pixels. */
+  flagAt(px: number, py: number): { id: string; d: number } | null {
     if (!this.view) return null;
-    let best: string | null = null, bestD = FLAG_RADIUS + 4;
+    let best: string | null = null, bestD = FLAG_RING_PX;
     for (const f of this.scene.flags) {
       const [x, y] = toScreen(this.view, this.size, f.at[0], f.at[1]);
       const dd = Math.hypot(x - px, y - py);
       if (dd <= bestD) { best = f.id; bestD = dd; }
     }
-    return best;
+    return best === null ? null : { id: best, d: bestD };
   }
 
-  private openingAt(px: number, py: number): string | null {
+  /** The overlay opening (or an added opening's mark: 'added:<index>') within PICK_PX of a screen point. */
+  openingAt(px: number, py: number): string | null {
     const ov = this.scene.overlay;
     if (!ov || !this.view) return null;
     const [qx, qy] = toLocal(this.view, this.size, px, py);
@@ -286,7 +328,35 @@ export class PlanController {
       const dd = dist2PointSegment(qx, qy, o.a[0], o.a[1], o.b[0], o.b[1]);
       if (dd <= bestD) { best = o.id; bestD = dd; }
     }
+    for (const o of this.addedLocal) {
+      const dd = dist2PointSegment(qx, qy, o.a[0], o.a[1], o.b[0], o.b[1]);
+      if (dd <= bestD) { best = addedOpeningId(o.index); bestD = dd; }
+    }
     return best;
+  }
+
+  /**
+   * What a click at a screen point takes with the select or pan tool (DR-3.3.3): a flag marker within FLAG_DOT_PX of its
+   * centre, or anywhere in its ring when no line is in reach (with the pan tool, which takes no line, the whole ring);
+   * then an opening; then, with the select tool, the line entryAt() picks. Alt never takes a marker or an opening. A flag
+   * or an opening the props have no callback for takes nothing (`hover`: every one, for the tooltip).
+   */
+  targetAt(px: number, py: number, alt: boolean, hover = false): ClickTarget | null {
+    const p = this.props;
+    const select = p.tool === 'select';
+    if (!alt) {
+      if (hover || p.onFlag) {
+        const f = this.flagAt(px, py);
+        if (f && (f.d <= FLAG_DOT_PX || !select || this.entryAt(px, py) < 0)) return { kind: 'flag', id: f.id };
+      }
+      if (hover || p.onOpening) {
+        const o = this.openingAt(px, py);
+        if (o !== null) return { kind: 'opening', id: o };
+      }
+    }
+    if (!select && !hover) return null;
+    const e = this.entryAt(px, py);
+    return e >= 0 ? { kind: 'entry', entry: e } : null;
   }
 
   /** The nearest drawn vertex within PICK_PX (pick-point snaps to it), else the point itself; quanta. */
@@ -398,13 +468,13 @@ export class PlanController {
       p.onPoint?.(this.data.toSheet(qx, qy));
       return;
     }
-    const flag = this.flagAt(px, py);
-    if (flag !== null && p.onFlag) { p.onFlag(flag); return; }
-    const opening = this.openingAt(px, py);
-    if (opening !== null && p.onOpening) { p.onOpening(opening); return; }
+    // the door finder's round (DR-3.3.3): a marker on its dot, or in its ring with no line in reach; Alt: the line
+    const target = this.targetAt(px, py, !!mods.alt);
+    if (target?.kind === 'flag') { p.onFlag?.(target.id); return; }
+    if (target?.kind === 'opening') { p.onOpening?.(target.id); return; }
     if (p.tool !== 'select') return;
     const mode: Mode = mods.shift ? 'add' : mods.ctrl ? 'toggle' : 'replace';
-    const e = this.entryAt(px, py);
+    const e = target?.kind === 'entry' ? target.entry : -1;
     if (e < 0) { if (mode === 'replace' && p.selected.size) p.onSelect?.([], 'replace'); return; }
     const pick = p.pick ?? 'item';
     if (pick === 'layer-in-box') this.rememberLayer(this.data.layer[e]!);
@@ -426,7 +496,9 @@ export class PlanController {
     const pick = p.pick ?? 'item';
     if (pick === 'layer-in-box' && pressLayer !== null) this.rememberLayer(pressLayer);
     const layer = pick === 'layer-in-box' ? pressLayer ?? this.lastLayer : null;
-    const keys = boxKeys(this.data, this.gridNow(), b, mods.alt ? 'touch' : 'inside', pick, layer);
+    let keys = boxKeys(this.data, this.gridNow(), b, mods.alt ? 'touch' : 'inside', pick, layer);
+    // the door finder's round (DR-3.3.4): a One-item box leaves the door symbols out unless it holds nothing else
+    if (pick === 'item') keys = withoutDoorItems(this.data, keys, l => this.roles[l] === 'door');
     const mode: Mode = mods.shift ? 'add' : mods.ctrl ? 'toggle' : 'replace';
     if (keys.length || mode === 'replace') p.onSelect?.(keys, mode);
   }
@@ -486,6 +558,7 @@ export class PlanController {
     const g = this.drag;
     if (!g) {
       this.hoverAt = [x, y];
+      this.hoverAlt = !!e.altKey;
       this.scheduleHover();
       if (this.lineStart && this.view) { this.lineEnd = toLocal(this.view, this.size, x, y); this.requestDraw(); }
       return;
@@ -565,25 +638,29 @@ export class PlanController {
   private hoverNow(): void {
     if (!this.hoverAt || this.drag) return;
     const [x, y] = this.hoverAt;
-    const flag = this.flagAt(x, y);
-    if (flag !== null) {
-      const f = this.scene.flags.find(g => g.id === flag)!;
+    // the door finder's round (DR-3.3.2, DR-3.3.3): the tooltip and the outline name what a click would take
+    const target = this.targetAt(x, y, this.hoverAlt, true);
+    if (target?.kind === 'flag') {
+      const f = this.scene.flags.find(g => g.id === target.id)!;
       this.tipShow(x, y, [f.title || f.id]);
       this.report(null);
+      this.outline(-1);
       return;
     }
-    const opening = this.openingAt(x, y);
-    if (opening !== null) {
-      const o = this.scene.overlay!.openings.find(g => g.id === opening)!;
-      this.tipShow(x, y, [`${o.id} (${o.kind})`]);
+    if (target?.kind === 'opening') {
+      const o = this.scene.overlay!.openings.find(g => g.id === target.id);
+      const added = o ? null : this.addedLocal.find(a => addedOpeningId(a.index) === target.id);
+      this.tipShow(x, y, [o ? `${o.id} (${o.kind})` : `A ${added?.kind ?? 'door'} added by hand (not built yet)`]);
       this.report(null);
+      this.outline(-1);
       return;
     }
     // rooms milestone: the room under the pointer with its area (R-12.6), when the rooms are shown
     const [qx, qy] = this.view ? toLocal(this.view, this.size, x, y) : [0, 0];
     const room = this.scene.show.rooms && this.view ? this.spaceAt(qx, qy) : null;
     const roomLine = room ? roomText(room) : null;
-    const e = this.entryAt(x, y);
+    const e = target?.kind === 'entry' ? target.entry : -1;
+    this.outline(this.props.tool === 'select' ? e : -1);
     if (e < 0) {
       if (roomLine) { this.tipShow(x, y, [roomLine]); this.report(null); return; }
       this.hover(null);
@@ -593,6 +670,29 @@ export class PlanController {
     this.tipShow(x, y, roomLine ? [layer, `${TYPE_NAMES[type] ?? type} · ${key}`, roomLine] : [layer, `${TYPE_NAMES[type] ?? type} · ${key}`]);
     this.report({ layer, type, key });
   }
+
+  /** DR-3.3.2: outlines what a click on entry `e` takes in the pick mode (the item, or its block), or nothing (-1). */
+  private outline(e: number): void {
+    const p = this.props, d = this.data, sc = this.scene;
+    const key = e >= 0 ? clickKey(d, e, p.pick ?? 'item', p.selected, 'replace') : '';
+    if (key === this.hoverKeyOutlined) return;
+    this.hoverKeyOutlined = key;
+    sc.hover = null;
+    sc.hoverPoint = null;
+    if (key) {
+      const entries = coveredEntries(d, key).filter(x => d.type[x] !== T_INSERT);
+      const lines = entries.filter(x => d.type[x] !== T_TEXT && d.count[x]! >= 2);
+      if (lines.length) sc.hover = pathOfEntries(d, lines, this.makePath);
+      else if (entries.length && d.count[entries[0]!]! >= 1) {
+        const f = d.first[entries[0]!]!;
+        sc.hoverPoint = [d.pts[2 * f]!, d.pts[2 * f + 1]!];
+      }
+    }
+    this.requestDraw();
+  }
+
+  /** The key outlined under the pointer now ('' none): what the next click takes (tests and the harness read it). */
+  get outlinedKey(): string { return this.hoverKeyOutlined; }
 
   // ------------------------------------------------------------------------------------------------------ test hook
   /** window.__plan (rooms R-12.6): sheet points to page pixels, and the rooms and stairs of the overlay on screen. */
@@ -614,6 +714,7 @@ export class PlanController {
     this.hoverAt = info;
     this.tipHide();
     this.report(null);
+    this.outline(-1);
   }
 
   private report(info: { layer: string; type: number; key: string } | null): void {

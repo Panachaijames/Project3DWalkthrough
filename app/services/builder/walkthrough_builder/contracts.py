@@ -210,6 +210,11 @@ def write_outputs(result: BuildResult, ctx: BuildContext, log: Log) -> dict[str,
 OLD_RULES: dict[str, str] = {'slabs': 'closed-rooms', 'ceilings': 'off', 'stairs': 'lines'}
 #: The three options as every new draft gets them.
 NEW_RULES: dict[str, str] = {'slabs': 'network', 'ceilings': 'auto', 'stairs': 'climb'}
+#: The door finder's second round (docs/doors/DESIGN.md DR-3.1, DR-4; its scaffold O0, 17 Nov 2026): the first door
+#: finder, what a missing or null `options.openings` means (the builder fills it), and door finder 2 as every new draft
+#: gets it. A pair of its own, written together with the rule sets: tests/test_contracts.py pins those exactly.
+OLD_FINDER: dict[str, str] = {'openings': 'v1'}
+NEW_FINDER: dict[str, str] = {'openings': 'v2'}
 
 
 class PartGeo(TypedDict):               # one part before the model frame (today's parts_geo row, named)
@@ -370,6 +375,20 @@ class ReplayFactsRooms(ReplayFacts, total=False):
     ceilings: bool
 
 
+# ================================================================================ the door finder's second round (O0)
+# docs/doors/DESIGN.md DR-4: the report keys a door finder 2 build adds, absent with the first finder, so a report of
+# today keeps exactly the keys above. New classes only (total=False subclasses of the rooms ones): the rooms block that
+# tests/test_contracts.py walks does not change. Their rows are the builder's (O1).
+
+class FloorReportDoors(FloorUploadReportRooms, total=False):   # report.floors[<key>] of a door finder 2 build
+    doorSymbols: list                   # door finder 2's symbolsUnmatched rows (DR-2.8), each with `answered` (DR-3.2.1)
+    looseFurniture: dict                # rule (e): what the floor's declared layers gave as loose furniture (DR-3.7)
+
+
+class FixesReportDoors(FixesReportRooms, total=False):         # report.fixes with the added openings (question 2)
+    addedOpenings: list                 # one row per fixes.addedOpenings entry: matched to a wall or not (DR-3.2.6)
+
+
 def prepare_floors(ctx, log: Log | None = None, progress: Progress | None = None) -> list:
     """R0: steps 1 - 5 of build() (out of build(), no change in behaviour) -> the floors' working dicts, each ready for
     floor_walls; the list carries what the rest of the build needs as attributes (.X the builder's context, .S the
@@ -427,5 +446,5 @@ TYPES: dict[str, type] = {t.__name__: t for t in (
     FloorUploadReport, FixesReport, BuildReport, DetectorRecordOut, ReplayFacts, ReplayFloor, ReplayInput, BuildResult,
     PartGeo, FloorBuilt, Closing, Unfloored, SpaceGeo, NetworkResult, FlightFound, StairFound, StairCut, StairBuilt,
     StairLeft, StairsResult, FloorRoomsReport, FloorSlabReport, FloorUploadReportRooms, FixesReportRooms,
-    ReplayFactsRooms,
+    ReplayFactsRooms, FloorReportDoors, FixesReportDoors,
 )}

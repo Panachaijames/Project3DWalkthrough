@@ -22,6 +22,12 @@
 // (ClosingFix, RoomFix, StairFix), OverlayFloor.spaces / holes / stairs / closings / unfloored, eight flag kinds, four
 // Flag.ref members, the build report's new floor keys (FloorReportRooms), and the two rule sets OLD_RULES and NEW_RULES:
 // the file's only run-time values (import them as values; everything else is a type).
+//
+// The door finder's second round (app/docs/doors/DESIGN.md DR-4; its scaffold O0, 17 Nov 2026) added, again every member
+// OPTIONAL (a missing key is the first door finder, no memory, no added opening, no declared layer or not reported):
+// BuilderOptions.openings, BuildSettings.wallsWithFurniture, RoomFix.of (RoomFixMemory), Fixes.addedOpenings
+// (AddedOpening), three flag kinds, Flag.ref.across, BuildResultInfo.doorFinder, and the two finder sets OLD_FINDER and
+// NEW_FINDER, run-time values like the rule sets.
 // =====================================================================================================================
 
 import type { FloorKey, PartKind, Vec2, VersionCounts } from '@walkthrough/viewer';
@@ -159,12 +165,20 @@ export interface BuilderOptions {
   ceilings?: 'off' | 'auto';
   /** 'climb': stairs you can climb (R-7, R-8); needs slabs 'network'. A missing key is 'lines'. */
   stairs?: 'lines' | 'climb';
+  /** The door finder's second round (DR-3.1). The door finder. 'v2': detector/openings_v2.py with the floors rules that
+   *  read it. Missing or null: 'v1', the 28 Oct finder. */
+  openings?: 'v1' | 'v2' | null;
 }
 
 /** The three rooms-milestone options at their old values: what a missing key means (R-1.2). */
 export const OLD_RULES = { slabs: 'closed-rooms', ceilings: 'off', stairs: 'lines' } as const;
 /** The three options as every new draft gets them (R-1.3). */
 export const NEW_RULES = { slabs: 'network', ceilings: 'auto', stairs: 'climb' } as const;
+/** The door finder's second round (DR-3.1): the first door finder, what a missing or null `openings` means; the earlier
+ *  way writes it together with OLD_RULES. A pair of its own: the rule sets above are pinned exactly. */
+export const OLD_FINDER = { openings: 'v1' } as const;
+/** Door finder 2, as every new draft gets it (DR-3.1.2); the new rules write it together with NEW_RULES. */
+export const NEW_FINDER = { openings: 'v2' } as const;
 
 /** A drawing item, as staff picked it on the plan (U-7.2 for the key and signatures, U-10.6 for matching). Every field is
  *  copied from the plan geometry's entry for the key (PlanGeometry.items: sig, rsig, eid), never derived in the browser. */
@@ -208,14 +222,27 @@ export interface OutlineEdgeFix { floor: FloorKey; a: Vec2; b: Vec2; as: 'wall' 
 /** Rooms milestone (R-6.2), sheet m. 'line': a closing line staff drew (a 2 cm strip added to the wall network; it builds
  *  nothing). 'none': leave out the app's bridge or doorway closing whose two ends lie within 0.3 m of a and b. */
 export interface ClosingFix { floor: FloorKey; a: Vec2; b: Vec2; use: 'line' | 'none' }
+/** The door finder's second round (DR-3.5, L): what a room fix was made for, written by the Check step with the fix.
+ *  area: m2 of the room or of the unfloored area; names: the room's names by the one names rule (none for an unfloored
+ *  area); c: the centre of its polygon (sheet m, as `at`); source: the sha1 of the floor's source file at the time. */
+export interface RoomFixMemory { area: number; names: string[]; c: Vec2; source: string }
 /** Rooms milestone (R-6.2): the room (or the unfloored area) that contains `at` (sheet m). name: at most 200 characters,
  *  text only, null = no name given. slab 'none': no floor here (a hole), or "it is outdoors" for an unfloored area;
  *  'floor': floor here. ceiling 'none': no ceiling. */
-export interface RoomFix { floor: FloorKey; at: Vec2; name: string | null; slab: 'auto' | 'none' | 'floor'; ceiling: 'auto' | 'none' }
+export interface RoomFix {
+  floor: FloorKey; at: Vec2; name: string | null; slab: 'auto' | 'none' | 'floor'; ceiling: 'auto' | 'none';
+  /** The door finder's second round (DR-3.5): what the fix was made for: m2, the room's names (none for an unfloored
+   *  area), its centre (sheet m) and the floor's source file. Missing or null: not checked. */
+  of?: RoomFixMemory | null;
+}
 /** Rooms milestone (R-6.2, R-7.6): the stair whose outline contains `at` (sheet m). bottom: a point on its bottom tread
  *  (it decides the direction) or null. 'lines': keep it as lines; 'climb': build it although its riser is outside
  *  0.14 - 0.21 m (up to 0.25 m). */
 export interface StairFix { floor: FloorKey; at: Vec2; bottom: Vec2 | null; use: 'auto' | 'lines' | 'climb' }
+/** The door finder's second round (DR-3.2.6, question 2): a door or window staff added by hand, sheet m. The builder
+ *  moves a and b onto the centre line of the wall the segment crosses and cuts it there; head and sill null: the
+ *  floor's or the project's. */
+export interface AddedOpening { floor: FloorKey; a: Vec2; b: Vec2; kind: 'door' | 'window'; head: number | null; sill: number | null }
 
 export interface Fixes {
   setAside: SetAside[];
@@ -225,6 +252,8 @@ export interface Fixes {
   closings?: ClosingFix[];
   rooms?: RoomFix[];
   stairs?: StairFix[];
+  /** The door finder's second round (question 2): absent = none; counted in the 5,000 "other fixes" too. */
+  addedOpenings?: AddedOpening[];
 }
 
 /** The build's whole recipe. Stored as builds/<id>/settings.json (inside BuildSettingsFile) while a draft is open and as
@@ -249,6 +278,9 @@ export interface BuildSettings {
   vocabulary: Vocabulary;
   options: BuilderOptions;
   fixes: Fixes;
+  /** The door finder's second round (DR-3.7, question 1): wall-role layers that also hold loose furniture (door finder
+   *  2). Absent = none. */
+  wallsWithFurniture?: string[];
 }
 
 // =====================================================================================================================
@@ -682,7 +714,9 @@ export type FlagKind =
   | 'opening' | 'single-line' | 'lost' | 'outline-wall' | 'outline-glass' | 'grey-furniture' | 'rail-left-out'
   | 'room-label' | 'plate-dropped' | 'alignment' | 'units' | 'fix-unmatched' | 'detector-skipped' | 'slow'
   // rooms milestone (R-6.1)
-  | 'slab-gap' | 'room-open' | 'room-names' | 'doorway' | 'stair' | 'stairs-none' | 'stair-clash' | 'hole-skipped';
+  | 'slab-gap' | 'room-open' | 'room-names' | 'doorway' | 'stair' | 'stairs-none' | 'stair-clash' | 'hole-skipped'
+  // the door finder's second round (DR-3.2, DR-3.5, DR-3.7)
+  | 'door-symbol' | 'room-fix-moved' | 'loose-furniture';
 
 export interface Flag {
   /** Stable for the same drawing and settings: <kind>:<floor>:<12 hex of what it is about>. */
@@ -707,6 +741,8 @@ export interface Flag {
     stair?: string;
     a?: Vec2;
     b?: Vec2;
+    /** The door finder's second round (DR-3.2): the wall lines across a door symbol's opening (item keys). */
+    across?: string[];
   };
 }
 
@@ -864,6 +900,9 @@ export interface BuildResultInfo {
   presentation: Record<string, unknown>;
   urls: { model: string; stages: string; overlay: string; diff: string; topview: string; maxScript: string };
   seconds: Record<string, number>;
+  /** The door finder's second round (DR-3.1.4): the door finder the run used, from its spec ('v1' when the spec names
+   *  none); null before a run. */
+  doorFinder?: 'v1' | 'v2' | null;
 }
 
 export interface BuildSummary {

@@ -42,6 +42,30 @@ The rooms milestone (docs/rooms/DESIGN.md R-6.1, R-12.4; R3): a floor built with
 | fix-unmatched | also a closing, room or stair fix that matched nothing (fixes.closings / rooms / stairs) | check |
 
 `plate-dropped` is the old rule's only: a floor built with the new rule raises none (its stored text is unchanged).
+
+The door finder's second round (docs/doors/DESIGN.md DR-3.1.5, DR-3.2, DR-3.5, DR-3.7, DR-3.8; O1). A floor built with
+door finder 2 (its report carries `doorSymbols`) raises, right after floor_flags:
+
+| kind | from | severity |
+| door-symbol | a door-role symbol no opening used, unanswered, at a wall (nearWall <= 0.10 m) and at no found opening   |
+|             | (nearOpening > 0.15 m): a swing with a leaf, a sliding leaf, a folded chain (doorSymbols); a folded chain   |
+|             | with why 'no-gap' whatever its nearWall (the main session, after OD's gate); one card per symbol | check |
+| door-symbol | the same, a swing with no leaf drawn | info |
+| door-symbol | the floor's door-role symbols at no found opening that stand in no wall: one note, no marker | info |
+| loose-furniture | what the declared walls-with-furniture layers gave as furniture (looseFurniture), with Select | info |
+| detector-skipped | extras() failed on the floor: "Door symbols not listed on <floor>" (detector.extrasError) | info |
+
+Every other symbol row (window, glass or no role, or at a found opening) is report only. A card's `ref` is {keys: the
+symbol's items, a, b: its span's ends when it has one, across: the wall lines across it, on swing and folded-chain
+cards only, never on a sliding leaf's (OD deviation 4)}; its id is `door-symbol:<floor>:<12 hex of kind, keys, at>`.
+Also, with any finder:
+
+| room-open | a stair's room with no door onto it (rooms.open, why 'stair room': door finder 2 builds only) | info |
+| room-fix-moved | a room fix held back because it lands on something else (fixes.rooms rows with `moved`): at the fix's
+|                | point, ref {room: where it lands, a: the one room of its names, when there is one} | check |
+| fix-unmatched | an opening added by hand that finds no wall (fixes.addedOpenings), ref {fix, a, b} | check |
+
+and the openings added by hand (fixes.addedOpenings, matched) are the floor's openings with `fixed: true`.
 """
 from __future__ import annotations
 
@@ -140,6 +164,8 @@ def overlay(result: dict, ctx: dict) -> dict:
     floors, flags, rooms_flags_ = [], [], []
     model_floors = [f['key'] for f in M['floors']]
     names = {f['key']: f['name'] for f in M['floors']}
+    # the openings staff added by hand (DR-3.2.6): the model openings their report rows name are `fixed`
+    added = {r['matched'] for r in (report.get('fixes') or {}).get('addedOpenings') or [] if r.get('matched')}
     for fl in model_floors:
         frame = result['floors_frame'][fl]
         tx, ty = frame['toSheet']
@@ -165,7 +191,7 @@ def overlay(result: dict, ctx: dict) -> dict:
                 dx, dy = o['ny'] * o['width'] / 2, -o['nx'] * o['width'] / 2
                 a, b = sh((o['x'] - dx, o['y'] - dy)), sh((o['x'] + dx, o['y'] + dy))
             why = opening_reasons(r) if r is not None else []
-            fixed = out is not None and out.get('fix') is not None
+            fixed = (out is not None and out.get('fix') is not None) or o['id'] in added
             openings.append({'id': o['id'], 'kind': o['kind'], 'a': a, 'b': b, 'flagged': bool(why), 'fixed': fixed})
             if why:
                 flags.append(flag('opening', fl, o['id'], 'check', f'{o["id"]}: {o["kind"]} to check',
@@ -184,6 +210,7 @@ def overlay(result: dict, ctx: dict) -> dict:
                 set_aside.append(key)
         new_rule = is_new_rule(rep)
         flags += floor_flags(fl, rep, M)
+        flags += door_flags(fl, rep)                   # door finder 2 (DR-3.2.1): after floor_flags; none with the first
         if not new_rule:                               # the old rule's flag (UR, V1-1); the new rule says slab-gap
             flags += unfloored_flags(fl, parts, slabs)
         flags += room_name_flags(fl, frame['source'], slabs, settings.get('layers') or {}, _drawing_of(ctx, frame['source']))
@@ -407,6 +434,8 @@ HOLE_SKIPPED = {'the lowest floor': 'info', 'over 60 m2': 'check', 'over 30 % of
 X_HOLES = ('shaft', 'void')
 STAIR_KEYS = ('id', 'state', 'why', 'text', 'outline', 'walk', 'bottom', 'to', 'risers', 'riser')
 NO_STAIR_LINES = "No stair lines were found: is the stair's layer set to Stair on the Layers step?"
+#: a rooms.open row's why for a stair's room with no door (network.STAIR_ROOM_OPEN, DR-3.8)
+STAIR_ROOM = 'stair room'
 
 
 def is_new_rule(rep: dict) -> bool:
@@ -500,7 +529,11 @@ def rooms_flags(fl: str, rep: dict, M: dict, parts: list[dict], floor_name: str,
                         + ('' if a else ' Draw a line across the gap if it is inside the building, or say it is outdoors.'),
                         _mid(a, b) if a else _xy(u['at']), _bbox(zip(xs, ys)), {'a': a, 'b': b} if a else {}))
     for r in rooms.get('open') or []:
-        if r.get('why') == 'not a room':               # RR FID-1: a closed area of 10 m2 or more left an enclosed shape
+        if r.get('why') == STAIR_ROOM:                 # DR-3.8 (door finder 2): a stair's room with no door onto it
+            out.append(flag('room-open', fl, {'stairRoom': r['at']}, 'info', 'A stair lands in a space with no door',
+                            f'The {r.get("area") or 0:.1f} m² at this stair has no door or passage onto it: the drawing may '
+                            f'be missing one. In Walk it is reached by double-clicking the stair.', _xy(r['at']), None, {}))
+        elif r.get('why') == 'not a room':             # RR FID-1: a closed area of 10 m2 or more left an enclosed shape
             out.append(flag('room-open', fl, {'shape': r['at']}, 'check', 'A closed area is not a room',
                             f'A closed area of {r.get("area") or 0:.0f} m2 is not counted as a room: less than half of its '
                             f'edge is wall. Check its walls on the Layers step, or draw a closing line along its open side.',
@@ -689,6 +722,156 @@ def fix_flags(fixes: dict, rep: dict, floors=None) -> list[dict]:
             out.append(flag('fix-unmatched', fx.get('floor'), {what: i, 'at': at}, 'check', title,
                             f'The {what} fix at ({at[0]:.2f}, {at[1]:.2f}) finds no {what}: it is kept in the settings until you '
                             f'drop it.', _xy(at), None, {'fix': i}))
+    # the door finder's second round: a room fix held back (DR-3.5.3), an opening added by hand with no wall (DR-3.2.6)
+    for i, fx, fr in fix_pairs(fixes.get('rooms'), rep.get('rooms')):
+        if fr.get('matched') and isinstance(fr.get('moved'), dict):
+            out.append(moved_flag(i, fx, fr['moved']))
+    for i, fx, fr in fix_pairs(fixes.get('addedOpenings'), rep.get('addedOpenings')):
+        if fr.get('matched'):
+            continue
+        a, b = fx.get('a') or [0, 0], fx.get('b') or [0, 0]
+        m = _mid(a, b)
+        word = 'window' if fx.get('kind') == 'window' else 'door'
+        out.append(flag('fix-unmatched', fx.get('floor'), {'addedOpening': i, 'a': a, 'b': b}, 'check',
+                        'An added opening finds no wall',
+                        f'The {word} added by hand at ({m[0]:.2f}, {m[1]:.2f}) finds no wall within 0.3 m, so nothing was '
+                        f'cut: it is kept in the settings until you drop it.', m, _bbox([a, b]),
+                        {'fix': i, 'a': list(a), 'b': list(b)}))
+    return out
+
+
+#: what a moved room fix lands on now, in words (network._moved's `lands`; {a}: its area in m2)
+LANDS = {'room': 'a room of {a} m²', 'unfloored': 'an area of {a} m² with no floor',
+         'fenced': 'a fenced area of {a} m² outside the walls', 'plate': '{a} m² of floor in no room'}
+
+
+def moved_flag(i: int, fx: dict, mv: dict) -> dict:
+    """room-fix-moved (DR-3.5.3, 3.5.5): a room fix made on another file that now lands on something else, held back.
+    At the fix's point (the buttons find the fix by its floor and this point, never by `ref.fix`); ref: the room it
+    lands in now (`room`) and a point in the one room of its names (`a`, for Move it to), when there are."""
+    at = fx.get('at') or [0, 0]
+    was, now = (mv.get('area') or [0, 0])[:2]
+    was_names, now_names = (mv.get('names') or [[], []])[:2]
+    here = LANDS.get(mv.get('lands'), LANDS['room']).format(a=f'{now:.1f}') + (f' named {", ".join(now_names)}' if now_names else '')
+    if was_names:
+        made = f'Made for a room of {was:.1f} m² named {", ".join(was_names)}'
+    else:
+        made = f'Made for {was:.1f} m² with no name, whose centre is now {mv.get("centre") or 0:.1f} m away'
+    ways = 'keep it, move it or remove it' if mv.get('to') else 'keep it or remove it'
+    ref: dict = {}
+    if mv.get('room'):
+        ref['room'] = mv['room']
+    if mv.get('to'):
+        ref['a'] = list(mv['to'])
+    return flag('room-fix-moved', fx.get('floor'), {'roomFix': i, 'at': at}, 'check', 'A room fix lands in a different room',
+                f'{made}; here it lands in {here} (has the drawing moved?). It is not applied until you {ways}.',
+                _xy(at), None, ref)
+
+
+#: door finder 2's symbol rows (DR-3.2): a symbol stands at a wall within this, and belongs to a found opening within this
+DOOR_AT_WALL = 0.10
+DOOR_AT_OPENING = 0.15
+#: a card's title by the row's kind
+DOOR_TITLES = {'swing': 'A door symbol got no opening', 'sliding leaf': 'A sliding door got no opening',
+               'folded leaves': 'A folded door got no opening'}
+#: why door finder 2 dropped a symbol, in plain words (DR-3.2.2)
+DOOR_REASONS = {
+    'undecided': 'which way it closes cannot be told',
+    'no-leaf': 'no leaf is drawn with the arc',
+    'size': 'too small or too large for a door',
+    'leaves-short': 'its arcs cover less than half the gap',
+    'unbounded': 'no wall or frame stands near it',
+    'glass-screen': 'a glass door in a glass screen',
+    'pair-alone': 'two arcs with nothing round them',
+    'one-line-screen': 'it closes against a single wall line',
+    'cut': "cut by the drawing's edge",
+    'no-gap': 'the wall is drawn on across it; lines at its ends may close the doorway',
+}
+
+
+def door_card(fl: str, r: dict) -> dict | None:
+    """The card of one door-symbol row (DR-3.2), or None when the row raises none on its own: answered by an added
+    opening; not a door-role symbol; at a found opening; or standing in no wall (the floor's note, door_flags)."""
+    if r.get('answered') or r.get('role') != 'door':
+        return None
+    kind = r.get('kind')
+    near_open = r.get('nearOpening')
+    if near_open is not None and near_open <= DOOR_AT_OPENING:
+        return None                                    # it belongs to an opening that was found
+    near_wall = r.get('nearWall')
+    folded = kind == 'folded leaves' and r.get('why') == 'no-gap'
+    if not folded and (near_wall is None or near_wall > DOOR_AT_WALL):
+        return None
+    leaf = kind != 'swing' or bool(r.get('leaf'))
+    span = r.get('span')
+    across = [] if kind == 'sliding leaf' else list(r.get('across') or [])
+    size = f'{r.get("r") or 0:.2f} m'
+    layer = r.get('layer') or 'its layer'
+    if kind == 'swing':
+        what = f'An arc of {size} on {layer}, drawn {"with" if leaf else "without"} a leaf'
+    elif kind == 'sliding leaf':
+        what = f'A sliding leaf of {size} on {layer}'
+    else:
+        what = f'Folded leaves of {size} on {layer}'
+    detail = f'{what}, at no opening found: {DOOR_REASONS.get(r.get("why"), "it made no door")}.'
+    actions = ([f'set aside the {len(across)} line{"s" if len(across) != 1 else ""} across it'] if across else []) + \
+              (['add a door here'] if kind == 'swing' and span else [])
+    if actions:                                        # only the buttons the card has (DR-3.2.2)
+        detail += f' If it is a door, {" or ".join(actions)}.'
+    detail += ' If it is not a door, set it aside.'
+    ref: dict = {'keys': list(r.get('keys') or [])}
+    if span:
+        ref['a'], ref['b'] = list(span[0]), list(span[1])
+    if kind != 'sliding leaf':
+        ref['across'] = across
+    return flag('door-symbol', fl, {'kind': kind, 'keys': r.get('keys') or [], 'at': r.get('at')},
+                'check' if leaf else 'info', DOOR_TITLES.get(kind, DOOR_TITLES['swing']), detail,
+                _xy(r['at']) if r.get('at') else None, [_r(v, 3) for v in r['bbox']] if r.get('bbox') else None, ref)
+
+
+def door_flags(fl: str, rep: dict) -> list[dict]:
+    """A door finder 2 floor's flags (DR-3.2, DR-3.7, DR-3.1.5), in this order: one card per door symbol (door_card),
+    the note on the door symbols that stand in no wall, the loose furniture, the extras() error. None with the first
+    finder (its report has no `doorSymbols`)."""
+    if 'doorSymbols' not in rep and 'looseFurniture' not in rep:
+        return []
+    out, note = [], []
+    for r in rep.get('doorSymbols') or []:
+        card = door_card(fl, r)
+        if card is not None:
+            out.append(card)
+            continue
+        near_open, near_wall = r.get('nearOpening'), r.get('nearWall')
+        if (not r.get('answered') and r.get('role') == 'door' and (near_open is None or near_open > DOOR_AT_OPENING)
+                and not (r.get('kind') == 'folded leaves' and r.get('why') == 'no-gap')
+                and (near_wall is None or near_wall > DOOR_AT_WALL)):
+            note.append(r)
+    if note:
+        n = len(note)
+        keys = sorted({k for r in note for k in r.get('keys') or []})
+        boxes = [r['bbox'] for r in note if r.get('bbox')]
+        bbox = ([_r(min(b[0] for b in boxes), 3), _r(min(b[1] for b in boxes), 3), _r(max(b[2] for b in boxes), 3),
+                 _r(max(b[3] for b in boxes), 3)] if boxes else None)
+        words = f'{n} door symbol{"s" if n != 1 else ""} stand{"" if n != 1 else "s"} in no wall'
+        out.append(flag('door-symbol', fl, {'inNoWall': n}, 'info', words,
+                        f'{words}: if they are doors, a wall layer may be set to other or ignore on the Layers step.',
+                        None, bbox, {'keys': keys}))
+    lf = rep.get('looseFurniture') or {}
+    if lf.get('items'):
+        n = int(lf['items'])
+        lays = sorted(lf.get('layers') or {}) or list(lf.get('declared') or [])
+        where = (f'layer {lays[0]}' if len(lays) == 1 else f'layers {", ".join(lays)}') if lays else 'the declared layers'
+        out.append(flag('loose-furniture', fl, {'items': n, 'layers': lays}, 'info',
+                        f'Door finder 2 read {n:,} items of {where} as loose furniture, not walls',
+                        f'These items of {where}, ticked "Also holds loose furniture" on the Layers step, touch no wall fill, '
+                        f'column or door, so they are read as furniture: no walls are built of them. Select them to check '
+                        f'that none is a wall.', None, [_r(v, 3) for v in lf['bbox']] if lf.get('bbox') else None,
+                        {'keys': list(lf.get('keys') or [])}))
+    err = (rep.get('detector') or {}).get('extrasError')
+    if err:
+        out.append(flag('detector-skipped', fl, {'extrasError': fl}, 'info', f'Door symbols not listed on {fl}',
+                        f'Door finder 2 found the openings, but listing the door symbols no opening used failed ({err}): '
+                        f'no door-symbol cards here, and door swings were told apart by their shape for the floors.'))
     return out
 
 

@@ -1,12 +1,19 @@
 // A run of the build as it goes (docs/upload/DESIGN.md U-2 5d, U-3.4): its steps with their status and seconds, a
 // progress bar, the last messages, "Stopping..." while a cancel is asked (Cancel disabled meanwhile), and a failed run's
 // error with what to change. Messages are plain sentences from the worker: shown as text.
-import { CircleAlert, CircleCheck, CircleDashed, CircleX, LoaderCircle, Square } from 'lucide-react';
+// The door finder's second round (docs/doors/DESIGN.md DR-3.1.5; O3): after door finder 2 failed, the advice adds "or
+// build with the first door finder", with the button "Build with the first door finder" (it saves openings 'v1' and runs
+// again: the page that shows the panel does both).
+import { CircleAlert, CircleCheck, CircleDashed, CircleX, DoorOpen, LoaderCircle, Square } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import type { RunInfo } from '@/upload/contracts';
+import { BUILD_FIRST_FINDER_TEXT } from './settingsEdit';
 import { errorAdvice } from './steps';
+
+/** The button after door finder 2 failed (testids.ts is frozen: the id lives here). */
+export const RUN_FIRST_FINDER = 'run-first-finder';
 
 const STATUS_TEXT: Record<RunInfo['status'], string> = {
   queued: 'Waiting for another build to finish',
@@ -32,9 +39,15 @@ export interface RunPanelProps {
   onCancel?: (() => void) | null;
   cancelling?: boolean;
   title?: string;
+  /** The door finder's round (DR-3.1.5): the run failed in door finder 2 (steps.ts failedInFinder2). */
+  finder2?: boolean;
+  /** ... and its button: save the first finder and build again; null or missing hides it. */
+  onFirstFinder?: (() => void) | null;
+  /** The button waits (a save or a run is going). */
+  firstFinderBusy?: boolean;
 }
 
-export function RunPanel({ run, onCancel = null, cancelling = false, title }: RunPanelProps) {
+export function RunPanel({ run, onCancel = null, cancelling = false, title, finder2 = false, onFirstFinder = null, firstFinderBusy = false }: RunPanelProps) {
   const active = run.status === 'queued' || run.status === 'running';
   const stopping = active && run.cancelRequested;
   const messages = run.messages.slice(-8);
@@ -79,7 +92,13 @@ export function RunPanel({ run, onCancel = null, cancelling = false, title }: Ru
           <AlertTitle>{run.status === 'cancelled' ? 'Cancelled' : 'The run did not finish'}</AlertTitle>
           <AlertDescription>
             <p data-testid="run-error-message">{run.error.message}</p>
-            <p className="mt-1" data-testid="run-advice">{errorAdvice(run.error.code, run.kind)}</p>
+            <p className="mt-1" data-testid="run-advice">{errorAdvice(run.error.code, run.kind, { finder2 })}</p>
+            {finder2 && onFirstFinder && run.status === 'failed' && (
+              <Button size="sm" variant="outline" className="mt-2 h-7" disabled={firstFinderBusy} onClick={onFirstFinder} data-testid={RUN_FIRST_FINDER}>
+                <DoorOpen aria-hidden="true" />
+                {BUILD_FIRST_FINDER_TEXT}
+              </Button>
+            )}
           </AlertDescription>
         </Alert>
       )}

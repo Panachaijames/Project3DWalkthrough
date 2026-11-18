@@ -3,6 +3,9 @@
 // stairs"), the stair panel, the list "Fixes on this floor" with Remove and the "waiting for Rebuild" marks, and the
 // Build and Save steps' three counts per floor (counted from the overlay the API serves: R5.md D-3). Room and stair
 // names are drawing or staff text: React text only.
+// The door finder's second round (docs/doors/DESIGN.md DR-3.5.1, DR-3.2.5, DR-3.2.6; O3): the room panel's fixes carry
+// what they are made for (`of`: the room's or the unfloored area's memory; none on plate in no room); "Fixes on this
+// floor" lists the opening fixes ("matches no opening") and the doors and windows added by hand ("finds no wall").
 import type { Vec2 } from '@walkthrough/viewer';
 import { Crosshair, Footprints, Hourglass, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -10,10 +13,12 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import type { PlanShow } from '@/plan';
-import type { BuildResultInfo, BuildSettings, OverlayFloor } from '@/upload/contracts';
+import type { BuildResultInfo, BuildSettings, Flag, OverlayFloor } from '@/upload/contracts';
 import { formatNumber } from '@/lib/format';
 import { useBuildContext } from './context';
-import { fixRows, onPlate, pointIn, roomApplied, roomFixFor, showPoint, stairApplied, stairFixFor, type FixRow } from './roomsFixes';
+import {
+  fixRows, memoryAt, onPlate, pointIn, roomApplied, roomFixFor, showPoint, stairApplied, stairFixFor, type FixRow,
+} from './roomsFixes';
 import { removeStairFix, setRoomFix, setStairFix } from './settingsEdit';
 import { TID } from './testids';
 
@@ -104,8 +109,11 @@ export function RoomPanel({ floor, target, settings, of, stale, editable, onClos
   const [text, setText] = useState(name ?? '');
   const focused = useRef(false);
   useEffect(() => { if (!focused.current) setText(name ?? ''); }, [name, target.id]);
+  // the door finder's round (DR-3.5.1): what the fix is made for, the room (or the unfloored area) as this build shows
+  // it; none on plate in no room or a point with nothing
+  const memory = plate ? null : memoryAt(of, at, space);
   const write = (patch: Partial<{ name: string | null; slab: 'auto' | 'none' | 'floor'; ceiling: 'auto' | 'none' }>) =>
-    change(setRoomFix({ floor, at, name, slab, ceiling, ...patch }, fix?.at ?? null));
+    change(setRoomFix({ floor, at, name, slab, ceiling, ...patch, ...(memory ? { of: memory } : {}) }, fix?.at ?? null));
   const commitName = () => { const v = text.trim(); if ((v || null) !== name) write({ name: v || null }); };
   return (
     <section className="grid gap-2 rounded-lg border bg-background p-3 text-sm" data-testid={TID.roomPanel} data-id={target.id}
@@ -211,13 +219,19 @@ export function StairPanel({ floor, stairId, settings, of, stale, editable, pick
 // ------------------------------------------------------------------------------------------------------ the fixes list
 export const FIX_KIND_TEXT: Record<FixRow['kind'], string> = {
   closing: 'Closing line', 'closing-removed': 'Closing taken out', room: 'Room', stair: 'Stair',
+  opening: 'Opening fix', added: 'Opening added by hand',
 };
 
-export function FixesList({ settings, floor, of, stale, editable, onShow }: {
+/** The door finder's round: a row's note ("matches no opening", "finds no wall"); declared here (testids.ts is frozen). */
+export const FIX_NOTE = 'fix-note';
+
+export function FixesList({ settings, floor, of, stale, editable, onShow, flags }: {
   settings: BuildSettings; floor: string; of: OverlayFloor | null; stale: boolean; editable: boolean; onShow?: (at: Vec2) => void;
+  /** The floor's flags of the last build (an opening fix's "matches no opening" is the builder's own flag). */
+  flags?: readonly Flag[];
 }) {
   const { change } = useBuildContext();
-  const rows = fixRows(settings, floor, of, stale);
+  const rows = fixRows(settings, floor, of, stale, flags);
   return (
     <section className="grid gap-2" data-testid={TID.fixesList}>
       <h4 className="text-sm font-semibold">{`Fixes on this floor (${formatNumber(rows.length)})`}</h4>
@@ -227,6 +241,7 @@ export function FixesList({ settings, floor, of, stale, editable, onShow }: {
             <li key={`${r.kind}:${r.index}`} className="flex flex-wrap items-center gap-2" data-testid={TID.fixRow} data-kind={r.kind} data-index={r.index}
               data-waiting={r.waiting ? '' : undefined}>
               <span className="min-w-0 flex-1">{r.text}</span>
+              {r.note && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800" data-testid={FIX_NOTE}>{r.note}</span>}
               {r.waiting && <WaitingMark />}
               {onShow && (
                 <Button size="sm" variant="ghost" className="h-6" onClick={() => onShow(r.at)} aria-label={`Show ${FIX_KIND_TEXT[r.kind]}`}><Crosshair aria-hidden="true" /></Button>

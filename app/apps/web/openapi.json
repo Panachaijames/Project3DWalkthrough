@@ -1,6 +1,87 @@
 {
   "components": {
     "schemas": {
+      "AddedOpening": {
+        "additionalProperties": false,
+        "description": "The door finder's second round (DR-3.2.6, question 2): a door or window staff added by hand, sheet m. The builder\nmoves a and b onto the centre line of the wall the segment crosses and cuts it there.",
+        "properties": {
+          "a": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "A",
+            "type": "array"
+          },
+          "b": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "B",
+            "type": "array"
+          },
+          "floor": {
+            "description": "Floor key, ^[A-Za-z0-9_]{1,32}$.",
+            "title": "Floor",
+            "type": "string"
+          },
+          "head": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: the floor's or the project's.",
+            "title": "Head"
+          },
+          "kind": {
+            "enum": [
+              "door",
+              "window"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "sill": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: the floor's or the project's.",
+            "title": "Sill"
+          }
+        },
+        "required": [
+          "floor",
+          "a",
+          "b",
+          "kind",
+          "head",
+          "sill"
+        ],
+        "title": "AddedOpening",
+        "type": "object"
+      },
       "AssetInfo": {
         "properties": {
           "bytes": {
@@ -478,6 +559,22 @@
           "counts": {
             "$ref": "#/components/schemas/VersionCounts"
           },
+          "doorFinder": {
+            "anyOf": [
+              {
+                "enum": [
+                  "v1",
+                  "v2"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The door finder's second round (DR-3.1.4): the door finder the run used, from its spec ('v1' when the spec names none); null before a run.",
+            "title": "Doorfinder"
+          },
           "finishedAt": {
             "title": "Finishedat",
             "type": "string"
@@ -658,6 +755,14 @@
           },
           "vocabulary": {
             "$ref": "#/components/schemas/Vocabulary"
+          },
+          "wallsWithFurniture": {
+            "description": "The door finder's second round (DR-3.7, question 1): wall-role layers that also hold loose furniture (door finder 2). A missing key is none.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Wallswithfurniture",
+            "type": "array"
           }
         },
         "required": [
@@ -1027,6 +1132,22 @@
             "description": "auto: the bank rule (centre of all slabs, 3 decimals), unless project-settings.json pins one (U-9.6).",
             "title": "Offset"
           },
+          "openings": {
+            "anyOf": [
+              {
+                "enum": [
+                  "v1",
+                  "v2"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The door finder (the door finder's second round, DR-3.1). 'v2': detector/openings_v2.py with the floors rules that read it. Missing or null: 'v1', the 28 Oct finder.",
+            "title": "Openings"
+          },
           "outlineWalls": {
             "enum": [
               "off",
@@ -1259,6 +1380,14 @@
       "Fixes": {
         "additionalProperties": false,
         "properties": {
+          "addedOpenings": {
+            "description": "The door finder's second round (question 2); a missing key is none. Counted in the 5,000 other fixes too.",
+            "items": {
+              "$ref": "#/components/schemas/AddedOpening"
+            },
+            "title": "Addedopenings",
+            "type": "array"
+          },
           "closings": {
             "description": "Rooms milestone; a missing key is no fix. The cap of 5,000 other fixes counts these too.",
             "items": {
@@ -2607,6 +2736,17 @@
             "description": "At most 200 characters, text only; null: no name given.",
             "title": "Name"
           },
+          "of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoomFixMemory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The door finder's second round (DR-3.5): what the fix was made for: m2, the room's names (none for an unfloored area), its centre (sheet m) and the floor's source file. Missing or null: not checked."
+          },
           "slab": {
             "description": "'none': no floor here (or: it is outdoors); 'floor': floor here.",
             "enum": [
@@ -2626,6 +2766,53 @@
           "ceiling"
         ],
         "title": "RoomFix",
+        "type": "object"
+      },
+      "RoomFixMemory": {
+        "additionalProperties": false,
+        "description": "The door finder's second round (DR-3.5, L): what a room fix was made for, written by the Check step with it.",
+        "properties": {
+          "area": {
+            "description": "m2 of the room, or of the unfloored area.",
+            "title": "Area",
+            "type": "number"
+          },
+          "c": {
+            "description": "The centre of its polygon (sheet m, as `at`).",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "C",
+            "type": "array"
+          },
+          "names": {
+            "description": "The room's names by the one names rule; none for an unfloored area.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "source": {
+            "description": "The sha1 of the floor's source file at the time.",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "area",
+          "names",
+          "c",
+          "source"
+        ],
+        "title": "RoomFixMemory",
         "type": "object"
       },
       "RunBuildRequest": {

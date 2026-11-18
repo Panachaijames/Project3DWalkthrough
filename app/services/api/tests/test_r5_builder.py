@@ -26,7 +26,7 @@ from fastapi.testclient import TestClient
 from kit import APP, FIXTURES, PROTOTYPES, RUN
 from test_u5_builder import described, real, wait  # noqa: F401 (real: the fixture)
 from upkit import FX, load, upload, upload_bank
-from walkthrough_api.models_upload import NEW_RULES, OLD_RULES
+from walkthrough_api.models_upload import NEW_RULES, OLD_FINDER, OLD_RULES
 
 pytestmark = [pytest.mark.builder, pytest.mark.rooms_worker]
 
@@ -48,6 +48,9 @@ LIVING_ROOM = (26.2, 11.1)
 #: the bank built through this API and the real worker with the defaults (= bank-rooms.json), stamp 54ef1ac240bb, the
 #: same as R7's build of 11 Nov through the API on 8747. A move during the review is explained in contract-issues/RR.md.
 #: 16 Nov 2026: 77468e44.. -> a36e1535.. with the north stair's floored strip (test_r_rooms_golden.py's PINS note).
+#: The door finder's second round (docs/doors/DESIGN.md C2-7; step O2): this pins the FIRST door finder. The test
+#: replaces the draft's settings with bank.json plus the three rule keys only, so `options.openings` is null (v1);
+#: the value is unchanged. The bank with door finder 2 is OI's test_o2_builder.py::test_bank_new_draft_v2.
 BANK_NEW_RULE_SHA1: str | None = 'a36e15351068532b33409240275d0d57a1d799fc'
 
 
@@ -148,11 +151,12 @@ def test_which_rules_a_draft_gets(real: TestClient) -> None:  # noqa: F811
     assert main, f'no stairway from ground to upper: {model["stairways"]}'
     assert main[0]['risers'] == 21 and any(p.get('stair') == main[0]['id'] for p in model['parts'])   # RA-9
 
-    # 3. the same draft switched to the earlier way (one saved change of the three options) builds the old stamp
+    # 3. the same draft switched to the earlier way (one saved change of the three options and the door finder,
+    #    docs/doors/DESIGN.md DR-3.1.3: {**OLD_RULES, **OLD_FINDER}) builds the old stamp
     s = d['settings']
-    s['options'].update(OLD_RULES)
+    s['options'].update({**OLD_RULES, **OLD_FINDER})
     d = put(api, d, s)
-    assert rules(d['settings']) == OLD_RULES
+    assert rules(d['settings']) == OLD_RULES and d['settings']['options']['openings'] == 'v1'
     d, model_raw = built(api, d)
     assert d['result']['stamp'] == HOUSE_OLD_STAMP
     r = api.post(f'{d["url"]}/save', json=SAVE)

@@ -10,6 +10,11 @@ and `from geomkit import *` after putting its own folder and `tools/` on sys.pat
 `geom` and `furniture_kit` by name). `sys.dont_write_bytecode` is set first, so no __pycache__ is written beside them.
 `prims` reads OPENINGS_DATA once, when it loads, and is never used to build a cache here; it loads only because
 `openings.py` imports it. Scaffold U0; frozen after it.
+
+The door finder's second round (docs/doors/DESIGN.md DR-2.8, DR-6.2; its scaffold O0, 17 Nov 2026) vendored door
+finder 2 beside the first: `openings_v2` (from detector/openings_v2.py) loads as `openings` does, needing
+OPENINGS_DATA and the same `geomkit` and `prims`, which both finders share; it never imports `openings`, so either can
+load first or alone, and both can be loaded in one process.
 """
 from __future__ import annotations
 
@@ -26,6 +31,7 @@ VENDOR = Path(__file__).resolve().parent
 #: plain module name -> file inside vendor/
 MODULES: dict[str, str] = {
     'openings': 'openings.py',
+    'openings_v2': 'openings_v2.py',            # door finder 2 (the door finder's second round, O0)
     'geomkit': 'geomkit.py',
     'prims': 'tools/prims.py',
     'merge_cad': 'merge_cad.py',
@@ -59,12 +65,12 @@ def check(name: str) -> None:
 
 def load(name: str, *, openings_data: Path | str | None = None) -> ModuleType:
     """The vendored module `name`, imported by path once per process (later calls return the same module).
-    `openings` (and `prims`) need `openings_data` (a folder of the run's own, e.g. out/tmp/) unless OPENINGS_DATA is
-    already set; it is set in the environment before they load."""
+    `openings`, `openings_v2` (and `prims`) need `openings_data` (a folder of the run's own, e.g. out/tmp/) unless
+    OPENINGS_DATA is already set; it is set in the environment before they load."""
     sys.dont_write_bytecode = True
     if name in sys.modules and getattr(sys.modules[name], '__file__', None) == str(path_of(name)):
         return sys.modules[name]
-    if name in ('openings', 'prims'):
+    if name in ('openings', 'openings_v2', 'prims'):
         if openings_data is not None:
             os.environ['OPENINGS_DATA'] = str(openings_data)
         elif not os.environ.get('OPENINGS_DATA'):
@@ -72,8 +78,8 @@ def load(name: str, *, openings_data: Path | str | None = None) -> ModuleType:
                                f'data folder beside the vendored copy')
     if name in sys.modules:
         raise RuntimeError(f'a module named {name!r} is already loaded from {getattr(sys.modules[name], "__file__", "?")}')
-    if name == 'openings':
-        # its own imports, by plain name, resolve to these copies
+    if name in ('openings', 'openings_v2'):
+        # its own imports, by plain name, resolve to these copies (the two finders share them)
         for dep in ('geomkit', 'prims'):
             load(dep)
     check(name)

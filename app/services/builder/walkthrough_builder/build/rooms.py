@@ -9,6 +9,13 @@
 * `names_of`: the drawn room names of a floor (R-3.2): short names kept, tags dropped, an area written in the name
   split off (a comma or a point as the decimal mark).
 * `name_rooms`: which room each name belongs to (R-3.2's five rules), the room's own name, the staff names (R-3.3).
+
+The door finder's second round (docs/doors/DESIGN.md DR-3.4, DR-3.5; owner O1):
+* `name_rooms(..., outside=None)`: K. A name standing in no room inside one of the `outside` areas (a terrace: network
+  .plate_of's list, door finder 2 builds only) is that area's label: no room takes it by written area or by distance,
+  and it is not homeless (no room-open flag); it stays in the model's rooms without a space, where it is written.
+* `space_names`: the drawn names each room gets, without changing anything (the room fixes' memory check, L).
+* The one names rule (DR-3.5.6, fixtures/doors/room-names.cases.json): `clean_name`, `room_names`, `room_name_key`.
 """
 from __future__ import annotations
 
@@ -36,6 +43,11 @@ BY_DISTANCE = 1.5           # m: a name in no room takes the nearest room within
 #: an area written at the end of a name: "Bar 7,6m2", "Master Bedroom: 47m2", "Foyer 10 m²"
 AREA_IN_NAME = re.compile(r'[\s:]*(\d+(?:[.,]\d+)?)\s*(m²|m2|sq\.?\s*m\.?|sqm)\s*$', re.I)
 NUMBER = re.compile(r'\d+(?:[.,]\d+)?')
+#: the one names rule (DR-3.5.6; the case file's seven steps): control characters (the API's settings_check._CONTROL),
+#: the longest name in code points, the most names kept
+NAME_CONTROL = re.compile('[\x00-\x1f\x7f-\x9f]')
+NAME_MAX = 200
+NAMES_MAX = 50
 
 
 def lines_in(g) -> list:
@@ -218,18 +230,21 @@ def fits(room_area: float, written: float) -> bool:
     return abs(room_area - written) <= max(FIT[0] * written, FIT[1])
 
 
-def name_rooms(spaces, rooms, staff_names=()):
+def name_rooms(spaces, rooms, staff_names=(), outside=None):
     """Gives each drawn name (names_of's rows, or bank.rooms_of's) the room it belongs to, the first rule that applies
     (R-3.2): 1. where it stands, when it has no written area or the room fits it; 2. by written area, one-to-one for
     the whole floor, among the rooms within 3.0 m in which no name stands by rule 1 and whose area fits (the smallest
     area error first, then the nearest); 3. where it stands, though the area does not fit; 4. the nearest room within
     1.5 m; 5. no room. Sets room['space'], fills each space's `names` (reading order) and its own `name` (the staff
     name, else the name whose written area fits, else the first in reading order).
-    staff_names: [(space id, name)] of the room fixes (R-3.3). -> (the names in no room, the spaces with several names)."""
+    staff_names: [(space id, name)] of the room fixes (R-3.3). outside: K (DR-3.4), the terraces' polygons (same frame
+    as the names); a name standing in no room and inside one of them is its label: rules 2 - 5 leave it alone. None or
+    empty: as before. -> (the names in no room, the spaces with several names)."""
     pts = [Point(r['x'], r['y']) for r in rooms]
     exact = [s['poly'].area for s in spaces]
     stand = [next((j for j, s in enumerate(spaces) if s['poly'].contains(p)), None) for p in pts]
     written = [r.get('areaValue') if 'areaValue' in r else area_of_text(r.get('area')) for r in rooms]
+    labels = {i for i, p in enumerate(pts) if stand[i] is None and any(o.covers(p) for o in outside)} if outside else set()
     home: dict[int, int] = {}
     for i, j in enumerate(stand):                          # rule 1
         if j is not None and (written[i] is None or fits(exact[j], written[i])):
@@ -237,7 +252,7 @@ def name_rooms(spaces, rooms, staff_names=()):
     taken = set(home.values())
     pairs = []
     for i, w in enumerate(written):                        # rule 2
-        if i in home or w is None:
+        if i in home or w is None or i in labels:
             continue
         for j, s in enumerate(spaces):
             if j in taken or not fits(exact[j], w):
@@ -255,7 +270,7 @@ def name_rooms(spaces, rooms, staff_names=()):
             home[i] = j
     homeless = []
     for i, r in enumerate(rooms):                          # rules 4 and 5
-        if i in home:
+        if i in home or i in labels:
             continue
         near = sorted((round(s['poly'].distance(pts[i]), 4), j) for j, s in enumerate(spaces))
         if near and near[0][0] <= BY_DISTANCE:
@@ -281,3 +296,33 @@ def name_rooms(spaces, rooms, staff_names=()):
 def area_of_text(text) -> float | None:
     """The written area of a bank.rooms_of row (its `area` text), or None."""
     return area_value(text) if text else None
+
+
+def space_names(spaces, rooms, outside=None) -> dict[str, list[str]]:
+    """The drawn names each room gets (name_rooms on copies: nothing given is changed) -> { space id: [names] }."""
+    sp = [{'id': s['id'], 'poly': s['poly'], 'names': [], 'name': ''} for s in spaces]
+    name_rooms(sp, [dict(r) for r in rooms], outside=outside)
+    return {s['id']: list(s['names']) for s in sp}
+
+
+# ----------------------------------------------------------------------------------------- the one names rule (L)
+def clean_name(name) -> str:
+    """One name by the rule of DR-3.5.6 (fixtures/doors/room-names.cases.json): every control character becomes a
+    space; runs of whitespace (Unicode White_Space: what str.split splits on, once the controls are spaces) become one
+    space, the ends trimmed; the name is cut to its first 200 code points and trimmed again. None: no name."""
+    if name is None:
+        return ''
+    s = ' '.join(NAME_CONTROL.sub(' ', str(name)).split())
+    return ' '.join(s[:NAME_MAX].split())
+
+
+def room_names(names) -> list[str]:
+    """A room's names by the rule: each cleaned, the empty ones dropped, the first 50 of the rest kept in order (not
+    de-duplicated)."""
+    return [n for n in (clean_name(x) for x in names or []) if n][:NAMES_MAX]
+
+
+def room_name_key(name) -> str:
+    """The key a name is compared by: its clean form in lower case (str.lower, not casefold; no normalisation). Two
+    lists of names are the same when the sets of their keys are equal."""
+    return clean_name(name).lower()

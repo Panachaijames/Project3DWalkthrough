@@ -16,6 +16,10 @@ model, summary and CSV are byte-identical, the goldens prove it):
     are not room names, the plates dropped.
 
 The rules themselves are the prototype's (its docstring, rules 1 - 12); read it there.
+
+The door finder's second round (docs/doors/DESIGN.md DR-3.4, DR-3.8; O1), in build_floors_network only, both from
+network.plate_of's working data and absent with the first finder: K's terraces into rooms.name_rooms (`outside`), and a
+`room-open` row (why 'stair room') for each stair's room with no door onto it.
 """
 from __future__ import annotations
 
@@ -1085,9 +1089,10 @@ def build_floors_network(floors, X, log):
         parts_geo.extend(part_rows(slab_parts))
         parts_geo.extend(part_rows(ceilings))
 
-        # the names (R-3.2), the rooms they belong to, the staff names (R-3.3)
+        # the names (R-3.2), the rooms they belong to, the staff names (R-3.3); with door finder 2, K: a name on a
+        # terrace is its label (docs/doors/DESIGN.md DR-3.4; network.plate_of's `outside`, absent with the first finder)
         rooms, skipped, skipped_at = RM.names_of(F['items'], X)
-        homeless, several = RM.name_rooms(net['spaces'], rooms, more['staffNames'])
+        homeless, several = RM.name_rooms(net['spaces'], rooms, more['staffNames'], outside=more.get('outside'))
         count = collections.Counter(r.get('space') for r in rooms)
         area_of = {sp['id']: sp['poly'].area for sp in net['spaces']}
         for r in rooms:
@@ -1123,6 +1128,11 @@ def build_floors_network(floors, X, log):
                 continue
             open_rows.append({'name': nm['name'], 'at': sheet((nm['x'], nm['y'])), 'room': room_sp['id'],
                               'area': round(room_sp['poly'].area, 1), 'why': 'placed by distance'})
+        # with door finder 2 (docs/doors/DESIGN.md DR-3.8): a stair's room with no door, passage or doorway closing
+        # within 5 cm (network.plate_of's `stairRoomsOpen`, absent with the first finder): a note, never a guessed door
+        for g in more.get('stairRoomsOpen') or []:
+            g_at = RM.label_point(g)
+            open_rows.append({'name': '', 'at': sheet((g_at.x, g_at.y)), 'area': round(g.area, 1), 'why': NW.STAIR_ROOM_OPEN})
 
         lines = S.get('lines') or []
         n_below = len(stair_lines(F, 'stair'))

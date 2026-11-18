@@ -2,6 +2,8 @@
 // clear; the run's steps with their status and seconds, a progress bar, the last messages ("Stopping..." after Cancel);
 // when done: counts per floor, the flags, the top view and a 3D preview (the viewer on the draft, disposed when closed);
 // a failed run shows its error and what to change.
+// The door finder's second round (docs/doors/DESIGN.md DR-3.1.4 - 3.1.5; O3): the rules line names the last build's door
+// finder; after door finder 2 failed, the run panel offers "Build with the first door finder".
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { Viewer } from '@walkthrough/viewer';
 import { Box, Download, Hammer, X } from 'lucide-react';
@@ -21,6 +23,7 @@ import { PreBuildChecklist } from './PreBuildChecklist';
 import { RoomCounts } from './RoomsPanels';
 import { RulesLine } from './RulesLine';
 import { RunPanel } from './RunPanel';
+import { useFirstFinder } from './firstFinder';
 import { checklist } from './steps';
 
 /** The result's counts per floor (U-2 5d). */
@@ -154,6 +157,7 @@ export function BuildStep() {
       setBusy(null);
     }
   };
+  const firstFinder = useFirstFinder(start);
   const cancel = async () => {
     setBusy('cancel');
     try {
@@ -183,7 +187,10 @@ export function BuildStep() {
         {error && (
           <Alert variant="destructive" data-testid="build-error"><AlertDescription>{error}</AlertDescription></Alert>
         )}
-        {run && <RunPanel run={run} onCancel={run.kind === 'build' && !saved ? () => void cancel() : null} cancelling={busy === 'cancel'} />}
+        {run && (
+          <RunPanel run={run} onCancel={run.kind === 'build' && !saved ? () => void cancel() : null} cancelling={busy === 'cancel'}
+            finder2={firstFinder.finder2} onFirstFinder={firstFinder.onFirstFinder} firstFinderBusy={firstFinder.busy || busy !== null || !!active} />
+        )}
       </section>
 
       <section className="grid content-start gap-3">

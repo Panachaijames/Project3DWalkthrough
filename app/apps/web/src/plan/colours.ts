@@ -109,6 +109,15 @@ export const SLAB_ALPHA = 0.07;
 /** The first end of a line being drawn and the line to the pointer. */
 export const LINE_DRAFT: Stroke = { colour: '#f76707', alpha: 0.9, width: 1.5 };
 
+// ---- the door finder's second round (docs/doors/DESIGN.md DR-3.3, DR-3.2.6; O3)
+/** DR-3.3.2: the line a click would take, outlined while the pointer rests: 2 px, the selection blue at half strength. */
+export const HOVER: Stroke = { colour: SELECTED.colour, alpha: 0.5, width: 2 };
+/** DR-3.3.3: a flag marker takes a click within this many screen pixels of its centre (the dot); in the rest of its ring
+ *  (FLAG_RADIUS + 4 px) only when no line is in reach. */
+export const FLAG_DOT_PX = 5;
+/** DR-3.2.6: a door or window added by hand and not built yet: dashed in its opening colour. */
+export const ADDED_ALPHA = 0.9;
+
 /** The stroke of a layer whose role is `role` (an unknown value is drawn as `other`). */
 export function roleStroke(role: LayerRole | string): Stroke {
   return ROLE_STROKE[role as LayerRole] ?? ROLE_STROKE.other;

@@ -2,11 +2,19 @@
 // settings and the floor's overlay: which room, area or stair a fix is about, whether the last build shows it applied
 // ("waiting for Rebuild" otherwise, and only while the build is stale), the rows of "Fixes on this floor", the fixes the
 // flag cards write, and the marks the canvas draws for the fixes that wait. Points are sheet metres. No React here.
+// The door finder's second round (docs/doors/DESIGN.md DR-3.2, DR-3.5; O3): what a room fix is made for (memoryAt; the
+// "It is outdoors" card writes it), the opening fixes and the doors and windows added by hand in "Fixes on this floor"
+// ("matches no opening", "finds no wall"), the added ones not built yet on the plan, and the state of the door-symbol and
+// moved-fix cards (each found by floor and point, never by a list index).
 import type { Vec2 } from '@walkthrough/viewer';
-import type { BuildSettings, ClosingFix, Flag, OverlayFloor, RoomFix, StairFix } from '@/upload/contracts';
+import type { AddedOpening, BuildSettings, ClosingFix, Flag, ItemRef, OpeningFix, OverlayFloor, RoomFix, RoomFixMemory, StairFix } from '@/upload/contracts';
 import { flat, insidePoint, polyContains, ringContains, d2Polyline } from '@/plan/geom';
 import { NO_MARKS, type FixMarks } from '@/plan/marks';
-import { closingsOf, removeClosing, removeRoomFix, removeStairFix, roomFixesOf, stairFixesOf, type Change } from './settingsEdit';
+import { DOOR_SYMBOL_TITLE, type DoorSymbolKind } from './doorTexts';
+import {
+  addedOpeningsOf, closingsOf, keyAndHolders, memoryOf, removeAddedOpening, removeClosing, removeRoomFix, removeStairFix, roomFixAt,
+  roomFixesOf, setOpeningFix, stairFixesOf, type Change,
+} from './settingsEdit';
 
 type OSpace = NonNullable<OverlayFloor['spaces']>[number];
 type OStair = NonNullable<OverlayFloor['stairs']>[number];
@@ -99,7 +107,9 @@ export function stairApplied(fix: StairFix, of: OverlayFloor): boolean {
 }
 
 // ------------------------------------------------------------------------------------------- the list "Fixes on this floor"
-export type FixKind = 'closing' | 'closing-removed' | 'room' | 'stair';
+/** The door finder's round adds 'opening' (an opening fix, DR-3.2.5) and 'added' (a door or window added by hand,
+ *  DR-3.2.6). */
+export type FixKind = 'closing' | 'closing-removed' | 'room' | 'stair' | 'opening' | 'added';
 export interface FixRow {
   kind: FixKind;
   /** Its index in its own fixes list (closings for both closing kinds). */
@@ -109,7 +119,15 @@ export interface FixRow {
   /** Where it is (sheet m), for Show. */
   at: Vec2;
   remove: Change;
+  /** The door finder's round: "matches no opening" (an opening fix), "finds no wall" (an added opening): the last build,
+   *  not stale, shows nothing it applies to. */
+  note?: string;
 }
+
+/** DR-3.2.5: the row's note when an opening fix matches no opening in the last build. */
+export const MATCHES_NO_OPENING = 'matches no opening';
+/** DR-3.2.6: the row's note when a door or window added by hand was not built (no wall within 0.3 m). */
+export const FINDS_NO_WALL = 'finds no wall';
 
 function roomText(f: RoomFix, of: OverlayFloor | null): string {
   const sp = spaceHolding(of, f.at);
@@ -134,8 +152,10 @@ function stairText(f: StairFix, of: OverlayFloor | null): string {
 }
 
 /** The rows of "Fixes on this floor" (R-6.4): closing lines, removed closings, room fixes, stair fixes, each with its
- *  Remove. `stale`: the settings changed since the last build (a fix can wait only then). */
-export function fixRows(s: BuildSettings, floor: string, of: OverlayFloor | null, stale: boolean): FixRow[] {
+ *  Remove. `stale`: the settings changed since the last build (a fix can wait only then). The door finder's round: the
+ *  opening fixes and the added openings too; `flags`: the floor's flags of the last build (an opening fix's "matches no
+ *  opening" is the builder's own flag). */
+export function fixRows(s: BuildSettings, floor: string, of: OverlayFloor | null, stale: boolean, flags?: readonly Flag[]): FixRow[] {
   const rows: FixRow[] = [];
   const waits = (applied: boolean) => stale && !applied;
   closingsOf(s).forEach((f, index) => {
@@ -154,13 +174,116 @@ export function fixRows(s: BuildSettings, floor: string, of: OverlayFloor | null
     if (f.floor !== floor) return;
     rows.push({ kind: 'stair', index, text: stairText(f, of), waiting: waits(!!of && stairApplied(f, of)), at: f.at, remove: removeStairFix(f) });
   });
+  // the door finder's round: every opening fix of the floor (DR-3.2.5), every door and window added by hand (DR-3.2.6)
+  s.fixes.openings.forEach((f, index) => {
+    if (f.floor !== floor) return;
+    // "matches no opening" (DR-3.2.5): the builder's own flag for this fix when the floor's flags are given (a "Not an
+    // opening" that applied leaves no opening in the overlay, so the overlay alone cannot tell); else no overlay opening
+    // within 5 mm of both ends (a door, window or passage fix keeps its opening there)
+    const unmatched = !!of && !stale && (flags ? flags.some(g => isOpeningFixUnmatched(g, f)) : f.kind !== 'none' && !openingFixMatches(f, of));
+    rows.push({
+      kind: 'opening', index, text: openingFixText(f), waiting: waits(!!of && openingFixShown(f, of)), at: mid(f.a, f.b),
+      remove: setOpeningFix({ floor: f.floor, a: f.a, b: f.b, kind: null, head: null, sill: null }),
+      ...(unmatched ? { note: MATCHES_NO_OPENING } : {}),
+    });
+  });
+  addedOpeningsOf(s).forEach((f, index) => {
+    if (f.floor !== floor) return;
+    const built = !!of && addedBuilt(f, of);
+    rows.push({
+      kind: 'added', index, text: addedText(f), waiting: waits(built), at: mid(f.a, f.b), remove: removeAddedOpening(f),
+      ...(of && !stale && !built ? { note: FINDS_NO_WALL } : {}),
+    });
+  });
   return rows;
 }
 
-/** What the canvas draws for the fixes that wait (R-6.4 "Shown before Rebuild"). */
+// ------------------------------------------------------------------------------- opening fixes and added openings (DR-3.2)
+const OPENING_KIND_WORD: Record<'door' | 'window' | 'passage', string> = { door: 'Door', window: 'Window', passage: 'Passage' };
+const metres = (v: number) => `${v.toFixed(2)} m`;
+
+/** "Not an opening at (x, y)", "Door, head 2.40 m", "Opening at (x, y): sill 0.90 m" (DR-3.2.5). */
+export function openingFixText(f: OpeningFix): string {
+  if (f.kind === 'none') return `Not an opening at ${showPoint(mid(f.a, f.b))}`;
+  const hs = [f.head !== null ? `head ${metres(f.head)}` : '', f.sill !== null ? `sill ${metres(f.sill)}` : ''].filter(Boolean);
+  if (f.kind) return [`${OPENING_KIND_WORD[f.kind]} at ${showPoint(mid(f.a, f.b))}`, ...hs].join(', ');
+  return `Opening at ${showPoint(mid(f.a, f.b))}${hs.length ? `: ${hs.join(', ')}` : ''}`;
+}
+
+/** The builder's "An opening fix matches no opening" flag for this fix (out/overlay.py fix_flags: kind fix-unmatched on
+ *  the fix's floor, at the middle of its two ends and boxed by them; its ref holds the fix's index only). */
+export function isOpeningFixUnmatched(g: Flag, f: OpeningFix): boolean {
+  if (g.kind !== 'fix-unmatched' || g.floor !== f.floor || !g.at || !g.bbox || g.ref.keys || g.ref.edge || g.ref.a || g.ref.b) return false;
+  const m = mid(f.a, f.b);
+  const box = [Math.min(f.a[0], f.b[0]), Math.min(f.a[1], f.b[1]), Math.max(f.a[0], f.b[0]), Math.max(f.a[1], f.b[1])];
+  return dist(g.at, m) <= 0.005 && g.bbox.every((v, i) => Math.abs(v - box[i]!) <= 0.005);
+}
+
+/** DR-3.2.5: an overlay opening lies within 5 mm of both ends of the fix (either order). */
+export function openingFixMatches(f: Pick<OpeningFix, 'a' | 'b'>, of: OverlayFloor): boolean {
+  return (of.openings ?? []).some(o => sameEnds(o.a, o.b, f.a, f.b, 0.005));
+}
+
+/** The last build shows the fix applied: the opening there has the fix's kind ('none': no opening is left there). */
+function openingFixShown(f: OpeningFix, of: OverlayFloor): boolean {
+  const o = (of.openings ?? []).find(x => sameEnds(x.a, x.b, f.a, f.b, 0.005));
+  if (f.kind === 'none') return !o;
+  return !!o && (f.kind === null || o.kind === f.kind);
+}
+
+/** "Door added by hand (x, y) – (x, y)", with its head and sill when given (DR-3.2.6). */
+export function addedText(f: AddedOpening): string {
+  const hs = [f.head !== null ? `head ${metres(f.head)}` : '', f.sill !== null ? `sill ${metres(f.sill)}` : ''].filter(Boolean);
+  return `${f.kind === 'window' ? 'Window' : 'Door'} added by hand ${showPoint(f.a)} – ${showPoint(f.b)}${hs.length ? `, ${hs.join(', ')}` : ''}`;
+}
+
+/** How far the builder may move an added opening's ends onto the wall's centre line (DR-3.2.6: found within 0.3 m, a
+ *  section up to 0.6 m deep) and still be taken for it here. */
+export const ADDED_MATCH_M = 0.7;
+
+/** The overlay opening the build made of an added opening (`<floor>-A<nn>`, fixed: the fix's kind, both ends within
+ *  ADDED_MATCH_M either way), or null. */
+export function addedOpeningOf(f: AddedOpening, of: OverlayFloor | null | undefined): OverlayFloor['openings'][number] | null {
+  let best: OverlayFloor['openings'][number] | null = null, bestD = Infinity;
+  for (const o of of?.openings ?? []) {
+    if (o.kind !== f.kind || !o.fixed) continue;
+    if (!sameEnds(o.a, o.b, f.a, f.b, ADDED_MATCH_M)) continue;
+    const d = Math.min(dist(o.a, f.a) + dist(o.b, f.b), dist(o.a, f.b) + dist(o.b, f.a));
+    if (d < bestD) { best = o; bestD = d; }
+  }
+  return best;
+}
+const addedBuilt = (f: AddedOpening, of: OverlayFloor) => addedOpeningOf(f, of) !== null;
+
+/** The added opening a built opening of the overlay came from (its id `<floor>-A<nn>`, DR-3.2.6), with its index; null
+ *  for any other opening. */
+export function addedFixOfOpening(s: BuildSettings, floor: string, o: OverlayFloor['openings'][number]): { fix: AddedOpening; index: number } | null {
+  if (!/-A\d+$/.test(o.id)) return null;
+  let best: { fix: AddedOpening; index: number } | null = null, bestD = Infinity;
+  addedOpeningsOf(s).forEach((f, index) => {
+    if (f.floor !== floor || !sameEnds(o.a, o.b, f.a, f.b, ADDED_MATCH_M)) return;
+    const d = Math.min(dist(o.a, f.a) + dist(o.b, f.b), dist(o.a, f.b) + dist(o.b, f.a));
+    if (d < bestD) { best = { fix: f, index }; bestD = d; }
+  });
+  return best;
+}
+
+/** The doors and windows added by hand that the last build does not show (DR-3.2.6: a dashed mark until it does). */
+export function addedMarks(s: BuildSettings, floor: string, of: OverlayFloor | null): NonNullable<FixMarks['added']> {
+  const out: NonNullable<FixMarks['added']> = [];
+  addedOpeningsOf(s).forEach((f, index) => {
+    if (f.floor === floor && !(of && addedBuilt(f, of))) out.push({ a: f.a, b: f.b, kind: f.kind, index });
+  });
+  return out;
+}
+
+/** What the canvas draws for the fixes that wait (R-6.4 "Shown before Rebuild"), and the doors and windows added by hand
+ *  that the last build does not show (the door finder's round: whether or not the build is stale, so one that found no
+ *  wall stays on the plan to be opened and removed). */
 export function fixMarks(s: BuildSettings, floor: string, of: OverlayFloor, stale: boolean): FixMarks {
-  if (!stale) return NO_MARKS;
-  const m: FixMarks = { lines: [], removed: [], rooms: [], points: [], outdoors: [], bottoms: [] };
+  const added = addedMarks(s, floor, of);
+  if (!stale) return added.length ? { ...NO_MARKS, added } : NO_MARKS;
+  const m: FixMarks = { lines: [], removed: [], rooms: [], points: [], outdoors: [], bottoms: [], ...(added.length ? { added } : {}) };
   closingsOf(s).forEach((f, i) => {
     if (f.floor !== floor || closingApplied(f, i, of)) return;
     (f.use === 'line' ? m.lines : m.removed).push({ a: f.a, b: f.b });
@@ -203,12 +326,25 @@ export function areaOfFlag(f: Flag, of: OverlayFloor | null): number {
   return f.at ? unflooredHolding(of, f.at) : -1;
 }
 
-/** "It is outdoors" on a slab-gap flag: a room fix with slab 'none' at a point inside the area (R-6.2). */
+/** "It is outdoors" on a slab-gap flag: a room fix with slab 'none' at a point inside the area (R-6.2). The door finder's
+ *  round (DR-3.5.1): it carries what it is made for, the unfloored area (its m2, no names, its centre, the source). */
 export function outdoorsFix(f: Flag, of: OverlayFloor | null): RoomFix | null {
   if (!f.floor) return null;
   const i = areaOfFlag(f, of);
   const at = i >= 0 ? pointIn(of!.unfloored![i]!.o) : f.at;
-  return at ? { floor: f.floor, at: [r3(at[0]), r3(at[1])], name: null, slab: 'none', ceiling: 'auto' } : null;
+  if (!at) return null;
+  const memory = i >= 0 ? memoryOf({ area: of!.unfloored![i]!.area, names: [], o: of!.unfloored![i]!.o }, of!.source) : null;
+  return { floor: f.floor, at: [r3(at[0]), r3(at[1])], name: null, slab: 'none', ceiling: 'auto', ...(memory ? { of: memory } : {}) };
+}
+
+/** What a room fix at a point is made for (DR-3.5.1): the room (`space`, else the overlay space holding the point), or
+ *  the unfloored area holding it; null for plate in no room or a point with nothing (no memory is written there). */
+export function memoryAt(of: OverlayFloor | null | undefined, at: Vec2, space?: OSpace | null): RoomFixMemory | null {
+  if (!of) return null;
+  const sp = space ?? spaceHolding(of, at);
+  if (sp) return memoryOf({ area: sp.area, names: Array.isArray(sp.names) ? sp.names : sp.name ? [sp.name] : [], o: sp.o, h: sp.h }, of.source);
+  const u = unflooredHolding(of, at);
+  return u >= 0 ? memoryOf({ area: of.unfloored![u]!.area, names: [], o: of.unfloored![u]!.o }, of.source) : null;
 }
 
 /** RR (CODE-1 + BRK-2): the flag the builder raises for an X mark it cut as a shaft or a void: kind hole-skipped (the
@@ -257,3 +393,108 @@ export function roomFixFor(s: BuildSettings, floor: string, of: OverlayFloor | n
 export function stairFixFor(s: BuildSettings, floor: string, of: OverlayFloor | null, stairId: string): StairFix | null {
   return stairFixesOf(s).find(f => f.floor === floor && stairHolding(of, f.at)?.id === stairId) ?? null;
 }
+
+// ======================================================================================= the door-symbol card (DR-3.2)
+export { DOOR_REASON_TEXT, DOOR_SYMBOL_TITLE, type DoorSymbolKind } from './doorTexts';
+
+/** The kind of a door-symbol card from its title, or null (the floor note, or a title of another wording). */
+export function doorSymbolKind(f: Pick<Flag, 'kind' | 'title'>): DoorSymbolKind | null {
+  if (f.kind !== 'door-symbol') return null;
+  for (const [k, t] of Object.entries(DOOR_SYMBOL_TITLE)) if (f.title === t) return k as DoorSymbolKind;
+  return null;
+}
+
+/** One symbol's card (it has a marker): the floor note "N door symbols stand in no wall" has none (DR-3.2.1). */
+export const isDoorSymbolCard = (f: Flag): boolean => f.kind === 'door-symbol' && !!f.at && !!f.floor;
+
+export interface DoorCardState {
+  /** "Not a door: set it aside" done: every item of the symbol is set aside. */
+  notDoor: boolean;
+  /** "Set aside the N lines across it" done: every line across is set aside. */
+  across: boolean;
+  /** "Add a door here" is offered: a swing with a decided span (DR-3.2.3, C2-5). */
+  canAdd: boolean;
+  /** ... and done: a door added by hand covers the span (both ends within 0.3 m of its segment, DR-3.2.1). */
+  added: boolean;
+  /** One of them done while the build is stale: the card waits for the Rebuild. */
+  waiting: boolean;
+}
+
+const asideKeys = (s: BuildSettings, floor: string) => new Set(s.fixes.setAside.filter(r => r.floor === floor).map(r => r.key));
+const allAside = (keys: readonly string[] | undefined, aside: ReadonlySet<string>) =>
+  !!keys && keys.length > 0 && keys.every(k => keyAndHolders(k).some(h => aside.has(h)));
+/** Both span ends within 0.3 m of the added opening's segment (DR-3.2.1's `answered`). */
+export function addedCovers(f: Pick<AddedOpening, 'a' | 'b'>, a: Vec2, b: Vec2): boolean {
+  const d2 = (p: Vec2) => {
+    const dx = f.b[0] - f.a[0], dy = f.b[1] - f.a[1], l2 = dx * dx + dy * dy;
+    const t = l2 > 0 ? Math.max(0, Math.min(1, ((p[0] - f.a[0]) * dx + (p[1] - f.a[1]) * dy) / l2)) : 0;
+    return Math.hypot(f.a[0] + t * dx - p[0], f.a[1] + t * dy - p[1]);
+  };
+  return d2(a) <= 0.3 && d2(b) <= 0.3;
+}
+
+/** The state of a door-symbol card's three fixes. */
+export function doorCardState(f: Flag, s: BuildSettings | null, stale: boolean): DoorCardState {
+  const none: DoorCardState = { notDoor: false, across: false, canAdd: false, added: false, waiting: false };
+  if (!s || !f.floor || f.kind !== 'door-symbol') return none;
+  const aside = asideKeys(s, f.floor);
+  const notDoor = allAside(f.ref.keys, aside);
+  const across = allAside(f.ref.across, aside);
+  const span = f.ref.a && f.ref.b ? [f.ref.a, f.ref.b] as const : null;
+  const canAdd = isDoorSymbolCard(f) && doorSymbolKind(f) === 'swing' && !!span;
+  const added = !!span && addedOpeningsOf(s).some(g => g.floor === f.floor && addedCovers(g, span[0], span[1]));
+  return { notDoor, across, canAdd, added, waiting: stale && (notDoor || across || added) };
+}
+
+/** "Add a door here" (DR-3.2.3, Q2): a door added by hand on the symbol's span (hinge to closed tip), with the floor's or
+ *  the project's head; null when the card has no decided span. */
+export function addDoorFix(f: Flag): AddedOpening | null {
+  if (!isDoorSymbolCard(f) || !f.ref.a || !f.ref.b) return null;
+  return { floor: f.floor!, a: [r3(f.ref.a[0]), r3(f.ref.a[1])], b: [r3(f.ref.b[0]), r3(f.ref.b[1])], kind: 'door', head: null, sill: null };
+}
+
+/** The items of a card that the plan knows, as ItemRefs (DR-3.2.3: "Not a door" sets aside every key of the symbol,
+ *  "Set aside the N lines across it" every line across). */
+export function refsOfKeys(keys: readonly string[] | undefined, toRef: (key: string) => ItemRef | null): ItemRef[] {
+  const out: ItemRef[] = [];
+  for (const k of keys ?? []) { const r = toRef(k); if (r) out.push(r); }
+  return out;
+}
+
+// ======================================================================================== the moved room fix (DR-3.5.5)
+export interface MovedCardState {
+  /** The room fix of the flag's floor at its point (1 mm), as Keep / Move / Remove find it; null: none (the buttons are
+   *  off). */
+  fix: RoomFix | null;
+  /** The room it lands in now (ref.room, else the room holding the point). */
+  here: OSpace | null;
+  /** "Move it to <room>": the room holding ref.a (the one room with the fix's names and a fitting area), or null. */
+  to: { at: Vec2; space: OSpace; label: string } | null;
+  /** What staff answered: kept (its memory now has this build's source), moved (no fix here, one at ref.a), removed. */
+  answer: 'kept' | 'moved' | 'removed' | null;
+  waiting: boolean;
+}
+
+const area1 = (a: number) => `${(Math.round(a * 10) / 10).toFixed(1)} m²`;
+/** A room's name for a button: its names (or "the room") and its area: "BEDROOM 2 (18.5 m²)". Drawing text: text only. */
+export function roomLabel(sp: Pick<OSpace, 'name' | 'names' | 'area'>): string {
+  const names = Array.isArray(sp.names) && sp.names.length ? sp.names.join(', ') : sp.name;
+  return `${names || 'the room'} (${area1(sp.area)})`;
+}
+
+export function movedCardState(f: Flag, s: BuildSettings | null, of: OverlayFloor | null, stale: boolean): MovedCardState {
+  const none: MovedCardState = { fix: null, here: null, to: null, answer: null, waiting: false };
+  if (!s || !f.floor || !f.at || f.kind !== 'room-fix-moved') return none;
+  const fix = roomFixAt(s, f.floor, f.at);
+  const here = (f.ref.room ? (of?.spaces ?? []).find(x => x.id === f.ref.room) : undefined) ?? spaceHolding(of, f.at);
+  const toSpace = f.ref.a ? spaceHolding(of, f.ref.a) : null;
+  const to = f.ref.a && toSpace ? { at: f.ref.a, space: toSpace, label: roomLabel(toSpace) } : null;
+  let answer: MovedCardState['answer'] = null;
+  if (fix) answer = of && fix.of?.source === of.source ? 'kept' : null;
+  else answer = f.ref.a && roomFixAt(s, f.floor, f.ref.a) ? 'moved' : 'removed';
+  return { fix, here, to, answer, waiting: stale && answer !== null };
+}
+
+/** "Keep it here": the memory of where the fix lands now, with this build's source (DR-3.5.5). */
+export const keepHereMemory = (st: MovedCardState, f: Flag, of: OverlayFloor | null): RoomFixMemory | null =>
+  (f.at ? memoryAt(of, f.at, st.here) : null);

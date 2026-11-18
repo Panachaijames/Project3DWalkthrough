@@ -15,6 +15,15 @@ The rooms milestone (docs/rooms/DESIGN.md R-1.2, R-12.4, R-12.5; step R5): `slab
 or `stairs: 'climb'` is refused ("ceilings and climbable stairs need floor plates from the wall network"); a floor's
 `ceilingHeight` is 0.5 - 20 m or null; the cap of 5,000 other fixes counts the closing, room and stair fixes too; a room
 fix's name is at most 200 characters of one line of text (no control characters; null or blank: no name).
+
+The door finder's second round (docs/doors/DESIGN.md DR-3.2.6, DR-3.5, DR-3.7, DR-6.2; step O2; the models carry the
+types only): `wallsWithFurniture` names wall-role `layers` keys only, each once, at most 50; a room fix's memory `of`
+has an area above 0 and at most 100,000 m2, its names exactly as the one names rule keeps them (`clean_names`, written
+against fixtures/doors/room-names.cases.json: each name clean, none blank, at most 50), a finite centre and a source of
+at most 64 characters; an added opening is on one of the floors, its two ends apart and 0.3 - 7.0 m wide (half a
+millimetre either way: the web keeps sheet points to the millimetre), its head and sill as an opening fix's, and it
+counts in the 5,000 other fixes. A units change cannot push a memory's area or an added opening's width out of range
+(`scaled_issues`, checked by putBuildSettings after it rescales).
 """
 from __future__ import annotations
 
@@ -22,7 +31,7 @@ import math
 import re
 from typing import Any, TypedDict
 
-from .models_upload import BuildSettings, FloorAlignPoints, FloorAreaBox
+from .models_upload import AddedOpening, BuildSettings, FloorAlignPoints, FloorAreaBox, RoomFixMemory
 
 FLOOR_KEY = re.compile(r'[A-Za-z0-9_]{1,32}')
 PHOTO_NAME = re.compile(r'[A-Za-z0-9_.-]{1,64}')
@@ -45,6 +54,17 @@ MIN_CEILING, MAX_CEILING = 0.5, 20.0
 MAX_ROOM_NAME = 200
 NEEDS_NETWORK = 'ceilings and climbable stairs need floor plates from the wall network'
 _CONTROL = re.compile(r'[\x00-\x1f\x7f-\x9f]')
+# the door finder's second round (DR-6.2)
+MAX_DECLARED = 50                         # wallsWithFurniture
+MAX_MEMORY_AREA = 100_000.0               # m2: 0 < RoomFix.of.area <= this
+MAX_MEMORY_SOURCE = 64                    # characters of RoomFix.of.source (a sha1 is 40)
+MAX_NAMES = 50                            # the names rule keeps the first 50 names
+MIN_ADDED, MAX_ADDED = 0.3, 7.0           # m, an added opening's width (a to b)
+ADDED_TOL = 0.0005                        # m: the web keeps sheet points to the millimetre
+#: The names rule's whitespace (fixtures/doors/room-names.cases.json, step 2): Unicode White_Space without the control
+#: characters, which step 1 has made spaces. Not U+FEFF or U+200B.
+NAMES_WHITESPACE = (0x20, 0xA0, 0x1680, *range(0x2000, 0x200B), 0x2028, 0x2029, 0x202F, 0x205F, 0x3000)
+_SPACES = re.compile('[' + ''.join(re.escape(chr(c)) for c in NAMES_WHITESPACE) + ']+')
 
 
 class SettingsIssue(TypedDict):
@@ -93,6 +113,75 @@ def _ptr_join(path: str, part: Any) -> str:
     return path + _ptr(part)
 
 
+def _short(text: str, n: int = 60) -> str:
+    """Drawing text (a layer or floor name) in a message: at most n characters of it."""
+    return text if len(text) <= n else text[:n] + '...'
+
+
+# ---------------------------------------------------------------------------------------------------- the names rule
+def clean_name(name: str) -> str:
+    """One name by the one names rule (docs/doors/DESIGN.md DR-3.5.6; fixtures/doors/room-names.cases.json, steps
+    1 - 5): each control character a space, each run of whitespace one space, trimmed, cut to its first 200 code
+    points, trimmed again. Python's len and slices count code points, as the rule does; no case change and no Unicode
+    normalisation."""
+    one = _SPACES.sub(' ', _CONTROL.sub(' ', name)).strip(' ')
+    return one[:MAX_ROOM_NAME].rstrip(' ')
+
+
+def clean_names(names: list[str]) -> list[str]:
+    """A room's names by the rule (steps 1 - 6): each cleaned, the blank ones dropped, the first 50 kept in reading
+    order, none merged. The rule changes nothing in names it made: `clean_names(clean_names(x)) == clean_names(x)`."""
+    return [n for n in (clean_name(x) for x in names) if n][:MAX_NAMES]
+
+
+def _names(names: list[str], at: str, issues: _Issues) -> None:
+    """A room fix memory's names are exactly what the rule keeps (`clean_names(names) == names`): what the web writes
+    passes, and anything else is refused with the reason."""
+    if len(names) > MAX_NAMES:
+        issues.add(at, f'{len(names)} names; at most {MAX_NAMES} are taken')
+    for j, name in enumerate(names):
+        if name and clean_name(name) == name:
+            continue
+        here = _ptr_join(at, j)
+        if _CONTROL.search(name):
+            issues.add(here, 'a room name is one line of plain text (no line breaks, tabs or control characters)')
+        elif len(name) > MAX_ROOM_NAME:
+            issues.add(here, f'a room name of {len(name)} characters; at most {MAX_ROOM_NAME} are taken')
+        elif not clean_name(name):
+            issues.add(here, 'a blank name: the names rule leaves it out')
+        else:
+            issues.add(here, 'a room name has single spaces, none at either end (the names rule)')
+
+
+def _memory_area(area: float, at: str, issues: _Issues) -> None:
+    if math.isfinite(area) and not 0 < area <= MAX_MEMORY_AREA:             # non-finite: reported by the walk
+        shown = f'{area:,.0f}' if area > MAX_MEMORY_AREA else f'{area:g}'
+        issues.add(at, f'a room fix remembers a room of {shown} m2 (more than 0 and at most {MAX_MEMORY_AREA:,.0f} m2 '
+                       f'are taken)')
+
+
+def _memory(of: RoomFixMemory, at: str, issues: _Issues) -> None:
+    """What a room fix was made for (DR-3.5, L): area, names by the rule, source; its centre `c` is two finite numbers,
+    as every number (the walk)."""
+    _memory_area(of.area, at + '/area', issues)
+    _names(of.names, at + '/names', issues)
+    if len(of.source) > MAX_MEMORY_SOURCE:
+        issues.add(at + '/source', f'a source of {len(of.source)} characters; at most {MAX_MEMORY_SOURCE} are taken')
+
+
+def _added_width(op: AddedOpening, at: str, issues: _Issues) -> None:
+    """An added opening's two ends are apart, and 0.3 - 7.0 m from each other (DR-3.2.6)."""
+    (ax, ay), (bx, by) = op.a, op.b
+    if not all(math.isfinite(v) for v in (ax, ay, bx, by)):
+        return                                                               # reported by the walk
+    if ax == bx and ay == by:
+        issues.add(at + '/b', f'the two ends of an added {op.kind} are the same point')
+        return
+    width = math.hypot(bx - ax, by - ay)
+    if not MIN_ADDED - ADDED_TOL <= width <= MAX_ADDED + ADDED_TOL:
+        issues.add(at, f'an added {op.kind} is {width:.3f} m wide ({MIN_ADDED:g} - {MAX_ADDED:g} m are taken)')
+
+
 def settings_issues(settings: BuildSettings, *, adopted: bool = True) -> list[SettingsIssue]:
     """Every issue of `settings` (empty: they can be saved). `adopted` is false for revision-0 settings, whose sources
     may still have units null (U-3.3)."""
@@ -136,6 +225,21 @@ def settings_issues(settings: BuildSettings, *, adopted: bool = True) -> list[Se
     for name in s.layers:
         if not name:
             issues.add(_ptr('layers', name), 'a layer name cannot be empty')
+
+    # ---- the wall layers that also hold loose furniture (the door finder's second round, DR-3.7, question 1)
+    declared = s.walls_with_furniture
+    if len(declared) > MAX_DECLARED:
+        issues.add('/wallsWithFurniture', f'{len(declared)} layers that also hold loose furniture; at most '
+                                          f'{MAX_DECLARED} are taken')
+    seen_declared: set[str] = set()
+    for i, name in enumerate(declared):
+        at = _ptr('wallsWithFurniture', i)
+        if name in seen_declared:
+            issues.add(at, f'the layer {_short(name)} is listed twice')
+        elif s.layers.get(name) != 'wall':
+            issues.add(at, f'the layer {_short(name)} is not a wall layer: only a wall layer can also hold loose '
+                           f'furniture')
+        seen_declared.add(name)
 
     # ---- floors
     keys: set[str] = set()
@@ -233,23 +337,50 @@ def settings_issues(settings: BuildSettings, *, adopted: bool = True) -> list[Se
                 issues.add(at + '/sig', 'a signature is 12 hex characters')
             if ref.rsig and not SIG.fullmatch(ref.rsig):
                 issues.add(at + '/rsig', 'a relative signature is 12 hex characters or empty')
-    others = len(fx.openings) + len(fx.outline_edges) + len(fx.closings) + len(fx.rooms) + len(fx.stairs)
+    others = (len(fx.openings) + len(fx.outline_edges) + len(fx.closings) + len(fx.rooms) + len(fx.stairs)
+              + len(fx.added_openings))                                    # the door finder's second round counts these
     if others > MAX_OTHER_FIXES:
-        issues.add('/fixes', f'{others:,} opening, outline, closing, room and stair fixes; at most '
-                             f'{MAX_OTHER_FIXES:,} are taken')
+        what = 'opening, outline, closing, room and stair fixes' + (' and added openings' if fx.added_openings else '')
+        issues.add('/fixes', f'{others:,} {what}; at most {MAX_OTHER_FIXES:,} are taken')
     for i, op in enumerate(fx.openings):
         at = _ptr('fixes', 'openings', i)
         issues.height(op.head, at + '/head', 'an opening head')
         issues.height(op.sill, at + '/sill', 'an opening sill', low=0.0)
         if op.head is not None and op.sill is not None and op.sill >= op.head:
             issues.add(at + '/sill', 'the sill must be below the head')
+    # the door finder's second round (DR-3.2.6, question 2): a door or window added by hand
+    for i, added in enumerate(fx.added_openings):
+        at = _ptr('fixes', 'addedOpenings', i)
+        if added.floor not in keys:
+            issues.add(at + '/floor', f'the floor {_short(added.floor)} of an added {added.kind} is not one of the '
+                                      f'floors')
+        _added_width(added, at, issues)
+        issues.height(added.head, at + '/head', 'an opening head')
+        issues.height(added.sill, at + '/sill', 'an opening sill', low=0.0)
+        if added.head is not None and added.sill is not None and added.sill >= added.head:
+            issues.add(at + '/sill', 'the sill must be below the head')
     for i, room in enumerate(fx.rooms):
         name = room.name
-        if name is None:
-            continue
-        at = _ptr('fixes', 'rooms', i, 'name')
-        if len(name) > MAX_ROOM_NAME:
-            issues.add(at, f'a room name of {len(name)} characters; at most {MAX_ROOM_NAME} are taken')
-        elif _CONTROL.search(name):
-            issues.add(at, 'a room name is one line of plain text (no line breaks, tabs or control characters)')
+        if name is not None:
+            at = _ptr('fixes', 'rooms', i, 'name')
+            if len(name) > MAX_ROOM_NAME:
+                issues.add(at, f'a room name of {len(name)} characters; at most {MAX_ROOM_NAME} are taken')
+            elif _CONTROL.search(name):
+                issues.add(at, 'a room name is one line of plain text (no line breaks, tabs or control characters)')
+        if room.of is not None:                                             # the door finder's second round (L)
+            _memory(room.of, _ptr('fixes', 'rooms', i, 'of'), issues)
+    return issues.out
+
+
+def scaled_issues(settings: BuildSettings) -> list[SettingsIssue]:
+    """The limits of the door finder's second round that a units change can break: a room fix memory's area and an
+    added opening's width (step O2). putBuildSettings checks the settings it is given, then rescales them for a units
+    change (drafts/adopt.rescale); it checks these again on the rescaled settings and refuses the change when one is
+    out of range, because the save that would put the units back carries the same fix and would be refused for it."""
+    issues = _Issues()
+    for i, room in enumerate(settings.fixes.rooms):
+        if room.of is not None:
+            _memory_area(room.of.area, _ptr('fixes', 'rooms', i, 'of', 'area'), issues)
+    for i, added in enumerate(settings.fixes.added_openings):
+        _added_width(added, _ptr('fixes', 'addedOpenings', i), issues)
     return issues.out

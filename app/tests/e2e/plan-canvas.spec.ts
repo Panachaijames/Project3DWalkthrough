@@ -254,7 +254,7 @@ for (const dpr of [1, 2]) {
       expect(problems()).toEqual([]);
     });
 
-    test('bank1: a drag box selects the items wholly inside, or touched with alt; block and layer-in-box modes', async ({ page }) => {
+    test('bank1: a drag box selects the items wholly inside, or touched with alt, door items left out unless they are all it holds; block and layer-in-box modes', async ({ page }) => {
       const { problems } = await open(page, 'bank1');
       const F = fixture('bank1'), P = F.plan;
       // a block of a few metres (a desk with its chair) and the box round it, a little larger
@@ -269,20 +269,23 @@ for (const dpr of [1, 2]) {
       }
       expect(pick, 'a block of a few metres').toBeTruthy();
       await H.set(page, { focus: [...toM(P, pick!.box[0] - 400, pick!.box[1] - 300), ...toM(P, pick!.box[2] + 400, pick!.box[3] + 300)] });
+      /** The box (quanta) a drag between two page points selects in, read back through the harness as the canvas has it. */
+      const boxOf = async (p: [number, number], q: [number, number]): Promise<[number, number, number, number]> => {
+        const [x0, y1] = await H.toSheet(page, ...p), [x1, y0] = await H.toSheet(page, ...q);
+        return [...toQ(P, x0, y0), ...toQ(P, x1, y1)];
+      };
       const a = await H.toPage(page, ...toM(P, pick!.box[0] - 8, pick!.box[3] + 8));
       const b = await H.toPage(page, ...toM(P, pick!.box[2] + 8, pick!.box[1] - 8));
-      const [sx0, sy1] = await H.toSheet(page, ...a), [sx1, sy0] = await H.toSheet(page, ...b);
-      const [qx0, qy0] = toQ(P, sx0, sy0), [qx1, qy1] = toQ(P, sx1, sy1);
-      const inBox = (s: Seg) => s[0] >= qx0 && s[2] >= qx0 && s[0] <= qx1 && s[2] <= qx1 && s[1] >= qy0 && s[3] >= qy0 && s[1] <= qy1 && s[3] <= qy1;
-      const touches = (s: Seg) => {
-        const t = (x: number, y: number) => x >= qx0 && x <= qx1 && y >= qy0 && y <= qy1;
-        if (t(s[0], s[1]) || t(s[2], s[3])) return true;
-        for (let k = 1; k < 64; k++) { const u = k / 64; if (t(s[0] + (s[2] - s[0]) * u, s[1] + (s[3] - s[1]) * u)) return true; }
-        return false;
-      };
       const loopsOf = new Map<string, number[]>();
       P.items.key.forEach((k, i) => loopsOf.set(k, [...(loopsOf.get(k) ?? []), i]));
-      const keysWhere = (ok: (e: number) => boolean, all: boolean) => {
+      const keysIn = ([qx0, qy0, qx1, qy1]: [number, number, number, number], ok: (e: number) => boolean, all: boolean) => {
+        const inBox = (s: Seg) => s[0] >= qx0 && s[2] >= qx0 && s[0] <= qx1 && s[2] <= qx1 && s[1] >= qy0 && s[3] >= qy0 && s[1] <= qy1 && s[3] <= qy1;
+        const touches = (s: Seg) => {
+          const t = (x: number, y: number) => x >= qx0 && x <= qx1 && y >= qy0 && y <= qy1;
+          if (t(s[0], s[1]) || t(s[2], s[3])) return true;
+          for (let k = 1; k < 64; k++) { const u = k / 64; if (t(s[0] + (s[2] - s[0]) * u, s[1] + (s[3] - s[1]) * u)) return true; }
+          return false;
+        };
         const out: string[] = [], seen = new Set<string>();
         for (let e = 0; e < P.items.key.length; e++) {
           const k = P.items.key[e]!;
@@ -293,14 +296,48 @@ for (const dpr of [1, 2]) {
         }
         return out;
       };
+      const box = await boxOf(a, b);
+      const keysWhere = (ok: (e: number) => boolean, all: boolean) => keysIn(box, ok, all);
+      // The door finder's second round (docs/doors/DESIGN.md DR-3.3.4, DR-5, C3-11; updated on purpose by O4): a One-item
+      // box, inside or touching with alt, leaves out the door-role items unless the box holds nothing else (a doorway's
+      // lines can be set aside without deleting its door). The block found here is BA/6E0, a door block: 17 door-role items
+      // lie wholly inside the box beside 5 others (3 wall lines, 2 floor lines), which are what the box now takes.
+      const isDoor = (k: string) => F.roles[P.layers[P.items.layer[P.items.key.indexOf(k)]!]!] === 'door';
+      const withoutDoors = (keys: string[]) => { const rest = keys.filter(k => !isDoor(k)); return rest.length ? rest : keys; };
       const wantInside = keysWhere(() => true, true);
       expect(wantInside.length).toBeGreaterThanOrEqual(6);
+      expect(wantInside.filter(isDoor).length, 'door-role items wholly inside the box').toBeGreaterThan(0);
+      expect(wantInside.filter(k => !isDoor(k)).length, 'other items wholly inside the box').toBeGreaterThan(0);
       await dragPage(page, a, b);
-      expect((await H.events(page)).filter(e => e.type === 'select').at(-1)).toEqual({ type: 'select', keys: wantInside, mode: 'replace' });
+      expect((await H.events(page)).filter(e => e.type === 'select').at(-1)).toEqual({ type: 'select', keys: withoutDoors(wantInside), mode: 'replace' });
       await dragPage(page, a, b, ['Alt']);
       const wantTouch = keysWhere(() => true, false);
       expect(wantTouch.length).toBeGreaterThanOrEqual(wantInside.length);
-      expect(await H.selected(page)).toEqual(wantTouch);
+      expect(wantTouch.filter(isDoor).length, 'door-role items the box touches').toBeGreaterThan(0);
+      expect(await H.selected(page)).toEqual(withoutDoors(wantTouch));
+      // a One-item box that holds door items only returns them: round the door items of one block inside the box (the
+      // first group, by the block holding them, whose box holds no other item wholly; else one door item alone)
+      const groups = new Map<string, string[]>();
+      for (const k of wantInside.filter(isDoor)) {
+        const g = k.split('/').slice(0, -1).join('/');
+        groups.set(g, [...(groups.get(g) ?? []), k]);
+      }
+      const boxAround = (keys: string[], grow: number): [number, number, number, number] => {
+        const segs = keys.flatMap(k => loopsOf.get(k)!.flatMap(i => segmentsOf(P, i)));
+        const xs = segs.flatMap(s => [s[0], s[2]]), ys = segs.flatMap(s => [s[1], s[3]]);
+        return [Math.min(...xs) - grow, Math.min(...ys) - grow, Math.max(...xs) + grow, Math.max(...ys) + grow];
+      };
+      const tries = [...groups.values(), ...wantInside.filter(isDoor).map(k => [k])];
+      const doorBox = tries.map(keys => boxAround(keys, 6)).find(q => { const ins = keysIn(q, () => true, true); return ins.length > 0 && ins.every(isDoor); });
+      expect(doorBox, 'a box round door items only').toBeTruthy();
+      await H.set(page, { pick: 'item', selected: [] });
+      const da = await H.toPage(page, ...toM(P, doorBox![0], doorBox![3])), db = await H.toPage(page, ...toM(P, doorBox![2], doorBox![1]));
+      const doorsOnly = keysIn(await boxOf(da, db), () => true, true);
+      expect(doorsOnly.length).toBeGreaterThan(0);
+      expect(doorsOnly.every(isDoor), `${doorsOnly}`).toBe(true);
+      await H.clear(page);
+      await dragPage(page, da, db);
+      expect((await H.events(page)).filter(e => e.type === 'select').at(-1)).toEqual({ type: 'select', keys: doorsOnly, mode: 'replace' });
       await H.set(page, { pick: 'block', selected: [] });
       await dragPage(page, a, b);
       const blockKeys = await H.selected(page);

@@ -107,7 +107,7 @@ def test_a_recipe_saved_before_the_milestone_gets_the_new_rules(api: TestClient,
     assert b['layersReviewedAt'] is not None              # a draft from a version skips the Floors step (builds.py)
     s = b['settings']
     assert s['layers'] == recipe['layers'] and [f['key'] for f in s['floors']] == [f['key'] for f in recipe['floors']]
-    kept = (*RULE_KEYS, 'offset')                         # the offset: pinned to v1's model (U-9.6)
+    kept = (*RULE_KEYS, 'offset', 'openings')  # the offset: pinned to v1's model (U-9.6); the finder: 'v2' (DR-3.1.2)
     assert {k: v for k, v in s['options'].items() if k not in kept} == \
         {k: v for k, v in recipe['options'].items() if k not in kept}
     assert s['options']['offset'] == [1.212, 0.348]
@@ -289,7 +289,8 @@ def test_the_fix_limits_through_the_api(api: TestClient) -> None:
     s['fixes']['stairs'] = [{'floor': 'L1', 'at': [4.0, 8.0], 'bottom': [4.0, 7.5], 'use': 'climb'}]
     r = save_settings(api, b, s)
     assert r.status_code == 200, r.text[:400]
-    assert r.json()['settings']['fixes'] == s['fixes']
+    # the door finder round (docs/doors/DESIGN.md DR-4, step O0) gave RoomFix an optional `of`: it comes back null
+    assert r.json()['settings']['fixes'] == {**s['fixes'], 'rooms': [{**x, 'of': None} for x in s['fixes']['rooms']]}
 
 
 # =============================================================================================== rescale (R-6.3)

@@ -12,6 +12,19 @@ Steps (JobRecord step names in brackets, reported through `progress(step, fracti
   7. [furniture] offset, parts, openings, probes, self-check, skins, rooms, furniture, the model and its summary;
      the report, the replay input, the detector records, the placements.
 The bank's settings give the v2 model byte for byte (sha1 c3a9408304a2) and its summary in content.
+
+The door finder's second round (docs/doors/DESIGN.md DR-3.1, DR-3.2, DR-3.6, DR-3.7; owner O1). With options.openings
+'v2' (build/doors.py `v2`; missing, null or 'v1': everything here is as before, byte for byte):
+  * step 4 runs door finder 2 with the declared walls-with-furniture layers (BuildSettings.wallsWithFurniture; with
+    slabs 'network' only, DR-3.1.1), and right after each floor's detection, before read_floor, the items it read as
+    loose furniture lose the wall role in F['items'] and F['src'] and its swing items go to X.floor_info
+    (doors.after_detect);
+  * each floor's report gains `doorSymbols` (with `answered`) and `looseFurniture` (contracts.FloorReportDoors), and its
+    `detector` block `extrasError` when extras() failed.
+With any finder: the openings staff added by hand (fixes.addedOpenings, question 2) are cut after step 5, on the walls
+read_floor found (doors.added_records), and report.fixes gains their rows (contracts.FixesReportDoors) when there are
+some; X.floor_info[key] also carries the floor's `source` (sha1), which the room fixes' memory is checked against
+(DR-3.5, network.plate_of).
 """
 from __future__ import annotations
 
@@ -23,6 +36,7 @@ from pathlib import Path
 from ..contracts import BuildContext, BuildResult
 from . import align as AL
 from . import bank as BK
+from . import doors as DR
 from . import fixes as FX
 from . import furniture as FU
 from . import items as I
@@ -166,7 +180,7 @@ def prepare_floors(ctx: BuildContext, log=None, progress=None) -> Floors:
     # still bounds the floor unless its record says "the floor runs past it". The wall network reads these lines like
     # the floor's own (scaled, with roles and line types, shifted with the floor). Nothing is read with the old rule.
     for F in floors:
-        X.floor_info[F['cfg']['key']] = {'shift': F['shift'], 'aside': []}
+        X.floor_info[F['cfg']['key']] = {'shift': F['shift'], 'aside': [], 'source': F['source']}
     if S['options']['slabs'] == 'network':
         for sha in order:
             bound = FX.bounding_aside(removed[sha], S['fixes']['setAside'])
@@ -188,13 +202,28 @@ def prepare_floors(ctx: BuildContext, log=None, progress=None) -> Floors:
     det, det_out = {}, {}
     open_fixes = list(enumerate(S['fixes']['openings']))
     open_rows = []
+    v2 = DR.v2(X)                                        # door finder 2 (DR-3.1); otherwise the first, as before
+    # the declared walls-with-furniture layers (DR-3.7) are one of the floors rules door finder 2 brings with the floors
+    # from the wall network only (DR-3.1.1): with the earlier floor rule the tick changes nothing, in the finder or here
+    declared = S['wallsWithFurniture'] if v2 and S['options']['slabs'] == 'network' else []
+    if v2 and S['wallsWithFurniture'] and not declared:
+        log('walls with furniture: read with the floors from the wall network only; the earlier floor rule ignores '
+            f'{", ".join(S["wallsWithFurniture"])}')
     for F in floors:
         key = F['cfg']['key']
         progress(f'detect:{key}', 0.0)
         sha = F['source']
         tag = I.tagger([f for f in floors_cfg if f['source'] == sha], k_of[sha])
         raw = [d for d in kept[sha] if tag(d) == key]
-        res = detect(key, F['cfg']['name'], raw, k_of[sha], caches[sha]['layers'], S['layers'], project_id, tmp, log)
+        if v2:
+            res = detect(key, F['cfg']['name'], raw, k_of[sha], caches[sha]['layers'], S['layers'], project_id, tmp, log,
+                         finder='v2', furniture_layers=declared)
+            got = DR.after_detect(F, raw, res, X, log)     # before read_floor (DR-3.7): one classification
+            if got['furniture']:
+                log(f'{F["cfg"]["name"]}: door finder 2 read {got["furniture"]} items of '
+                    f'{", ".join(sorted(res["looseFurniture"]["layers"]))} as loose furniture, not walls')
+        else:
+            res = detect(key, F['cfg']['name'], raw, k_of[sha], caches[sha]['layers'], S['layers'], project_id, tmp, log)
         det[key] = res
         seconds[f'detect:{key}'] = res['seconds']
         log(f'{F["cfg"]["name"]}: {len(res["records"])} openings found in {res["seconds"]:.1f} s')
@@ -255,6 +284,21 @@ def prepare_floors(ctx: BuildContext, log=None, progress=None) -> Floors:
         if not any(r['fix'] == fi for r in edge_rows):
             edge_rows.append({'fix': fi, 'matched': False})
     edge_rows.sort(key=lambda r: r['fix'])
+    # the openings staff added by hand (DR-3.2.6, question 2), with any finder: cut on the walls read_floor found
+    added_rows, added_segs = [], {}
+    added_fixes = list(enumerate(S['fixes'].get('addedOpenings') or []))
+    if added_fixes:
+        for F in floors:
+            key = F['cfg']['key']
+            ops_, rows_, segs_ = DR.added_records(F, [(fi, f) for fi, f in added_fixes if f.get('floor') == key])
+            F['ops'] = F['ops'] + ops_
+            added_rows += rows_
+            added_segs[key] = segs_
+            for o in ops_:
+                log(f'{F["cfg"]["name"]}: {o["kind"]} {o["id"]} added by hand, {o["width"]:.2f} m in a {o["wallThickness"]:.2f} m wall')
+        done = {r['fix'] for r in added_rows}
+        added_rows += [{'fix': fi, 'matched': None} for fi, _f in added_fixes if fi not in done]
+        added_rows.sort(key=lambda r: r['fix'])
     # the most common door height among the door names of the whole drawing (U-10.4)
     X.named = [b['head'] for F in floors for b in F['door_blocks'] if b['head']]
     X.DOMINANT = statistics.mode(sorted(X.named)) if X.named else None
@@ -268,6 +312,7 @@ def prepare_floors(ctx: BuildContext, log=None, progress=None) -> Floors:
     out.X, out.S, out.seconds, out.t_walls = X, S, seconds, t0
     out.src_ctx, out.det, out.det_out, out.sugg_by, out.align_reps = src_ctx, det, det_out, sugg_by, align_reps
     out.setaside_rows, out.open_rows, out.edge_rows = setaside_rows, open_rows, edge_rows
+    out.added_rows, out.added_segs = added_rows, added_segs
     return out
 
 
@@ -309,6 +354,10 @@ def build(ctx: BuildContext, log, progress) -> BuildResult:
                                              OL.public(sugg_by.get(key, [])), s)
         if 'report' in built[key]:                           # the new rule's keys (contracts.FloorUploadReportRooms)
             report_floors[key].update(built[key]['report'])
+        if DR.v2(X):                                         # door finder 2's keys (contracts.FloorReportDoors)
+            report_floors[key].update(RP.doors_report(det[key], floors.added_segs.get(key) or []))
+            if det[key].get('extrasError'):
+                report_floors[key]['detector']['extrasError'] = det[key]['extrasError']
         frames[key] = {'source': F['source'], 'toSheet': [cx - s[0], cy - s[1]], 'area': F['cfg']['area']}
         replay_floors[key] = RP.replay_floor(F, A, sheet[key])
     door_from = {'name': 'name', 'floor': 'floor', 'most common': 'drawing', 'default': 'default', 'fix': 'fix'}
@@ -322,6 +371,8 @@ def build(ctx: BuildContext, log, progress) -> BuildResult:
     if X.new_rule is not None:                               # the new rule (contracts.FixesReportRooms, ReplayFactsRooms)
         report['fixes'].update(X.new_rule['fixes'])
         facts.update(RP.rooms_facts(built, A, X))
+    if floors.added_rows:                                    # the openings added by hand (contracts.FixesReportDoors)
+        report['fixes']['addedOpenings'] = floors.added_rows
     seconds['total'] = round(time.perf_counter() - t_all, 2)
     log(f'built: {len(A["model"]["parts"])} parts, {len(A["openings"])} openings, {len(A["furniture"])} furniture boxes, '
         f'offset ({cx}, {cy}) in {seconds["total"]:.1f} s')

@@ -3,6 +3,9 @@
 // the drawn entries (types 0 - 4; an INSERT anchor is not drawn and is picked through its subtree). Click = the nearest
 // item within a radius; a box selects the items wholly inside, or touched. Pick modes: 'item', 'block' (the innermost
 // INSERT holding the item, by key prefix, climbing one level per click), 'layer-in-box'.
+// The door finder's second round (docs/doors/DESIGN.md DR-3.3; O3): "wall lines first" (pickEntry: the nearest
+// structure line unless a line of another drawn role is more than a pixel nearer; grid, other and ignore last) and a
+// One-item box that leaves the door-role items out (withoutDoorItems). nearest() and boxKeys() are as they were.
 import { blockChain, coveredBox, entriesOfKey, T_CLOSED, T_INSERT, T_PATTERN, T_SOLID, type PlanData, type QBox } from './decode';
 
 /** Grid cell in quanta: 2 m. */
@@ -151,6 +154,64 @@ export function nearest(d: PlanData, g: Grid | null, qx: number, qy: number, r: 
     }
   }
   return best < 0 ? null : { entry: best, d: Math.sqrt(bestD) };
+}
+
+// ------------------------------------------------------------------------------------- the door finder's round (DR-3.3)
+/** DR-3.3.1: the roles whose lines a click takes first (structure lines), and the faint ones taken only when nothing else
+ *  is in reach; every other drawn role (door, stair, stair-above, furniture, room-name, room-outline, level, light) lies
+ *  between. */
+export const STRUCTURE_ROLES: ReadonlySet<string> = new Set(['wall', 'column', 'glass', 'window', 'screen', 'railing']);
+export const FAINT_ROLES: ReadonlySet<string> = new Set(['grid', 'other', 'ignore']);
+/** 0 structure, 1 another drawn role, 2 grid / other / ignore (an unknown role is drawn as `other`, so it is faint). */
+export type Tier = 0 | 1 | 2;
+export const tierOfRole = (role: string | undefined): Tier =>
+  role !== undefined && STRUCTURE_ROLES.has(role) ? 0 : role === undefined || FAINT_ROLES.has(role) || !KNOWN_ROLES.has(role) ? 2 : 1;
+const KNOWN_ROLES: ReadonlySet<string> = new Set(['wall', 'column', 'glass', 'window', 'door', 'screen', 'stair', 'stair-above',
+  'railing', 'furniture', 'room-name', 'room-outline', 'level', 'grid', 'light', 'other', 'ignore']);
+
+/** The nearest entry of each tier within `r` quanta of (qx, qy), with nearest()'s tie rule inside a tier. */
+export function nearestByTier(d: PlanData, g: Grid | null, qx: number, qy: number, r: number, tierOf: (entry: number) => Tier): [Hit | null, Hit | null, Hit | null] {
+  const out: [Hit | null, Hit | null, Hit | null] = [null, null, null];
+  if (!g) return out;
+  const range = cellRange(g, [qx - r, qy - r, qx + r, qy + r]);
+  if (!range) return out;
+  const pts = d.pts, r2 = r * r;
+  const best = [-1, -1, -1], bestD = [Infinity, Infinity, Infinity];
+  for (let row = range[1]; row <= range[3]; row++) {
+    for (let col = range[0]; col <= range[2]; col++) {
+      const c = row * g.cols + col;
+      for (let k = g.start[c]!; k < g.start[c + 1]!; k++) {
+        const s = g.refs[k]!, e = g.segEntry[s]!;
+        const a = g.segA[s]!, b = g.segB[s]!;
+        const dd = dist2PointSegment(qx, qy, pts[2 * a]!, pts[2 * a + 1]!, pts[2 * b]!, pts[2 * b + 1]!);
+        if (dd > r2) continue;
+        const t = tierOf(e), was = best[t]!;
+        if (dd < bestD[t]! || (dd === bestD[t] && (RANK[d.type[e]!]! < RANK[d.type[was]!]! || (RANK[d.type[e]!] === RANK[d.type[was]!] && e > was)))) {
+          best[t] = e; bestD[t] = dd;
+        }
+      }
+    }
+  }
+  for (const t of [0, 1, 2] as const) if (best[t]! >= 0) out[t] = { entry: best[t]!, d: Math.sqrt(bestD[t]!) };
+  return out;
+}
+
+/**
+ * DR-3.3.1, "wall lines first": the entry a Select click (any pick mode) and the hover take at (qx, qy): within `r`
+ * quanta, the nearest structure line, unless a line of another drawn role is more than `margin` quanta nearer; grid,
+ * other and ignore lines only when nothing else is in reach. null when nothing is within `r`.
+ */
+export function pickEntry(d: PlanData, g: Grid | null, qx: number, qy: number, r: number, margin: number, tierOf: (entry: number) => Tier): Hit | null {
+  const [structure, drawn, faint] = nearestByTier(d, g, qx, qy, r, tierOf);
+  if (structure && (!drawn || structure.d <= drawn.d + margin)) return structure;
+  return drawn ?? faint;
+}
+
+/** DR-3.3.4: a One-item box leaves out the door-role items unless it holds nothing else (keys in their order). */
+export function withoutDoorItems(d: PlanData, keys: readonly string[], isDoorLayer: (layer: number) => boolean): string[] {
+  const isDoor = (k: string) => { const e = d.byKey.get(k); return e !== undefined && isDoorLayer(d.layer[e]!); };
+  const rest = keys.filter(k => !isDoor(k));
+  return rest.length ? rest : keys.slice();
 }
 
 /** The entries (of `accept`) wholly inside the box ('inside') or touching it ('touch'), ascending. */
