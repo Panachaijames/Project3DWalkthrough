@@ -72,6 +72,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -436,6 +437,8 @@ STAIR_KEYS = ('id', 'state', 'why', 'text', 'outline', 'walk', 'bottom', 'to', '
 NO_STAIR_LINES = "No stair lines were found: is the stair's layer set to Stair on the Layers step?"
 #: a rooms.open row's why for a stair's room with no door (network.STAIR_ROOM_OPEN, DR-3.8)
 STAIR_ROOM = 'stair room'
+#: the note on a stair's room with no door (DR-3.8; OR R5-3: neutral, as the stair may start or land there)
+STAIR_NOTE_TITLE = "A stair's space has no door"
 
 
 def is_new_rule(rep: dict) -> bool:
@@ -530,9 +533,11 @@ def rooms_flags(fl: str, rep: dict, M: dict, parts: list[dict], floor_name: str,
                         _mid(a, b) if a else _xy(u['at']), _bbox(zip(xs, ys)), {'a': a, 'b': b} if a else {}))
     for r in rooms.get('open') or []:
         if r.get('why') == STAIR_ROOM:                 # DR-3.8 (door finder 2): a stair's room with no door onto it
-            out.append(flag('room-open', fl, {'stairRoom': r['at']}, 'info', 'A stair lands in a space with no door',
+            # (words true to the viewer, OR R5-3: its double-click walks only in Orbit, and a stair kept as lines has
+            # no stair to click, only its floored space; at a stair's foot it starts there rather than lands)
+            out.append(flag('room-open', fl, {'stairRoom': r['at']}, 'info', STAIR_NOTE_TITLE,
                             f'The {r.get("area") or 0:.1f} m² at this stair has no door or passage onto it: the drawing may '
-                            f'be missing one. In Walk it is reached by double-clicking the stair.', _xy(r['at']), None, {}))
+                            f'be missing one. In Orbit, double-click its floor to walk there.', _xy(r['at']), None, {}))
         elif r.get('why') == 'not a room':             # RR FID-1: a closed area of 10 m2 or more left an enclosed shape
             out.append(flag('room-open', fl, {'shape': r['at']}, 'check', 'A closed area is not a room',
                             f'A closed area of {r.get("area") or 0:.0f} m2 is not counted as a room: less than half of its '
@@ -735,7 +740,8 @@ def fix_flags(fixes: dict, rep: dict, floors=None) -> list[dict]:
         out.append(flag('fix-unmatched', fx.get('floor'), {'addedOpening': i, 'a': a, 'b': b}, 'check',
                         'An added opening finds no wall',
                         f'The {word} added by hand at ({m[0]:.2f}, {m[1]:.2f}) finds no wall within 0.3 m, so nothing was '
-                        f'cut: it is kept in the settings until you drop it.', m, _bbox([a, b]),
+                        f'cut: it is kept in the settings until you drop it. Draw it along the wall, from one side of the '
+                        f'opening to the other: the line is its width.', m, _bbox([a, b]),
                         {'fix': i, 'a': list(a), 'b': list(b)}))
     return out
 
@@ -771,6 +777,10 @@ def moved_flag(i: int, fx: dict, mv: dict) -> dict:
 #: door finder 2's symbol rows (DR-3.2): a symbol stands at a wall within this, and belongs to a found opening within this
 DOOR_AT_WALL = 0.10
 DOOR_AT_OPENING = 0.15
+#: an opening added by hand is 0.3 - 7.0 m wide, a to b: the API's settings_check (MIN_ADDED, MAX_ADDED, with its
+#: half-millimetre slack ADDED_TOL). The web offers "Add a door here" only on such a span, so only then do a card's words
+#: name it (OR's delta check, D-3)
+ADDED_MIN, ADDED_MAX, ADDED_TOL = 0.3, 7.0, 0.0005
 #: a card's title by the row's kind
 DOOR_TITLES = {'swing': 'A door symbol got no opening', 'sliding leaf': 'A sliding door got no opening',
                'folded leaves': 'A folded door got no opening'}
@@ -787,6 +797,28 @@ DOOR_REASONS = {
     'cut': "cut by the drawing's edge",
     'no-gap': 'the wall is drawn on across it; lines at its ends may close the doorway',
 }
+#: a folded chain with no gap: the lines that close its doorway stand at the doorway's far end, beyond the folded leaves
+#: (SR-03's wardrobe joinery; Show takes them in, OR R6-2)
+FOLDED_NO_GAP = ('no doorway is read beside it. Line work at the far end of the doorway, beyond the folded leaves, may '
+                 'close it (Show takes it in): select those lines, set them aside and rebuild')
+#: a symbol on a wall drawn as one line (report row `atLine`, OR R5-1): the detector reads no wall there
+ON_A_LINE = 'it stands on a wall drawn as a single line, which the door finder reads as no wall'
+
+
+def _at_wall(r: dict) -> bool:
+    """Does a door-symbol row stand at a wall: within DOOR_AT_WALL of the wall solid or a column, or on a single wall
+    line (the builder's `atLine`, OR R5-1)?"""
+    near_wall = r.get('nearWall')
+    return (near_wall is not None and near_wall <= DOOR_AT_WALL) or bool(r.get('atLine'))
+
+
+def _addable(span) -> bool:
+    """Can a door be added by hand on this span (DR-3.2.3, question 2): 0.3 - 7.0 m between its two ends, with the API's
+    half-millimetre slack? The web offers "Add a door here" on no other (OR, R2-6), so the card's words name it on no
+    other either (OR's delta check, D-3)."""
+    if not span:
+        return False
+    return ADDED_MIN - ADDED_TOL <= math.dist(span[0], span[1]) <= ADDED_MAX + ADDED_TOL
 
 
 def door_card(fl: str, r: dict) -> dict | None:
@@ -800,7 +832,7 @@ def door_card(fl: str, r: dict) -> dict | None:
         return None                                    # it belongs to an opening that was found
     near_wall = r.get('nearWall')
     folded = kind == 'folded leaves' and r.get('why') == 'no-gap'
-    if not folded and (near_wall is None or near_wall > DOOR_AT_WALL):
+    if not folded and not _at_wall(r):
         return None
     leaf = kind != 'swing' or bool(r.get('leaf'))
     span = r.get('span')
@@ -813,10 +845,16 @@ def door_card(fl: str, r: dict) -> dict | None:
         what = f'A sliding leaf of {size} on {layer}'
     else:
         what = f'Folded leaves of {size} on {layer}'
-    detail = f'{what}, at no opening found: {DOOR_REASONS.get(r.get("why"), "it made no door")}.'
+    if folded:
+        reason = FOLDED_NO_GAP
+    elif r.get('atLine') and (near_wall is None or near_wall > DOOR_AT_WALL):
+        reason = ON_A_LINE
+    else:
+        reason = DOOR_REASONS.get(r.get('why'), 'it made no door')
+    detail = f'{what}, at no opening found: {reason}.'
     actions = ([f'set aside the {len(across)} line{"s" if len(across) != 1 else ""} across it'] if across else []) + \
-              (['add a door here'] if kind == 'swing' and span else [])
-    if actions:                                        # only the buttons the card has (DR-3.2.2)
+              (['add a door here'] if kind == 'swing' and _addable(span) else [])
+    if actions:                                        # only the buttons the card has (DR-3.2.2; a span 0.3 - 7.0 m: D-3)
         detail += f' If it is a door, {" or ".join(actions)}.'
     detail += ' If it is not a door, set it aside.'
     ref: dict = {'keys': list(r.get('keys') or [])}
@@ -827,6 +865,23 @@ def door_card(fl: str, r: dict) -> dict | None:
     return flag('door-symbol', fl, {'kind': kind, 'keys': r.get('keys') or [], 'at': r.get('at')},
                 'check' if leaf else 'info', DOOR_TITLES.get(kind, DOOR_TITLES['swing']), detail,
                 _xy(r['at']) if r.get('at') else None, [_r(v, 3) for v in r['bbox']] if r.get('bbox') else None, ref)
+
+
+def note_detail(words: str, rows: list[dict]) -> str:
+    """The floor note's detail (DR-3.2.1): why its symbols raised no card, in plain words, and the three answers met on
+    real drawings (OR, R5-2 and R6-4): a door whose wall is on a layer set to other or ignore (the owner's suite roles:
+    set that layer to wall); cabinets or fittings on a layer mapped as door (the house's suggestion: set that layer to
+    furniture); a symbol cut by the drawing's edge (the suite's riser: nothing to do). One symbol is 'it'."""
+    one = len(rows) == 1
+    reasons = []
+    for r in rows:
+        x = DOOR_REASONS.get(r.get('why'), 'it made no door')
+        if x not in reasons:
+            reasons.append(x)
+    return (f'{words}: no wall is read where {"it stands" if one else "they stand"} ({"; ".join(reasons)}). '
+            f'If {"it is a door" if one else "they are doors"} whose wall is on a layer set to other or ignore, set that '
+            f'layer to wall on the Layers step; if {"it is a cabinet or a fitting" if one else "they are cabinets or fittings"}'
+            f' on a layer mapped as door, set that layer to furniture; a symbol cut by the drawing\'s edge needs nothing.')
 
 
 def door_flags(fl: str, rep: dict) -> list[dict]:
@@ -841,10 +896,10 @@ def door_flags(fl: str, rep: dict) -> list[dict]:
         if card is not None:
             out.append(card)
             continue
-        near_open, near_wall = r.get('nearOpening'), r.get('nearWall')
+        near_open = r.get('nearOpening')
         if (not r.get('answered') and r.get('role') == 'door' and (near_open is None or near_open > DOOR_AT_OPENING)
                 and not (r.get('kind') == 'folded leaves' and r.get('why') == 'no-gap')
-                and (near_wall is None or near_wall > DOOR_AT_WALL)):
+                and not _at_wall(r)):
             note.append(r)
     if note:
         n = len(note)
@@ -853,9 +908,8 @@ def door_flags(fl: str, rep: dict) -> list[dict]:
         bbox = ([_r(min(b[0] for b in boxes), 3), _r(min(b[1] for b in boxes), 3), _r(max(b[2] for b in boxes), 3),
                  _r(max(b[3] for b in boxes), 3)] if boxes else None)
         words = f'{n} door symbol{"s" if n != 1 else ""} stand{"" if n != 1 else "s"} in no wall'
-        out.append(flag('door-symbol', fl, {'inNoWall': n}, 'info', words,
-                        f'{words}: if they are doors, a wall layer may be set to other or ignore on the Layers step.',
-                        None, bbox, {'keys': keys}))
+        out.append(flag('door-symbol', fl, {'inNoWall': n}, 'info', words, note_detail(words, note), None, bbox,
+                        {'keys': keys}))
     lf = rep.get('looseFurniture') or {}
     if lf.get('items'):
         n = int(lf['items'])

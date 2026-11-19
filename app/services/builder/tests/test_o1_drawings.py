@@ -31,7 +31,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from shapely.geometry import Polygon, box
+from shapely.geometry import Point, Polygon, box
 from shapely.ops import unary_union
 
 import kit
@@ -153,8 +153,21 @@ def v2(ref, ref_r0, suite_revit_rooms, tmp_path_factory) -> dict[str, dict]:
     with oslock.hold():
         for case, (name, s) in cases.items():
             out[case] = real_build(name, s, ref, tmp / case)
+        # OR (R5-1): the house's upper door on a one-line partition, added by hand on its span ("Add a door here")
+        row = upper_line_door(out['house'])
+        added = json.loads(json.dumps(doors_settings('house')))
+        added['fixes']['addedOpenings'] = [{'floor': 'upper', 'a': row['span'][0], 'b': row['span'][1], 'kind': 'door',
+                                            'head': None, 'sill': None}]
+        out['house-added'] = real_build('house', added, ref, tmp / 'house-added')
     out['v1-016'] = v1_016
     return out
+
+
+def upper_line_door(b: dict) -> dict:
+    """The house's upper door that stands on a partition drawn as one wall line (R5-1: XR_L44 Plan$0$A-DOOR, hinge
+    (83.08, 14.66), its 0.70 m span along the single line at x 83.07)."""
+    (row,) = [r for r in b['res']['report']['floors']['upper']['doorSymbols'] if r['role'] == 'door']
+    return row
 
 
 def sheet_polys(res: dict, key: str, kinds) -> list[Polygon]:
@@ -204,6 +217,31 @@ def test_door_symbol_counts(v2, house_rooms, bank_rooms, suite_revit_rooms) -> N
             assert c['doorSymbol'] == {'check': 0, 'info': 0} and c['looseFurniture'] == 0 and c['stairNotes'] == 0, (name, key)
 
 
+def test_house_door_on_a_single_line(v2) -> None:
+    """OR (R5-1): the house's upper door stands on a partition drawn as one wall line, which the detector's wall solid
+    does not hold (nearWall 0.30 m). It gets a check card with "Add a door here" (no longer the floor note pointing at
+    the Layers step), and the door added on its span is cut through the single-line wall item: the row is answered, no
+    card is left, and no single wall part stands in the doorway."""
+    row = upper_line_door(v2['house'])
+    assert row['atLine'] is True and row['nearWall'] > 0.10 and row['across'] == []
+    cards = [f for f in flags_by(v2['house']['flags'], 'door-symbol') if f['floor'] == 'upper']
+    assert [(f['severity'], f['title'], f['at'] is not None) for f in cards] == [('check', 'A door symbol got no opening', True)]
+    assert 'a wall drawn as a single line' in cards[0]['detail'] and 'add a door here' in cards[0]['detail']
+    after = v2['house-added']
+    assert after['problems'] == []
+    assert after['res']['report']['fixes']['addedOpenings'] == [{'fix': 0, 'matched': 'upper-A01'}]
+    upper = next(f for f in after['overlay']['floors'] if f['key'] == 'upper')
+    (o,) = [x for x in upper['openings'] if x['id'] == 'upper-A01']
+    assert o['kind'] == 'door' and o['fixed'] is True
+    assert upper_line_door(after)['answered'] is True
+    assert not [f for f in flags_by(after['flags'], 'door-symbol') if f['floor'] == 'upper']
+    assert not [f for f in after['flags'] if f['kind'] == 'fix-unmatched']
+    mid = ((row['span'][0][0] + row['span'][1][0]) / 2, (row['span'][0][1] + row['span'][1][1]) / 2)
+    singles = lambda r: [p for p in sheet_polys(r, 'upper', ('single',)) if p.distance(Point(mid)) < 0.05]  # noqa: E731
+    assert singles(v2['house']['res']), 'before: the single-line wall stands in the doorway'
+    assert not singles(after['res']), 'after: the door is cut through it'
+
+
 def upper_north_pieces(res: dict) -> list[float]:
     """The pieces of the house's upper plate (the slab less its 3 cm edge) over 0.05 m2 north of its east facade (the
     outer face of its walls and lintels east of x 107.5 m; the west wing reaches further north, x < 107.1 m)."""
@@ -236,9 +274,10 @@ def test_house_swings(v2, house_rooms) -> None:
 
 def test_bank_stair_note(v2, bank_rooms) -> None:
     """DRA-19: one room-open info at Level 2's north stair with door finder 2; none with the first."""
-    notes = [f for f in v2['bank']['flags'] if f['kind'] == 'room-open' and f['title'] == 'A stair lands in a space with no door']
+    notes = [f for f in v2['bank']['flags'] if f['kind'] == 'room-open' and f['title'] == OV.STAIR_NOTE_TITLE]
     assert [(f['floor'], f['severity']) for f in notes] == [('L2', 'info')]
-    assert notes[0]['detail'].startswith('The ') and 'In Walk it is reached by double-clicking the stair.' in notes[0]['detail']
+    # OR (R5-3): "A stair's space has no door", and a double-click that works (in Orbit, on its floor)
+    assert notes[0]['detail'].startswith('The ') and 'In Orbit, double-click its floor to walk there.' in notes[0]['detail']
     x, y = notes[0]['at']
     l2_walls = unary_union(sheet_polys(v2['bank']['res'], 'L2', ('wall',)))
     print('\nthe bank\'s stair note at', notes[0]['at'], 'L2 walls', [round(v, 2) for v in l2_walls.bounds])

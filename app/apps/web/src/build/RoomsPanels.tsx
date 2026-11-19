@@ -17,7 +17,7 @@ import type { BuildResultInfo, BuildSettings, Flag, OverlayFloor } from '@/uploa
 import { formatNumber } from '@/lib/format';
 import { useBuildContext } from './context';
 import {
-  fixRows, memoryAt, onPlate, pointIn, roomApplied, roomFixFor, showPoint, stairApplied, stairFixFor, type FixRow,
+  fixRows, memoryAt, onPlate, panelMemory, pointIn, roomApplied, roomFixFor, showPoint, stairApplied, stairFixFor, type FixRow,
 } from './roomsFixes';
 import { removeStairFix, setRoomFix, setStairFix } from './settingsEdit';
 import { TID } from './testids';
@@ -93,8 +93,11 @@ export function RoomCounts({ overlay, result }: { overlay: { floors: OverlayFloo
 // ------------------------------------------------------------------------------------------------------ room panel
 export interface RoomTarget { id: string; at: Vec2 }
 
-export function RoomPanel({ floor, target, settings, of, stale, editable, onClose }: {
-  floor: string; target: RoomTarget; settings: BuildSettings; of: OverlayFloor | null; stale: boolean; editable: boolean; onClose: () => void;
+export function RoomPanel({ floor, target, settings, of, stale, moving, editable, onClose }: {
+  floor: string; target: RoomTarget; settings: BuildSettings; of: OverlayFloor | null; stale: boolean;
+  /** A change that can move this floor's rooms waits for the Rebuild (roomsFixes.roomsMayMove; OR's delta check, D-2). */
+  moving: boolean;
+  editable: boolean; onClose: () => void;
 }) {
   const { change } = useBuildContext();
   const space = target.id ? (of?.spaces ?? []).find(s => s.id === target.id) ?? null : null;
@@ -110,8 +113,10 @@ export function RoomPanel({ floor, target, settings, of, stale, editable, onClos
   const focused = useRef(false);
   useEffect(() => { if (!focused.current) setText(name ?? ''); }, [name, target.id]);
   // the door finder's round (DR-3.5.1): what the fix is made for, the room (or the unfloored area) as this build shows
-  // it; none on plate in no room or a point with nothing
-  const memory = plate ? null : memoryAt(of, at, space);
+  // it; none on plate in no room or a point with nothing. OR (R2-1, and its delta check D-2): none is taken while a
+  // change that can move this floor's rooms waits for the Rebuild (not merely while the build is stale: a room named a
+  // moment ago makes it stale too), and the fix's own name is not remembered as the room's (panelMemory)
+  const memory = panelMemory(fix, of, plate ? null : memoryAt(of, at, space), moving);
   const write = (patch: Partial<{ name: string | null; slab: 'auto' | 'none' | 'floor'; ceiling: 'auto' | 'none' }>) =>
     change(setRoomFix({ floor, at, name, slab, ceiling, ...patch, ...(memory ? { of: memory } : {}) }, fix?.at ?? null));
   const commitName = () => { const v = text.trim(); if ((v || null) !== name) write({ name: v || null }); };

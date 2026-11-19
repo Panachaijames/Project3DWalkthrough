@@ -400,7 +400,8 @@ holds loose furniture" (Q1, DR-3.7) and adding a door by hand (Q2, DR-3.2.6) are
   `Floor`, `scaled`, `detect_floor(fl, furniture_layers=())`, `finish`, `SLOW_FLOOR` 60, `FRAME_ROWS_MAX` 3000, and the
   new `extras(fl, ops)` -> `symbolsUnmatched`, `swingItems`, `furnitureItems`; its input checks raise `ValueError`.
   Drop 1 (sha1 `71f71477fed1`, gate-checked) is vendored by O0. Drop 2 changes rule internals only: OI copies it in at
-  its start (the copy and its `VENDOR.json` row only). Its row in `test_vendor.py`'s `EXPECTED` has no sha1 prefix, so
+  its start (the copy and its `VENDOR.json` row only). After the review (OR, 19 Nov) the vendored file is sha1
+  `0b9b7f77f77a`: rule fixes, gate run again (`docs/doors/contract-issues/OR.md` section 4). Its row in `test_vendor.py`'s `EXPECTED` has no sha1 prefix, so
   `test_vendor.py` is not edited again. Reference outputs: `detector/output_v2/`.
 * **Nothing old moves** (DR-5), green and unedited after every change: `test_r_old_rule.py` with
   `fixtures/rooms/old-rule.sha1.json`; `walk-parity.test.ts`; `test_r_rooms_golden.py` (the `-rooms` settings name no

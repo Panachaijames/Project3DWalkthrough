@@ -715,6 +715,8 @@ Only the questions whose answer changes scope or cost. Both are needed before O0
 - **No "lines across" button for a sliding leaf (OD deviation 4).** For a leaf parked in its pocket, `across` lists the pocket wall's lines, so the builder offers `ref.across` only on swing and folded-chain rows, never on `sliding leaf` rows.
 - **Door-role rows** are suite 3 (the riser double doors' two second leaves and SR-03's chain), Sukhumvit upper 1, the rest 0 (OD deviation 1: as DR-2.3 requires).
 
+**After the round's one review (19 Nov 2026; record `contract-issues/OR.md`):** six reviewers found 32 problems the tests did not catch; 30 were fixed (22 as proposed, 8 adapted), 2 are left (the house's open casement sashes still built as glass fins outside the facade; older check flags with no "checked" answer). Door finder 2 changed where a rule was wrong (rule a: the opening must fit the symbol and not run into a cross wall's notch, `CARRIED_FRAME` 0.03; rule f: the recess closed on both sides; rule c: only where door finder 1 has no reading, `FOLD_ANGLE` 40; `extras()`: "lines across" only the doorway's own pieces) and is now sha1 `0b9b7f77f77a`; the gate was run again and passes as before. The rule texts of section 2 describe drop 1; OR.md section 4 has the changes. A fresh check of the fixes found three more in the staff app (D-1 a floor key clash, D-2 the room-fix memory while the build is stale, D-3 a card's words), fixed after it. The staff path (DRA-24): the Revit suite's Check step about 24 min for a person with door finder 2 (37 min with the first finder), the house about 24 min.
+
 ---
 
 ## Review notes

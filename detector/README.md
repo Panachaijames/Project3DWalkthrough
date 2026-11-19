@@ -166,6 +166,18 @@ are under "Limits worth knowing" below.
 
 Its outputs are in `output_v2/`: the six drawings, and the suite declared and with its first-run mapping.
 
+**After the app's review (19 Nov).** The round's one review found ordinary drafting cases that the eight floors do not
+have, and door finder 2 was changed for them; its sha1 is now `0b9b7f77f77a`. Rule (a) no longer widens a door on a
+short front drawn in lines only (the opening must fit the symbol and must not run into the notch under a cross wall;
+frame lines must stand within 0.03 m of the stretch ends, `CARRIED_FRAME`, was 0.10); a parked leaf counts only when
+its pocket is closed past the leaf. Rule (f) drops a passage only when the recess behind it is closed on both sides,
+so a doorway across a narrow corridor stays. Rule (c) reads a folded chain only where door finder 1 has no reading of
+its own, and `FOLD_ANGLE` is 40, off the commonly drawn 45. `extras()` lists as "lines across" only the doorway's own
+pieces, gives no row for a pocket door drawn open and one row for a leaf drawn with three lines. The gate was run again
+with the same tools: every record of the nine runs equal at 1 mm, synthetic 19 of 19, stress as before (the same three
+known differences). The record is `../app/docs/doors/contract-issues/OR.md`, section 4; `fix_round_17nov/` keeps drop
+1's record and notes the change.
+
 ## What it reads
 
 The drawing is flattened to a cache (`<name>/prims.pkl`, made by `tools/prims.py` from the DXF) with every block unpacked.
@@ -259,7 +271,7 @@ new DXF.
 | `blind_run/` | The frozen code and the output of the blind bank run (39 of 41) |
 | `blind_run_L29_L30/` | The held-out test on the fourth drawing (tower floors L29, L30): frozen code, both mappings, outputs, scores, README |
 | `fix_round_28oct/` | What the fix round changed and how it was reviewed: the diff of `openings.py` and `geomkit.py` against the frozen code, the six cluster patches, the reviewers' findings, the checks |
-| `openings_v2.py` | Door finder 2 (sha1 starts `71f71477fed1`): `openings.py` with the six rules of the second fix round and `extras()`; it imports the same `geomkit.py` and `tools/prims.py` |
+| `openings_v2.py` | Door finder 2 (sha1 starts `0b9b7f77f77a` since the app's review of 19 Nov; drop 1 was `71f71477fed1`): `openings.py` with the six rules of the second fix round and `extras()`; it imports the same `geomkit.py` and `tools/prims.py` |
 | `output_v2/` | Door finder 2's output for the six drawings, the Revit suite declared (`suite_revit_openings.json`) and with its first-run mapping (`suite_revit_first_run_openings.json`), with the logs of what the rules did |
 | `fix_round_17nov/` | The second fix round: the diff against `openings.py`, the gate (records at 1 mm, synthetic scenes, stress, sweep), the blind audit, the tools, door finder 2's outputs and score files, the declared mapping |
 | `history/` | Reports of the agents that labelled, adjudicated, reviewed and fixed (JSON). Written while the work was in a temporary folder: the file paths in them (and in the method notes of `keys/final/parts/`) point there and no longer exist |

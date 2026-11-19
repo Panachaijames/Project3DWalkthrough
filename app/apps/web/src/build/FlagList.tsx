@@ -52,6 +52,14 @@ export const FLAG_KIND_TEXT: Record<FlagKind, string> = {
   'loose-furniture': 'Loose furniture on a wall layer',
 };
 
+/** A card's Select button: "Select the item", "Select N items"; on one door symbol's card "Select the door symbol (N
+ *  items)", so it is not taken for the lines that close its doorway (OR, R6-2). */
+export function selectText(f: Flag): string {
+  const n = f.ref.keys?.length ?? 0;
+  if (isDoorSymbolCard(f)) return `Select the door symbol (${n === 1 ? '1 item' : `${n} items`})`;
+  return `Select ${n === 1 ? 'the item' : `${n} items`}`;
+}
+
 /** RR (S2): the stair card's button (testids.ts is frozen: the id lives here). */
 export const FLAG_OPEN_STAIR = 'flag-open-stair';
 /** RR (CODE-1 + BRK-2): the cut X hole card's button. */
@@ -154,7 +162,7 @@ export function FlagList({ flags, outlineOf, disabled, activeId, onShow, onSelec
               {f.ref.keys && f.ref.keys.length > 0 && onSelectKeys && (
                 <Button size="sm" variant="ghost" className="h-7" onClick={() => onSelectKeys(f.ref.keys!)} data-testid="flag-select">
                   <MousePointerClick aria-hidden="true" />
-                  {`Select ${f.ref.keys.length === 1 ? 'the item' : `${f.ref.keys.length} items`}`}
+                  {selectText(f)}
                 </Button>
               )}
               {f.ref.openingId && onOpening && (

@@ -1,2 +1,2 @@
-presidential:suite: 25 openings (door 15, window 0, passage 10)  0.9 s
-total 1.4 s -> C:\Users\DWP2\Desktop\Project walkthrough\detector\output_v2\presidential_openings.json
+presidential:suite: 25 openings (door 15, window 0, passage 10)  0.4 s
+total 0.6 s -> C:\Users\DWP2\Desktop\Project walkthrough\detector\output_v2\presidential_openings.json

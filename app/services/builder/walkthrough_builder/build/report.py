@@ -13,7 +13,7 @@ from shapely.geometry import LineString, Polygon
 
 from .. import roles as R
 from .bank import axis_of, cat_of, lines_of, segs_of
-from .doors import answered
+from .doors import answered, on_single_line
 
 NOISE_LINES = 6000          # per floor: the longest lines the build sets aside (the bank's)
 
@@ -184,13 +184,20 @@ def facts(floors, A, built, X, align_reps, replay_floors) -> dict:
     }
 
 
-def doors_report(det: dict, added: list) -> dict:
+def doors_report(det: dict, added: list, lines=None) -> dict:
     """contracts.FloorReportDoors' keys of a door finder 2 floor (docs/doors/DESIGN.md DR-3.2.1, DR-3.7; O1), in the
     floor's sheet frame as the detector gives them: `doorSymbols`, door finder 2's symbolsUnmatched rows (DR-2.8; their
     keys the app reader's item keys, build/detect.py), each with `answered` (an added opening covers its span,
-    doors.answered; `added`: the floor's added openings as built, sheet m); `looseFurniture`, what the declared
-    walls-with-furniture layers gave: { declared, items, layers: { layer: count }, keys, bbox }."""
-    rows = [{**r, 'answered': answered(r, added)} for r in det.get('doorSymbols') or []]
+    doors.answered; `added`: the floor's added openings as built and as drawn, sheet m) and, when its span runs along
+    one of the floor's single wall lines (`lines`, sheet m; doors.on_single_line, OR R5-1), `atLine: true`;
+    `looseFurniture`, what the declared walls-with-furniture layers gave: { declared, items, layers: { layer: count },
+    keys, bbox }."""
+    rows = []
+    for r in det.get('doorSymbols') or []:
+        row = {**r, 'answered': answered(r, added)}
+        if on_single_line(r, lines):
+            row['atLine'] = True
+        rows.append(row)
     loose = det.get('looseFurniture') or {'declared': [], 'items': 0, 'layers': {}, 'keys': [], 'bbox': None}
     return {'doorSymbols': rows, 'looseFurniture': dict(loose)}
 

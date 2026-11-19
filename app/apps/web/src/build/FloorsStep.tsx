@@ -12,7 +12,9 @@
 // ceiling height (placeholder: the default), and the fold "Earlier build rules" with its two controls.
 // The door finder's second round (docs/doors/DESIGN.md DR-3.1.3 - 3.1.4; O3): the fold's first select sets the door finder
 // too, its second select "Doors and floors" chooses the finder, with a line of what the first one leaves out; the issues
-// shown include what the API refuses of the round's settings.
+// shown include what the API refuses of the round's settings. After OR's delta check (D-1): a key another floor has is
+// refused and the Key field says which floor has it; a door or window added on a key no floor has is listed among the
+// issues with its Remove.
 import { ArrowDown, ArrowUp, Crosshair, Plus, SquareDashed, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -28,7 +30,7 @@ import { WALL_ROLES } from './roles';
 import { RulesLine } from './RulesLine';
 import {
   addFloor, boxArea, ceilingsOn, defaultCeilingHeight, doorsIssues, defaultWallHeight, finderOf, FINDER_CHOICE_TEXT, FIRST_FINDER_LEAVES_OUT, floorIssues,
-  furnitureIssues, moveFloor, namingIssues, removeFloor, roleOf, roomsIssues, round3, rulesOf, setCeilings, setDefaults, setFinder,
+  furnitureIssues, keyUsedText, moveFloor, namingIssues, removeFloor, roleOf, roomsIssues, round3, rulesOf, setCeilings, setDefaults, setFinder,
   setFurnitureLimits, setOffice, setOptions, setPieceLayer, setProject, setRules, updateFloor, DEFAULT_MATCH, DEFAULT_PAD,
 } from './settingsEdit';
 import { TID } from './testids';
@@ -67,6 +69,15 @@ function FloorCard({ index, floor, settings, editable, selected, onSelect, tool,
   const picking = (pair: 0 | 1, side: 0 | 1) => tool.kind === 'point' && tool.target.floor === index && tool.target.pair === pair && tool.target.side === side;
   const pairs = align.method === 'points' ? align.pairs : null;
   const showPoint = (p: Vec2 | undefined) => (p ? `${round3(p[0])}, ${round3(p[1])}` : 'not picked');
+  // OR's delta check (D-1): a key another floor has is refused (updateFloor leaves the settings as they are) and the field
+  // says which floor has it, while the floor keeps the key the words name
+  const [keyNote, setKeyNote] = useState<{ on: string; text: string } | null>(null);
+  const keyRefused = keyNote !== null && keyNote.on === floor.key ? keyNote.text : null;
+  const commitKey = (key: string) => {
+    const used = keyUsedText(settings, index, key);
+    setKeyNote(used ? { on: floor.key, text: used } : null);
+    if (!used) set({ key });
+  };
 
   return (
     <article
@@ -86,7 +97,8 @@ function FloorCard({ index, floor, settings, editable, selected, onSelect, tool,
         </div>
       </header>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <TextField label="Key" value={floor.key} disabled={!editable} onCommit={v => set({ key: v.trim() })} testId="floor-key" />
+        <TextField label="Key" value={floor.key} disabled={!editable} onCommit={v => commitKey(v.trim())} testId="floor-key"
+          invalid={keyRefused !== null} help={keyRefused !== null ? <span className="text-destructive" data-testid={KEY_USED}>{keyRefused}</span> : undefined} />
         <TextField label="Name" value={floor.name} disabled={!editable} onCommit={v => set({ name: v })} testId="floor-name" className="col-span-1 md:col-span-2" />
         <FieldRow label="Source" className="min-w-0">
           <NativeSelect className="w-full min-w-0" value={floor.source} disabled={!editable} onChange={e => set({ source: e.target.value })} data-testid="floor-source">
@@ -261,6 +273,10 @@ export const EARLIER_RULES_HELP = 'the earlier way: a floor plate only where wal
  *  is chosen (testids.ts is frozen: the ids live here). */
 export const FINDER_CHOICE = 'finder-choice';
 export const FINDER_LEAVES_OUT = 'finder-leaves-out';
+/** OR's delta check (D-1): the Key field's words when its key is refused, and an issue's Remove (an added opening on a
+ *  key no floor has). */
+export const KEY_USED = 'floor-key-used';
+export const ISSUE_REMOVE = 'floor-issue-remove';
 
 /** The fold "Earlier build rules" (R-12.6), closed by default: one choice for the three options, and ceilings on / off
  *  with the new floor plates. The door finder's round (DR-3.1.3 - 3.1.4): the first choice sets the door finder too, and
@@ -497,7 +513,14 @@ export function FloorsStep() {
         </div>
         {issues.length > 0 && (
           <ul className="grid gap-0.5 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" data-testid="floor-issues">
-            {issues.map(i => <li key={i.path + i.message}>{i.message}</li>)}
+            {issues.map(i => (
+              <li key={i.path + i.message} className="flex flex-wrap items-center gap-2" data-path={i.path}>
+                <span className="min-w-0">{i.message}</span>
+                {i.remove && (
+                  <Button size="sm" variant="outline" className="h-6" disabled={!editable} onClick={() => change(i.remove!)} data-testid={ISSUE_REMOVE}>Remove</Button>
+                )}
+              </li>
+            ))}
           </ul>
         )}
         <EarlierRules settings={settings} editable={editable} />

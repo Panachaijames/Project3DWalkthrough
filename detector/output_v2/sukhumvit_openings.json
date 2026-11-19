@@ -3271,9 +3271,7 @@
      ],
      "nearWall": 0.302,
      "nearOpening": 1.261,
-     "across": [
-      7378
-     ],
+     "across": [],
      "why": "leaves-short",
      "handles": [
       "F823",

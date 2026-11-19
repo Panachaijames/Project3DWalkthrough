@@ -69,6 +69,11 @@ DOOR_COLUMNS = ('closings', 'doorSymbols', 'symbols', 'looseFurniture', 'stairNo
 #:     parts 47 -> 21, single lines 42 -> 22, closings 7 -> 3, rooms 17 -> 16 (named 6 -> 7), plate 274.2 -> 272.2; one
 #:     check card (SR-03's folded leaves) and the floor note. The CSV moved only in four pieces' notes: they stood "in
 #:     the approach of" the first finder's false passages L1-003 and L1-014, which door finder 2 does not read.
+#: Recorded again by OR (19 Nov 2026, %TEMP%/wt-or/fix/doors-golden.json; door finder 2 sha1 0b9b7f77f77a and OR's
+#: builder fixes, docs/doors/contract-issues/OR.md): no file moved on any of the five; one row moved, the house's upper
+#: floor, doorSymbols {check 0, info 1} -> {check 1, info 0}: its door on a partition drawn as one wall line is a card
+#: with "Add a door here" now, not the floor note (R5-1). SR-03's row (the Revit suite) has a grown bbox and the house's
+#: upper row no line across (the 2.6 m single line, R1-1), which no pinned figure counts.
 PINS: dict = {
     'bank': {
         'files': {
@@ -97,7 +102,7 @@ PINS: dict = {
             'ground': {'rooms': 23, 'named': 0, 'plate': 507.2, 'holes': 0, 'holesArea': 0, 'climb': 1,
                        'closings': 6, 'doorSymbols': {'check': 0, 'info': 0}, 'symbols': 1, 'looseFurniture': 0, 'stairNotes': 0},
             'upper': {'rooms': 23, 'named': 0, 'plate': 447.2, 'holes': 4, 'holesArea': 51.06, 'climb': 0,
-                      'closings': 3, 'doorSymbols': {'check': 0, 'info': 1}, 'symbols': 6, 'looseFurniture': 0, 'stairNotes': 0},
+                      'closings': 3, 'doorSymbols': {'check': 1, 'info': 0}, 'symbols': 6, 'looseFurniture': 0, 'stairNotes': 0},
         },
     },
     'suite': {

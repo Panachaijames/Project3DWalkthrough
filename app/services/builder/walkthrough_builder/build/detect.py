@@ -25,6 +25,14 @@ is the run's `detect_failed`, and its message names the finder ("door finder 2 f
   * `_swingAt`, `_furnitureAt`: the same items as positions in `items` (the list given), for the builder's own lists
     (doors.after_detect: by identity, so a cache with no keys works too); `_swingAt` is None when extras failed.
 `finder='v1'` (the default) is the code of before, untouched: its result has exactly the keys it had.
+
+The end-of-round review's fixes (docs/doors/contract-issues/OR.md), door finder 2 only:
+  * the layer names go to the role matcher as exact names (`exact_names`): geomkit reads a name holding * ? or [ as a
+    pattern, so a wall layer 'A-WALL[1]' got no role, and declaring it as holding furniture failed the build (R1-3, R4-4);
+  * an item drawn twice (geomkit.dedupe keeps the first copy) is named with every copy in a symbol row's keys and lines
+    across (`twins`): "Not a door", "Set aside the N lines across it" and the card's Select then reach each copy, so the
+    copy left over is not read in the next build in its place (R4-3);
+  * `slow` counts extras()' time too (R4-7).
 """
 from __future__ import annotations
 
@@ -104,7 +112,7 @@ def _detect_v2(key: str, floor_label: str, items: list[dict], k: float, layer_lt
     buf = io.StringIO()
     t0 = time.perf_counter()
     try:
-        roles = op.role_matcher(R.detector_layers(layers))          # ValueError, never SystemExit (DR-2.0)
+        roles = op.role_matcher(exact_names(R.detector_layers(layers)))   # ValueError, never SystemExit (DR-2.0)
         scaled = [op.scaled(d, k) for d in items]
         its = gk.dedupe(scaled)
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
@@ -120,6 +128,7 @@ def _detect_v2(key: str, floor_label: str, items: list[dict], k: float, layer_lt
         raise BuildError('detect_failed', f'{FINDER_NAME["v2"]} failed on {floor_label}: {type(e).__name__}: {e}',
                          step=f'detect:{key}') from e
     extras, extras_error = None, None
+    t_ex = time.perf_counter()
     try:                                                    # its own try (DR-3.1.5): the run goes on without the rows
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
             extras = op.extras(fl, ops)
@@ -127,6 +136,7 @@ def _detect_v2(key: str, floor_label: str, items: list[dict], k: float, layer_lt
         raise
     except Exception as e:  # noqa: BLE001 - reported as one info flag, never a failed run
         extras_error = f'{type(e).__name__}: {e}'
+    t_ex = time.perf_counter() - t_ex
     secs = time.perf_counter() - t0
     text = buf.getvalue()
     for line in text.splitlines():
@@ -144,25 +154,47 @@ def _detect_v2(key: str, floor_label: str, items: list[dict], k: float, layer_lt
             continue
         c = p.arc['c']
         unmatched.append({'keys': [p.d['k']] if p.d.get('k') else [], 'at': [round(float(c[0]), 3), round(float(c[1]), 3)]})
-    total = float(fl.T.get('total', secs))
+    total = float(fl.T.get('total', secs)) + t_ex           # extras() counts too (R4-7)
     out = {'records': recs, 'seconds': round(secs, 2), 'slow': total > op.SLOW_FLOOR,
            'frameRowsSkipped': int(m.group(1)) if m else None, 'swingsUnmatched': unmatched, 'output': text}
-    out.update(_extras_of(extras, extras_error, scaled, its, declared))
+    out.update(_extras_of(extras, extras_error, scaled, its, declared, twins(scaled, gk.signature)))
     return out
 
 
-def _extras_of(extras: dict | None, error: str | None, scaled: list[dict], its: list[dict], declared: tuple) -> dict:
+def exact_names(table: Mapping[str, list[str]]) -> dict[str, list[str]]:
+    """A detector role table of exact layer names -> the same with glob's special characters made literal
+    (geomkit.role_matcher reads a name holding * ? or [ as an fnmatch pattern; AutoCAD layer names may hold them):
+    'A-WALL[1]' -> 'A-WALL[[]1]' (R1-3, R4-4). Door finder 2 only: the first finder keeps today's reading."""
+    return {role: [re.sub(r'([*?\[])', r'[\1]', n) for n in names] for role, names in table.items()}
+
+
+def twins(scaled: list[dict], signature) -> dict[int, list[int]]:
+    """geomkit.dedupe keeps the first of the items with one signature (an item drawn twice: a block inserted twice, a
+    copy in place) -> {position of a kept item in `scaled`: [positions of every item with its signature]}, for the
+    kept items that have copies only (R4-3)."""
+    groups: dict = {}
+    for j, d in enumerate(scaled):
+        groups.setdefault(signature(d), []).append(j)
+    return {js[0]: js for js in groups.values() if len(js) > 1}
+
+
+def _extras_of(extras: dict | None, error: str | None, scaled: list[dict], its: list[dict], declared: tuple,
+               twin: dict[int, list[int]] | None = None) -> dict:
     """extras() -> the result's door finder 2 keys (the module text). extras names an item by the app reader's key
     (`d['k']`), or, for an item with none, by its index in the floor's item list `its`; both are turned back into the
-    item's position in the list detect() was given (`scaled` is that list, item for item) and into its reader key."""
+    item's position in the list detect() was given (`scaled` is that list, item for item) and into its reader key.
+    `twin` (twins()): the copies dedupe left out of `its`; in a symbol row's `keys` and `across`, which staff set aside
+    ("Not a door", "Set aside the N lines across it"), their keys follow the kept item's (R4-3). The positions, and the
+    swing and furniture lists, stay the kept items' (the builder's per-item reading is deduped the same way)."""
     empty = {'declared': list(declared), 'items': 0, 'layers': {}, 'keys': [], 'bbox': None}
     if extras is None:
         return {'doorSymbols': [], 'swingItems': [], 'furnitureItems': [], 'looseFurniture': empty,
                 'extrasError': error, '_swingAt': None, '_furnitureAt': []}
     pos_of = {id(d): j for j, d in enumerate(scaled)}
     by_key = {d['k']: pos_of[id(d)] for d in its if d.get('k') is not None}
+    twin = twin or {}
 
-    def resolve(names) -> tuple[list[str], list[int]]:
+    def resolve(names, copies: bool = False) -> tuple[list[str], list[int]]:
         keys, at = [], []
         for x in names or []:
             if isinstance(x, str):
@@ -174,11 +206,13 @@ def _extras_of(extras: dict | None, error: str | None, scaled: list[dict], its: 
                 at.append(j)
             if kk is not None:
                 keys.append(str(kk))
+                if copies and j is not None:
+                    keys += [str(scaled[c]['k']) for c in twin.get(j, ()) if c != j and scaled[c].get('k') is not None]
         return keys, at
 
     rows = []
     for r in extras.get('symbolsUnmatched') or []:
-        rows.append({**r, 'keys': resolve(r.get('keys'))[0], 'across': resolve(r.get('across'))[0]})
+        rows.append({**r, 'keys': resolve(r.get('keys'), True)[0], 'across': resolve(r.get('across'), True)[0]})
     swing_keys, swing_at = resolve(extras.get('swingItems'))
     furn_keys, furn_at = resolve(extras.get('furnitureItems'))
     layers = collections.Counter(scaled[j]['lay'] for j in furn_at)

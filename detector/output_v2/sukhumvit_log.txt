@@ -1,4 +1,4 @@
 sukhumvit:ground: rule (f): the passage at (14.898, 16.208), 0.800 m, is the mouth of a recess: a window of 0.750 m stands 0.599 m behind it at (14.148, 16.233) (cover 1.00); not an opening
-sukhumvit:ground: 42 openings (door 19, window 16, passage 7)  3.9 s
-sukhumvit:upper: 43 openings (door 13, window 21, passage 9)  2.7 s
-total 7.3 s -> C:\Users\DWP2\Desktop\Project walkthrough\detector\output_v2\sukhumvit_openings.json
+sukhumvit:ground: 42 openings (door 19, window 16, passage 7)  1.0 s
+sukhumvit:upper: 43 openings (door 13, window 21, passage 9)  0.8 s
+total 2.1 s -> C:\Users\DWP2\Desktop\Project walkthrough\detector\output_v2\sukhumvit_openings.json

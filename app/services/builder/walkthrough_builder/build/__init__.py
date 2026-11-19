@@ -355,7 +355,8 @@ def build(ctx: BuildContext, log, progress) -> BuildResult:
         if 'report' in built[key]:                           # the new rule's keys (contracts.FloorUploadReportRooms)
             report_floors[key].update(built[key]['report'])
         if DR.v2(X):                                         # door finder 2's keys (contracts.FloorReportDoors)
-            report_floors[key].update(RP.doors_report(det[key], floors.added_segs.get(key) or []))
+            singles = DR.sheet_lines((F.get('singles_src') or ((), (), ()))[2], s)     # single-line walls (OR, R5-1)
+            report_floors[key].update(RP.doors_report(det[key], floors.added_segs.get(key) or [], singles))
             if det[key].get('extrasError'):
                 report_floors[key]['detector']['extrasError'] = det[key]['extrasError']
         frames[key] = {'source': F['source'], 'toSheet': [cx - s[0], cy - s[1]], 'area': F['cfg']['area']}

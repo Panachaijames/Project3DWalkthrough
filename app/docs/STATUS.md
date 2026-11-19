@@ -1,4 +1,9 @@
-# Where the application stands (12 Nov 2026)
+# Where the application stands (19 Nov 2026)
+
+**Newest (17-19 Nov): the door finder's second round is done** and merged into `main` on this laptop: new versions use
+door finder 2, which reads the 3D team's Revit suite far better (15 of 16 doorways instead of 7), with new Check-step
+cards, adding a door by hand, and the other items under *Added on 18 Nov* below. **Restart the app first** (Ctrl+C, then
+`npm run dev`). The text below that section is the 12 Nov milestone's, kept for the record.
 
 The third milestone is built: **floors, rooms and stairs you can climb.** A new version of a drawing now gets a floor
 wherever its walls, glass and doors make a room, holes where the drawing marks lift shafts, voids and stair wells,
@@ -17,7 +22,8 @@ a test**; two small ones and the second half of a third are left (*What the revi
 (12 Nov, both yes) are under *Decisions*.
 
 Nothing has been put online or deployed. Everything runs on this laptop only. The work is committed on the branch
-`milestone-rooms` and merged into `main` (on this laptop only; nothing is pushed anywhere).
+`milestone-rooms` and merged into `main`. (On 17 Nov you pushed `main` to GitHub yourself; the door finder round is on
+`main` on this laptop and not pushed: pushing stays yours.)
 
 ## What to do now
 
@@ -134,30 +140,42 @@ reload the page. Until you do, the old server refuses new uploads and room-fix s
 2. **Your Revit suite:** **New version**, **Use the files of v1 again** (if that is no longer offered, upload
    `presidential suite_layout.dwg` from the project folder). On **Layers**, set layer **0** to *wall* and tick **Also
    holds loose furniture** beside it; **Build**. The rules line says "Doors and windows: door finder 2."
-3. On **Check**: the card "A folded door got no opening" is the wardrobe's bi-fold. Select the five wardrobe lines at
-   its end, **Set aside**, **Rebuild**: the bi-fold is found. The fire-hose cupboard is read as an opening: give it
+3. On **Check**: the card "A folded door got no opening" is the wardrobe's bi-fold. Its **Show** brings the five
+   wardrobe lines at the far end of its doorway into view: select those lines (not the card's "Select the door
+   symbol"), **Set aside**, **Rebuild**: the bi-fold is found. The fire-hose cupboard is read as an opening: give it
    **Not an opening**. The note "Door finder 2 read ... items of layer 0 as loose furniture" (about 1,600 in our
    tests) has **Select**: check that none of them is a wall.
-4. **Add a door here**: on a door-symbol card, or **Draw a line** with "The line makes: a door" across a wall, then
-   **Rebuild**: the door is cut.
+4. **Add a door here**: on a door-symbol card, or **Draw a line** with "The line makes: a door", clicking the two sides
+   of the doorway along the wall (the line is the door's width), then **Rebuild**: the door is cut.
 5. **The bank:** a new version of TEST_BANK (**New version**, **Use the files of v1 again** or the bank's two DWGs,
-   **Build**). The Check step notes "A stair lands in a space with no door" at the top of the north stair on Level 2: no
-   door is drawn there.
+   **Build**). The Check step notes "A stair's space has no door" at the top of the north stair on Level 2: no door is
+   drawn there.
 
 **The figures** (development figures, measured on the drawings the rules were made on; the test that counts is a drawing
 the finder has never seen): the Revit suite 7 → 15 of its 16 doorways (16 once the wardrobe lines are set aside); the
 four older drawings 139 of 143 and the tower 54 of 54, as before. Drawing by drawing: `docs/doors/GAPS.md`.
 
-**What is left:** the round's one review (the code, the six rules tried by two adversarial reviewers, the drawings'
-plots, and the Check step timed as staff use it), then the **sixth drawing**: one from another office that the finder
-has never seen, ideally a house with Thai labels. It decides whether door finder 2 stays the default (the bar is 80 %
-right).
+**The review (19 Nov).** Six reviewers went over the round: the code, the six rules tried on ordinary drafting cases
+by two adversarial reviewers, the five drawings plotted, and your path through the screens, timed. They found 32
+problems the tests did not catch; **30 are fixed** (two of them in door finder 2's rules: a door on a short wall drawn
+in lines only was widened, and "Set aside the lines across it" could take a whole long wall line; its checks were run
+again and pass as before), and a fresh check of the fixes found three more small ones in the screens, also fixed. Left:
+the house's open casement sashes are still built as glass fins outside the facade, and some older check cards have no
+"checked" answer. Details: `docs/doors/contract-issues/OR.md`.
+
+**Your Check step, timed** (a person's time estimated as on 12 Nov): the Revit suite about **24 minutes** with door
+finder 2 (about 37 with the first one), its second version about 9; the house about 24. The bar is 30 and 15.
+
+**What is left:** the **sixth drawing**: one from another office that the finder has never seen, ideally a house with
+Thai labels. It decides whether door finder 2 stays the default (the bar is 80 % right).
 
 **Checked once for the whole round (18 Nov):** unit 1281, the builder's 1201 (with its costliest runs), the API's 744
 (also with the real builder), every acceptance step, the eight old versions walk as on 9 Nov, the whole browser suite
 (416) and the viewer harness (76), all passing. Nothing old moved: versions already saved, and versions built the
 earlier way, are byte for byte as before. One acceptance script was corrected on the way (it compared a build made with
-the first door finder with one made with door finder 2); details in `docs/doors/contract-issues/OI.md`.
+the first door finder with one made with door finder 2); details in `docs/doors/contract-issues/OI.md`. After the
+review's fixes (19 Nov), the tests they touch were run again and pass: the builder's (with the doors golden), the
+staff app's 416, and in the browser the doors spec (both arms), plan-canvas, rooms, the web app and upload specs (52).
 
 ## What is new
 

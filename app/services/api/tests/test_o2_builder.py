@@ -7,8 +7,8 @@ Built by the real worker (test_u5_builder.py's `real`: the LocalJobRunner, a fre
   * the run's result names door finder 2 (`doorFinder`);
   * the model is BANK_NEW_RULE_SHA1, the bank built with the first door finder (test_r5_builder.py,
     test_r_rooms_golden.py): door finder 2 changes no record of the bank and floors no swing there (O1.md 3.11);
-  * the overlay has the note on the north stair that lands in a space with no door, on Level 2 (info), and no
-    door-symbol card (DRA-8: bank 0 / 0);
+  * the overlay has the note on the north stair's space with no door, on Level 2 (info; its words are OR's, R5-3), and
+    no door-symbol card (DRA-8: bank 0 / 0);
   * the saved version's recipe keeps `openings: 'v2'`, so the project's next draft keeps door finder 2.
 
 It runs only under WT_INTEGRATION=1: the marker `rooms_worker` with this module's RUN_WITHOUT_THE_FLAG False deselects
@@ -35,7 +35,8 @@ RUN_WITHOUT_THE_FLAG = False
 
 #: the options a new draft gets in this round: the three rule keys and the door finder (DR-3.1.2)
 DRAFT_KEYS = (*NEW_RULES, *NEW_FINDER)
-STAIR_NOTE = 'A stair lands in a space with no door'
+#: the note's title (OR, R5-3: neutral, the stair may start or land in the space; docs/doors/contract-issues/OR.md)
+STAIR_NOTE = "A stair's space has no door"
 
 
 def test_bank_new_draft_v2(real: TestClient) -> None:  # noqa: F811
@@ -59,7 +60,7 @@ def test_bank_new_draft_v2(real: TestClient) -> None:  # noqa: F811
     overlay = api.get(f'{b["url"]}/overlay').json()
     notes = [f for f in overlay['flags'] if f['kind'] == 'room-open' and f['title'] == STAIR_NOTE]
     assert [(f['floor'], f['severity']) for f in notes] == [('L2', 'info')], notes
-    assert 'In Walk it is reached by double-clicking the stair.' in notes[0]['detail']
+    assert 'In Orbit, double-click its floor to walk there.' in notes[0]['detail']
     assert not [f for f in overlay['flags'] if f['kind'] == 'door-symbol'], 'DRA-8: no door-symbol card on the bank'
     r = api.post(f'{b["url"]}/save', json=SAVE)
     assert r.status_code == 201, r.text[:600]

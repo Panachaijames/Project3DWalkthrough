@@ -65,7 +65,7 @@ below is 0 / 0). Door finder 2, the whole builds with the fixture mappings (the 
 | Bank L1 | 0 / 0 | 0 | |
 | Bank L2 | 0 / 0 | 0 | (the north stair's note is a room note, section 4.3) |
 | House ground | 0 / 0 | 1 | none: the one row is a glass door in a glass screen (`WALL-GL`, glass role) |
-| House upper | 0 / 1 | 6 | the note "1 door symbol stands in no wall": a door-role swing on `XR_L44 Plan$0$A-DOOR` whose arcs cover less than half its gap, 0.30 m from the wall; the other five rows raise nothing: a glass door in a glass screen and four casement sashes on `WIN` (window role) at windows that were found |
+| House upper | 1 / 0 (OR, 19 Nov; 0 / 1 before) | 6 | check: "A door symbol got no opening", a door-role swing on `XR_L44 Plan$0$A-DOOR` standing on a partition drawn as one wall line (0.30 m from the wall solid, which holds no single line): **Add a door here** cuts it through that line (OR.md, R5-1); before the review it was the floor note "1 door symbol stands in no wall". The other five rows raise nothing: a glass door in a glass screen and four casement sashes on `WIN` (window role) at windows that were found |
 | Old suite | 0 / 0 | 0 | |
 | Tower L29, L30 | 0 / 0 each | 0 | |
 | Revit suite, layer 0 declared | 1 / 1 | 3 | check: "A folded door got no opening" (SR-03's folded leaves, 0.56 m on A-DOOR, at (9.665, 2.844)); info: the note "2 door symbols stand in no wall" (the riser's double doors' two second leaves, cut by the crop, 0.81 m from any wall) |
@@ -83,9 +83,11 @@ the rest join the note) and upper floor 0 / 1; the bank's L1 0 / 0.
 | The owner's roles | 0 / 0 | 0 / 1: the note "8 door symbols stand in no wall" |
 
 **DRA-8's bars, all met:** bank 0 / 0; tower 0 / 0; old suite 0; house at most 2 / at most 1 check (0 and 0 with the
-fixture, 2 and 0 with the suggestion); the Revit suite 1 check (SR-03, the main session's decision after OD's gate) and
+fixture, 2 and 0 with the suggestion; in whole builds since OR's review 0 and 1 with the fixture: the upper door on a
+one-line partition is a card); the Revit suite 1 check (SR-03, the main session's decision after OD's gate) and
 at most 2 info (1); the owner's roles 0 check and one floor note. That note counts 8 symbols, not DR-3.2's 6: the
-riser's two second leaves stand in no wall too (O1.md 3.5).
+riser's two second leaves stand in no wall too (O1.md 3.5). The note now says why and how to answer it: set the layer of
+a wall to wall, a cabinet layer mapped as door to furniture; a symbol cut by the drawing's edge needs nothing (OR.md).
 
 ## 4. The Revit suite under the three role sets, both finders (DRA-18)
 
@@ -141,16 +143,19 @@ which those roles leave out. Set layer 0 to wall (STATUS, "What to do now").
 
 ### 4.3 The bank's north stair (DRA-19)
 
-One info note on Level 2, "A stair lands in a space with no door", at (-1.966, 12.231) on the north strip. None with the
-first finder. With the owner's railing role for `A-FLOR-HRAL-MBND`, one on each floor, as DR-3.8 expects. The drawing
+One info note on Level 2, "A stair's space has no door" (OR's words; "A stair lands in a space with no door" before),
+at (-1.966, 12.231) on the north strip. None with the first finder. With the owner's railing role for `A-FLOR-HRAL-MBND`, one on each floor, as DR-3.8 expects. The drawing
 has no door there (DR-3.8: 23 items, none on a door layer); staff can add one by hand if the architect confirms it.
 
 ## 5. What staff still fix by hand
 
 * **SR-03, the bi-fold behind the wardrobe joinery** (the suite). Five layer-0 lines (`511B`, `511C`, `511D`, `511F`,
   `5120`) pair into a wall at the opening's south end, so no gap is read. Its check card "A folded door got no opening"
-  says the wall is drawn on across it and that lines at its ends may close the doorway. Fix: select the five lines,
-  **Set aside**, **Rebuild**. Rule (c) then reads a 2.225 m folding door, and the suite is 16 of 16 (OD's measure).
+  says that line work at the far end of the doorway may close it, and its **Show** takes those lines in (OR.md, R6-2).
+  Fix: select the five lines (not the card's "Select the door symbol"), **Set aside**, **Rebuild**. Rule (c) then reads
+  a 2.225 m folding door, and the suite is 16 of 16 (OD's measure).
+* **A door on a partition drawn as one wall line** (the house's upper floor): its card offers **Add a door here**, which
+  is cut through the single line (OR.md, R5-1).
 * **The fire-hose niche** (the suite's one extra with layer 0 declared): a 0.80 m gap holding an equipment cabinet on
   `M-EQPM` (mapped ignore). Fix: **Not an opening**.
 * **The owner's roles on the suite** (layer 0 = other): set layer 0 to **wall** on the Layers step; then tick "Also holds
@@ -175,5 +180,15 @@ drawings as drawn changes.
 
 ## 7. Not measured here
 
-* **DRA-24**, the whole Check step timed by a staff-path reviewer on the Revit suite and the house: OR's (DR-7.7).
 * **The sixth drawing** (DR-7.9): the next held-out figure, when a drawing arrives.
+
+DRA-24 (the whole Check step timed by a staff-path reviewer on the Revit suite and the house) was measured by OR's
+staff-path reviewer: `contract-issues/OR.md`, section 3.
+
+## 8. Known artefacts left after the review (OR.md)
+
+* **The house's open casement sashes** (upper floor, north facade): door finder 2 lists them as swing leaves and FID-2
+  leaves their slivers of floor out, but the builder still builds each sash, drawn as a thin rectangle on `WIN`, as a
+  full-height glass part: eight 0.40 - 0.78 m glass fins stand outside the facade, now over no floor (one keeps a
+  0.06 m2 strip of plate round it). DR-3.6 left the glass reading untouched on purpose; taking swing items out of it is a
+  model change of its own, left for a later round (R5-4).

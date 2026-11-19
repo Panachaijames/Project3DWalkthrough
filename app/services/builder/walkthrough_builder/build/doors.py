@@ -11,6 +11,7 @@
                                           sees, and every line when extras() failed)
     added_records(F, mine) -> (ops, rows, segments)   the openings staff added by hand (DR-3.2.6, question 2)
     answered(row, segments) -> bool       a door-symbol row an added opening covers (DR-3.2.1)
+    on_single_line(row, lines) -> bool    a door-symbol row standing on a wall drawn as a single line (OR, R5-1)
 
 Identity, not keys. Door finder 2 names items by the app reader's keys (`d['k']`), and DR-3.6 / DR-3.7 match them "by
 key". Here they are matched by identity instead, which gives the same items wherever there are keys and also works on a
@@ -49,6 +50,11 @@ ADD_DEPTH = 0.6
 ADD_SUBTYPE = 'added by hand'
 #: a door-symbol row is answered when both ends of its span lie this close to an added opening's segment (DR-3.2.1)
 ANSWER_REACH = 0.3
+#: two lines run along each other within this many degrees (a sliding leaf's row and a door added beside it; a symbol's span
+#: and a single wall line)
+ALONG_DEG = 3.0
+#: a door-symbol row stands on a single wall line within this of the line, across it (OR, R5-1)
+LINE_REACH = 0.10
 
 
 def v2(X) -> bool:
@@ -223,13 +229,16 @@ def _lines(g) -> list:
 def added_records(F: dict, mine: list[tuple[int, dict]]) -> tuple[list[dict], list[dict], list[tuple]]:
     """The openings staff added by hand on one floor (DR-3.2.6) -> (records for F['ops'] in the build frame, the report's
     fixes.addedOpenings rows { fix, matched: the opening's id or None }, the built ones' segments in the floor's sheet
-    frame). mine: [(index in fixes.addedOpenings, the fix)] of the floor, in order. Each is moved onto the centre line
-    of the wall it crosses (wall_section on the floor's wall solid F['W']) and cut as a door or a window, `<floor>-A<nn>`
-    (nn: its place among the floor's added openings), with the fix's head and sill (else the builder's rule for any
-    door or window: the names, the floor's, the drawing's or the project's); with no wall within reach it is not built."""
+    frame: each as built and as staff drew it, so a door-symbol row is answered by either: OR, R1-4). mine: [(index in
+    fixes.addedOpenings, the fix)] of the floor, in order. Each is moved onto the centre line of the wall it crosses
+    (wall_section on the floor's wall solid F['W'] with its single-line walls F['S'], 0.06 m thick: OR, R5-1) and cut as
+    a door or a window, `<floor>-A<nn>` (nn: its place among the floor's added openings), with the fix's head and sill
+    (else the builder's rule for any door or window: the names, the floor's, the drawing's or the project's); with no
+    wall within reach it is not built."""
     key = F['cfg']['key']
     s = F.get('shift') or (0.0, 0.0)
-    W = unary_union([p for w in F.get('W') or [] for p in polys(w)]) if F.get('W') else None
+    walls = [p for w in (F.get('W') or []) + (F.get('S') or []) for p in polys(w)]
+    W = unary_union(walls) if walls else None
     ops, rows, segs = [], [], []
     for n, (fi, f) in enumerate(mine, 1):
         a = (float(f['a'][0]) + s[0], float(f['a'][1]) + s[1])
@@ -253,15 +262,76 @@ def added_records(F: dict, mine: list[tuple[int, dict]]) -> tuple[list[dict], li
         ops.append(rec)
         rows.append({'fix': fi, 'matched': rec['id']})
         segs.append(((a2[0] - s[0], a2[1] - s[1]), (b2[0] - s[0], b2[1] - s[1])))
+        segs.append(((float(f['a'][0]), float(f['a'][1])), (float(f['b'][0]), float(f['b'][1]))))   # as drawn (R1-4)
     return ops, rows, segs
+
+
+def _frame(a, b):
+    """The unit direction and length of the segment a-b, or None when it has none."""
+    L = math.dist(a, b)
+    if L < 1e-6:
+        return None
+    return ((b[0] - a[0]) / L, (b[1] - a[1]) / L), L
 
 
 def answered(row: dict, segs: list[tuple]) -> bool:
     """A door-symbol row is answered when an added opening covers its span: both span ends within ANSWER_REACH of its
-    segment (DR-3.2.1; the floor's sheet frame)."""
+    segment (DR-3.2.1; the floor's sheet frame; segs: each built added opening as built and as drawn, OR R1-4). A
+    sliding leaf's span is the leaf, which a leaf parked in its pocket holds beside the doorway: its row is answered
+    too by an added opening along the same wall line (ALONG_DEG, both its ends within ANSWER_REACH of the span's line)
+    that overlaps the span or has an end within ANSWER_REACH of one of the span's ends (OR, R1-2)."""
     sp = row.get('span')
     if not sp or not segs:
         return False
     p, q = Point(sp[0]), Point(sp[1])
-    return any(LineString([a, b]).distance(p) <= ANSWER_REACH and LineString([a, b]).distance(q) <= ANSWER_REACH
-               for a, b in segs)
+    if any(LineString([a, b]).distance(p) <= ANSWER_REACH and LineString([a, b]).distance(q) <= ANSWER_REACH
+           for a, b in segs):
+        return True
+    fr = _frame(sp[0], sp[1]) if row.get('kind') == 'sliding leaf' else None
+    if fr is None:
+        return False
+    (ux, uy), L = fr
+    cos_along = math.cos(math.radians(ALONG_DEG))
+    for a, b in segs:
+        g = _frame(a, b)
+        if g is None or abs(g[0][0] * ux + g[0][1] * uy) < cos_along:
+            continue
+        if max(abs((x[0] - sp[0][0]) * -uy + (x[1] - sp[0][1]) * ux) for x in (a, b)) > ANSWER_REACH:
+            continue
+        t = sorted((x[0] - sp[0][0]) * ux + (x[1] - sp[0][1]) * uy for x in (a, b))
+        if min(t[1], L) - max(t[0], 0.0) > 0 or min(abs(x - y) for x in t for y in (0.0, L)) <= ANSWER_REACH:
+            return True
+    return False
+
+
+def sheet_lines(lines, shift) -> list:
+    """Lines of the build frame (a floor's single-line walls, bank.read_floor's `singles_src`) -> the floor's sheet frame
+    (less its shift), where the detector's rows are."""
+    sx, sy = shift or (0.0, 0.0)
+    return [LineString([(x - sx, y - sy) for x, y in g.coords]) for g in lines or [] if not g.is_empty]
+
+
+def on_single_line(row: dict, lines) -> bool:
+    """Does a door-symbol row stand on a wall drawn as a single line (OR, R5-1)? Its span runs along one of the floor's
+    single wall lines (`lines`: LineStrings in the floor's sheet frame; the builder's single-line items, which the
+    detector's wall solid does not hold): parallel within ALONG_DEG, both span ends within LINE_REACH of the line, over
+    half of the span or more. Such a symbol stands at a wall: it gets a card (out/overlay.py), not the floor note."""
+    sp = row.get('span')
+    fr = _frame(sp[0], sp[1]) if sp else None
+    if fr is None or not lines:
+        return False
+    (ux, uy), L = fr
+    cos_along = math.cos(math.radians(ALONG_DEG))
+    for g in lines:
+        cs = list(g.coords)
+        for c, d in zip(cs, cs[1:]):
+            h = _frame(c, d)
+            if h is None or abs(h[0][0] * ux + h[0][1] * uy) < cos_along:
+                continue
+            (vx, vy), _l = h
+            if max(abs((x[0] - c[0]) * -vy + (x[1] - c[1]) * vx) for x in sp) > LINE_REACH:
+                continue
+            t = sorted((x[0] - sp[0][0]) * ux + (x[1] - sp[0][1]) * uy for x in (c, d))
+            if min(t[1], L) - max(t[0], 0.0) >= 0.5 * L:
+                return True
+    return False

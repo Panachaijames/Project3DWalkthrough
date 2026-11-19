@@ -96,8 +96,14 @@ describe('the doors and windows added by hand (DR-3.2.6)', () => {
     expect(addedText(a1)).toBe('Door added by hand (9.50, 4.50) – (10.40, 4.50)');
     // the build made the door (moved onto the wall's centre line), not the window
     const built: OverlayFloor = { ...ground, openings: [...ground.openings, { id: 'ground-A01', kind: 'door', a: [9.5, 4.52], b: [10.4, 4.52], flagged: false, fixed: true }] };
-    rows = fixRows(s, 'ground', built, false, []);
+    // "finds no wall": the builder's own flag for the window (OR, R6-5: a door just drawn, while its save is on its way,
+    // is in no build and the build is not stale yet: no flag for it, no note); a caller with no flags: the build shows none
+    const noWall: Flag = { id: 'fix-unmatched:ground:x', kind: 'fix-unmatched', floor: 'ground', severity: 'check',
+      title: 'An added opening finds no wall', detail: '', at: [20.5, 20], bbox: [20, 20, 21, 20], ref: { fix: 1, a: a2.a, b: a2.b } };
+    rows = fixRows(s, 'ground', built, false, [noWall]);
     expect(rows.map(r => [r.waiting, r.note ?? null])).toEqual([[false, null], [false, FINDS_NO_WALL]]);
+    expect(fixRows(s, 'ground', built, false, []).map(r => r.note ?? null)).toEqual([null, null]);
+    expect(fixRows(s, 'ground', built, false).map(r => r.note ?? null)).toEqual([null, FINDS_NO_WALL]);
     expect(addedOpeningOf(a1, built)?.id).toBe('ground-A01');
     expect(addedFixOfOpening(s, 'ground', built.openings.at(-1)!)).toEqual({ fix: a1, index: 0 });
     expect(addedFixOfOpening(s, 'ground', built.openings[0]!)).toBeNull();          // ground-001 is no added opening

@@ -338,8 +338,9 @@ def expect(variant: str, items: dict) -> dict:
     if variant == 'folded':
         row = {'kind': 'folded leaves', 'keys': sorted(items['leaves']), 'layer': 'A-DOOR', 'role': 'door',
                'hinge': None, 'closed': None, 'open': None, 'r': 0.564, 'sweep': None, 'leaf': True,
-               'span': [[4.925, 5.2], [4.925, 4.4712]], 'at': [5.2039, 4.8598], 'bbox': [3.7039, 3.3598, 6.7039, 6.3598],
+               'span': [[4.925, 5.2], [4.925, 4.4712]], 'at': [5.2039, 4.8598], 'bbox': [3.7039, 1.3, 6.7039, 6.3598],
                'nearWall': 0.364, 'nearOpening': 5.17, 'across': [], 'why': 'no-gap'}
+        # (the bbox takes in the far end of the doorway, where the wall solid starts again, 0.3 m round it: OR, R6-2)
         return {'v1': {'records': [entrance(1, swap=True)], 'source': 'measured',
                        'why': 'no gap is looked for from a wall end that is not square (the joinery panel stands on past '
                               'it on one face), and a bi-fold is read only in a gap'},

@@ -120,18 +120,21 @@ printed by detect_floor.
     capped at the stretch) 55 % of it or more and the stretch at most the radii + 0.20 m; or a sliding leaf (a door-role
     line pair or thin rectangle, not a swing's leaf) parked beyond one end: parallel, within t/2 + 0.05 m of the centre
     line, overlapping the stretch by 0.15 m at most, running on 0.4 m or more past the end, at least 70 % of the stretch
-    and the stretch at most the leaf + 0.20 m, its part past the end 80 % inside the wall solid. Framed: door-role line
-    work within 0.10 m of both stretch ends. Alone: the wall solid without the strips that pass these three covers 10 %
-    of the stretch at most, on its centre line and 0.05 m outside each face. The wall goes on: that solid has material
-    on the centre line within 0.15 m beyond both ends. The lines keep the wall role everywhere else.
+    and the stretch at most the leaf + 0.20 m, its part past the end 80 % inside the wall solid, which closes the pocket
+    past the leaf's far end. Framed: door-role line work within 0.03 m of both stretch ends. Alone: the wall solid
+    without the strips that pass these three covers 10 % of the stretch at most, on its centre line and 0.05 m outside
+    each face. The wall goes on: that solid has material on the centre line within 0.15 m beyond both ends, and the
+    opening the strip leaves (to where that material starts) is no wider than the radii, or the leaf, + 0.20 m and
+    opens into no cross wall's notch. The lines keep the wall role everywhere else.
  b. A swing cut by the drawing's edge: when no leaf is found toward an arc's open end and that end lies within 0.02 m
     of the boundary of the minimum rotated rectangle of the floor's kept items (a view cropped through the door), the
     leaf is looked for once more toward the closed tip turned 90 deg about the hinge, to the open side; the leaf found
     must end on that boundary too.
- c. A bi-fold drawn folded: in a gap with no swings, door-role leaf sides 0.3-1.2 m long at 45-90 deg to the gap with
+ c. A bi-fold drawn folded: in a gap with no swings, door-role leaf sides 0.3-1.2 m long at 40-90 deg to the gap with
     one end on the wall line inside it (sides 12-70 mm apart are one leaf), joined end to end (0.02 m) with mirror
     slants and equal lengths, two leaves or more stacked against a wall end, together 70 % of the gap or more: a door,
-    'folding (leaves drawn open)', confidence 0.7. extras() also lists such chains that no opening used, found along the
+    'folding (leaves drawn open)', confidence 0.7, where door finder 1 reads no low wall, frame-only unit or screen
+    there. extras() also lists such chains that no opening used, found along the
     line of a wall face and stacked against its end (why 'no-gap' where no gap was read, as at SR-03, whose wall end the
     wardrobe joinery swallows).
  d. A head drawn dashed across a doorless opening: non-continuous lines (any kept layer but stair) along both faces of
@@ -142,9 +145,17 @@ printed by detect_floor.
     (a wall-role fill 0.04 m or more thick, a column-role item, a door-role item) loses the wall role for the whole
     detection. A named layer that is not wall-role is refused (ValueError).
  f. The mouth of a recess: a passage whose mouth stands in front of a door or window found 0.05-0.85 m behind it
-    (clear, face to face), parallel within 5 deg, its span covering 80 % of that opening, is no opening.
+    (clear, face to face), parallel within 5 deg, its span covering 80 % of that opening, and closed on both sides by
+    wall material with no other opening on them, is no opening.
  extras(fl, ops), after finish: symbolsUnmatched (the door symbols no opening used, with where they were dropped),
     swingItems (the arcs read as door or casement swings, and their leaves) and furnitureItems (rule e).
+The end-of-round review's fixes (19 Nov 2026, app/docs/doors/contract-issues/OR.md; the gate run again, as before):
+rule (a)'s opening fits its symbol and opens no cross wall's notch, its frames stand at the stretch ends (0.03 m), and a
+parked leaf's pocket is closed past its far end (R3-1, R3-4, R4-1); rule (c) reads only where door finder 1 has no
+reading of its own, at 40 deg (R3-3, R4-5); rule (f) needs a recess closed on both sides (R3-2); the leaf limits carry
+EPS (R4-6); in extras(), the lines across a doorway are its own pieces only (R1-1, R4-2), a leaf parked beside a found
+opening and the lines of one leaf give no row or one row (R3-5, R4-8), leaf_rows pairs lines in numpy (R4-7), and a
+no-gap chain's bbox takes in the far end of its doorway (R6-2).
 """
 import argparse, json, math, sys, time
 from pathlib import Path
@@ -208,21 +219,38 @@ PARK_POCKET = 0.8          # its part past the end lies this share inside the wa
 LEAF_PAIR_MIN = 0.015      # m: two door-role lines this far apart at least ... Same at x0.5-1.5
 LEAF_PAIR_MAX = 0.07       # m: ... and this far at most are a leaf's two faces (line_leaves' 15-70 mm; also a thin panel's
                            #    width). Same 0.041-0.2; at 0.039 the suite's pocket leaves (lines 0.04 m apart) are lost
-LEAF_LEVEL = 0.03          # m: their ends are level within this (line_leaves). Same at x0.5-1.5
+LEAF_LEVEL = 0.03          # m: their ends are level within this (line_leaves). Same at x0.5-1.5. LEAF_PAIR_MIN, LEAF_PAIR_MAX
+                           #    and this are compared with EPS in door finder 2's own code (rule a, extras), as every new
+                           #    limit is: a leaf drawn 70 mm thick was found or lost by where it sat (OR, 19 Nov: R4-6);
+                           #    line_leaves (door finder 1's code) compares its own copies as before
 LEAF_MIN = 0.4             # m: a sliding leaf is this long at least (line_leaves, screen_leaves). Same at x0.5-1.5
 LEAF_PARALLEL = 3.0        # deg: a parked leaf's lines (or panel) run along the stretch within this (line_leaves' 3 deg;
                            #    DR-2.1). Compared as line_leaves does, without EPS. Same at x0.5-1.5 (the gate's sweep, 17
                            #    Nov: nine runs, factors 0.5, 0.8, 0.95, 1.05, 1.2, 1.5)
 LEAF_STRAIGHT = 0.01       # m: ... and each line's two ends lie this level across the stretch at most (line_leaves' 1 cm,
                            #    28 Oct). Compared as line_leaves does, without EPS. Same at x0.5-1.5 (the gate's sweep)
-CARRIED_FRAME = 0.10       # m: door-role line work (a frame, a jamb, a leaf) lies within this of BOTH stretch ends ... Same at
-                           #    x0.5-1.5 (on C1-1's three scenes this test is the one that keeps v1's reading)
+CARRIED_FRAME = 0.03       # m: door-role line work (a frame, a jamb, a leaf) lies within this of BOTH stretch ends ... Same at
+                           #    x0.5-1.5 (on C1-1's three scenes this test is the one that keeps v1's reading). 0.03, not the
+                           #    0.10 of before (OR, 19 Nov: R4-1): Revit's carried lines run frame to frame, so the suite's
+                           #    nine strips have door line work 0.00-0.01 m from their ends; 0.10 also took a door whose
+                           #    jambs stand 0.05-0.10 m inside a short untrimmed front (a cupboard between two side walls)
+                           #    and read it wall to wall
 CARRIED_FRAME_LAT = 0.05   # m: ... and within t/2 + this across. Same at x0.5-1.5
 CARRIED_ALONE = 0.10       # the wall solid without the owned strips covers this share of the stretch at most (on its centre
                            #    line and on the lines CARRIED_OUTSIDE outside each face). Same 0.05-0.5
 CARRIED_OUTSIDE = 0.05     # m. Same at x0.5-1.5
 CARRIED_GOES_ON = 0.15     # m: that solid has material on the centre line within this beyond both ends. Same 0.075-0.6
-                           #    (D1: 0.05-0.40); at 0.03 every carried strip fails (the frames are 0.035-0.05 m)
+                           #    (D1: 0.05-0.40); at 0.03 every carried strip fails (the frames are 0.035-0.05 m). The opening
+                           #    the strip leaves, from where that material stops before the stretch to where it starts after
+                           #    it, is held to test 2's size cap too (OR, 19 Nov: R3-1, R4-1)
+CARRIED_CROSS = 0.5        # where that opening runs on past the stretch (a frame's slot, 0.025-0.05 m on the suite), wall
+                           #    material on the lines CARRIED_OUTSIDE outside the faces covers less than this share of it: more
+                           #    is a cross wall standing over a T junction's notch, which the doorway must not open (OR, 19
+                           #    Nov: R3-1, R4-1; a notch under a cross wall drawn in lines only is covered whole, the suite's
+                           #    slots not at all)
+PARK_CLOSED = 0.10         # m: past a parked leaf's far end the wall solid (every strip in it) holds PARK_POCKET of this: the
+                           #    leaf faces the stretch with its pocket's mouth, not its back (OR, 19 Nov: R3-4). The suite's
+                           #    four pocket doors: closed over the whole 0.10 m
 # (b) a swing cut by the drawing's edge
 CROP_TOL = 0.02            # m: the arc's open end, and the leaf's far end, lie within this of the floor's edge (the minimum
                            #    rotated rectangle of its kept items; the unit doors' ends lie 0.001 m off it). Same 0.005-0.1
@@ -230,7 +258,9 @@ CROP_TOL = 0.02            # m: the arc's open end, and the leaf's far end, lie 
 # (c) a bi-fold drawn folded
 FOLD_SIDE_MIN = 0.3        # m: a folded leaf's side is this long at least ... Same at x0.5-1.5 (SR-03's sides: 0.564 m)
 FOLD_SIDE_MAX = 1.2        # m: ... and this long at most. Same at x0.5-1.5
-FOLD_ANGLE = 45.0          # deg: a leaf stands at this angle to the wall line or more (SR-03's: about 75). Same at x0.5-1.5
+FOLD_ANGLE = 40.0          # deg: a leaf stands at this angle to the wall line or more (SR-03's: about 75). Same at x0.5-1.5.
+                           #    40, not 45: a bi-fold is commonly drawn 45 deg open, and 45 compared with no margin found it
+                           #    or lost it by where the plan sat on the sheet (OR, 19 Nov: R4-5)
 FOLD_REACH = 0.05          # m: its near end lies within t/2 + this of the wall line. Same at x0.5-1.5
 FOLD_SPAN = 0.10           # m: ... and within this of the gap along it. Same at x0.5-1.5
 FOLD_THICK_MIN = 0.012     # m: two parallel sides this far apart at least ... Same at x0.5-1.5
@@ -261,18 +291,21 @@ RECESS_DEPTH = 0.85        # m: ... to: the suite's mouths 0.20 m, L30-028 0.30,
                            #    Same 0.60-1.09 (as D1); at 0.59 ground-030 comes back, at 1.10 GW-10 is lost
 RECESS_ANGLE = 5.0         # deg: the passage and the opening behind it are parallel within this. Same at x0.5-1.5
 RECESS_COVER = 0.8         # the passage's span covers this share of the opening behind it. Same 0.1-1.0 (every hit covers 1.0)
+RECESS_SIDE = 0.8          # the space between them is a recess: wall material along both its sides over this share of the
+                           #    clear depth, and no other opening on them (OR, 19 Nov: R3-2; a doorway across a corridor from a
+                           #    door, or a lobby's entrance, is no recess). The five mouths (f) removes: closed on both sides
 RULE_CONSTANTS = {
     'a': ('CARRIED_MIN', 'CARRIED_MAX', 'CARRIED_REACH', 'CARRIED_ANGLE', 'CARRIED_SHARE', 'CARRIED_SLACK', 'PARK_LAT',
           'PARK_OVERLAP', 'PARK_APART', 'PARK_RUN', 'PARK_SHARE', 'PARK_POCKET', 'LEAF_PAIR_MIN', 'LEAF_PAIR_MAX',
           'LEAF_LEVEL', 'LEAF_MIN', 'LEAF_PARALLEL', 'LEAF_STRAIGHT', 'CARRIED_FRAME', 'CARRIED_FRAME_LAT', 'CARRIED_ALONE',
           'CARRIED_OUTSIDE',
-          'CARRIED_GOES_ON'),
+          'CARRIED_GOES_ON', 'CARRIED_CROSS', 'PARK_CLOSED'),
     'b': ('CROP_TOL',),
     'c': ('FOLD_SIDE_MIN', 'FOLD_SIDE_MAX', 'FOLD_ANGLE', 'FOLD_REACH', 'FOLD_SPAN', 'FOLD_THICK_MIN', 'FOLD_THICK_MAX',
           'FOLD_PARALLEL', 'FOLD_JOINT', 'FOLD_MIRROR', 'FOLD_SLANT', 'FOLD_EQUAL', 'FOLD_STACK', 'FOLD_SHARE'),
     'd': ('HEAD_SHARE', 'HEAD_ANGLE', 'HEAD_RUN'),
     'e': ('FURN_TOUCH', 'FURN_BAND'),
-    'f': ('RECESS_MIN', 'RECESS_DEPTH', 'RECESS_ANGLE', 'RECESS_COVER'),
+    'f': ('RECESS_MIN', 'RECESS_DEPTH', 'RECESS_ANGLE', 'RECESS_COVER', 'RECESS_SIDE'),
 }
 # The evidence sentences of the new rules (records' 'evidence'); subtype FOLDING is rule (c)'s door.
 CARRIED_SENTENCE = 'wall lines carried across the opening left out (a door symbol stands in it)'          # rule (a)
@@ -442,7 +475,8 @@ class DoorSymbols:
             if p.poly is None or 'door' not in p.roles or p.roles & {'wall', 'column', 'window', 'glass'} or p.i in self.leafp:
                 continue
             r = leaf_rect(p)
-            if r and LEAF_PAIR_MIN <= r[2] <= LEAF_PAIR_MAX and r[3] >= LEAF_MIN - EPS: self.rects.append((r[0], r[1]))
+            if r and LEAF_PAIR_MIN - EPS <= r[2] <= LEAF_PAIR_MAX + EPS and r[3] >= LEAF_MIN - EPS:
+                self.rects.append((r[0], r[1]))
         self._full = None
 
     @property
@@ -456,14 +490,16 @@ def owned_by_swings(D, a, u, n, s0, s1, lm, t):
     """Rule (a), test 2, swings: door-role arcs hinged within CARRIED_REACH of the stretch s0..s1 (along u from a; its
     centre line lm across) and within t/2 + CARRIED_REACH across, with an arc end in the same box and the hinge-to-end
     chord along the stretch (CARRIED_ANGLE); the radii, each capped at the stretch, make up CARRIED_SHARE of it, and the
-    stretch is no longer than the radii + CARRIED_SLACK (it belongs to the symbol, not to a short untrimmed wall)."""
-    if not len(D.R): return False
+    stretch is no longer than the radii + CARRIED_SLACK (it belongs to the symbol, not to a short untrimmed wall).
+    -> the widest opening the swings own (the radii + CARRIED_SLACK), or 0.0 when they own none (carried_across holds
+    the opening the strip leaves to it as well)."""
+    if not len(D.R): return 0.0
     L = s1 - s0
     reach, box = CARRIED_REACH + EPS, t / 2 + CARRIED_REACH + EPS
     A, U, N = np.array(a, dtype=float), np.array(u, dtype=float), np.array(n, dtype=float)
     sh, lh = (D.H - A) @ U, (D.H - A) @ N
     own = (sh >= s0 - reach) & (sh <= s1 + reach) & (np.abs(lh - lm) <= box)
-    if not own.any(): return False
+    if not own.any(): return 0.0
     cos_a = math.cos(math.radians(CARRIED_ANGLE))
     end_ok = np.zeros(len(D.R), dtype=bool)
     for E in D.E:
@@ -472,9 +508,10 @@ def owned_by_swings(D, a, u, n, s0, s1, lm, t):
         cs = np.abs(v @ U) / np.maximum(np.hypot(v[:, 0], v[:, 1]), 1e-12)
         end_ok |= (st >= s0 - reach) & (st <= s1 + reach) & (np.abs(le - lm) <= box) & (cs >= cos_a)
     own &= end_ok
-    if not own.any(): return False
+    if not own.any(): return 0.0
     closes, rsum = float(np.minimum(D.R[own], L).sum()), float(D.R[own].sum())
-    return closes >= CARRIED_SHARE * L - EPS and L <= rsum + CARRIED_SLACK + EPS
+    if closes >= CARRIED_SHARE * L - EPS and L <= rsum + CARRIED_SLACK + EPS: return rsum + CARRIED_SLACK
+    return 0.0
 
 
 def owned_by_leaf(D, a, u, n, s0, s1, lm, t):
@@ -483,7 +520,9 @@ def owned_by_leaf(D, a, u, n, s0, s1, lm, t):
     leaf, parallel (LEAF_PARALLEL, each line straight within LEAF_STRAIGHT) and within t/2 + PARK_LAT of the centre
     line; it overlaps the stretch by PARK_OVERLAP at most and starts PARK_APART beyond it at most, runs on PARK_RUN or
     more past one end, is PARK_SHARE of the stretch long or more and the stretch is no longer than the leaf +
-    CARRIED_SLACK, and its part past the end lies PARK_POCKET inside the wall solid (a pocket)."""
+    CARRIED_SLACK, and its part past the end lies PARK_POCKET inside the wall solid (a pocket), which is closed past the
+    leaf's far end (PARK_CLOSED: the pocket's back, not its mouth, lies away from the stretch).
+    -> the widest opening the leaf owns (its length + CARRIED_SLACK), or 0.0."""
     SI, L = D.SI, s1 - s0
     lat = t / 2 + PARK_LAT + EPS
     leaves = []
@@ -499,8 +538,9 @@ def owned_by_leaf(D, a, u, n, s0, s1, lm, t):
             for y in range(x + 1, len(kk)):
                 p_, q_ = kk[x], kk[y]
                 if p_ in used or q_ in used: continue
-                if not (LEAF_PAIR_MIN <= abs((la[p_] + lb[p_]) / 2 - (la[q_] + lb[q_]) / 2) <= LEAF_PAIR_MAX): continue
-                if abs(q0[p_] - q0[q_]) > LEAF_LEVEL or abs(q1[p_] - q1[q_]) > LEAF_LEVEL: continue
+                if not (LEAF_PAIR_MIN - EPS <= abs((la[p_] + lb[p_]) / 2 - (la[q_] + lb[q_]) / 2) <= LEAF_PAIR_MAX + EPS):
+                    continue
+                if abs(q0[p_] - q0[q_]) > LEAF_LEVEL + EPS or abs(q1[p_] - q1[q_]) > LEAF_LEVEL + EPS: continue
                 used |= {p_, q_}
                 leaves.append((float(min(q0[p_], q0[q_])), float(max(q1[p_], q1[q_])), float((la[p_] + la[q_]) / 2)))
     for c0, c1 in D.rects:
@@ -516,8 +556,12 @@ def owned_by_leaf(D, a, u, n, s0, s1, lm, t):
         elif q0_ < s0 - PARK_RUN + EPS: st, ln = q0_, s0 - q0_
         else: continue
         p0 = add(a, add(mul(u, st), mul(n, ll_)))
-        if sum(y - x for x, y in D.full.cover(p0, u, ln)) >= PARK_POCKET * ln - EPS: return True
-    return False
+        if sum(y - x for x, y in D.full.cover(p0, u, ln)) < PARK_POCKET * ln - EPS: continue
+        f0 = q1_ if st == s1 else q0_ - PARK_CLOSED              # past the leaf's far end: the pocket's back (R3-4)
+        pf = add(a, add(mul(u, f0), mul(n, ll_)))
+        if sum(y - x for x, y in D.full.cover(pf, u, PARK_CLOSED)) < PARK_POCKET * PARK_CLOSED - EPS: continue
+        return (q1_ - q0_) + CARRIED_SLACK
+    return 0.0
 
 
 def framed_stretch(D, a, u, n, s0, s1, lm, t):
@@ -544,7 +588,11 @@ def carried_across(fl, pieces, segs, pairs, SI, swings):
       4. it stands alone: the wall solid without every strip that passes 1-3 covers CARRIED_ALONE of the stretch at
          most, on its centre line and on the lines CARRIED_OUTSIDE outside each face (an opening is cut through; a pier
          between two doors, or a pocket wall, has fill or other strips there);
-      5. the wall goes on: that solid has material on the centre line within CARRIED_GOES_ON beyond both ends.
+      5. the wall goes on: that solid has material on the centre line within CARRIED_GOES_ON beyond both ends; and the
+         opening the strip leaves (from where that material stops before the stretch to where it starts after it) fits
+         the symbol as the stretch must (test 2's cap: the radii, or the leaf, + CARRIED_SLACK). A front drawn in lines
+         only between two T junctions has a notch under each cross wall that belongs to no line pair, so leaving the
+         front's strip out would open the doorway through both cross walls (OR, 19 Nov: R3-1, R4-1).
     The lines keep the wall role everywhere else (single lines, the one-line screen test).
     -> [{k, a, b, u, t, L, by}]: k the strip's row in pairs, a-b its stretch on the centre line, by 'swing' | 'parked
     leaf'. Each strip comes twice in pairs (once from each line); both go."""
@@ -557,16 +605,16 @@ def carried_across(fl, pieces, segs, pairs, SI, swings):
         if not (CARRIED_MIN - EPS <= s1 - s0 <= CARRIED_MAX + EPS): continue
         if D is None: D = DoorSymbols(fl, SI, swings, pieces, pairs)
         lm = dot(sub(c, a), n) / 2
-        by = 'swing' if owned_by_swings(D, a, u, n, s0, s1, lm, t) else \
-            ('parked leaf' if owned_by_leaf(D, a, u, n, s0, s1, lm, t) else '')
-        if not by or not framed_stretch(D, a, u, n, s0, s1, lm, t): continue
-        cands.append((k, a, u, n, s0, s1, lm, t, by))
+        cap, by = owned_by_swings(D, a, u, n, s0, s1, lm, t), 'swing'
+        if not cap: cap, by = owned_by_leaf(D, a, u, n, s0, s1, lm, t), 'parked leaf'
+        if not cap or not framed_stretch(D, a, u, n, s0, s1, lm, t): continue
+        cands.append((k, a, u, n, s0, s1, lm, t, by, cap))
     if not cands: return []
     ck = {x[0] for x in cands}
     G2 = Geo(wall_union(pieces + [s[0] for k, s in enumerate(pairs) if k not in ck]))
     out = []
     reach = CARRIED_GOES_ON + EPS
-    for k, a, u, n, s0, s1, lm, t, by in cands:
+    for k, a, u, n, s0, s1, lm, t, by, cap in cands:
         L = s1 - s0
 
         def along(l, x0, x1):
@@ -576,7 +624,13 @@ def carried_across(fl, pieces, segs, pairs, SI, swings):
         if any(sum(max(0.0, min(y, s1) - max(x, s0)) for x, y in along(l, s0, s1)) > CARRIED_ALONE * L + EPS for l in lines):
             continue
         iv = along(lm, s0 - reach, s1 + reach)
-        if not (any(x <= s0 - 1e-4 for x, y in iv) and any(y >= s1 + 1e-4 for x, y in iv)): continue
+        before, after = [y for x, y in iv if x <= s0 - 1e-4], [x for x, y in iv if y >= s1 + 1e-4]
+        if not (before and after): continue
+        lo, hi = max(before), min(after)
+        if hi - lo > cap + EPS: continue                          # the opening it leaves fits the symbol (R3-1, R4-1)
+        if any(sum(max(0.0, min(y, x1) - max(x, x0)) for x, y in along(l, x0, x1)) >= CARRIED_CROSS * (x1 - x0) - EPS
+               for x0, x1 in ((lo, s0), (s1, hi)) if x1 - x0 > 0.01 for l in lines[1:]):
+            continue                                              # ... and opens into no cross wall's notch (R3-1, R4-1)
         out.append(dict(k=k, a=add(a, add(mul(u, s0), mul(n, lm))), b=add(a, add(mul(u, s1), mul(n, lm))), u=u, t=t, L=L, by=by))
     seen = set()
     for c in out:
@@ -1255,9 +1309,11 @@ def detect_floor(fl, furniture_layers=()):
             if any(p[0] == 'closed leaf' for p in g.panels) and g.sub == 'sliding': g.sub = 'sliding (leaf drawn closed)'
             g.ev = [base] + sorted(set(f'{k} on {lay}' for k, lay in g.panels if k not in ('low wall', 'folded leaves')))
             g.conf = 0.75
-        elif g.fold and not g.bands:
+        elif g.fold and not g.bands and not any(p[0] == 'low wall' for p in g.panels) and len(g.jambs) < 2 and \
+                not screened(fl, g):
             # rule (c): a bi-fold drawn folded (after the sliding branch; glazing across the gap wins, as for a leaf
-            # drawn closed)
+            # drawn closed). It reads only where door finder 1 has no reading of its own: an opening over a low wall
+            # (a servery's folding shutters over a counter), a frame-only unit and a screen keep v1's (OR, 19 Nov: R3-3)
             g.kind, g.sub, g.conf = 'door', FOLDING, 0.7
             g.ev = [base, f'{g.fold["n"]} folded leaves on {g.fold["layer"]}, {g.fold["total"]:.2f} m of leaf for a '
                           f'{g.w:.2f} m gap']
@@ -2465,7 +2521,7 @@ def recess_mouths(fl, ops):
                 if not (RECESS_MIN - EPS <= clear <= RECESS_DEPTH + EPS): continue
                 s = sorted((dot(sub(q['a'], o['a']), u), dot(sub(q['b'], o['a']), u)))
                 cover = min(s[1], w) - max(s[0], 0.0)
-                if cover >= RECESS_COVER * wq - EPS:
+                if cover >= RECESS_COVER * wq - EPS and recess_closed(fl, o, q, u, n, w, clear, ops):
                     hit = (q, clear, cover / wq if wq > 0 else 0.0); break
         if hit is None:
             keep.append(o); continue
@@ -2475,6 +2531,23 @@ def recess_mouths(fl, ops):
                       f'a recess: a {q["kind"]} of {math.dist(q["a"], q["b"]):.3f} m stands {clear:.3f} m behind it at '
                       f'({mq[0]:.3f}, {mq[1]:.3f}) (cover {cover:.2f}); not an opening')
     return keep
+
+
+def recess_closed(fl, o, q, u, n, w, clear, ops):
+    """Rule (f): the space between the passage o and the opening q behind it is a recess: wall material (fl.OB) stands
+    along both of its sides (the lines square to the passage just outside its two ends, from its face toward q) over
+    RECESS_SIDE of the clear depth, and no other opening stands on those sides. A doorway straight across a corridor from
+    a door or window, or a lobby's entrance with a door in its side wall, is no recess (OR, 19 Nov: R3-2)."""
+    side = 1.0 if dot(sub(mul(add(q['a'], q['b']), 0.5), o['a']), n) > 0 else -1.0
+    nn = mul(n, side)
+    for s in (-0.03, w + 0.03):                          # 3 cm outside each end of the passage, in its side wall
+        p0 = add(add(o['a'], mul(u, s)), mul(nn, o['t'] / 2 + 0.01))
+        if sum(y - x for x, y in fl.OB.cover(p0, nn, max(clear - 0.02, 0.01))) < RECESS_SIDE * clear - EPS: return False
+        seg = LineString([p0, add(p0, mul(nn, clear))])
+        for r in ops:
+            if r is o or r is q: continue
+            if LineString([r['a'], r['b']]).distance(seg) <= max(r['t'], 0.1) / 2 + 0.05: return False
+    return True
 
 
 def host_lines(fl, c, u, L, lat=0.3):
@@ -2733,11 +2806,20 @@ def wall_band(fl, p0, p1):
     return None
 
 
+ACROSS_RUN = 0.15          # m: a line across a doorway (lines_across) stops within this of the span's ends: the doorway's
+                           #    own piece of a wall line, which setting aside opens and nothing more (OR, 19 Nov: R1-1, R4-2)
+PARKED_REACH = 0.15        # m: a sliding leaf with an end this close (+ half the wall) to an end of a found opening on its
+                           #    line is that opening's leaf, parked in its pocket (leaf_rows; OR, 19 Nov: R3-5)
+
+
 def lines_across(fl, p0, p1):
     """'across' of a symbol row: the wall-role lines running along the wall across the span p0-p1, which close the
     doorway the symbol stands for: straight, continuous wall-role line work parallel to the span within 3 deg, both ends
     within t/2 + 0.05 m of the wall's centre line (wall_band; the span's own line and t 0.1 m when no band is found) and
-    covering half of the span or more. -> the items' keys, sorted."""
+    covering half of the span or more. Only the doorway's own pieces: an open line or polyline whose every point lies
+    within ACROSS_RUN of the span's ends along it (and within t/2 + 0.05 m across). A line that runs on past the doorway,
+    or a closed outline, is the wall itself: setting it aside would take the whole wall out of the model (an untrimmed
+    wall drawn as two long lines, or as one outline). -> the items' keys, sorted."""
     L = math.dist(p0, p1)
     if L < 1e-6: return []
     u = unit(sub(p1, p0)); n = perp(u)
@@ -2752,19 +2834,25 @@ def lines_across(fl, p0, p1):
     ok = (cs > math.cos(math.radians(3))) & (np.maximum(np.abs(la), np.abs(lb)) <= lat) & \
          (np.minimum(s1, L) - np.maximum(s0, 0.0) >= 0.5 * L - EPS)
     items = {int(SI.pid[idx[k]]) for k in np.nonzero(ok)[0]}
-    return sorted(item_key(fl, i) for i in items if 'wall' in fl.P[i].roles and fl.P[i].cont)
+
+    def own_piece(p):
+        if p.poly is not None or p.closed or not p.pts: return False
+        return all(-ACROSS_RUN - EPS <= dot(sub(q, c), u) <= L + ACROSS_RUN + EPS and abs(dot(sub(q, c), n)) <= lat
+                   for q in p.pts)
+    return sorted(item_key(fl, i) for i in items if 'wall' in fl.P[i].roles and fl.P[i].cont and own_piece(fl.P[i]))
 
 
 def symbol_row(fl, kind, items, p, doors, hinge=None, closed=None, open_=None, r=None, sweep=None, leaf=True, span=None,
                at=None, why=''):
     """One row of symbolsUnmatched (DR-2.8). items: the symbol's items (indices of fl.P); p: the arc's or leaf's item;
-    doors: the floor's door and window openings."""
+    doors: the floor's door and window openings, as their a-b lines (made once per extras() call: OR, 19 Nov, R4-7)."""
     pts = [q for i in items for q in (fl.P[i].pts or [])]
     xs, ys = [q[0] for q in pts] or [at[0]], [q[1] for q in pts] or [at[1]]
     bbox = [min(min(xs), at[0] - 1.5), min(min(ys), at[1] - 1.5), max(max(xs), at[0] + 1.5), max(max(ys), at[1] + 1.5)]
     ref = hinge if kind == 'swing' else (mul(add(span[0], span[1]), 0.5) if span else at)
     near_wall = fl.G.dist(ref) if fl.G.tree else None
-    near_open = min((LineString([o['a'], o['b']]).distance(Point(ref)) for o in doors), default=None)
+    rp = Point(ref)
+    near_open = min((g.distance(rp) for g in doors), default=None)
     rnd = lambda q: None if q is None else [round(float(q[0]), 4), round(float(q[1]), 4)]
     rd = lambda x, k=3: None if x is None else round(float(x), k)
     return {'kind': kind, 'keys': sorted(item_key(fl, i) for i in items), 'layer': p.lay, 'role': role_of(p),
@@ -2833,39 +2921,65 @@ def leaf_rows(fl, ops, doors):
     line lies PARK_POCKET inside the wall solid or more: a leaf parked in its pocket, or drawn shut where the wall's
     lines run on across the doorway. Leaves along a wall face are left out (on the eight development floors every door-
     role pair along a face is a jamb lining or a frame). why: 'no-gap' (no gap was read along it: the wall is drawn on
-    across the doorway) or 'leaves-short' (a gap was read there, and the leaf did not make its door)."""
+    across the doorway) or 'leaves-short' (a gap was read there, and the leaf did not make its door).
+    One row per leaf: lines that pair with one another (a leaf's two faces and a glass line between them) are one leaf
+    (OR, 19 Nov: R4-8). A leaf parked beside an opening that was found (any kind, a passage too: a pocket door drawn open,
+    read as its doorway) is that opening's leaf, not a door with no opening (R3-5). The partner search is one numpy test
+    per line (R4-7: it was a Python pair loop, minutes on a floor with thousands of door-role lines)."""
     SI = fl.SI
     if not len(SI.pid) or not fl.G.tree: return []
     used = set().union(*[o.get('leaves', set()) for o in ops]) if ops else set()
     pm = np.array([('door' in p.roles and not p.roles & {'wall', 'column', 'window', 'glass', 'screen'} and p.cont and
                     p.i not in fl.leaf_prims) for p in fl.P], dtype=bool)
     rows = np.nonzero(pm[SI.pid] & (SI.L >= LEAF_MIN - EPS))[0]
-    cands = []                                                # (c0, c1, items)
+    cands = []                                                # (c0, c1, items, the faces' distance apart)
     cos3 = math.cos(math.radians(3))
     for x, k in enumerate(rows):
+        rest = rows[x + 1:]
+        if not len(rest): break
         u = SI.U[k]; n = np.array([-u[1], u[0]]); a = SI.A[k, :2]
         sa = sorted(((SI.A[k, :2] - a) @ u, (SI.A[k, 2:] - a) @ u))
-        for j in rows[x + 1:]:
-            if SI.pid[j] == SI.pid[k] or abs(SI.U[j] @ u) < cos3: continue
-            la, lb = (SI.A[j, :2] - a) @ n, (SI.A[j, 2:] - a) @ n
-            if abs(la - lb) > 0.01 or not (LEAF_PAIR_MIN <= abs((la + lb) / 2) <= LEAF_PAIR_MAX): continue
-            sb = sorted(((SI.A[j, :2] - a) @ u, (SI.A[j, 2:] - a) @ u))
-            if abs(sa[0] - sb[0]) > LEAF_LEVEL or abs(sa[1] - sb[1]) > LEAF_LEVEL: continue
-            off = (la + lb) / 4
-            c0, c1 = a + u * min(sa[0], sb[0]) + n * off, a + u * max(sa[1], sb[1]) + n * off
-            cands.append(((float(c0[0]), float(c0[1])), (float(c1[0]), float(c1[1])), {int(SI.pid[k]), int(SI.pid[j])}))
+        P0, P1 = SI.A[rest, :2] - a, SI.A[rest, 2:] - a
+        la, lb = P0 @ n, P1 @ n
+        ta, tb = P0 @ u, P1 @ u
+        lo, hi, d = np.minimum(ta, tb), np.maximum(ta, tb), np.abs((la + lb) / 2)
+        ok = (SI.pid[rest] != SI.pid[k]) & (np.abs(SI.U[rest] @ u) >= cos3) & (np.abs(la - lb) <= 0.01) & \
+             (d >= LEAF_PAIR_MIN - EPS) & (d <= LEAF_PAIR_MAX + EPS) & \
+             (np.abs(lo - sa[0]) <= LEAF_LEVEL + EPS) & (np.abs(hi - sa[1]) <= LEAF_LEVEL + EPS)
+        for y in np.nonzero(ok)[0]:
+            off = (la[y] + lb[y]) / 4
+            c0, c1 = a + u * min(sa[0], lo[y]) + n * off, a + u * max(sa[1], hi[y]) + n * off
+            cands.append(((float(c0[0]), float(c0[1])), (float(c1[0]), float(c1[1])), {int(SI.pid[k]), int(SI.pid[rest[y]])},
+                          float(d[y])))
     for p in fl.P:
         if p.poly is None or 'door' not in p.roles or p.roles & {'wall', 'column', 'window', 'glass', 'screen'} or p.i in fl.leaf_prims:
             continue
         r = leaf_rect(p)
-        if r and LEAF_PAIR_MIN <= r[2] <= LEAF_PAIR_MAX and r[3] >= LEAF_MIN - EPS: cands.append((r[0], r[1], {p.i}))
+        if r and LEAF_PAIR_MIN - EPS <= r[2] <= LEAF_PAIR_MAX + EPS and r[3] >= LEAF_MIN - EPS:
+            cands.append((r[0], r[1], {p.i}, r[2]))
+    leaves = []                                               # one leaf per group of pairs sharing a line (R4-8)
+    for c0, c1, items, d in cands:
+        mine = [lf for lf in leaves if lf[2] & items]
+        if not mine:
+            leaves.append([c0, c1, set(items), d]); continue
+        keep = mine[0]
+        for lf in mine[1:]:                                   # a pair joining two leaves: one leaf
+            keep[2] |= lf[2]
+            if lf[3] > keep[3]: keep[0], keep[1], keep[3] = lf[0], lf[1], lf[3]
+            leaves.remove(lf)
+        keep[2] |= items
+        if d > keep[3]: keep[0], keep[1], keep[3] = c0, c1, d      # the outer faces give the leaf's line
     out, seen = [], set()
-    for c0, c1, items in cands:
+    for c0, c1, items, _d in leaves:
         if items & used or frozenset(items) in seen: continue
         L = math.dist(c0, c1)
         if sum(y - x for x, y in fl.G.cover(c0, unit(sub(c1, c0)), L)) < PARK_POCKET * L - EPS: continue    # in a wall
         seen.add(frozenset(items))
         u = unit(sub(c1, c0)); n = perp(u)
+        if any(ang_diff(u, sub(o['b'], o['a'])) <= 3 and
+               min(math.dist(e, x) for e in (c0, c1) for x in (o['a'], o['b'])) <= PARKED_REACH + max(o['t'], 0.1) / 2 + EPS
+               for o in ops):
+            continue                                          # parked beside an opening that was found (R3-5)
         band = wall_band(fl, c0, c1)
         mlat, t = band if band else (0.0, 0.1)
         a, b = add(c0, mul(n, mlat)), add(c1, mul(n, mlat))             # the span on the wall's centre line
@@ -2910,9 +3024,22 @@ def wall_end_chains(fl):
     return out
 
 
+def far_end(fl, e, u):
+    """A no-gap chain's far end: where the wall solid starts again along the face line the chain folds along, beyond its
+    own wall end e (past FOLD_STACK), within CARRIED_MAX: the line work that closes the doorway the chain stands for
+    (SR-03's wardrobe joinery, 2.2 m from its wall end). -> (start, end) along u from e, or None."""
+    n = perp(u)
+    best = None
+    for side in (-1.0, 1.0):
+        iv = [(x, y) for x, y in fl.G.cover(add(e, mul(n, side * 0.02)), u, CARRIED_MAX) if x > FOLD_STACK + EPS]
+        if iv and (best is None or iv[0][0] < best[0]): best = iv[0]
+    return best
+
+
 def chain_rows(fl, ops, doors):
     """The folded-leaf chains (rule c) that no opening used: stacked against a wall end, in a gap whose door they did
-    not make ('leaves-short') or where no gap was read ('no-gap')."""
+    not make ('leaves-short') or where no gap was read ('no-gap'). A no-gap row's bbox also takes in the far end of the
+    doorway (far_end, 0.3 m round it), so that Show brings the lines that close it into view (OR, 19 Nov: R6-2)."""
     if 'c' not in RULES: return []
     used = set().union(*[o.get('leaves', set()) for o in ops]) if ops else set()
     out = []
@@ -2924,8 +3051,15 @@ def chain_rows(fl, ops, doors):
         pts = [q for lf in ch for q in lf[1]]
         at = ((min(q[0] for q in pts) + max(q[0] for q in pts)) / 2, (min(q[1] for q in pts) + max(q[1] for q in pts)) / 2)
         p = fl.P[min(items)]
-        out.append(symbol_row(fl, 'folded leaves', items, p, doors, r=sum(lf[0] for lf in ch) / len(ch), span=(a, b),
-                              at=at, why='leaves-short' if gap_along(fl, a, b, t) else 'no-gap'))
+        row = symbol_row(fl, 'folded leaves', items, p, doors, r=sum(lf[0] for lf in ch) / len(ch), span=(a, b),
+                         at=at, why='leaves-short' if gap_along(fl, a, b, t) else 'no-gap')
+        fe = far_end(fl, e, u) if row['why'] == 'no-gap' else None
+        if fe:
+            q = add(e, mul(u, fe[1]))
+            bb = row['bbox']
+            row['bbox'] = [round(float(v), 4) for v in (min(bb[0], q[0] - 0.3), min(bb[1], q[1] - 0.3),
+                                                        max(bb[2], q[0] + 0.3), max(bb[3], q[1] + 0.3))]
+        out.append(row)
     return out
 
 
@@ -2950,7 +3084,7 @@ def extras(fl, ops):
         either reading) and of its leaf lines.
       furnitureItems: the keys of the wall-role items rule (e) read as loose furniture ([] when nothing is declared).
     Everything is in sheet metres before any shift, as the records are."""
-    doors = [o for o in ops if o['kind'] in ('door', 'window')]
+    doors = [LineString([o['a'], o['b']]) for o in ops if o['kind'] in ('door', 'window')]     # made once (R4-7)
     rows, swing_items = swing_rows(fl, ops, doors)
     rows += leaf_rows(fl, ops, doors)
     rows += chain_rows(fl, ops, doors)

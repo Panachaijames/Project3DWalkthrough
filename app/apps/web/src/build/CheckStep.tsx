@@ -24,7 +24,7 @@ import { Input } from '@/components/ui/input';
 import { runBuild } from '@/api/generated/sdk.gen';
 import { PlanCanvas, type DecodedPlan, type PickMode, type PlanShow } from '@/plan';
 import { addedIndexOf, hasMarks, NO_MARKS, withMarks } from '@/plan/marks';
-import type { Bbox, BuildDetail, BuildDiff, BuildOverlay, Flag, FlagKind, ItemRef, OpeningFix, SetAside } from '@/upload/contracts';
+import type { AddedOpening, Bbox, BuildDetail, BuildDiff, BuildOverlay, Flag, FlagKind, ItemRef, OpeningFix, SetAside } from '@/upload/contracts';
 import { rawQueryOptions } from '@/upload/raw';
 import { errorReason, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -39,7 +39,7 @@ import { AddedOpeningEditor, OpeningEditor } from './OpeningEditor';
 import { CheckCounts, FixesList, RoomPanel, ShowTicks, StairPanel, type RoomTarget } from './RoomsPanels';
 import {
   addDoorFix, addedFixOfOpening, addedOpeningOf, closeHereFix, doorCardState, fixMarks, flagFix, keepHereMemory, memoryAt, movedCardState,
-  notDoorwayFix, outdoorsFix, pointIn, refsOfKeys, sameEnds, stairFixFor, xHoleFloorFix,
+  notDoorwayFix, outdoorsFix, pointIn, refsOfKeys, roomsMayMove, sameEnds, stairFixFor, xHoleFloorFix,
 } from './roomsFixes';
 import { RulesLine } from './RulesLine';
 import { RunPanel } from './RunPanel';
@@ -132,7 +132,10 @@ export const LINE_MAKES_ERROR = 'draw-line-error';
 export type LineMakes = 'closing' | 'door' | 'window';
 export const LINE_MAKES_TEXT: Record<LineMakes, string> = { closing: 'a closing line', door: 'a door', window: 'a window' };
 export const addedLengthError = (len: number) =>
-  `A door or window added by hand is ${MIN_ADDED_OPENING} - ${MAX_ADDED_OPENING.toFixed(1)} m wide: this line is ${len.toFixed(2)} m. Draw it again across the wall.`;
+  `A door or window added by hand is ${MIN_ADDED_OPENING} - ${MAX_ADDED_OPENING.toFixed(1)} m wide: this line is ${len.toFixed(2)} m. Draw it again along the wall, from one side of the doorway to the other.`;
+/** The Draw a line hint when the line makes a door or a window (OR, R6-1: the builder reads the two clicks as the
+ *  opening's width along the wall; a line drawn across the wall finds none). */
+export const DRAW_OPENING_HINT = 'A door or window: click the two sides of the doorway along the wall (the line is its width, on or beside the wall); Esc drops the first end.';
 
 /** RR (S1): the plan column: sticky under the app bar (h-12) on a wide screen, scrolling by itself when taller than
  *  the window. */
@@ -203,6 +206,9 @@ export function CheckStep() {
   const [focus, setFocus] = useState<Bbox | null>(null);
   const [activeFlag, setActiveFlag] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  /** The added opening a click on its mark ('added:<index>') opened, as it was then (OR, R2-3: the editor finds it again
+   *  by its floor and ends, never by the list index, which moves when another added opening is removed). */
+  const [addedPick, setAddedPick] = useState<Pick<AddedOpening, 'floor' | 'a' | 'b'> | null>(null);
   /** The grey family a flag's "Give it a kind" named, and how many clicks so far (each brings its select into view). */
   const [family, setFamily] = useState<{ name: string; seq: number } | null>(null);
   const [find, setFind] = useState('');
@@ -273,12 +279,27 @@ export function CheckStep() {
   // ---- the rooms milestone: the fixes of R-6.2 written from the tools, the panels and the flag cards
   const stale = !!result?.stale;
   const fixes = useMemo(() => (settings && key && ofloor ? fixMarks(settings, key, ofloor, stale) : null), [settings, key, ofloor, stale]);
+  // OR's delta check (D-2): a change made since the last build that can move this floor's rooms (a closing, a set-aside,
+  // an outline edge, an added opening); while one waits, a room fix takes no memory of the last build's rooms. The
+  // settings on screen differ from the last build's when it is stale, and also while a change is not saved yet (its save
+  // on its way or refused: the API, and so `stale`, has not seen a line drawn a moment ago)
+  const unsaved = !!saverState && saverState.status !== 'saved';
+  const moving = useMemo(() => !!settings && !!key && roomsMayMove(settings, key, ofloor, stale || unsaved, canvasFlags),
+    [settings, key, ofloor, stale, unsaved, canvasFlags]);
   // RR (S13): the room or stair open in a panel is outlined on the plan (a small room picked there can be found again)
   const pickedRoom = roomTarget?.id || null;
   const marks = useMemo(() => (ofloor && (pickedRoom || stairId) ? { ...(fixes ?? NO_MARKS), pickedRoom, pickedStair: stairId } : fixes),
     [fixes, ofloor, pickedRoom, stairId]);
   const canvasOverlay = useMemo(() => (ofloor && marks && hasMarks(marks) ? withMarks(ofloor, marks) : ofloor), [ofloor, marks]);
   const closePanels = () => { setRoomTarget(null); setStairId(null); setStairPick(null); };
+  /** A click on an opening (the plan, or a flag's "Edit the opening"): an added opening's mark also remembers its fix as it
+   *  is now (OR, R2-3). */
+  const openOpening = (id: string) => {
+    const i = addedIndexOf(id);
+    const fix = i !== null && settings ? addedOpeningsOf(settings)[i] : undefined;
+    setAddedPick(fix ? { floor: fix.floor, a: fix.a, b: fix.b } : null);
+    setOpening(id);
+  };
   const onLine = (a: Vec2, b: Vec2) => {
     if (!key) return;
     setLineError(null);
@@ -312,7 +333,7 @@ export function CheckStep() {
   const flagActions: FlagRoomsActions = {
     fixOf: f => flagFix(f, settings, ofloor, stale),
     onCloseHere: f => { const fx = closeHereFix(f); if (fx) change(addClosing(fx)); },
-    onOutdoors: f => { const fx = outdoorsFix(f, ofloor); if (fx) change(setRoomFix(fx)); },
+    onOutdoors: f => { const fx = outdoorsFix(f, ofloor, moving); if (fx) change(setRoomFix(fx)); },
     onNotDoorway: f => { const fx = notDoorwayFix(f); if (fx) change(addClosing(fx)); },
     onItIsFloor: f => { const fx = xHoleFloorFix(f); if (fx) change(setRoomFix(fx)); },
     earlier: !!settings && rulesOf(settings) === 'earlier',
@@ -380,13 +401,14 @@ export function CheckStep() {
   const firstFinder = useFirstFinder(() => rebuild());
   const editing = opening && ofloor ? ofloor.openings.find(o => o.id === opening) ?? null : null;
   // the door finder's round (DR-3.2.6): a click on an added opening's mark ('added:<index>'), or on the opening the build
-  // made of one (<floor>-A<nn>), opens the editor on the fix itself
+  // made of one (<floor>-A<nn>), opens the editor on the fix itself; a mark's fix is the one clicked (addedPick), found
+  // by its floor and ends, and the editor closes when it is gone (OR, R2-3)
   const addedEdit = (() => {
     if (!opening || !settings || !key) return null;
-    const i = addedIndexOf(opening);
-    if (i !== null) {
-      const fix = addedOpeningsOf(settings)[i];
-      return fix && fix.floor === key ? { fix, built: addedOpeningOf(fix, ofloor) } : null;
+    if (addedIndexOf(opening) !== null) {
+      const fix = addedPick && addedPick.floor === key
+        ? addedOpeningsOf(settings).find(g => g.floor === key && sameEnds(g.a, g.b, addedPick.a, addedPick.b, 0.005)) : undefined;
+      return fix ? { fix, built: addedOpeningOf(fix, ofloor) } : null;
     }
     const found = editing ? addedFixOfOpening(settings, key, editing) : null;
     return found ? { fix: found.fix, built: editing } : null;
@@ -450,7 +472,7 @@ export function CheckStep() {
         </div>
         {(tool === 'draw-line' || tool === 'rooms' || stairPick) && (
           <p className="text-xs font-medium text-amber-800" data-testid={tool === 'draw-line' && !stairPick ? TID.drawLineHint : 'rooms-tool-hint'}>
-            {stairPick ? 'Click the stair\'s bottom tread on the plan.' : tool === 'draw-line' ? DRAW_LINE_HINT : ROOMS_TOOL_HINT}
+            {stairPick ? 'Click the stair\'s bottom tread on the plan.' : tool === 'draw-line' ? (lineMakes === 'closing' ? DRAW_LINE_HINT : DRAW_OPENING_HINT) : ROOMS_TOOL_HINT}
           </p>
         )}
         {tool === 'draw-line' && !stairPick && (
@@ -497,7 +519,7 @@ export function CheckStep() {
               focus={focus}
               show={show}
               onSelect={select}
-              onOpening={id => setOpening(id)}
+              onOpening={openOpening}
               onFlag={id => { setActiveFlag(id); const f = flags.find(x => x.id === id); if (f?.ref.keys) select(f.ref.keys, 'replace'); }}
               onPick={onBottom}
               onLine={onLine}
@@ -565,7 +587,7 @@ export function CheckStep() {
         )}
         {roomTarget && key && settings && (
           <RoomPanel key={`${roomTarget.id}:${roomTarget.at.join(',')}`} floor={key} target={roomTarget} settings={settings} of={ofloor} stale={stale}
-            editable={editable} onClose={() => setRoomTarget(null)} />
+            moving={moving} editable={editable} onClose={() => setRoomTarget(null)} />
         )}
         {stairId && key && settings && (
           <StairPanel floor={key} stairId={stairId} settings={settings} of={ofloor} stale={stale} editable={editable} picking={stairPick === stairId}
@@ -603,7 +625,7 @@ export function CheckStep() {
           onShow={f => { setActiveFlag(f.id); showAt(bboxAround(f)); }}
           onOpenStair={openStair}
           onSelectKeys={keys => select(keys, 'replace')}
-          onOpening={id => setOpening(id)}
+          onOpening={openOpening}
           onOutline={(f, as) => { if (key && f.ref.edge) change(setOutlineEdge({ floor: key, a: f.ref.edge[0], b: f.ref.edge[1], as })); }}
           onFamily={name => setFamily(f => ({ name, seq: (f?.seq ?? 0) + 1 }))}
           rooms={flagActions}

@@ -187,6 +187,17 @@ project with this decision.
 **So no rule changes.** Drop 2 is drop 1: `openings_v2.py` sha1 `71f71477fed1`
 (`71f71477fed110ee2be89ee94e5f164c49dae7f9`), the file already in `../`.
 
+**Changed after the app's review (19 Nov).** The round's one end review (step OR) found drafting cases the eight floors
+do not have, and `../openings_v2.py` was changed for them: it is now sha1 `0b9b7f77f77a`. Rule (a): the opening must fit
+the symbol and not run into a cross wall's notch, frame lines within 0.03 m of the stretch ends (`CARRIED_FRAME`, was
+0.10), a parked leaf only with its pocket closed; rule (f): the recess closed on both sides (`RECESS_SIDE`); rule (c):
+only where door finder 1 has no reading, `FOLD_ANGLE` 40 (was 45); `extras()`: "lines across" only the doorway's own
+pieces, no row for an open pocket door, one row for a three-line leaf. The gate was run again with the same tools and
+passes as above (records equal at 1 mm on all nine runs, synthetic 19 of 19, stress as before). This folder keeps drop
+1's record; `merged_openings_v2_after_review.diff` is the whole change as it now stands, and
+`../../app/docs/doors/contract-issues/OR.md` section 4 has the review's record. `../output_v2/` holds the outputs made
+again after the change.
+
 Still to come in this round: OR, the one end-of-round review (DR-7.7). It covers the app and door finder 2 together,
 with two adversarial reviewers over the six rules.
 

@@ -81,10 +81,37 @@ export const confirmUnits = (sha1: Sha1): Change => s => ({
   sources: s.sources.map(src => (src.sha1 === sha1 ? { ...src, unitsConfirmed: true } : src)),
 });
 
-export const updateFloor = (index: number, patch: Partial<FloorSetup>): Change => s => ({
-  ...s,
-  floors: s.floors.map((f, i) => (i === index ? { ...f, ...patch } : f)),
-});
+/** A floor's set-up changed. A new key takes the floor's doors and windows added by hand with it (OR, R2-2: the API
+ *  refuses an added opening on no floor, so a renamed floor left every later save refused, with no row to remove it
+ *  from, as the Check step lists a floor's fixes by its key). A key another floor has already is refused: the settings
+ *  come back unchanged, and the Key field says which floor has it (keyUsedText). So the move always applies (OR's delta
+ *  check, D-1: a key that clashed for a moment, a typo or two keys swapped, was taken without the move, and put right it
+ *  left the floor's added openings on a key no floor had). */
+export const updateFloor = (index: number, patch: Partial<FloorSetup>): Change => s => {
+  const was = s.floors[index]?.key;
+  if (was !== undefined && patch.key !== undefined && patch.key !== was && floorWithKey(s, index, patch.key) !== null) return s;
+  const next: BuildSettings = { ...s, floors: s.floors.map((f, i) => (i === index ? { ...f, ...patch } : f)) };
+  const now = next.floors[index]?.key;
+  if (was === undefined || now === undefined || now === was || !(s.fixes.addedOpenings ?? []).some(f => f.floor === was)) return next;
+  // two floors had that key already (settings of before): whose the added openings are cannot be told; they stay on it
+  if (next.floors.some((f, i) => i !== index && f.key === was)) return next;
+  return { ...next, fixes: { ...next.fixes, addedOpenings: (s.fixes.addedOpenings ?? []).map(f => (f.floor === was ? { ...f, floor: now } : f)) } };
+};
+
+/** The other floor that has this key already (its index), or null (OR's delta check, D-1: updateFloor refuses the key). */
+export function floorWithKey(s: Pick<BuildSettings, 'floors'>, index: number, key: string): number | null {
+  const j = s.floors.findIndex((f, i) => i !== index && f.key === key);
+  return j < 0 ? null : j;
+}
+
+/** What the Key field of floor `index` says when its new key is refused: "L1 is used by Floor 1 (Ground): this floor
+ *  keeps the key L10" (the floors are headed "Floor <n>" on the Floors step); null when no other floor has the key. */
+export function keyUsedText(s: Pick<BuildSettings, 'floors'>, index: number, key: string): string | null {
+  const j = floorWithKey(s, index, key);
+  if (j === null) return null;
+  const name = s.floors[j]!.name.trim();
+  return `${key} is used by Floor ${j + 1}${name ? ` (${name})` : ''}: this floor keeps the key ${s.floors[index]?.key ?? ''}`;
+}
 
 /** A new floor at the top: the next free key L<n>, the first source, the whole file, 3 m above the last. */
 export const addFloor = (): Change => s => {
@@ -109,7 +136,17 @@ export const addFloor = (): Change => s => {
   return { ...s, floors: [...s.floors, floor] };
 };
 
-export const removeFloor = (index: number): Change => s => ({ ...s, floors: s.floors.filter((_, i) => i !== index) });
+/** A floor taken out, with its doors and windows added by hand (OR, R2-2: the API refuses one on no floor). The other
+ *  fixes of a floor that is gone stay, as before: the API takes them and the build reports them unmatched. */
+export const removeFloor = (index: number): Change => s => {
+  const gone = s.floors[index]?.key;
+  const next: BuildSettings = { ...s, floors: s.floors.filter((_, i) => i !== index) };
+  if (gone === undefined || next.floors.some(f => f.key === gone) || !(s.fixes.addedOpenings ?? []).some(f => f.floor === gone)) return next;
+  const keep = (s.fixes.addedOpenings ?? []).filter(f => f.floor !== gone);
+  const fixes = { ...next.fixes };
+  if (keep.length) fixes.addedOpenings = keep; else delete fixes.addedOpenings;
+  return { ...next, fixes };
+};
 
 /** Moves a floor up (-1) or down (+1) the list. */
 export const moveFloor = (index: number, by: -1 | 1): Change => s => {
@@ -282,7 +319,13 @@ export function defaultWallHeight(floors: readonly Pick<FloorSetup, 'level'>[], 
   return h > 0 ? h : null;
 }
 
-export interface Issue { path: string; message: string }
+export interface Issue {
+  path: string;
+  message: string;
+  /** The change that takes the issue's cause away, offered as a Remove button where the issue is listed (OR's delta
+   *  check, D-1: a door or window added by hand on a key no floor has, which no other screen lists). */
+  remove?: Change;
+}
 
 /** What the API's settings_issues() would refuse in the floors (U-13.2), said before the save is sent. */
 export function floorIssues(s: BuildSettings): Issue[] {
@@ -768,9 +811,17 @@ export const removeAddedOpening = (fix: Pick<AddedOpening, 'floor' | 'a' | 'b'>)
 };
 
 // ------------------------------------------------------------------------------------- what the API refuses (O2's rules)
+/** An added opening on no floor, in words: which one, where, and the two ways out (OR's delta check, D-1). */
+const onNoFloorText = (a: AddedOpening) => {
+  const p = (v: Vec2) => `(${v[0].toFixed(2)}, ${v[1].toFixed(2)})`;
+  return `${a.kind === 'window' ? 'a window' : 'a door'} added by hand at ${p(a.a)} – ${p(a.b)} is on ${a.floor}, which no floor `
+    + `has: remove it, or give its floor the key ${a.floor} again`;
+};
+
 /** What the API's settings_check refuses of the round's settings (DR-3.7.2, DR-6.2 O2), said before the save is sent:
  *  a declared layer that is not a wall-role layer, a repeat, more than 50; a room fix's memory out of range; an added
- *  opening on no floor, of no length or outside 0.3 - 7.0 m, or with a head or sill out of range. */
+ *  opening on no floor, of no length or outside 0.3 - 7.0 m, or with a head or sill out of range. One on no floor comes
+ *  with its Remove (OR's delta check, D-1): no other screen lists it, and the API refuses every save while it is there. */
 export function doorsIssues(s: BuildSettings): Issue[] {
   const out: Issue[] = [];
   const declared = s.wallsWithFurniture ?? [];
@@ -793,7 +844,7 @@ export function doorsIssues(s: BuildSettings): Issue[] {
   const floors = new Set(s.floors.map(f => f.key));
   addedOpeningsOf(s).forEach((a, i) => {
     const at = `fixes/addedOpenings/${i}`;
-    if (!floors.has(a.floor)) out.push({ path: `${at}/floor`, message: `a door or window added on ${a.floor}, which is no floor of the build` });
+    if (!floors.has(a.floor)) out.push({ path: `${at}/floor`, message: onNoFloorText(a), remove: removeAddedOpening(a) });
     if (!addedLengthOk(a.a, a.b)) out.push({ path: at, message: 'a door or window added by hand is 0.3 - 7.0 m wide' });
     if (a.head !== null && !(a.head >= MIN_HEIGHT && a.head <= MAX_HEIGHT)) out.push({ path: `${at}/head`, message: 'an opening head must be 0.05 - 50 m' });
     if (a.sill !== null && !(a.sill >= 0 && a.sill <= MAX_HEIGHT)) out.push({ path: `${at}/sill`, message: 'an opening sill must be 0 - 50 m' });
