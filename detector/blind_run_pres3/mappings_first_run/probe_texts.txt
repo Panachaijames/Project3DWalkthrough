@@ -1,0 +1,29 @@
+S-GRID-IDEN                    MTEXT  (152.28, -101.46) depth 0  "02'"
+S-GRID-IDEN                    MTEXT  (161.03, -101.46) depth 0  "03'"
+S-GRID-IDEN                    MTEXT  (169.78, -101.46) depth 0  "04'"
+A-ANNO-IDEN                    MTEXT  (166.54, -106.52) depth 0  'MASTER \nBATHROOM'
+S-GRID-IDEN                    MTEXT  (148.04, -106.66) depth 0  "A'"
+A-ANNO-IDEN                    MTEXT  (153.32, -107.84) depth 0  'WORKING AREA'
+A-ANNO-IDEN                    MTEXT  (158.12, -107.84) depth 0  'LIVING AREA'
+A-ANNO-IDEN                    MTEXT  (171.51, -108.47) depth 0  'BEDROOM 2'
+A-ANNO-IDEN                    MTEXT  (154.40, -109.45) depth 0  'CL.'
+A-ANNO-IDEN                    MTEXT  (166.63, -111.42) depth 0  'WALK-IN\nCLOSET'
+A-ANNO-IDEN                    MTEXT  (154.63, -111.85) depth 0  'DINING AREA'
+A-ANNO-IDEN                    MTEXT  (162.18, -112.11) depth 0  'MASTER BEDROOM'
+A-ANNO-IDEN                    MTEXT  (163.13, -113.17) depth 0  'FOYER'
+A-ANNO-IDEN                    MTEXT  (155.43, -113.78) depth 0  'POWDER \nROOM'
+Defpoints                      TEXT   (-172.75, -114.05) depth 2  'C-1702-P'
+Defpoints                      TEXT   (159.22, -114.32) depth 2  'C-1702-L'
+S-GRID-IDEN                    MTEXT  (148.04, -114.66) depth 0  "B'"
+Defpoints                      TEXT   (158.49, -114.71) depth 2  'C-1702-P'
+Defpoints                      TEXT   (159.22, -114.73) depth 2  'C-1702-F'
+Defpoints                      TEXT   (-173.21, -114.78) depth 2  'C-1702-R'
+Defpoints                      TEXT   (-172.77, -114.78) depth 2  'C-1702-F'
+Defpoints                      TEXT   (-172.36, -114.78) depth 2  'C-1702-L'
+Defpoints                      TEXT   (159.22, -115.17) depth 2  'C-1702-R'
+A-ANNO-IDEN                    MTEXT  (154.73, -116.02) depth 0  'BAR'
+A-ANNO-IDEN                    MTEXT  (158.81, -116.02) depth 0  'BOH.'
+S-GRID-IDEN                    MTEXT  (148.04, -116.66) depth 0  "C'"
+A-ANNO-NOTE                    MTEXT  (163.61, -116.67) depth 1  'FHC'
+A-ANNO-IDEN                    MTEXT  (147.47, -120.50) depth 0  'PRESIDENTIAL SUITE'
+A-ANNO-IDEN                    MTEXT  (173.99, -120.50) depth 0  'Option 3'

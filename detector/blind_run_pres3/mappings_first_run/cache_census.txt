@@ -1,0 +1,97 @@
+26054 items; area tags {'pres3': 26054}
+all points: x -173.211..179.777  y -124.471..-97.402  (1st-99th percentile x 152.13..174.24  y -116.26..-105.00)
+
+== occupied 5 m cells (points per cell; columns = x from -175 m, rows = y from the top)
+           -175   -170   -165   -160   -155   -150   -145   -140   -135   -130   -125   -120   -115   -110   -105   -100    -95    -90    -85    -80    -75    -70    -65    -60    -55    -50    -45    -40    -35    -30    -25    -20    -15    -10     -5      0      5     10     15     20     25     30     35     40     45     50     55     60     65     70     75     80     85     90     95    100    105    110    115    120    125    130    135    140    145    150    155    160    165    170    175
+   -100       .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      1      .      .      1      .      .
+   -105       1      1      1      2      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      2     77    426    306    263    268      2
+   -110       1      1      1      1      2      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .     21     22   3271  38985  22117   8085  26977      3
+   -115       5      .      .      .      1      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .     20   9251  11806    843    947   5663      3
+   -120       .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .     29    382    743    276    286    467      3
+   -125       .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      2      1      .      1      2      2      1
+
+== per effective layer (metres): top level / inside blocks; extent of all points; 1st-99th percentile box
+-- 0                                          top {'LINE': 214, 'LWPOLYLINE': 67, 'ARC': 30, 'SPLINE': 12, 'INSERT': 2, 'CIRCLE': 1}  blocks {'INSERT': 8, 'LWPOLYLINE': 5, 'LINE': 4, 'ARC': 2, 'CIRCLE': 1}
+   x -171.955..178.120  y -121.702..-100.347   p1-p99 x 155.97..174.27  y -116.85..-105.69
+-- A-ANNO-DIMS                                top {'LINE': 3}  blocks {}
+   x 171.256..171.292  y -112.830..-112.683   p1-p99 x 171.26..171.29  y -112.83..-112.68
+-- A-ANNO-IDEN                                top {'MTEXT': 14}  blocks {}
+   x 147.475..173.987  y -120.501..-106.521   p1-p99 x 147.47..173.99  y -120.50..-106.52
+-- A-ANNO-NOTE                                top {}  blocks {'MTEXT': 1}
+   x 163.613..163.613  y -116.669..-116.669   p1-p99 x 163.61..163.61  y -116.67..-116.67
+-- A-DETL                                     top {'LINE': 19, 'LWPOLYLINE': 1}  blocks {'LINE': 6}
+   x 151.408..174.575  y -117.024..-105.080   p1-p99 x 151.41..174.58  y -116.89..-105.08
+-- A-DETL-GENF                                top {}  blocks {'LINE': 86, 'ARC': 42}
+   x 157.835..170.468  y -117.775..-112.999   p1-p99 x 157.84..170.47  y -117.77..-113.00
+-- A-DOOR                                     top {'LINE': 22, 'INSERT': 4, 'ARC': 2}  blocks {'LINE': 81, 'ARC': 14, 'INSERT': 6}
+   x 157.308..174.575  y -117.775..-107.574   p1-p99 x 157.33..174.58  y -117.77..-108.00
+-- A-DOOR-FRAM                                top {'LINE': 50, 'INSERT': 3}  blocks {'LINE': 142}
+   x 157.258..174.575  y -116.974..-107.374   p1-p99 x 157.26..174.58  y -116.97..-107.42
+-- A-DOOR-HDLN                                top {'INSERT': 2}  blocks {'ARC': 2}
+   x 168.010..168.365  y -109.149..-108.349   p1-p99 x 168.01..168.36  y -109.15..-108.35
+-- A-FLOR                                     top {'LINE': 5}  blocks {}
+   x 162.783..170.083  y -114.474..-111.009   p1-p99 x 162.78..170.08  y -114.47..-111.01
+-- A-GENM                                     top {}  blocks {'LINE': 77, 'ARC': 62}
+   x 161.561..174.095  y -110.902..-106.417   p1-p99 x 161.63..174.10  y -110.81..-106.45
+-- A-GENM-HDLN                                top {}  blocks {'LINE': 260, 'CIRCLE': 2}
+   x 167.980..168.369  y -109.504..-107.994   p1-p99 x 167.98..168.36  y -109.50..-107.99
+-- A-GLAZ-CURT                                top {}  blocks {'LINE': 75, 'INSERT': 19}
+   x 151.103..173.074  y -118.041..-104.764   p1-p99 x 151.10..173.07  y -117.77..-104.76
+-- A-GLAZ-CWMG                                top {}  blocks {'LINE': 136, 'INSERT': 44, 'HATCH': 9}
+   x -173.121..173.134  y -117.775..-104.715   p1-p99 x -164.37..173.09  y -117.67..-104.72
+-- A-WALL                                     top {'LINE': 135, 'HATCH': 66}  blocks {'LINE': 214, 'HATCH': 56, 'INSERT': 1}
+   x 143.758..174.575  y -117.775..-104.699   p1-p99 x 151.09..174.49  y -117.77..-104.70
+-- A-WALL-PATT                                top {'HATCH': 2}  blocks {}
+   x 170.283..170.288  y -107.960..-107.000   p1-p99 x 170.28..170.29  y -107.96..-107.00
+-- Defpoints                                  top {}  blocks {'LINE': 18, 'INSERT': 9, 'TEXT': 8}
+   x -173.211..172.936  y -115.167..-114.054   p1-p99 x -172.77..172.94  y -114.89..-114.32
+-- E-LITE-EQPM                                top {'INSERT': 16, 'LINE': 8, 'CIRCLE': 7, 'ARC': 4, 'LWPOLYLINE': 2}  blocks {'ARC': 220, 'LINE': 124, 'ELLIPSE': 70, 'CIRCLE': 4, 'LWPOLYLINE': 4}
+   x 152.582..174.210  y -117.474..-104.837   p1-p99 x 152.62..173.98  y -116.44..-105.21
+-- G-IMPT                                     top {}  blocks {'LINE': 19, 'LWPOLYLINE': 5}
+   x 169.457..169.708  y -109.690..-109.318   p1-p99 x 169.46..169.71  y -109.69..-109.32
+-- I-DIMS                                     top {'LWPOLYLINE': 4, 'LINE': 3}  blocks {}
+   x 170.108..174.293  y -114.009..-109.377   p1-p99 x 170.11..174.29  y -114.01..-109.38
+-- I-FURN                                     top {'LWPOLYLINE': 24, 'INSERT': 11, 'LINE': 9}  blocks {'ARC': 96, 'LINE': 64, 'LWPOLYLINE': 14}
+   x 152.383..174.224  y -116.549..-103.057   p1-p99 x 152.61..174.12  y -116.25..-105.77
+-- I-FURN-CHAR                                top {'INSERT': 20}  blocks {'LWPOLYLINE': 110, 'LINE': 6}
+   x 146.215..179.777  y -116.109..-97.402   p1-p99 x 152.05..173.57  y -113.46..-105.49
+-- I-FURN-FREE                                top {'SPLINE': 42, 'LWPOLYLINE': 13, 'LINE': 10}  blocks {}
+   x 156.103..158.056  y -111.101..-106.512   p1-p99 x 156.16..157.64  y -110.98..-106.59
+-- ID-LOOSE                                   top {'LINE': 22, 'LWPOLYLINE': 9, 'CIRCLE': 5}  blocks {}
+   x 154.046..172.093  y -114.946..-105.119   p1-p99 x 154.07..171.74  y -114.95..-105.12
+-- ID-LOOSE2                                  top {'LINE': 10, 'LWPOLYLINE': 5, 'CIRCLE': 5}  blocks {}
+   x 154.081..169.434  y -114.926..-111.434   p1-p99 x 154.09..169.43  y -114.93..-111.44
+-- M-EQPM                                     top {}  blocks {'LINE': 4, 'INSERT': 1}
+   x 163.383..164.183  y -116.924..-116.574   p1-p99 x 163.38..164.18  y -116.92..-116.57
+-- P-SANR-FIXT                                top {'LINE': 23, 'INSERT': 15, 'SPLINE': 6, 'ARC': 5, 'CIRCLE': 2, 'ELLIPSE': 2}  blocks {'LINE': 390, 'ARC': 157, 'SPLINE': 119, 'ELLIPSE': 59, 'LWPOLYLINE': 40}
+   x 158.408..173.975  y -124.471..-105.335   p1-p99 x 158.76..173.95  y -114.14..-105.59
+-- Q-CASE                                     top {'LINE': 35, 'HATCH': 8, 'INSERT': 4, 'SPLINE': 4, 'ARC': 2}  blocks {'LINE': 20102, 'ARC': 34, 'SPLINE': 24, 'LWPOLYLINE': 16, 'HATCH': 2}
+   x 161.508..174.283  y -110.961..-106.265   p1-p99 x 161.51..174.24  y -110.42..-106.40
+-- Q-CASE-HDLN                                top {'LINE': 104, 'INSERT': 2}  blocks {'LINE': 52, 'ARC': 4, 'LWPOLYLINE': 2}
+   x 155.767..171.121  y -112.840..-105.089   p1-p99 x 156.15..171.12  y -112.84..-105.38
+-- Q-SPCQ                                     top {'INSERT': 29}  blocks {'ARC': 724, 'LINE': 120, 'ELLIPSE': 8, 'LWPOLYLINE': 6}
+   x 151.825..172.964  y -114.728..-104.861   p1-p99 x 151.96..172.88  y -114.63..-104.91
+-- S-COLS                                     top {}  blocks {'LINE': 24, 'INSERT': 6, 'HATCH': 6}
+   x 152.258..170.258  y -117.574..-106.274   p1-p99 x 152.26..170.26  y -117.57..-106.27
+-- S-GRID                                     top {'LINE': 18}  blocks {}
+   x 148.507..177.135  y -120.334..-101.890   p1-p99 x 148.51..177.14  y -120.33..-101.89
+-- S-GRID-IDEN                                top {'INSERT': 6, 'MTEXT': 6}  blocks {'CIRCLE': 6}
+   x 147.867..170.328  y -117.094..-101.250   p1-p99 x 147.87..170.33  y -117.07..-101.25
+-- S-STRS                                     top {}  blocks {'LINE': 16}
+   x 162.243..163.783  y -117.775..-117.574   p1-p99 x 162.24..163.78  y -117.77..-117.57
+-- S-STRS-MBND                                top {}  blocks {'LINE': 1}
+   x 162.243..162.337  y -117.775..-117.574   p1-p99 x 162.24..162.34  y -117.77..-117.57
+-- XREF_PLAN_AR$0$A-WALL                      top {'LWPOLYLINE': 3}  blocks {}
+   x 174.043..174.293  y -111.911..-111.061   p1-p99 x 174.04..174.29  y -111.91..-111.06
+-- XREF_PLAN_AR$0$I-DETL-PATT                 top {}  blocks {'HATCH': 1, 'LWPOLYLINE': 1}
+   x 171.514..172.012  y -113.564..-113.066   p1-p99 x 171.51..172.01  y -113.56..-113.07
+-- XREF_PLAN_AR$0$I-FLOR-LEVL                 top {'LWPOLYLINE': 2}  blocks {}
+   x 171.493..172.493  y -114.459..-113.459   p1-p99 x 171.49..172.49  y -114.46..-113.46
+-- XREF_PLAN_AR$0$I-GLAZ-FULL                 top {'LWPOLYLINE': 1}  blocks {}
+   x 172.193..172.448  y -114.459..-113.504   p1-p99 x 172.19..172.45  y -114.46..-113.50
+-- XREF_PLAN_AR$0$I-TOIL-NEWW                 top {'LWPOLYLINE': 7, 'INSERT': 3}  blocks {'LINE': 375, 'ARC': 356, 'LWPOLYLINE': 67, 'INSERT': 17, 'CIRCLE': 17}
+   x 158.222..174.081  y -115.543..-113.789   p1-p99 x 158.31..173.59  y -115.53..-113.87
+-- XREF_PLAN_AR$0$I-WALL-PRHT                 top {'LINE': 1}  blocks {}
+   x 174.043..174.043  y -111.811..-111.211   p1-p99 x 174.04..174.04  y -111.81..-111.21
+
+== layer linetypes in the layer table (cache): 0=Continuous, A-ANNO-DIMS=Continuous, A-ANNO-IDEN=Continuous, A-ANNO-NOTE=Continuous, A-DETL=Continuous, A-DETL-GENF=Continuous, A-DOOR=Continuous, A-DOOR-FRAM=Continuous, A-DOOR-HDLN=IMPORT-- DASH SMALL, A-FLOR=Continuous, A-GENM=Continuous, A-GENM-HDLN=- DASH SMALL, A-GLAZ-CURT=Continuous, A-GLAZ-CWMG=Continuous, A-WALL=Continuous, A-WALL-PATT=Continuous, Defpoints=Continuous, E-LITE-EQPM=Continuous, G-IMPT=Continuous, I-DIMS=Continuous, I-FURN=Continuous, I-FURN-CHAR=Continuous, I-FURN-FREE=Continuous, ID-LOOSE=Continuous, ID-LOOSE2=Continuous, M-EQPM=Continuous, P-SANR-FIXT=Continuous, Q-CASE=Continuous, Q-CASE-HDLN=- DASH SMALL, Q-SPCQ=Continuous, S-COLS=Continuous, S-GRID=Continuous, S-GRID-IDEN=Continuous, S-STRS=Continuous, S-STRS-MBND=Continuous, XREF_PLAN_AR$0$A-WALL=Continuous, XREF_PLAN_AR$0$I-DETL-PATT=Continuous, XREF_PLAN_AR$0$I-FLOR-LEVL=Continuous, XREF_PLAN_AR$0$I-GLAZ-FULL=Continuous, XREF_PLAN_AR$0$I-TOIL-NEWW=Continuous, XREF_PLAN_AR$0$I-WALL-PRHT=Continuous, XREF_PLAN_AR$0$WIPEOUT=Continuous

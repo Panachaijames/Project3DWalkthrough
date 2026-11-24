@@ -1,0 +1,402 @@
+layer 'A-WALL': 594.99 m of segments, 168.57 m (28 %) drawn again within 0.02 m on 0
+segments with 0.05 m or more NOT drawn on 0: 679, 420.00 m
+  uncovered  8.250 of  8.250 m  ( 152.758, -117.474)-( 161.008, -117.474)  LINE lt=BYLAYER depth=0
+  uncovered  8.250 of  8.250 m  ( 152.758, -117.574)-( 161.008, -117.574)  LINE lt=BYLAYER depth=1
+  uncovered  8.250 of  8.250 m  ( 161.008, -117.474)-( 152.758, -117.474)  LINE lt=BYLAYER depth=1
+  uncovered  8.250 of  8.250 m  ( 161.008, -117.474)-( 152.758, -117.474)  HATCH closed lt= depth=1
+  uncovered  8.225 of  8.225 m  ( 152.758, -117.574)-( 160.984, -117.574)  HATCH closed lt= depth=1
+  uncovered  7.750 of  7.750 m  ( 174.458, -114.024)-( 174.458, -106.274)  LINE lt=BYLAYER depth=0
+  uncovered  7.750 of  7.750 m  ( 174.458, -114.024)-( 174.458, -106.274)  HATCH closed lt= depth=0
+  uncovered  7.512 of  7.750 m  ( 174.308, -106.274)-( 174.308, -114.024)  HATCH closed lt= depth=0
+  uncovered  4.846 of  4.846 m  ( 174.283, -106.265)-( 174.283, -111.111)  HATCH closed lt= depth=0
+  uncovered  4.652 of  4.652 m  ( 174.308, -110.959)-( 174.308, -106.308)  HATCH closed lt= depth=0
+  uncovered  4.610 of  4.610 m  ( 174.308, -106.274)-( 174.308, -110.884)  LINE lt=BYLAYER depth=0
+  uncovered  4.595 of  4.595 m  ( 174.283, -106.265)-( 174.283, -110.859)  LINE lt=BYLAYER depth=0
+  uncovered  4.475 of  4.475 m  ( 152.783, -117.474)-( 157.258, -117.474)  HATCH closed lt= depth=0
+  uncovered  3.735 of  3.735 m  ( 169.933, -111.009)-( 169.933, -107.274)  LINE lt=BYLAYER depth=0
+  uncovered  3.735 of  3.735 m  ( 170.083, -111.009)-( 170.083, -107.274)  LINE lt=BYLAYER depth=0
+  uncovered  3.723 of  5.725 m  ( 170.108, -112.999)-( 170.108, -107.274)  LINE lt=BYLAYER depth=0
+  uncovered  3.723 of  5.725 m  ( 170.108, -112.999)-( 170.108, -107.274)  HATCH closed lt= depth=0
+  uncovered  2.827 of  3.065 m  ( 174.308, -114.024)-( 174.308, -110.959)  LINE lt=BYLAYER depth=0
+  uncovered  2.675 of  2.675 m  ( 161.508, -117.574)-( 164.183, -117.574)  LINE lt=BYLAYER depth=1
+  uncovered  2.675 of  2.675 m  ( 164.183, -117.374)-( 161.508, -117.374)  HATCH closed lt= depth=1
+  uncovered  2.675 of  2.675 m  ( 164.183, -117.374)-( 161.508, -117.374)  LINE lt=BYLAYER depth=1
+  uncovered  2.229 of  2.229 m  ( 158.780, -117.474)-( 161.008, -117.474)  HATCH closed lt= depth=0
+  uncovered  2.078 of  2.278 m  ( 171.206, -114.574)-( 173.483, -114.574)  LINE lt=BYLAYER depth=0
+  uncovered  2.055 of  2.055 m  ( 152.383, -116.574)-( 152.383, -114.519)  HATCH closed lt= depth=0
+  uncovered  2.055 of  2.055 m  ( 152.358, -114.494)-( 152.358, -116.549)  HATCH closed lt= depth=0
+  uncovered  2.045 of  2.045 m  ( 152.358, -114.529)-( 152.358, -116.574)  LINE lt=BYLAYER depth=0
+  uncovered  2.045 of  2.045 m  ( 152.358, -107.274)-( 152.358, -109.319)  LINE lt=BYLAYER depth=0
+  uncovered  2.030 of  2.030 m  ( 152.383, -116.549)-( 152.383, -114.519)  LINE lt=BYLAYER depth=0
+  uncovered  2.030 of  2.030 m  ( 152.383, -109.330)-( 152.383, -107.299)  HATCH closed lt= depth=0
+  uncovered  2.030 of  2.030 m  ( 152.358, -107.299)-( 152.358, -109.330)  HATCH closed lt= depth=0
+  uncovered  2.030 of  2.030 m  ( 152.383, -109.330)-( 152.383, -107.299)  LINE lt=BYLAYER depth=0
+  uncovered  2.006 of  2.243 m  ( 174.293, -110.961)-( 174.293, -113.203)  LINE lt=BYLAYER depth=0
+  uncovered  1.990 of  1.990 m  ( 171.493, -114.574)-( 173.483, -114.574)  HATCH closed lt= depth=0
+  uncovered  1.950 of  1.950 m  ( 168.483, -116.574)-( 166.533, -116.574)  HATCH closed lt= depth=1
+  uncovered  1.950 of  1.950 m  ( 168.483, -116.574)-( 166.533, -116.574)  LINE lt=BYLAYER depth=1
+  uncovered  1.950 of  1.950 m  ( 173.483, -116.574)-( 171.533, -116.574)  HATCH closed lt= depth=1
+  uncovered  1.950 of  1.950 m  ( 173.483, -116.574)-( 171.533, -116.574)  LINE lt=BYLAYER depth=1
+  uncovered  1.900 of  1.900 m  ( 164.733, -114.124)-( 166.633, -114.124)  LINE lt=BYLAYER depth=0
+  uncovered  1.875 of  1.875 m  ( 161.508, -116.774)-( 163.383, -116.774)  LINE lt=BYLAYER depth=1
+  uncovered  1.875 of  1.875 m  ( 163.383, -116.574)-( 161.508, -116.574)  LINE lt=BYLAYER depth=1
+  uncovered  1.875 of  1.875 m  ( 163.383, -116.574)-( 161.508, -116.574)  HATCH closed lt= depth=1
+  uncovered  1.850 of  1.850 m  ( 166.633, -116.674)-( 168.483, -116.674)  LINE lt=BYLAYER depth=1
+  uncovered  1.850 of  1.850 m  ( 171.533, -116.674)-( 173.383, -116.674)  LINE lt=BYLAYER depth=1
+  uncovered  1.850 of  1.850 m  ( 166.633, -116.674)-( 168.483, -116.674)  HATCH closed lt= depth=1
+  uncovered  1.834 of  1.834 m  ( 156.991, -106.374)-( 156.074, -104.786)  HATCH closed lt= depth=1
+  uncovered  1.834 of  1.834 m  ( 174.491, -106.374)-( 173.574, -104.786)  HATCH closed lt= depth=1
+  uncovered  1.834 of  1.834 m  ( 165.741, -106.374)-( 164.824, -104.786)  HATCH closed lt= depth=1
+  uncovered  1.800 of  1.800 m  ( 164.733, -114.124)-( 166.533, -114.124)  HATCH closed lt= depth=0
+  uncovered  1.777 of  1.777 m  ( 156.876, -106.374)-( 155.987, -104.836)  LINE lt=BYLAYER depth=0
+  uncovered  1.777 of  1.777 m  ( 155.987, -104.836)-( 156.876, -106.374)  LINE lt=BYLAYER depth=1
+  uncovered  1.777 of  1.777 m  ( 173.487, -104.836)-( 174.376, -106.374)  LINE lt=BYLAYER depth=1
+  uncovered  1.777 of  1.777 m  ( 164.737, -104.836)-( 165.626, -106.374)  LINE lt=BYLAYER depth=1
+  uncovered  1.777 of  1.777 m  ( 165.626, -106.374)-( 164.737, -104.836)  LINE lt=BYLAYER depth=0
+  uncovered  1.766 of  1.766 m  ( 155.978, -104.870)-( 156.861, -106.399)  LINE lt=BYLAYER depth=0
+  uncovered  1.752 of  1.752 m  ( 156.876, -106.374)-( 156.000, -104.857)  HATCH closed lt= depth=0
+  uncovered  1.752 of  1.752 m  ( 165.626, -106.374)-( 164.750, -104.857)  HATCH closed lt= depth=0
+  uncovered  1.747 of  1.747 m  ( 171.637, -116.674)-( 173.383, -116.674)  HATCH closed lt= depth=1
+  uncovered  1.719 of  1.719 m  ( 161.308, -106.274)-( 160.449, -104.786)  HATCH closed lt= depth=1
+  uncovered  1.719 of  1.719 m  ( 161.308, -106.274)-( 160.449, -104.786)  LINE lt=BYLAYER depth=1
+  uncovered  1.719 of  1.719 m  ( 170.058, -106.274)-( 169.199, -104.786)  LINE lt=BYLAYER depth=1
+  uncovered  1.719 of  1.719 m  ( 170.058, -106.274)-( 169.199, -104.786)  HATCH closed lt= depth=1
+  uncovered  1.719 of  1.719 m  ( 156.933, -106.274)-( 156.074, -104.786)  LINE lt=BYLAYER depth=1
+  uncovered  1.719 of  1.719 m  ( 174.433, -106.274)-( 173.574, -104.786)  LINE lt=BYLAYER depth=1
+  uncovered  1.719 of  1.719 m  ( 165.683, -106.274)-( 164.824, -104.786)  LINE lt=BYLAYER depth=1
+  uncovered  1.661 of  1.661 m  ( 169.943, -106.274)-( 169.112, -104.836)  LINE lt=BYLAYER depth=0
+  uncovered  1.661 of  1.661 m  ( 160.362, -104.836)-( 161.193, -106.274)  LINE lt=BYLAYER depth=1
+  uncovered  1.661 of  1.661 m  ( 161.193, -106.274)-( 160.362, -104.836)  LINE lt=BYLAYER depth=0
+  uncovered  1.661 of  1.661 m  ( 160.362, -104.836)-( 161.193, -106.274)  HATCH closed lt= depth=1
+  uncovered  1.661 of  1.661 m  ( 169.112, -104.836)-( 169.943, -106.274)  LINE lt=BYLAYER depth=1
+  uncovered  1.661 of  1.661 m  ( 169.112, -104.836)-( 169.943, -106.274)  HATCH closed lt= depth=1
+  uncovered  1.661 of  1.661 m  ( 155.987, -104.836)-( 156.818, -106.274)  HATCH closed lt= depth=1
+  uncovered  1.661 of  1.661 m  ( 173.487, -104.836)-( 174.318, -106.274)  HATCH closed lt= depth=1
+  uncovered  1.661 of  1.661 m  ( 164.737, -104.836)-( 165.568, -106.274)  HATCH closed lt= depth=1
+  uncovered  1.650 of  1.650 m  ( 152.258, -114.924)-( 152.258, -116.574)  LINE lt=BYLAYER depth=1
+  uncovered  1.650 of  1.650 m  ( 152.258, -107.274)-( 152.258, -108.924)  LINE lt=BYLAYER depth=1
+  uncovered  1.646 of  1.646 m  ( 161.193, -106.274)-( 160.370, -104.849)  HATCH closed lt= depth=0
+  uncovered  1.642 of  1.642 m  ( 174.308, -106.258)-( 173.487, -104.836)  LINE lt=BYLAYER depth=0
+  uncovered  1.638 of  1.638 m  ( 160.357, -104.856)-( 161.176, -106.274)  HATCH closed lt= depth=0
+  uncovered  1.622 of  1.622 m  ( 173.478, -104.870)-( 174.289, -106.274)  HATCH closed lt= depth=0
+  uncovered  1.620 of  1.620 m  ( 160.357, -104.856)-( 161.167, -106.259)  LINE lt=BYLAYER depth=0
+  uncovered  1.617 of  1.617 m  ( 174.308, -106.258)-( 173.500, -104.857)  HATCH closed lt= depth=0
+  uncovered  1.611 of  1.611 m  ( 173.478, -104.870)-( 174.283, -106.265)  LINE lt=BYLAYER depth=0
+  uncovered  1.607 of  1.607 m  ( 169.929, -106.249)-( 169.125, -104.857)  HATCH closed lt= depth=0
+  uncovered  1.550 of  1.550 m  ( 152.358, -116.574)-( 152.358, -115.024)  HATCH closed lt= depth=1
+  uncovered  1.550 of  1.550 m  ( 152.358, -116.574)-( 152.358, -115.024)  LINE lt=BYLAYER depth=1
+  uncovered  1.550 of  1.550 m  ( 152.358, -108.824)-( 152.358, -107.274)  LINE lt=BYLAYER depth=1
+  uncovered  1.550 of  1.550 m  ( 152.358, -108.824)-( 152.358, -107.274)  HATCH closed lt= depth=1
+  uncovered  1.521 of  1.521 m  ( 157.258, -117.476)-( 158.780, -117.474)  HATCH closed lt= depth=0
+  uncovered  1.436 of  1.436 m  ( 155.978, -104.870)-( 156.696, -106.113)  HATCH closed lt= depth=0
+  uncovered  1.400 of  1.400 m  ( 166.533, -114.024)-( 165.133, -114.024)  HATCH closed lt= depth=0
+  uncovered  1.400 of  1.400 m  ( 165.133, -114.024)-( 166.533, -114.024)  LINE lt=BYLAYER depth=0
+  uncovered  1.400 of  1.400 m  ( 165.583, -116.574)-( 164.183, -116.574)  LINE lt=BYLAYER depth=1
+  uncovered  1.400 of  1.400 m  ( 165.583, -116.574)-( 164.183, -116.574)  HATCH closed lt= depth=1
+  uncovered  1.375 of  1.375 m  ( 166.533, -113.999)-( 165.158, -113.999)  HATCH closed lt= depth=0
+  uncovered  1.375 of  1.375 m  ( 166.533, -113.999)-( 165.158, -113.999)  LINE lt=BYLAYER depth=0
+  uncovered  1.363 of  1.363 m  ( 162.821, -117.574)-( 164.183, -117.574)  HATCH closed lt= depth=1
+  uncovered  1.312 of  1.312 m  ( 161.508, -116.774)-( 162.821, -116.774)  HATCH closed lt= depth=1
+  uncovered  1.312 of  1.312 m  ( 161.508, -117.574)-( 162.821, -117.574)  HATCH closed lt= depth=1
+  uncovered  1.245 of  1.245 m  ( 165.288, -114.024)-( 166.533, -114.024)  HATCH closed lt= depth=0
+  uncovered  1.192 of  1.192 m  ( 174.575, -117.024)-( 173.383, -117.024)  HATCH closed lt= depth=1
+  uncovered  1.186 of  1.186 m  ( 166.782, -106.374)-( 165.597, -106.374)  HATCH closed lt= depth=0
+  uncovered  1.185 of  1.185 m  ( 152.258, -114.924)-( 152.258, -116.109)  HATCH closed lt= depth=1
+  uncovered  1.145 of  1.145 m  ( 152.258, -107.779)-( 152.258, -108.924)  HATCH closed lt= depth=1
+  uncovered  1.131 of  1.131 m  ( 166.757, -106.374)-( 165.626, -106.374)  LINE lt=BYLAYER depth=0
+  uncovered  1.101 of  1.101 m  ( 165.583, -116.674)-( 165.583, -117.775)  HATCH closed lt= depth=1
+  uncovered  1.101 of  1.101 m  ( 165.583, -116.674)-( 165.583, -117.775)  LINE lt=BYLAYER depth=1
+  uncovered  1.101 of  1.101 m  ( 165.683, -117.775)-( 165.683, -116.674)  HATCH closed lt= depth=1
+  uncovered  1.092 of  1.092 m  ( 173.483, -114.124)-( 174.575, -114.124)  HATCH closed lt= depth=0
+  uncovered  1.092 of  1.092 m  ( 173.483, -114.124)-( 174.575, -114.124)  LINE lt=BYLAYER depth=0
+  uncovered  1.092 of  1.092 m  ( 174.575, -117.024)-( 173.483, -117.024)  LINE lt=BYLAYER depth=1
+  uncovered  1.042 of  1.042 m  ( 170.208, -109.277)-( 170.208, -108.234)  HATCH closed lt= depth=0
+  uncovered  1.042 of  1.042 m  ( 170.208, -109.277)-( 170.208, -108.234)  LINE lt=BYLAYER depth=0
+  uncovered  1.025 of  1.025 m  ( 169.758, -107.274)-( 169.758, -106.249)  HATCH closed lt= depth=0
+  uncovered  1.010 of  1.025 m  ( 169.733, -106.249)-( 169.733, -107.274)  HATCH closed lt= depth=0
+  uncovered  1.010 of  1.050 m  ( 169.733, -106.249)-( 169.733, -107.299)  LINE lt=BYLAYER depth=0
+  uncovered  1.001 of  1.001 m  ( 165.383, -116.774)-( 165.383, -117.775)  LINE lt=BYLAYER depth=1
+  uncovered  1.001 of  1.001 m  ( 165.383, -116.774)-( 165.383, -117.775)  HATCH closed lt= depth=1
+  uncovered  1.001 of  1.001 m  ( 165.583, -117.775)-( 165.583, -116.774)  LINE lt=BYLAYER depth=1
+  uncovered  1.001 of  1.001 m  ( 165.583, -117.775)-( 165.583, -116.774)  HATCH closed lt= depth=1
+  uncovered  1.000 of  1.000 m  ( 164.383, -116.774)-( 165.383, -116.774)  HATCH closed lt= depth=1
+  uncovered  1.000 of  1.000 m  ( 164.383, -116.774)-( 165.383, -116.774)  LINE lt=BYLAYER depth=1
+  uncovered  0.960 of  0.960 m  ( 170.208, -107.274)-( 170.208, -108.234)  LINE lt=BYLAYER depth=0
+  uncovered  0.960 of  0.960 m  ( 170.208, -108.234)-( 170.208, -107.274)  HATCH closed lt= depth=0
+  uncovered  0.950 of  0.950 m  ( 173.383, -117.124)-( 174.333, -117.124)  HATCH closed lt= depth=1
+  uncovered  0.950 of  0.950 m  ( 173.383, -117.124)-( 174.333, -117.124)  LINE lt=BYLAYER depth=1
+  uncovered  0.930 of  0.930 m  ( 169.638, -116.974)-( 168.708, -116.974)  LINE lt=BYLAYER depth=1
+  uncovered  0.930 of  0.930 m  ( 171.308, -116.974)-( 170.378, -116.974)  LINE lt=BYLAYER depth=1
+  uncovered  0.925 of  0.925 m  ( 174.308, -114.024)-( 173.383, -114.024)  HATCH closed lt= depth=0
+  uncovered  0.925 of  0.925 m  ( 174.308, -114.024)-( 173.383, -114.024)  LINE lt=BYLAYER depth=0
+  uncovered  0.925 of  0.925 m  ( 174.293, -114.009)-( 173.368, -114.009)  LINE lt=BYLAYER depth=0
+  uncovered  0.900 of  0.900 m  ( 152.758, -116.574)-( 152.758, -117.474)  HATCH closed lt= depth=0
+  uncovered  0.900 of  0.900 m  ( 152.783, -107.299)-( 152.783, -106.399)  HATCH closed lt= depth=0
+  uncovered  0.900 of  0.900 m  ( 152.758, -106.399)-( 152.758, -107.299)  HATCH closed lt= depth=0
+  uncovered  0.900 of  0.900 m  ( 152.783, -107.299)-( 152.783, -106.399)  LINE lt=BYLAYER depth=0
+  uncovered  0.900 of  0.900 m  ( 170.393, -116.874)-( 171.293, -116.874)  LINE lt=BYLAYER depth=1
+  uncovered  0.900 of  0.900 m  ( 168.723, -116.874)-( 169.623, -116.874)  LINE lt=BYLAYER depth=1
+  uncovered  0.899 of  0.899 m  ( 171.157, -106.374)-( 170.258, -106.374)  HATCH closed lt= depth=0
+  uncovered  0.899 of  0.899 m  ( 162.407, -106.374)-( 161.508, -106.374)  HATCH closed lt= depth=0
+  uncovered  0.899 of  0.899 m  ( 153.657, -106.374)-( 152.758, -106.374)  HATCH closed lt= depth=0
+  uncovered  0.880 of  0.880 m  ( 161.521, -106.399)-( 162.401, -106.399)  LINE lt=BYLAYER depth=0
+  uncovered  0.878 of  0.878 m  ( 152.758, -106.399)-( 153.637, -106.399)  HATCH closed lt= depth=0
+  uncovered  0.875 of  1.844 m  ( 170.283, -108.243)-( 170.283, -106.399)  LINE lt=BYLAYER depth=0
+  uncovered  0.873 of  0.873 m  ( 171.132, -106.374)-( 170.258, -106.374)  LINE lt=BYLAYER depth=0
+  uncovered  0.873 of  0.873 m  ( 153.632, -106.374)-( 152.758, -106.374)  LINE lt=BYLAYER depth=0
+  uncovered  0.873 of  0.873 m  ( 162.382, -106.374)-( 161.508, -106.374)  LINE lt=BYLAYER depth=0
+  uncovered  0.867 of  0.867 m  ( 170.283, -106.399)-( 171.151, -106.399)  LINE lt=BYLAYER depth=0
+  uncovered  0.867 of  0.867 m  ( 152.783, -106.399)-( 153.651, -106.399)  LINE lt=BYLAYER depth=0
+  uncovered  0.850 of  0.850 m  ( 166.533, -117.024)-( 165.683, -117.024)  HATCH closed lt= depth=1
+  uncovered  0.850 of  0.850 m  ( 166.533, -117.024)-( 165.683, -117.024)  LINE lt=BYLAYER depth=1
+  uncovered  0.850 of  0.850 m  ( 165.683, -117.124)-( 166.533, -117.124)  LINE lt=BYLAYER depth=1
+  uncovered  0.850 of  0.850 m  ( 165.683, -117.124)-( 166.533, -117.124)  HATCH closed lt= depth=1
+  uncovered  0.848 of  0.848 m  ( 170.283, -106.399)-( 171.132, -106.399)  HATCH closed lt= depth=0
+  uncovered  0.800 of  0.800 m  ( 164.383, -117.574)-( 164.383, -116.774)  HATCH closed lt= depth=1
+  uncovered  0.800 of  0.800 m  ( 164.383, -117.574)-( 164.383, -116.774)  LINE lt=BYLAYER depth=1
+  uncovered  0.800 of  0.800 m  ( 164.183, -116.774)-( 164.183, -117.574)  HATCH closed lt= depth=1
+  uncovered  0.796 of  0.796 m  ( 174.293, -113.213)-( 174.293, -114.009)  LINE lt=BYLAYER depth=0
+  uncovered  0.745 of  0.745 m  ( 173.487, -104.836)-( 172.842, -105.208)  LINE lt=BYLAYER depth=0
+  uncovered  0.745 of  0.745 m  ( 173.487, -104.836)-( 172.842, -105.208)  HATCH closed lt= depth=0
+  uncovered  0.745 of  0.745 m  ( 155.987, -104.836)-( 155.342, -105.208)  HATCH closed lt= depth=0
+  uncovered  0.745 of  0.745 m  ( 155.987, -104.836)-( 155.342, -105.208)  LINE lt=BYLAYER depth=0
+  uncovered  0.745 of  0.745 m  ( 169.112, -104.836)-( 168.467, -105.208)  HATCH closed lt= depth=0
+  uncovered  0.745 of  0.745 m  ( 169.112, -104.836)-( 168.467, -105.208)  LINE lt=BYLAYER depth=0
+  uncovered  0.745 of  0.745 m  ( 160.362, -104.836)-( 159.717, -105.208)  LINE lt=BYLAYER depth=0
+  uncovered  0.745 of  0.745 m  ( 160.362, -104.836)-( 159.717, -105.208)  HATCH closed lt= depth=0
+  uncovered  0.745 of  0.745 m  ( 164.737, -104.836)-( 164.092, -105.208)  LINE lt=BYLAYER depth=0
+  uncovered  0.745 of  0.745 m  ( 164.737, -104.836)-( 164.092, -105.208)  HATCH closed lt= depth=0
+  uncovered  0.738 of  0.738 m  ( 166.421, -106.274)-( 165.683, -106.274)  HATCH closed lt= depth=1
+  uncovered  0.738 of  0.738 m  ( 166.421, -106.274)-( 165.683, -106.274)  LINE lt=BYLAYER depth=1
+  uncovered  0.738 of  0.738 m  ( 157.671, -106.274)-( 156.933, -106.274)  HATCH closed lt= depth=1
+  uncovered  0.738 of  0.738 m  ( 157.671, -106.274)-( 156.933, -106.274)  LINE lt=BYLAYER depth=1
+  uncovered  0.736 of  0.736 m  ( 159.719, -105.224)-( 160.357, -104.856)  LINE lt=BYLAYER depth=0
+  uncovered  0.730 of  0.730 m  ( 172.846, -105.235)-( 173.478, -104.870)  LINE lt=BYLAYER depth=0
+  uncovered  0.730 of  0.730 m  ( 155.346, -105.235)-( 155.978, -104.870)  LINE lt=BYLAYER depth=0
+  uncovered  0.730 of  0.730 m  ( 168.471, -105.235)-( 169.103, -104.870)  LINE lt=BYLAYER depth=0
+  uncovered  0.730 of  0.730 m  ( 164.096, -105.235)-( 164.728, -104.870)  LINE lt=BYLAYER depth=0
+  uncovered  0.730 of  0.730 m  ( 159.738, -105.214)-( 160.370, -104.849)  HATCH closed lt= depth=0
+  uncovered  0.723 of  0.723 m  ( 158.007, -106.374)-( 157.283, -106.374)  LINE lt=BYLAYER depth=0
+  uncovered  0.720 of  0.720 m  ( 172.876, -105.218)-( 173.500, -104.857)  HATCH closed lt= depth=0
+  uncovered  0.720 of  0.720 m  ( 155.376, -105.218)-( 156.000, -104.857)  HATCH closed lt= depth=0
+  uncovered  0.720 of  0.720 m  ( 168.501, -105.218)-( 169.125, -104.857)  HATCH closed lt= depth=0
+  uncovered  0.720 of  0.720 m  ( 164.126, -105.218)-( 164.750, -104.857)  HATCH closed lt= depth=0
+  uncovered  0.700 of  0.700 m  ( 161.258, -109.637)-( 161.258, -110.337)  HATCH closed lt= depth=0
+  uncovered  0.700 of  0.700 m  ( 161.258, -110.337)-( 161.258, -109.637)  HATCH closed lt= depth=0
+  uncovered  0.655 of  0.655 m  ( 164.633, -114.024)-( 165.288, -114.024)  LINE lt=BYLAYER depth=0
+  uncovered  0.655 of  0.655 m  ( 165.263, -113.999)-( 164.608, -113.999)  LINE lt=BYLAYER depth=0
+  uncovered  0.653 of  0.653 m  ( 165.741, -106.374)-( 166.394, -106.374)  HATCH closed lt= depth=1
+  uncovered  0.653 of  0.653 m  ( 165.741, -106.374)-( 166.394, -106.374)  LINE lt=BYLAYER depth=1
+  uncovered  0.653 of  0.653 m  ( 156.991, -106.374)-( 157.644, -106.374)  LINE lt=BYLAYER depth=1
+  uncovered  0.653 of  0.653 m  ( 156.991, -106.374)-( 157.644, -106.374)  HATCH closed lt= depth=1
+  uncovered  0.651 of  0.651 m  ( 174.333, -117.124)-( 174.333, -117.775)  LINE lt=BYLAYER depth=1
+  uncovered  0.651 of  0.651 m  ( 174.333, -117.124)-( 174.333, -117.775)  HATCH closed lt= depth=1
+  uncovered  0.651 of  0.651 m  ( 174.433, -117.775)-( 174.433, -117.124)  LINE lt=BYLAYER depth=1
+  uncovered  0.651 of  0.651 m  ( 174.433, -117.775)-( 174.433, -117.124)  HATCH closed lt= depth=1
+  uncovered  0.651 of  0.651 m  ( 165.683, -117.775)-( 165.683, -117.124)  LINE lt=BYLAYER depth=1
+  uncovered  0.600 of  0.600 m  ( 164.183, -116.774)-( 164.183, -117.374)  LINE lt=BYLAYER depth=1
+  uncovered  0.600 of  1.164 m  ( 165.611, -106.399)-( 166.776, -106.399)  LINE lt=BYLAYER depth=0
+  uncovered  0.593 of  1.593 m  ( 169.103, -104.870)-( 169.900, -106.249)  LINE lt=BYLAYER depth=0
+  uncovered  0.593 of  1.593 m  ( 169.103, -104.870)-( 169.900, -106.249)  HATCH closed lt= depth=0
+  uncovered  0.589 of  0.589 m  ( 158.022, -106.374)-( 157.433, -106.374)  HATCH closed lt= depth=0
+  uncovered  0.585 of  0.585 m  ( 157.433, -106.389)-( 158.018, -106.389)  LINE lt=BYLAYER depth=0
+  uncovered  0.577 of  0.577 m  ( 161.508, -106.399)-( 162.086, -106.399)  HATCH closed lt= depth=0
+  uncovered  0.573 of  0.573 m  ( 157.433, -106.389)-( 158.007, -106.389)  HATCH closed lt= depth=0
+  uncovered  0.563 of  0.563 m  ( 162.821, -116.774)-( 163.383, -116.774)  HATCH closed lt= depth=1
+  uncovered  0.555 of  0.555 m  ( 164.733, -114.024)-( 165.288, -114.024)  HATCH closed lt= depth=0
+  uncovered  0.555 of  0.555 m  ( 165.288, -114.024)-( 164.733, -114.024)  LINE lt=BYLAYER depth=0
+  uncovered  0.550 of  0.550 m  ( 165.158, -113.999)-( 164.608, -113.999)  HATCH closed lt= depth=0
+  uncovered  0.538 of  0.538 m  ( 162.046, -106.274)-( 161.508, -106.274)  HATCH closed lt= depth=1
+  uncovered  0.538 of  0.538 m  ( 170.796, -106.274)-( 170.258, -106.274)  HATCH closed lt= depth=1
+  uncovered  0.538 of  0.538 m  ( 170.796, -106.274)-( 170.258, -106.274)  LINE lt=BYLAYER depth=1
+  uncovered  0.538 of  0.538 m  ( 162.046, -106.274)-( 161.508, -106.274)  LINE lt=BYLAYER depth=1
+  uncovered  0.538 of  0.538 m  ( 153.296, -106.274)-( 152.758, -106.274)  HATCH closed lt= depth=1
+  uncovered  0.538 of  0.538 m  ( 153.296, -106.274)-( 152.758, -106.274)  LINE lt=BYLAYER depth=1
+  uncovered  0.511 of  0.511 m  ( 170.258, -106.374)-( 170.769, -106.374)  HATCH closed lt= depth=1
+  uncovered  0.511 of  0.511 m  ( 170.258, -106.374)-( 170.769, -106.374)  LINE lt=BYLAYER depth=1
+  uncovered  0.511 of  0.511 m  ( 161.508, -106.374)-( 162.019, -106.374)  HATCH closed lt= depth=1
+  uncovered  0.511 of  0.511 m  ( 161.508, -106.374)-( 162.019, -106.374)  LINE lt=BYLAYER depth=1
+  uncovered  0.511 of  0.511 m  ( 152.758, -106.374)-( 153.269, -106.374)  HATCH closed lt= depth=1
+  uncovered  0.511 of  0.511 m  ( 152.758, -106.374)-( 153.269, -106.374)  LINE lt=BYLAYER depth=1
+  uncovered  0.505 of  0.505 m  ( 152.258, -107.274)-( 152.258, -107.779)  HATCH closed lt= depth=1
+  uncovered  0.465 of  0.465 m  ( 152.258, -116.109)-( 152.258, -116.574)  HATCH closed lt= depth=1
+  uncovered  0.452 of  0.735 m  ( 165.759, -106.399)-( 166.494, -106.399)  HATCH closed lt= depth=0
+  uncovered  0.450 of  0.450 m  ( 164.633, -114.474)-( 164.633, -114.024)  HATCH closed lt= depth=0
+  uncovered  0.450 of  0.450 m  ( 164.733, -114.474)-( 164.733, -114.024)  LINE lt=BYLAYER depth=1
+  uncovered  0.450 of  0.450 m  ( 164.733, -114.474)-( 164.733, -114.024)  HATCH closed lt= depth=1
+  uncovered  0.450 of  0.450 m  ( 164.633, -114.024)-( 164.633, -114.474)  LINE lt=BYLAYER depth=1
+  uncovered  0.450 of  0.450 m  ( 164.633, -114.474)-( 164.633, -114.024)  HATCH closed lt= depth=0
+  uncovered  0.450 of  0.450 m  ( 164.633, -114.474)-( 164.633, -114.024)  LINE lt=BYLAYER depth=0
+  uncovered  0.450 of  0.450 m  ( 164.608, -113.999)-( 164.608, -114.449)  HATCH closed lt= depth=0
+  uncovered  0.450 of  0.450 m  ( 164.608, -113.999)-( 164.608, -114.449)  LINE lt=BYLAYER depth=0
+  uncovered  0.450 of  0.450 m  ( 173.483, -114.574)-( 173.483, -114.124)  HATCH closed lt= depth=0
+  uncovered  0.450 of  0.450 m  ( 173.483, -114.574)-( 173.483, -114.124)  LINE lt=BYLAYER depth=0
+  uncovered  0.450 of  0.450 m  ( 173.383, -114.024)-( 173.383, -114.474)  HATCH closed lt= depth=0
+  uncovered  0.450 of  0.450 m  ( 173.383, -114.024)-( 173.383, -114.474)  LINE lt=BYLAYER depth=0
+  uncovered  0.450 of  0.450 m  ( 173.368, -114.009)-( 173.368, -114.459)  LINE lt=BYLAYER depth=0
+  uncovered  0.450 of  0.450 m  ( 164.774, -104.699)-( 164.384, -104.924)  HATCH closed lt= depth=1
+  uncovered  0.450 of  0.450 m  ( 164.774, -104.699)-( 164.384, -104.924)  LINE lt=BYLAYER depth=1
+  uncovered  0.450 of  0.450 m  ( 160.399, -104.699)-( 160.009, -104.924)  HATCH closed lt= depth=1
+  uncovered  0.450 of  0.450 m  ( 160.399, -104.699)-( 160.009, -104.924)  LINE lt=BYLAYER depth=1
+  uncovered  0.450 of  0.450 m  ( 173.524, -104.699)-( 173.134, -104.924)  HATCH closed lt= depth=1
+  uncovered  0.450 of  0.450 m  ( 173.524, -104.699)-( 173.134, -104.924)  LINE lt=BYLAYER depth=1
+  uncovered  0.450 of  0.450 m  ( 169.149, -104.699)-( 168.759, -104.924)  HATCH closed lt= depth=1
+  uncovered  0.450 of  0.450 m  ( 169.149, -104.699)-( 168.759, -104.924)  LINE lt=BYLAYER depth=1
+  uncovered  0.450 of  0.450 m  ( 156.024, -104.699)-( 155.634, -104.924)  HATCH closed lt= depth=1
+  uncovered  0.450 of  0.450 m  ( 156.024, -104.699)-( 155.634, -104.924)  LINE lt=BYLAYER depth=1
+  uncovered  0.450 of  0.450 m  ( 166.633, -117.124)-( 166.633, -116.674)  LINE lt=BYLAYER depth=1
+  uncovered  0.450 of  0.450 m  ( 166.633, -117.124)-( 166.633, -116.674)  HATCH closed lt= depth=1
+  uncovered  0.437 of  0.437 m  ( 157.283, -106.374)-( 156.847, -106.374)  HATCH closed lt= depth=0
+  uncovered  0.428 of  0.572 m  ( 156.861, -106.399)-( 157.433, -106.399)  LINE lt=BYLAYER depth=0
+  uncovered  0.425 of  0.425 m  ( 164.608, -114.024)-( 164.608, -114.449)  HATCH closed lt= depth=0
+  uncovered  0.419 of  0.419 m  ( 164.633, -114.024)-( 164.633, -114.443)  HATCH closed lt= depth=1
+  uncovered  0.408 of  0.408 m  ( 157.283, -106.374)-( 156.876, -106.374)  LINE lt=BYLAYER depth=0
+  uncovered  0.400 of  0.400 m  ( 171.533, -116.974)-( 171.533, -116.574)  HATCH closed lt= depth=1
+  uncovered  0.400 of  0.400 m  ( 171.433, -116.574)-( 171.433, -116.974)  HATCH closed lt= depth=1
+  uncovered  0.400 of  0.400 m  ( 165.133, -114.024)-( 164.733, -114.024)  HATCH closed lt= depth=0
+  uncovered  0.400 of  0.400 m  ( 152.383, -116.574)-( 152.783, -116.574)  HATCH closed lt= depth=0
+  uncovered  0.400 of  0.400 m  ( 152.783, -116.549)-( 152.383, -116.549)  HATCH closed lt= depth=0
+  uncovered  0.400 of  0.400 m  ( 152.783, -116.549)-( 152.383, -116.549)  LINE lt=BYLAYER depth=0
+  uncovered  0.400 of  0.400 m  ( 152.758, -107.274)-( 152.358, -107.274)  HATCH closed lt= depth=0
+  uncovered  0.400 of  0.400 m  ( 152.383, -107.299)-( 152.783, -107.299)  LINE lt=BYLAYER depth=0
+  uncovered  0.400 of  0.400 m  ( 168.583, -116.974)-( 168.583, -116.574)  HATCH closed lt= depth=1
+  uncovered  0.375 of  0.375 m  ( 170.008, -114.099)-( 170.008, -114.474)  HATCH closed lt= depth=0
+  uncovered  0.375 of  0.375 m  ( 170.008, -114.474)-( 170.008, -114.099)  HATCH closed lt= depth=0
+  uncovered  0.350 of  0.350 m  ( 164.521, -104.961)-( 164.824, -104.786)  HATCH closed lt= depth=1
+  uncovered  0.350 of  0.350 m  ( 160.146, -104.961)-( 160.449, -104.786)  HATCH closed lt= depth=1
+  uncovered  0.350 of  0.350 m  ( 173.271, -104.961)-( 173.574, -104.786)  HATCH closed lt= depth=1
+  uncovered  0.350 of  0.350 m  ( 168.896, -104.961)-( 169.199, -104.786)  HATCH closed lt= depth=1
+  uncovered  0.350 of  0.350 m  ( 155.771, -104.961)-( 156.074, -104.786)  HATCH closed lt= depth=1
+  uncovered  0.350 of  0.350 m  ( 173.483, -117.024)-( 173.483, -116.674)  HATCH closed lt= depth=1
+  uncovered  0.350 of  0.350 m  ( 173.483, -117.024)-( 173.483, -116.674)  LINE lt=BYLAYER depth=1
+  uncovered  0.350 of  0.350 m  ( 173.383, -116.674)-( 173.383, -117.024)  LINE lt=BYLAYER depth=1
+  uncovered  0.350 of  0.350 m  ( 173.383, -116.674)-( 173.383, -117.024)  HATCH closed lt= depth=1
+  uncovered  0.350 of  0.350 m  ( 165.683, -117.024)-( 165.683, -116.674)  LINE lt=BYLAYER depth=1
+  uncovered  0.350 of  0.350 m  ( 166.533, -116.674)-( 166.533, -117.024)  HATCH closed lt= depth=1
+  uncovered  0.350 of  0.350 m  ( 166.533, -116.674)-( 166.533, -117.024)  LINE lt=BYLAYER depth=1
+  uncovered  0.315 of  0.315 m  ( 162.086, -106.399)-( 162.401, -106.399)  HATCH closed lt= depth=0
+  uncovered  0.302 of  0.302 m  ( 156.696, -106.113)-( 156.847, -106.374)  HATCH closed lt= depth=0
+  uncovered  0.300 of  0.900 m  ( 152.783, -117.449)-( 152.783, -116.549)  LINE lt=BYLAYER depth=0
+  uncovered  0.300 of  0.900 m  ( 152.783, -117.474)-( 152.783, -116.574)  HATCH closed lt= depth=0
+  uncovered  0.300 of  0.300 m  ( 171.533, -116.974)-( 171.533, -116.674)  LINE lt=BYLAYER depth=1
+  uncovered  0.300 of  0.300 m  ( 171.433, -116.574)-( 171.433, -116.874)  LINE lt=BYLAYER depth=1
+  uncovered  0.300 of  0.300 m  ( 168.483, -116.674)-( 168.483, -116.974)  LINE lt=BYLAYER depth=1
+  uncovered  0.300 of  0.300 m  ( 168.583, -116.874)-( 168.583, -116.574)  LINE lt=BYLAYER depth=1
+  uncovered  0.300 of  0.300 m  ( 168.483, -116.574)-( 168.483, -116.874)  HATCH closed lt= depth=1
+  uncovered  0.285 of  0.285 m  ( 168.501, -105.218)-( 168.226, -105.144)  HATCH closed lt= depth=0
+  uncovered  0.285 of  0.285 m  ( 155.376, -105.218)-( 155.101, -105.144)  HATCH closed lt= depth=0
+  uncovered  0.285 of  0.285 m  ( 172.876, -105.218)-( 172.601, -105.144)  HATCH closed lt= depth=0
+  uncovered  0.285 of  0.285 m  ( 164.126, -105.218)-( 163.851, -105.144)  HATCH closed lt= depth=0
+  uncovered  0.278 of  0.340 m  ( 156.943, -106.399)-( 157.283, -106.399)  HATCH closed lt= depth=0
+  uncovered  0.275 of  0.275 m  ( 152.189, -109.524)-( 152.383, -109.330)  LINE lt=BYLAYER depth=0
+  uncovered  0.275 of  0.275 m  ( 152.383, -114.519)-( 152.189, -114.325)  LINE lt=BYLAYER depth=0
+  uncovered  0.271 of  0.271 m  ( 159.738, -105.214)-( 159.476, -105.144)  HATCH closed lt= depth=0
+  uncovered  0.265 of  0.265 m  ( 152.358, -109.319)-( 152.171, -109.507)  HATCH closed lt= depth=0
+  uncovered  0.265 of  0.265 m  ( 152.358, -109.319)-( 152.171, -109.507)  LINE lt=BYLAYER depth=0
+  uncovered  0.265 of  0.265 m  ( 152.171, -114.342)-( 152.358, -114.529)  LINE lt=BYLAYER depth=0
+  uncovered  0.260 of  0.260 m  ( 172.594, -105.168)-( 172.846, -105.235)  LINE lt=BYLAYER depth=0
+  uncovered  0.260 of  0.260 m  ( 155.094, -105.168)-( 155.346, -105.235)  LINE lt=BYLAYER depth=0
+  uncovered  0.260 of  0.260 m  ( 163.844, -105.168)-( 164.096, -105.235)  LINE lt=BYLAYER depth=0
+  uncovered  0.260 of  0.260 m  ( 168.219, -105.168)-( 168.471, -105.235)  LINE lt=BYLAYER depth=0
+  uncovered  0.258 of  0.258 m  ( 171.151, -106.399)-( 171.217, -106.151)  LINE lt=BYLAYER depth=0
+  uncovered  0.258 of  0.258 m  ( 153.651, -106.399)-( 153.717, -106.151)  LINE lt=BYLAYER depth=0
+  uncovered  0.258 of  0.258 m  ( 162.401, -106.399)-( 162.467, -106.151)  LINE lt=BYLAYER depth=0
+  uncovered  0.258 of  0.258 m  ( 166.776, -106.399)-( 166.842, -106.151)  LINE lt=BYLAYER depth=0
+  uncovered  0.257 of  0.257 m  ( 163.844, -105.168)-( 164.092, -105.234)  HATCH closed lt= depth=0
+  uncovered  0.257 of  0.257 m  ( 172.594, -105.168)-( 172.842, -105.234)  HATCH closed lt= depth=0
+  uncovered  0.257 of  0.257 m  ( 168.219, -105.168)-( 168.467, -105.234)  HATCH closed lt= depth=0
+  uncovered  0.257 of  0.257 m  ( 155.094, -105.168)-( 155.342, -105.234)  HATCH closed lt= depth=0
+  uncovered  0.256 of  0.256 m  ( 159.472, -105.158)-( 159.719, -105.224)  LINE lt=BYLAYER depth=0
+  uncovered  0.254 of  0.254 m  ( 159.472, -105.158)-( 159.717, -105.224)  HATCH closed lt= depth=0
+  uncovered  0.250 of  0.250 m  ( 168.467, -105.208)-( 168.226, -105.144)  LINE lt=BYLAYER depth=0
+  uncovered  0.250 of  0.250 m  ( 155.342, -105.208)-( 155.101, -105.144)  LINE lt=BYLAYER depth=0
+  uncovered  0.250 of  0.250 m  ( 158.018, -106.389)-( 158.083, -106.148)  LINE lt=BYLAYER depth=0
+  uncovered  0.250 of  0.250 m  ( 164.092, -105.208)-( 163.851, -105.144)  LINE lt=BYLAYER depth=0
+  uncovered  0.250 of  0.250 m  ( 172.842, -105.208)-( 172.601, -105.144)  LINE lt=BYLAYER depth=0
+  uncovered  0.250 of  0.250 m  ( 159.717, -105.208)-( 159.476, -105.144)  LINE lt=BYLAYER depth=0
+  uncovered  0.250 of  0.250 m  ( 164.521, -104.961)-( 164.737, -104.836)  LINE lt=BYLAYER depth=1
+  uncovered  0.250 of  0.250 m  ( 160.146, -104.961)-( 160.362, -104.836)  LINE lt=BYLAYER depth=1
+  uncovered  0.250 of  0.250 m  ( 173.271, -104.961)-( 173.487, -104.836)  LINE lt=BYLAYER depth=1
+  uncovered  0.250 of  0.250 m  ( 168.896, -104.961)-( 169.112, -104.836)  LINE lt=BYLAYER depth=1
+  uncovered  0.250 of  0.250 m  ( 155.771, -104.961)-( 155.987, -104.836)  LINE lt=BYLAYER depth=1
+  uncovered  0.240 of  0.240 m  ( 152.189, -109.524)-( 152.358, -109.355)  HATCH closed lt= depth=0
+  uncovered  0.240 of  0.240 m  ( 152.358, -114.494)-( 152.189, -114.325)  HATCH closed lt= depth=0
+  uncovered  0.238 of  0.238 m  ( 171.193, -106.144)-( 171.132, -106.374)  HATCH closed lt= depth=0
+  uncovered  0.238 of  0.238 m  ( 171.193, -106.144)-( 171.132, -106.374)  LINE lt=BYLAYER depth=0
+  uncovered  0.238 of  0.238 m  ( 162.443, -106.144)-( 162.382, -106.374)  LINE lt=BYLAYER depth=0
+  uncovered  0.238 of  0.238 m  ( 158.068, -106.144)-( 158.007, -106.374)  HATCH closed lt= depth=0
+  uncovered  0.238 of  0.238 m  ( 166.818, -106.144)-( 166.757, -106.374)  HATCH closed lt= depth=0
+  uncovered  0.238 of  0.238 m  ( 158.068, -106.144)-( 158.007, -106.374)  LINE lt=BYLAYER depth=0
+  uncovered  0.238 of  0.238 m  ( 153.693, -106.144)-( 153.632, -106.374)  LINE lt=BYLAYER depth=0
+  uncovered  0.238 of  0.238 m  ( 166.818, -106.144)-( 166.757, -106.374)  LINE lt=BYLAYER depth=0
+  uncovered  0.238 of  0.238 m  ( 162.443, -106.144)-( 162.382, -106.374)  HATCH closed lt= depth=0
+  uncovered  0.234 of  0.234 m  ( 158.022, -106.374)-( 158.083, -106.148)  HATCH closed lt= depth=0
+  uncovered  0.232 of  0.232 m  ( 171.157, -106.374)-( 171.217, -106.151)  HATCH closed lt= depth=0
+  uncovered  0.232 of  0.232 m  ( 166.782, -106.374)-( 166.842, -106.151)  HATCH closed lt= depth=0
+  uncovered  0.232 of  0.232 m  ( 153.657, -106.374)-( 153.717, -106.151)  HATCH closed lt= depth=0
+  uncovered  0.232 of  0.232 m  ( 162.407, -106.374)-( 162.467, -106.151)  HATCH closed lt= depth=0
+  uncovered  0.224 of  0.224 m  ( 152.535, -107.299)-( 152.758, -107.299)  HATCH closed lt= depth=0
+  uncovered  0.218 of  0.218 m  ( 153.693, -106.144)-( 153.637, -106.354)  HATCH closed lt= depth=0
+  uncovered  0.203 of  2.178 m  ( 173.383, -114.474)-( 171.206, -114.474)  LINE lt=BYLAYER depth=0
+  uncovered  0.201 of  0.201 m  ( 169.908, -117.574)-( 169.908, -117.775)  LINE lt=BYLAYER depth=1
+  uncovered  0.201 of  0.201 m  ( 170.108, -117.775)-( 170.108, -117.574)  LINE lt=BYLAYER depth=1
+  uncovered  0.201 of  0.201 m  ( 170.108, -117.775)-( 170.108, -117.574)  HATCH closed lt= depth=1
+  uncovered  0.201 of  0.201 m  ( 169.908, -117.574)-( 169.908, -117.775)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 169.908, -117.775)-( 170.108, -117.775)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 165.383, -116.774)-( 165.583, -116.774)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 165.583, -116.774)-( 165.383, -116.774)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 164.383, -116.774)-( 164.183, -116.774)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 161.508, -117.374)-( 161.508, -117.574)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 170.108, -107.274)-( 169.908, -107.274)  HATCH closed lt= depth=0
+  uncovered  0.200 of  0.200 m  ( 164.183, -116.574)-( 164.183, -116.774)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 163.383, -116.774)-( 163.383, -116.574)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 164.183, -117.574)-( 164.183, -117.374)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 163.383, -116.774)-( 163.383, -116.574)  LINE lt=BYLAYER depth=1
+  uncovered  0.200 of  0.200 m  ( 164.183, -116.574)-( 164.183, -116.774)  LINE lt=BYLAYER depth=1
+  uncovered  0.200 of  0.200 m  ( 170.108, -117.574)-( 169.908, -117.574)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 165.383, -117.775)-( 165.583, -117.775)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 164.183, -117.574)-( 164.383, -117.574)  LINE lt=BYLAYER depth=1
+  uncovered  0.200 of  0.200 m  ( 164.533, -114.474)-( 164.733, -114.474)  LINE lt=BYLAYER depth=0
+  uncovered  0.200 of  0.200 m  ( 165.583, -116.774)-( 165.583, -116.574)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 161.508, -116.574)-( 161.508, -116.774)  HATCH closed lt= depth=1
+  uncovered  0.200 of  0.200 m  ( 164.183, -116.774)-( 164.383, -116.774)  HATCH closed lt= depth=1
+  uncovered  0.176 of  0.176 m  ( 152.358, -107.299)-( 152.535, -107.299)  HATCH closed lt= depth=0
+  uncovered  0.174 of  0.174 m  ( 161.167, -106.259)-( 160.993, -106.259)  HATCH closed lt= depth=0
+  uncovered  0.170 of  0.170 m  ( 169.929, -106.249)-( 169.758, -106.249)  HATCH closed lt= depth=0
+  uncovered  0.166 of  0.166 m  ( 169.900, -106.249)-( 169.733, -106.249)  LINE lt=BYLAYER depth=0
+  uncovered  0.159 of  0.159 m  ( 161.008, -106.274)-( 161.167, -106.274)  HATCH closed lt= depth=0
+  uncovered  0.152 of  0.152 m  ( 174.283, -111.111)-( 174.283, -110.959)  HATCH closed lt= depth=0
+  uncovered  0.150 of  5.725 m  ( 169.908, -107.274)-( 169.908, -112.999)  HATCH closed lt= depth=0
+  uncovered  0.150 of  0.150 m  ( 169.908, -110.349)-( 169.908, -110.199)  HATCH closed lt= depth=0
+  uncovered  0.150 of  0.150 m  ( 174.458, -106.274)-( 174.308, -106.274)  LINE lt=BYLAYER depth=0
+  uncovered  0.150 of  0.150 m  ( 166.361, -106.774)-( 166.211, -106.774)  HATCH closed lt= depth=0
+  uncovered  0.150 of  0.150 m  ( 166.211, -106.774)-( 166.361, -106.774)  HATCH closed lt= depth=0
+  uncovered  0.150 of  5.700 m  ( 169.908, -107.299)-( 169.908, -112.999)  LINE lt=BYLAYER depth=0
+  uncovered  0.150 of  0.150 m  ( 174.458, -106.274)-( 174.308, -106.274)  HATCH closed lt= depth=0
+  uncovered  0.148 of  0.148 m  ( 165.611, -106.399)-( 165.759, -106.399)  HATCH closed lt= depth=0
+  uncovered  0.142 of  0.142 m  ( 152.171, -114.342)-( 152.272, -114.443)  HATCH closed lt= depth=0
+  uncovered  0.142 of  0.142 m  ( 174.575, -106.274)-( 174.433, -106.274)  HATCH closed lt= depth=1
+  uncovered  0.142 of  0.142 m  ( 174.575, -106.274)-( 174.433, -106.274)  LINE lt=BYLAYER depth=1
+  uncovered  0.142 of  0.142 m  ( 174.433, -117.124)-( 174.575, -117.124)  HATCH closed lt= depth=1
+  uncovered  0.142 of  0.142 m  ( 174.433, -117.124)-( 174.575, -117.124)  LINE lt=BYLAYER depth=1
+  uncovered  0.141 of  0.141 m  ( 152.358, -115.024)-( 152.358, -114.883)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 152.358, -115.024)-( 152.358, -114.883)  LINE lt=BYLAYER depth=1
+  uncovered  0.141 of  0.141 m  ( 152.258, -114.924)-( 152.358, -115.024)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 152.358, -115.024)-( 152.258, -114.924)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 164.384, -104.924)-( 164.521, -104.961)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 164.398, -105.032)-( 164.521, -104.961)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 164.398, -105.032)-( 164.521, -104.961)  LINE lt=BYLAYER depth=1
+  uncovered  0.141 of  0.141 m  ( 160.023, -105.032)-( 160.146, -104.961)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 160.023, -105.032)-( 160.146, -104.961)  LINE lt=BYLAYER depth=1
+  uncovered  0.141 of  0.141 m  ( 160.009, -104.924)-( 160.146, -104.961)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 173.271, -104.961)-( 173.134, -104.924)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 173.134, -104.924)-( 173.271, -104.961)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 173.148, -105.032)-( 173.271, -104.961)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 173.148, -105.032)-( 173.271, -104.961)  LINE lt=BYLAYER depth=1
+  uncovered  0.141 of  0.141 m  ( 155.634, -104.924)-( 155.771, -104.961)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 155.648, -105.032)-( 155.771, -104.961)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 155.648, -105.032)-( 155.771, -104.961)  LINE lt=BYLAYER depth=1
+  uncovered  0.141 of  0.141 m  ( 168.773, -105.032)-( 168.896, -104.961)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 168.773, -105.032)-( 168.896, -104.961)  LINE lt=BYLAYER depth=1
+  uncovered  0.141 of  0.141 m  ( 168.759, -104.924)-( 168.896, -104.961)  HATCH closed lt= depth=1
+  uncovered  0.141 of  0.141 m  ( 152.358, -108.966)-( 152.358, -108.824)  LINE lt=BYLAYER depth=1

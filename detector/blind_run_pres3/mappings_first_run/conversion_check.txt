@@ -1,0 +1,81 @@
+DWG dump: 15915 entities (BLOCK / ENDBLK / SEQEND / VERTEX / ATTRIB included), 42 layers; header {'INSUNITS': 4, 'MEASUREMENT': None, 'LUNITS': 2, 'EXTMIN': [65733.28916979009, -121701.66424326395, -1.079e-11], 'EXTMAX': [198541.49145482702, 6427.655864389322, 0.00086020129056]}
+DXF raw scan: 15915 entities, 42 layers; ezdxf: 15915 entities, audit errors 0 fixes 76; header {'$INSUNITS': 4, '$MEASUREMENT': 1, '$LUNITS': 2, '$EXTMIN': (65733.28916979009, -121701.6642432639, -1.078928793621655e-11), '$EXTMAX': (198541.491454827, 6427.655864389322, 0.0008602012905636944)}
+
+== entity counts per type: dump | DXF raw scan | DXF read by ezdxf (all spaces and block definitions)
+  ARC                  dump     621  dxf     621  ezdxf     621
+  BLOCK                dump     136  dxf     136  ezdxf     136
+  CIRCLE               dump      34  dxf      34  ezdxf      34
+  DIMENSION            dump      22  dxf      22  ezdxf      22
+  ELLIPSE              dump      80  dxf      80  ezdxf      80
+  ENDBLK               dump     136  dxf     136  ezdxf     136
+  HATCH                dump     147  dxf     147  ezdxf     147
+  INSERT               dump     271  dxf     271  ezdxf     271
+  LINE                 dump   13821  dxf   13821  ezdxf   13821
+  LWPOLYLINE           dump     312  dxf     312  ezdxf     312
+  MTEXT                dump      43  dxf      43  ezdxf      43
+  POINT                dump      66  dxf      66  ezdxf      66
+  SPLINE               dump     195  dxf     195  ezdxf     195
+  TEXT                 dump       4  dxf       4  ezdxf       4
+  WIPEOUT              dump      27  dxf      27  ezdxf      27
+
+== entity counts per layer: dump | DXF raw scan | DXF read by ezdxf
+  0                                            dump    1118  dxf    1118  ezdxf    1118
+  A-ANNO-DIMS                                  dump     157  dxf     157  ezdxf     157
+  A-ANNO-IDEN                                  dump      14  dxf      14  ezdxf      14
+  A-ANNO-NOTE                                  dump       1  dxf       1  ezdxf       1
+  A-DETL                                       dump      26  dxf      26  ezdxf      26
+  A-DETL-GENF                                  dump      64  dxf      64  ezdxf      64
+  A-DOOR                                       dump     101  dxf     101  ezdxf     101
+  A-DOOR-FRAM                                  dump     165  dxf     165  ezdxf     165
+  A-DOOR-HDLN                                  dump       3  dxf       3  ezdxf       3
+  A-FLOR                                       dump       5  dxf       5  ezdxf       5
+  A-GENM                                       dump     105  dxf     105  ezdxf     105
+  A-GENM-HDLN                                  dump     131  dxf     131  ezdxf     131
+  A-GLAZ-CURT                                  dump      38  dxf      38  ezdxf      38
+  A-GLAZ-CWMG                                  dump     101  dxf     101  ezdxf     101
+  A-WALL                                       dump     472  dxf     472  ezdxf     472
+  A-WALL-PATT                                  dump       2  dxf       2  ezdxf       2
+  Defpoints                                    dump      77  dxf      77  ezdxf      77
+  E-LITE-EQPM                                  dump     104  dxf     104  ezdxf     104
+  G-IMPT                                       dump      24  dxf      24  ezdxf      24
+  I-DIMS                                       dump       7  dxf       7  ezdxf       7
+  I-FURN                                       dump     201  dxf     201  ezdxf     201
+  I-FURN-CHAR                                  dump      20  dxf      20  ezdxf      20
+  I-FURN-FREE                                  dump      65  dxf      65  ezdxf      65
+  ID-LOOSE                                     dump      36  dxf      36  ezdxf      36
+  ID-LOOSE2                                    dump      20  dxf      20  ezdxf      20
+  M-EQPM                                       dump       5  dxf       5  ezdxf       5
+  P-SANR-FIXT                                  dump     720  dxf     720  ezdxf     720
+  Q-CASE                                       dump   11737  dxf   11737  ezdxf   11737
+  Q-CASE-HDLN                                  dump     135  dxf     135  ezdxf     135
+  Q-SPCQ                                       dump     158  dxf     158  ezdxf     158
+  S-COLS                                       dump      16  dxf      16  ezdxf      16
+  S-GRID                                       dump      18  dxf      18  ezdxf      18
+  S-GRID-IDEN                                  dump      13  dxf      13  ezdxf      13
+  S-STRS                                       dump      16  dxf      16  ezdxf      16
+  S-STRS-MBND                                  dump       1  dxf       1  ezdxf       1
+  XREF_PLAN_AR$0$A-WALL                        dump       3  dxf       3  ezdxf       3
+  XREF_PLAN_AR$0$I-DETL-PATT                   dump       4  dxf       4  ezdxf       4
+  XREF_PLAN_AR$0$I-FLOR-LEVL                   dump       2  dxf       2  ezdxf       2
+  XREF_PLAN_AR$0$I-GLAZ-FULL                   dump       1  dxf       1  ezdxf       1
+  XREF_PLAN_AR$0$I-TOIL-NEWW                   dump      10  dxf      10  ezdxf      10
+  XREF_PLAN_AR$0$I-WALL-PRHT                   dump       1  dxf       1  ezdxf       1
+  XREF_PLAN_AR$0$WIPEOUT                       dump      18  dxf      18  ezdxf      18
+  layers in the layer table only in the DWG: []; only in the DXF: []
+
+== (type, layer) pairs: 111 in all; pairs whose count differs between dump and DXF: 0
+
+== model space only: dump 1198 entities, DXF 1198; layers whose model-space count differs: []
+
+== matched by handle
+  entities of the dump missing from the DXF: 0 []
+  entities of the DXF not in the dump: 0 []
+  type changed: 0 []
+  layer changed: 0 []
+  owner changed: 0 []
+  read by ezdxf: missing 0 [], layer changed 0 []
+
+HATCH layers in the dump: {'A-WALL': 122, 'Q-CASE': 10, 'A-GLAZ-CWMG': 9, 'S-COLS': 2, 'A-WALL-PATT': 2, 'XREF_PLAN_AR$0$I-DETL-PATT': 2}
+HATCH layers in the DXF:  {'A-WALL': 122, 'Q-CASE': 10, 'A-GLAZ-CWMG': 9, 'S-COLS': 2, 'XREF_PLAN_AR$0$I-DETL-PATT': 2, 'A-WALL-PATT': 2}
+
+non-entity objects in the dump (tables, dictionaries, ...): {'BLOCK_HEADER': 136, 'DICTIONARY': 133, 'XRECORD': 77, 'LAYER': 42, 'SORTENTSTABLE': 32, 'DICTIONARYVAR': 26, 'BLOCKGRIPLOCATIONCOMPONENT': 20, 'SCALE': 19, 'APPID': 15, 'BLOCKREPRESENTATION': 15, 'LTYPE': 12, 'BLOCKLINEARPARAMETER': 9, 'BLOCKLINEARGRIP': 9, 'BLOCKSTRETCHACTION': 9, 'EVALUATION_GRAPH': 7, 'DYNAMICBLOCKPURGEPREVENTER': 7, 'STYLE': 4, 'MATERIAL': 3, 'VISUALSTYLE': 3, 'LAYOUT': 2, 'DIMSTYLE': 2, 'BLOCK_CONTROL': 1, 'PLACEHOLDER': 1, 'DICTIONARYWDFLT': 1, 'LAYER_CONTROL': 1, 'STYLE_CONTROL': 1, 'LTYPE_CONTROL': 1, 'VIEW_CONTROL': 1, 'UCS_CONTROL': 1, 'VPORT_CONTROL': 1, 'VPORT': 1, 'SUN': 1, 'APPID_CONTROL': 1, 'DIMSTYLE_CONTROL': 1, 'MLINESTYLE': 1, 'TABLESTYLE': 1, 'RASTERVARIABLES': 1, 'BLOCKVISIBILITYPARAMETER': 1, 'BLOCKVISIBILITYGRIP': 1}

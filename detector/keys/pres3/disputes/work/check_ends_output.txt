@@ -1,0 +1,74 @@
+Check of the ends of keys/pres3/pres3.json against the wall fills (union of 181 solid loops on A-WALL, A-WALL-PATT, S-COLS; area 18.513 m2)
+id     place  kind     opt  width   dA     dB     pastA  pastB  xA     xB     xpA    xpB    through band   result note
+P3-01  PL-01  door          0.7750 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-02  PL-02  door          0.8000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-03  PL-03  door          0.8000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-04  PL-05  passage       2.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-05  PL-06  door          1.0000 0.0750 0.0350 0.0750 0.0350 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     on the line the wall's centre runs into a pocket slot, a frame notch or a cavity
+P3-06  PL-07  door          0.9350 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-07  PL-08  door          0.9500 0.0350 0.0500 0.0350 0.0300 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     on the line the wall's centre runs into a pocket slot, a frame notch or a cavity
+P3-08  PL-09  door          1.8000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-09  PL-10  door          1.1000 0.0000 0.0350 0.0000 0.0350 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     on the line the wall's centre runs into a pocket slot, a frame notch or a cavity
+P3-10  PL-11  door          1.1000 0.0000 0.0350 0.0000 0.0350 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     on the line the wall's centre runs into a pocket slot, a frame notch or a cavity
+P3-11  PL-14  door          1.1000 0.0000 0.0350 0.0000 0.0350 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     on the line the wall's centre runs into a pocket slot, a frame notch or a cavity
+P3-12  PL-15  door          0.9350 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-13  PL-16  door          0.8987 0.0437 0.0437 0.0437 0.0437 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     on the line the wall's centre runs into a pocket slot, a frame notch or a cavity
+P3-14  PL-19  door          1.8000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-15  PL-20  door          0.8500 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-16  PL-21  door          1.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-17  PL-22  door          1.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-18  PL-04  door     opt  2.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-19  PL-12  door     opt  0.7000 0.7000 0.0000 0.6800 0.0000 0.7000 0.0000 0.6800 0.0000 0.0000  0.0000 LOOK   measured by the leaf in a glass screen (M3): an end at a hinge or a glass end, not at a fill
+P3-20  PL-13  door     opt  0.7000 0.0000 0.7000 0.0000 0.7200 0.0000 0.7000 0.0000 0.7200 0.0000  0.0000 LOOK   measured by the leaf in a glass screen (M3): an end at a hinge or a glass end, not at a fill
+P3-21  PL-17  door     opt  0.7000 0.0000 0.7000 0.0000 0.7200 0.0000 0.7000 0.0000 0.7200 0.0000  0.0000 LOOK   measured by the leaf in a glass screen (M3): an end at a hinge or a glass end, not at a fill
+P3-22  PL-23  door     opt  1.8000 0.0000 0.8133 0.0000 0.8308 0.0000 0.7899 0.0000 0.8079 0.0000  0.0000 LOOK   cut by the crop: b is the nominal end beyond the crop (M4)
+P3-23  PL-24  door     opt  1.8000 0.0000 0.8132 0.0000 0.8307 0.0000 0.7899 0.0000 0.8078 0.0000  0.0000 LOOK   cut by the crop: b is the nominal end beyond the crop (M4)
+P3-24  PL-18  passage  opt  1.2350 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     
+P3-25  PL-25  window   opt  1.6556 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-26  PL-26  window   opt  3.5171 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-27  PL-27  window   opt  1.6556 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-28  PL-28  window   opt  0.8072 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-29  PL-29  window   opt  1.4172 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-30  PL-30  window   opt  0.8071 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-31  PL-31  window   opt  0.8072 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-32  PL-32  window   opt  1.4172 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-33  PL-33  window   opt  0.8071 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-34  PL-34  window   opt  0.8072 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-35  PL-35  window   opt  1.4172 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-36  PL-36  window   opt  0.8071 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-37  PL-37  window   opt  0.8072 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-38  PL-38  window   opt  1.4172 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-39  PL-39  window   opt  0.8071 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-40  PL-40  window   opt  0.8072 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-41  PL-41  window   opt  1.4172 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+P3-42  PL-42  window   opt  0.8071 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000  0.0000 ok     facet: ends at the bounding wall material past the mullion box or at a wedge (M5)
+
+scored openings: 17; with a wall-end face at both ends and wall material 2 cm past both (across the band, <= 2 mm) and no fill between the ends: 17; of them on the line itself: 11
+optional openings: 25; the same test passed by 20
+fill between the ends on any key opening's line: 0
+
+Arcs of radius 0.28-2.0 m on A-DOOR, A-DOOR-HDLN and layer 0, each tied to the nearest key opening (hinge = centre):
+layer        r      sweep  centre                  nearest  place   distance  line type
+A-DOOR        0.930   59.9  ( 170.3785,-116.9744)  P3-17    PL-22    0.0500   - DASH SMALL
+A-DOOR        0.930   59.9  ( 169.6385,-116.9744)  P3-16    PL-21    0.0500   - DASH SMALL
+A-DOOR        0.865   35.5  ( 175.2485,-114.5744)  P3-23    PL-24    0.0500   - DASH SMALL
+A-DOOR        0.865   35.5  ( 173.5185,-114.5744)  P3-23    PL-24    0.0500   - DASH SMALL
+A-DOOR        0.865   35.5  ( 166.4985,-114.5744)  P3-14    PL-19    0.0500   - DASH SMALL
+A-DOOR        0.865   35.5  ( 164.7685,-114.5744)  P3-14    PL-19    0.0500   - DASH SMALL
+A-DOOR        0.865   35.5  ( 173.5185,-116.5744)  P3-22    PL-23    0.0500   - DASH SMALL
+A-DOOR        0.865   35.5  ( 175.2485,-116.5744)  P3-22    PL-23    0.0500   - DASH SMALL
+A-DOOR        0.780   35.5  ( 166.4985,-116.5744)  P3-15    PL-20    0.0500   - DASH SMALL
+A-DOOR        0.865   90.5  ( 162.7685,-114.4744)  P3-08    PL-09    0.0500   - DASH SMALL
+A-DOOR        0.865   90.5  ( 164.4985,-114.4744)  P3-08    PL-09    0.0500   - DASH SMALL
+0             0.625   45.0  ( 171.5685,-113.5094)  P3-21    PL-17    0.0000   ByBlock
+0             0.446   15.5  ( 171.3914,-111.9695)  P3-13    PL-16    0.5927   HIDDEN2
+0             0.446   15.5  ( 171.3914,-111.0769)  P3-24    PL-18    0.0828   HIDDEN2
+A-DOOR-HDLN   0.700   30.0  ( 168.3597,-107.9994)  P3-20    PL-13    0.0060   - DASH SMALL
+A-DOOR-HDLN   0.700   30.0  ( 168.3597,-109.4994)  P3-19    PL-12    0.0060   - DASH SMALL
+A-DOOR        0.700   90.5  ( 157.3385,-116.5244)  P3-01    PL-01    0.0300   - DASH SMALL
+A-DOOR        0.700   90.5  ( 161.0285,-116.5244)  P3-03    PL-03    0.0300   - DASH SMALL
+A-DOOR        0.700   90.5  ( 157.3385,-113.0494)  P3-02    PL-02    0.0300   - DASH SMALL
+A-DOOR        0.865   90.5  ( 171.0710,-114.4744)  P3-12    PL-15    0.0500   - DASH SMALL
+A-DOOR        0.865   90.5  ( 161.6590,-112.8994)  P3-06    PL-07    0.0500   - DASH SMALL
+21 arcs; 20 have their centre within 0.15 m of a key opening; the others:
+  0 r 0.446 centre (171.3914,-111.9695): nearest P3-13 at 0.593 m

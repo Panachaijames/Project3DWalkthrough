@@ -1,0 +1,6 @@
+pres3: rule (a): wall lines carried across a door opening left out of the wall solid at (169.173, -116.924): 0.900 m, t 0.100 m, owned by a swing
+pres3: rule (a): wall lines carried across a door opening left out of the wall solid at (170.843, -116.924): 0.900 m, t 0.100 m, owned by a swing
+pres3: rule (f): the passage at (169.171, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (169.173, -116.924) (cover 1.00); not an opening
+pres3: rule (f): the passage at (170.846, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (170.843, -116.924) (cover 1.00); not an opening
+pres3: 38 openings (door 19, window 15, passage 4)  0.5 s
+total 0.7 s -> blind_run_pres3/output_first_mapping/v2/pres3.json

@@ -1,0 +1,201 @@
+0          LINE       h=86    d1 lt=BYLAYER        L  0.919 (165.6835,-116.6744)-(166.5335,-117.0244) off-boundary 0.897 inside-fill 0.000 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+0          LINE       h=86    d1 lt=BYLAYER        L  0.919 (166.5335,-116.6744)-(165.6835,-117.0244) off-boundary 0.897 inside-fill 0.000 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+0          LWPOLYLINE h=3E71  d0 lt=BYLAYER        L  4.475 (157.2585,-116.8494)-(152.7835,-116.8494) off-boundary 4.463 inside-fill 0.000 
+0          LWPOLYLINE h=3A4D  d0 lt=BYLAYER        L  3.650 (161.0085,-116.8494)-(157.3585,-116.8494) off-boundary 3.638 inside-fill 0.000 
+0          LWPOLYLINE h=39FB  d0 lt=BYLAYER        L  1.300 (161.0085,-115.7744)-(161.0085,-114.4744) off-boundary 0.088 inside-fill 0.088 
+0          LWPOLYLINE h=39FB  d0 lt=BYLAYER        L  1.300 (161.1085,-114.4744)-(161.1085,-115.7744) off-boundary 0.088 inside-fill 0.088 
+0          LWPOLYLINE h=3E7C  d0 lt=BYLAYER        L  2.202 (153.9198,-115.5994)-(156.1222,-115.5994) off-boundary 2.202 inside-fill 0.000 
+0          LWPOLYLINE h=3E7C  d0 lt=BYLAYER        L  0.650 (153.9198,-114.9494)-(153.9198,-115.5994) off-boundary 0.650 inside-fill 0.000 
+0          LWPOLYLINE h=3E7C  d0 lt=BYLAYER        L  0.650 (156.1222,-115.5994)-(156.1222,-114.9494) off-boundary 0.650 inside-fill 0.000 
+0          LWPOLYLINE h=4053  d0 lt=BYLAYER        L  1.750 (159.0085,-115.5744)-(157.2585,-115.5744) off-boundary 0.088 inside-fill 0.088 
+0          LWPOLYLINE h=39F9  d0 lt=BYLAYER        L  2.775 (158.9085,-112.7994)-(158.9085,-115.5744) off-boundary 0.176 inside-fill 0.176 
+0          LWPOLYLINE h=39F9  d0 lt=BYLAYER        L  2.775 (159.0085,-115.5744)-(159.0085,-112.7994) off-boundary 0.088 inside-fill 0.088 
+0          LWPOLYLINE h=3ECC  d0 lt=BYLAYER        L  2.000 (159.0085,-115.5744)-(161.0085,-115.5744) off-boundary 1.988 inside-fill 0.000 
+0          LWPOLYLINE h=4053  d0 lt=BYLAYER        L  1.750 (157.2585,-115.4744)-(159.0085,-115.4744) off-boundary 0.176 inside-fill 0.176 
+0          LWPOLYLINE h=39FC  d0 lt=BYLAYER        L  2.200 (161.1085,-114.9744)-(158.9085,-114.9744) off-boundary 0.176 inside-fill 0.176 
+0          LWPOLYLINE h=39FC  d0 lt=BYLAYER        L  2.200 (158.9085,-114.8744)-(161.1085,-114.8744) off-boundary 0.176 inside-fill 0.176 
+0          LWPOLYLINE h=3E7C  d0 lt=BYLAYER        L  1.902 (155.9722,-114.7994)-(154.0698,-114.7994) off-boundary 1.902 inside-fill 0.000 
+0          LWPOLYLINE h=39FA  d0 lt=BYLAYER        L  1.725 (162.7335,-114.5744)-(161.0085,-114.5744) off-boundary 0.088 inside-fill 0.088 
+0          LWPOLYLINE h=34C7  d0 lt=BYLAYER        L  0.575 (166.5335,-113.9994)-(166.5335,-114.5744) off-boundary 0.113 inside-fill 0.113 
+0          LWPOLYLINE h=39FF  d0 lt=BYLAYER        L  0.475 (169.9335,-114.0994)-(169.9335,-114.5744) off-boundary 0.088 inside-fill 0.088 
+0          LWPOLYLINE h=399D  d0 lt=BYLAYER        L  1.223 (170.0835,-114.5744)-(171.3060,-114.5744) off-boundary 0.923 inside-fill 0.000 
+0          LWPOLYLINE h=39FF  d0 lt=BYLAYER        L  0.475 (170.0835,-114.5744)-(170.0835,-114.0994) off-boundary 0.088 inside-fill 0.088 
+0          LWPOLYLINE h=399B  d0 lt=BYLAYER        L  1.115 (171.2060,-113.4594)-(171.2060,-114.5744) off-boundary 0.088 inside-fill 0.088 
+0          LWPOLYLINE h=399B  d0 lt=BYLAYER        L  1.115 (171.3060,-114.5744)-(171.3060,-113.4594) off-boundary 0.088 inside-fill 0.088 
+0          LWPOLYLINE h=34CB  d0 lt=BYLAYER        L  1.115 (171.3935,-113.4594)-(171.3935,-114.5744) off-boundary 0.088 inside-fill 0.088 
+0          LWPOLYLINE h=34CB  d0 lt=BYLAYER        L  1.115 (171.4935,-114.5744)-(171.4935,-113.4594) off-boundary 0.088 inside-fill 0.088 
+0          LWPOLYLINE h=3FAD  d0 lt=BYLAYER        L  0.500 (159.0137,-114.4938)-(159.4966,-114.3643) off-boundary 0.499 inside-fill 0.000 
+0          LWPOLYLINE h=3FAF  d0 lt=BYLAYER        L  0.500 (160.0033,-114.4938)-(159.5204,-114.3643) off-boundary 0.500 inside-fill 0.000 
+0          LWPOLYLINE h=3FB3  d0 lt=BYLAYER        L  0.500 (160.0137,-114.4938)-(160.4966,-114.3643) off-boundary 0.500 inside-fill 0.000 
+0          LWPOLYLINE h=3FB1  d0 lt=BYLAYER        L  0.500 (161.0033,-114.4938)-(160.5204,-114.3643) off-boundary 0.499 inside-fill 0.000 
+0          LWPOLYLINE h=3A05  d0 lt=BYLAYER        L  2.000 (161.0085,-114.4744)-(159.0085,-114.4744) off-boundary 1.988 inside-fill 0.000 
+0          LWPOLYLINE h=3FAD  d0 lt=BYLAYER        L  0.500 (159.4915,-114.3450)-(159.0085,-114.4744) off-boundary 0.494 inside-fill 0.000 
+0          LWPOLYLINE h=3FAF  d0 lt=BYLAYER        L  0.500 (159.5255,-114.3450)-(160.0085,-114.4744) off-boundary 0.500 inside-fill 0.000 
+0          LWPOLYLINE h=3FB3  d0 lt=BYLAYER        L  0.500 (160.4915,-114.3450)-(160.0085,-114.4744) off-boundary 0.500 inside-fill 0.000 
+0          LWPOLYLINE h=3FB1  d0 lt=BYLAYER        L  0.500 (160.5255,-114.3450)-(161.0085,-114.4744) off-boundary 0.494 inside-fill 0.000 
+0          LWPOLYLINE h=34C9  d0 lt=BYLAYER        L  3.450 (170.0835,-114.4744)-(166.6335,-114.4744) off-boundary 0.138 inside-fill 0.138 
+0          LWPOLYLINE h=399D  d0 lt=BYLAYER        L  1.223 (171.3060,-114.4744)-(170.0835,-114.4744) off-boundary 0.923 inside-fill 0.000 
+0          LINE       h=3875  d0 lt=BYLAYER        L  1.875 (173.3685,-114.4594)-(171.4935,-114.4594) off-boundary 1.869 inside-fill 0.000 
+0          LWPOLYLINE h=3A0E  d0 lt=BYLAYER        L  0.600 (158.9085,-114.2744)-(158.3085,-114.2744) off-boundary 0.594 inside-fill 0.000 
+0          LWPOLYLINE h=3A0E  d0 lt=BYLAYER        L  1.375 (158.3085,-114.2744)-(158.3085,-112.8994) off-boundary 1.369 inside-fill 0.000 
+0          LINE       h=4054  d0 lt=BYLAYER        L  1.341 (156.6710,-114.0340)-(158.0120,-114.0340) off-boundary 1.317 inside-fill 0.088 
+0          LWPOLYLINE h=35BF  d2 lt=ByBlock        L  0.515 (171.9160,-113.1039)-(171.5519,-113.4681) off-boundary 0.515 inside-fill 0.000 XREF_PLAN_AR$0$D1-700-45-02>*U86
+0          LWPOLYLINE h=35BF  d2 lt=ByBlock        L  0.515 (171.5342,-113.4504)-(171.8984,-113.0862) off-boundary 0.515 inside-fill 0.000 XREF_PLAN_AR$0$D1-700-45-02>*U86
+0          LINE       h=3904  d0 lt=BYLAYER        L  0.345 (174.1435,-113.4026)-(173.7985,-113.4026) off-boundary 0.345 inside-fill 0.000 
+0          LINE       h=390E  d0 lt=BYLAYER        L  0.344 (173.7985,-113.4022)-(174.1430,-113.4022) off-boundary 0.344 inside-fill 0.000 
+0          LINE       h=38F3  d0 lt=BYLAYER        L  0.344 (173.7988,-113.4021)-(174.1432,-113.4021) off-boundary 0.344 inside-fill 0.000 
+0          LINE       h=38FB  d0 lt=BYLAYER        L  0.345 (174.1432,-113.3821)-(173.7985,-113.3821) off-boundary 0.345 inside-fill 0.000 
+0          LINE       h=3906  d0 lt=BYLAYER        L  0.485 (173.7485,-113.3526)-(173.7485,-112.8676) off-boundary 0.485 inside-fill 0.000 
+0          LINE       h=390C  d0 lt=BYLAYER        L  0.484 (173.7485,-112.8680)-(173.7485,-113.3522) off-boundary 0.484 inside-fill 0.000 
+0          LINE       h=38F1  d0 lt=BYLAYER        L  0.484 (173.7488,-112.8680)-(173.7488,-113.3521) off-boundary 0.484 inside-fill 0.000 
+0          LINE       h=38FD  d0 lt=BYLAYER        L  0.484 (173.7685,-113.3521)-(173.7685,-112.8680) off-boundary 0.484 inside-fill 0.000 
+0          LINE       h=3910  d0 lt=BYLAYER        L  0.484 (174.1930,-113.3522)-(174.1930,-112.8680) off-boundary 0.484 inside-fill 0.000 
+0          LWPOLYLINE h=39F7  d0 lt=BYLAYER        L  8.900 (161.0085,-112.9994)-(169.9085,-112.9994) off-boundary 0.923 inside-fill 0.000 
+0          LINE       h=3A03  d0 lt=BYLAYER        L  1.412 (169.9735,-112.9994)-(169.9735,-111.5869) off-boundary 0.194 inside-fill 0.194 
+0          LINE       h=3A02  d0 lt=BYLAYER        L  1.412 (170.0435,-112.9994)-(170.0435,-111.5869) off-boundary 0.194 inside-fill 0.194 
+0          LWPOLYLINE h=39FE  d0 lt=BYLAYER        L  1.750 (159.0085,-112.8994)-(157.2585,-112.8994) off-boundary 0.176 inside-fill 0.176 
+0          LWPOLYLINE h=39F7  d0 lt=BYLAYER        L  8.900 (169.9085,-112.8994)-(161.0085,-112.8994) off-boundary 1.387 inside-fill 0.464 
+0          LWPOLYLINE h=3A4C  d0 lt=BYLAYER        L  0.500 (161.5085,-112.8994)-(161.0085,-112.8994) off-boundary 0.326 inside-fill 0.326 
+0          LWPOLYLINE h=3BC2  d0 lt=BYLAYER        L  0.600 (168.1613,-112.2994)-(168.1613,-112.8994) off-boundary 0.594 inside-fill 0.000 
+0          LWPOLYLINE h=3B19  d0 lt=BYLAYER        L  2.550 (169.3085,-110.3494)-(169.3085,-112.8994) off-boundary 2.538 inside-fill 0.000 
+0          LINE       h=38FF  d0 lt=BYLAYER        L  0.345 (173.7985,-112.8380)-(174.1432,-112.8380) off-boundary 0.345 inside-fill 0.000 
+0          LINE       h=38C7  d0 lt=IN-01-2000_Ele L  0.538 (171.2918,-112.2917)-(171.2918,-112.8298) off-boundary 0.538 inside-fill 0.000 
+0          LINE       h=390A  d0 lt=BYLAYER        L  0.344 (174.1430,-112.8180)-(173.7985,-112.8180) off-boundary 0.344 inside-fill 0.000 
+0          LINE       h=3908  d0 lt=BYLAYER        L  0.345 (173.7985,-112.8176)-(174.1435,-112.8176) off-boundary 0.345 inside-fill 0.000 
+0          LINE       h=38EF  d0 lt=BYLAYER        L  0.344 (174.1432,-112.8180)-(173.7988,-112.8180) off-boundary 0.344 inside-fill 0.000 
+0          LWPOLYLINE h=3A4C  d0 lt=BYLAYER        L  0.500 (161.0085,-112.7994)-(161.5085,-112.7994) off-boundary 0.138 inside-fill 0.000 
+0          LWPOLYLINE h=3876  d0 lt=BYLAYER        L  1.500 (172.0935,-110.9607)-(172.0935,-112.4607) off-boundary 0.087 inside-fill 0.087 
+0          LWPOLYLINE h=3BC2  d0 lt=BYLAYER        L  1.747 (169.9085,-112.2994)-(168.1613,-112.2994) off-boundary 1.741 inside-fill 0.000 
+0          LINE       h=3946  d0 lt=HIDDEN2        L  0.262 (174.2935,-112.0607)-(174.0316,-112.0607) off-boundary 0.262 inside-fill 0.000 
+0          LWPOLYLINE h=38E0  d0 lt=HIDDEN2        L  0.462 (171.2738,-111.5390)-(171.3935,-111.9857) off-boundary 0.462 inside-fill 0.000 
+0          LWPOLYLINE h=38E0  d0 lt=HIDDEN2        L  0.462 (171.4176,-111.9792)-(171.2979,-111.5325) off-boundary 0.462 inside-fill 0.000 
+0          LWPOLYLINE h=3A48  d0 lt=BYLAYER        L  3.425 (161.5085,-108.3744)-(161.5085,-111.7994) off-boundary 0.102 inside-fill 0.000 
+0          LWPOLYLINE h=39F8  d0 lt=BYLAYER        L  5.350 (166.3613,-111.7494)-(166.3613,-106.3994) off-boundary 0.138 inside-fill 0.138 
+0          LWPOLYLINE h=3FDB  d0 lt=BYLAYER        L  0.600 (166.3613,-111.7494)-(166.9613,-111.7494) off-boundary 0.594 inside-fill 0.000 
+0          LWPOLYLINE h=3FDB  d0 lt=BYLAYER        L  1.400 (166.9613,-111.7494)-(166.9613,-110.3494) off-boundary 1.394 inside-fill 0.000 
+0          LWPOLYLINE h=38E2  d0 lt=HIDDEN2        L  0.462 (171.2738,-111.5074)-(171.3935,-111.0607) off-boundary 0.458 inside-fill 0.000 
+0          LWPOLYLINE h=38E2  d0 lt=HIDDEN2        L  0.462 (171.4176,-111.0672)-(171.2979,-111.5139) off-boundary 0.462 inside-fill 0.000 
+0          LWPOLYLINE h=3FA2  d0 lt=Hidden         L  0.600 (158.3324,-111.4934)-(158.9324,-111.4934) off-boundary 0.600 inside-fill 0.000 
+0          LWPOLYLINE h=3FA0  d0 lt=Hidden         L  0.600 (159.0789,-111.4934)-(159.6789,-111.4934) off-boundary 0.600 inside-fill 0.000 
+0          LWPOLYLINE h=3FA2  d0 lt=Hidden         L  0.400 (158.3024,-111.0634)-(158.3024,-111.4634) off-boundary 0.400 inside-fill 0.000 
+0          LWPOLYLINE h=3FA2  d0 lt=Hidden         L  0.400 (158.9624,-111.4634)-(158.9624,-111.0634) off-boundary 0.400 inside-fill 0.000 
+0          LWPOLYLINE h=3FA0  d0 lt=Hidden         L  0.400 (159.0489,-111.0634)-(159.0489,-111.4634) off-boundary 0.400 inside-fill 0.000 
+0          LWPOLYLINE h=3FA0  d0 lt=Hidden         L  0.400 (159.7089,-111.4634)-(159.7089,-111.0634) off-boundary 0.400 inside-fill 0.000 
+0          LWPOLYLINE h=34CA  d0 lt=BYLAYER        L  2.965 (171.3435,-111.0594)-(174.3085,-111.0594) off-boundary 0.091 inside-fill 0.088 
+0          LWPOLYLINE h=3FA2  d0 lt=Hidden         L  0.600 (158.9324,-111.0334)-(158.3324,-111.0334) off-boundary 0.600 inside-fill 0.000 
+0          LWPOLYLINE h=3FA0  d0 lt=Hidden         L  0.600 (159.6789,-111.0334)-(159.0789,-111.0334) off-boundary 0.600 inside-fill 0.000 
+0          LWPOLYLINE h=3BB3  d0 lt=BYLAYER        L  1.747 (168.1613,-110.9494)-(169.9085,-110.9494) off-boundary 1.741 inside-fill 0.000 
+0          LWPOLYLINE h=3BB3  d0 lt=BYLAYER        L  0.600 (168.1613,-110.3494)-(168.1613,-110.9494) off-boundary 0.594 inside-fill 0.000 
+0          LWPOLYLINE h=3FD9  d0 lt=BYLAYER        L  2.750 (166.9613,-110.1994)-(166.9613,-107.4494) off-boundary 2.744 inside-fill 0.000 
+0          LINE       h=3BB8  d0 lt=BYLAYER        L  2.900 (168.3037,-110.1994)-(168.3037,-107.2994) off-boundary 2.782 inside-fill 0.000 
+0          LINE       h=3BBB  d0 lt=BYLAYER        L  1.400 (168.3477,-110.1994)-(168.3477,-108.7994) off-boundary 1.388 inside-fill 0.000 
+0          LINE       h=3BB9  d0 lt=BYLAYER        L  1.400 (168.3597,-110.1994)-(168.3597,-108.7994) off-boundary 1.388 inside-fill 0.000 
+0          LINE       h=3BBD  d0 lt=BYLAYER        L  1.400 (168.4037,-110.1994)-(168.4037,-108.7994) off-boundary 1.388 inside-fill 0.000 
+0          LWPOLYLINE h=3BC1  d0 lt=BYLAYER        L  2.900 (169.7037,-107.2994)-(169.7037,-110.1994) off-boundary 2.870 inside-fill 0.088 
+0          LWPOLYLINE h=34C1  d0 lt=BYLAYER        L  2.002 (170.2835,-107.2744)-(170.2835,-109.2769) off-boundary 1.971 inside-fill 0.000 
+0          LINE       h=3BBC  d0 lt=BYLAYER        L  1.356 (168.3477,-108.6994)-(168.3477,-107.3434) off-boundary 1.350 inside-fill 0.000 
+0          LINE       h=3BBA  d0 lt=BYLAYER        L  1.344 (168.3597,-108.6994)-(168.3597,-107.3554) off-boundary 1.338 inside-fill 0.000 
+0          LINE       h=3BBE  d0 lt=BYLAYER        L  1.300 (168.4037,-108.6994)-(168.4037,-107.3994) off-boundary 1.294 inside-fill 0.000 
+0          LWPOLYLINE h=3A4B  d0 lt=BYLAYER        L  0.500 (161.0085,-107.4244)-(161.5085,-107.4244) off-boundary 0.138 inside-fill 0.000 
+0          LINE       h=3BB7  d0 lt=BYLAYER        L  1.500 (169.9037,-107.3994)-(168.4037,-107.3994) off-boundary 1.499 inside-fill 0.000 
+0          LINE       h=3BB5  d0 lt=BYLAYER        L  1.544 (169.9037,-107.3554)-(168.3597,-107.3554) off-boundary 1.543 inside-fill 0.000 
+0          LINE       h=3BB6  d0 lt=BYLAYER        L  1.556 (169.9037,-107.3434)-(168.3477,-107.3434) off-boundary 1.555 inside-fill 0.000 
+0          LWPOLYLINE h=3FD9  d0 lt=BYLAYER        L  0.450 (166.8113,-107.2994)-(166.3613,-107.2994) off-boundary 0.444 inside-fill 0.000 
+0          LWPOLYLINE h=4057  d0 lt=BYLAYER        L  0.414 (166.3613,-107.2994)-(166.7757,-107.2994) off-boundary 0.408 inside-fill 0.000 
+0          LWPOLYLINE h=4057  d0 lt=BYLAYER        L  0.900 (166.7757,-107.2994)-(166.7757,-106.3994) off-boundary 0.894 inside-fill 0.000 
+0          LINE       h=3BB4  d0 lt=BYLAYER        L  1.600 (169.9037,-107.2994)-(168.3037,-107.2994) off-boundary 1.424 inside-fill 0.000 
+0          LWPOLYLINE h=3A4B  d0 lt=BYLAYER        L  0.500 (161.5085,-107.2744)-(161.0085,-107.2744) off-boundary 0.488 inside-fill 0.488 
+0          LINE       h=4010  d0 lt=HIDDEN2        L  0.279 (162.6501,-106.0329)-(162.7281,-105.7652) off-boundary 0.279 inside-fill 0.000 
+0          LINE       h=3FFA  d0 lt=BYLAYER        L  0.293 (162.6866,-105.7131)-(162.6131,-105.9966) off-boundary 0.293 inside-fill 0.000 
+0          LWPOLYLINE h=3BBF  d0 lt=BYLAYER        L  0.700 (169.0427,-105.3652)-(169.3927,-105.9714) off-boundary 0.700 inside-fill 0.000 
+A-DETL     LINE       h=86    d1 lt=Centre         L  1.112 (174.5754,-116.8121)-(173.4835,-117.0244) off-boundary 1.081 inside-fill 0.000 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-DETL     LINE       h=86    d1 lt=Centre         L  1.112 (173.4835,-116.6744)-(174.5754,-116.8867) off-boundary 1.106 inside-fill 0.000 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-DETL     LINE       h=11E4  d0 lt=- DASH SMALL   L  1.344 (151.4085,-113.5795)-(152.3585,-114.5295) off-boundary 1.073 inside-fill 0.000 
+A-DETL     LINE       h=86    d1 lt=Centre         L  1.834 (166.5335,-114.1244)-(164.7335,-114.4744) off-boundary 1.796 inside-fill 0.000 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-DETL     LINE       h=86    d1 lt=Centre         L  1.834 (164.7335,-114.1244)-(166.5335,-114.4744) off-boundary 1.796 inside-fill 0.000 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-DETL     LINE       h=86    d1 lt=Centre         L  1.112 (174.5754,-114.2621)-(173.4835,-114.4744) off-boundary 1.106 inside-fill 0.000 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-DETL     LINE       h=86    d1 lt=Centre         L  1.112 (173.4835,-114.1244)-(174.5754,-114.3367) off-boundary 1.081 inside-fill 0.000 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-DETL     LINE       h=11E3  d0 lt=- DASH SMALL   L  3.310 (151.4085,-110.2694)-(151.4085,-113.5795) off-boundary 3.310 inside-fill 0.000 
+A-DETL     LWPOLYLINE h=3A06  d0 lt=- DASH SMALL   L  2.000 (159.0085,-112.9994)-(161.0085,-112.9994) off-boundary 1.988 inside-fill 0.000 
+A-DETL     LWPOLYLINE h=3A06  d0 lt=- DASH SMALL   L  2.000 (161.0085,-112.7994)-(159.0085,-112.7994) off-boundary 1.988 inside-fill 0.000 
+A-DETL     LINE       h=3ECD  d0 lt=- DASH SMALL   L  1.350 (168.1613,-110.9494)-(168.1613,-112.2994) off-boundary 1.350 inside-fill 0.000 
+A-DETL     LINE       h=11E2  d0 lt=- DASH SMALL   L  1.344 (152.3585,-109.3194)-(151.4085,-110.2694) off-boundary 1.073 inside-fill 0.000 
+A-DETL     LINE       h=11E5  d0 lt=- DASH SMALL   L  0.740 (153.8161,-105.6854)-(153.6247,-106.4002) off-boundary 0.482 inside-fill 0.013 
+A-DETL     LINE       h=11E8  d0 lt=- DASH SMALL   L  0.740 (158.1911,-105.6854)-(157.9997,-106.4002) off-boundary 0.477 inside-fill 0.003 
+A-DETL     LINE       h=11EB  d0 lt=- DASH SMALL   L  0.740 (162.5661,-105.6854)-(162.3747,-106.4002) off-boundary 0.482 inside-fill 0.013 
+A-DETL     LINE       h=11EE  d0 lt=- DASH SMALL   L  0.740 (166.9411,-105.6854)-(166.7497,-106.4002) off-boundary 0.482 inside-fill 0.013 
+A-DETL     LINE       h=11F1  d0 lt=- DASH SMALL   L  0.740 (171.3161,-105.6854)-(171.1247,-106.4002) off-boundary 0.482 inside-fill 0.013 
+A-DETL     LINE       h=11E6  d0 lt=- DASH SMALL   L  1.210 (154.8640,-105.0803)-(153.8161,-105.6854) off-boundary 1.210 inside-fill 0.000 
+A-DETL     LINE       h=11E9  d0 lt=- DASH SMALL   L  1.210 (159.2390,-105.0803)-(158.1911,-105.6854) off-boundary 1.210 inside-fill 0.000 
+A-DETL     LINE       h=11EC  d0 lt=- DASH SMALL   L  1.210 (163.6140,-105.0803)-(162.5661,-105.6854) off-boundary 1.210 inside-fill 0.000 
+A-DETL     LINE       h=11EF  d0 lt=- DASH SMALL   L  1.210 (167.9890,-105.0803)-(166.9411,-105.6854) off-boundary 1.210 inside-fill 0.000 
+A-DETL     LINE       h=11F2  d0 lt=- DASH SMALL   L  1.210 (172.3640,-105.0803)-(171.3161,-105.6854) off-boundary 1.210 inside-fill 0.000 
+A-DETL     LINE       h=11E7  d0 lt=- DASH SMALL   L  0.495 (155.3421,-105.2084)-(154.8640,-105.0803) off-boundary 0.239 inside-fill 0.000 
+A-DETL     LINE       h=11EA  d0 lt=- DASH SMALL   L  0.495 (159.7171,-105.2084)-(159.2390,-105.0803) off-boundary 0.239 inside-fill 0.000 
+A-DETL     LINE       h=11ED  d0 lt=- DASH SMALL   L  0.495 (164.0921,-105.2084)-(163.6140,-105.0803) off-boundary 0.239 inside-fill 0.000 
+A-DETL     LINE       h=11F0  d0 lt=- DASH SMALL   L  0.495 (168.4671,-105.2084)-(167.9890,-105.0803) off-boundary 0.239 inside-fill 0.000 
+A-DETL     LINE       h=11F3  d0 lt=- DASH SMALL   L  0.495 (172.8421,-105.2084)-(172.3640,-105.0803) off-boundary 0.239 inside-fill 0.000 
+A-FLOR     LINE       h=466   d0 lt=BYLAYER        L  1.765 (162.8185,-114.4744)-(164.5835,-114.4744) off-boundary 1.709 inside-fill 0.000 
+A-FLOR     LINE       h=468   d0 lt=BYLAYER        L  1.990 (169.9335,-112.9994)-(169.9335,-111.0094) off-boundary 1.984 inside-fill 1.984 
+A-FLOR     LINE       h=11E1  d0 lt=BYLAYER        L  1.990 (170.0835,-111.0094)-(170.0835,-112.9994) off-boundary 1.984 inside-fill 1.984 
+A-WALL     LINE       h=44D   d0 lt=BYLAYER        L  8.250 (152.7585,-117.4744)-(161.0085,-117.4744) off-boundary 5.997 inside-fill 5.997 
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  8.250 (161.0085,-117.4744)-(152.7585,-117.4744) off-boundary 5.997 inside-fill 5.997 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  0.930 (169.6385,-116.9744)-(168.7085,-116.9744) off-boundary 0.930 inside-fill 0.000 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  0.930 (171.3085,-116.9744)-(170.3785,-116.9744) off-boundary 0.930 inside-fill 0.000 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  0.900 (168.7235,-116.8744)-(169.6235,-116.8744) off-boundary 0.900 inside-fill 0.000 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  0.900 (170.3935,-116.8744)-(171.2935,-116.8744) off-boundary 0.900 inside-fill 0.000 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=449   d0 lt=BYLAYER        L  2.045 (152.3585,-114.5295)-(152.3585,-116.5744) off-boundary 1.685 inside-fill 1.685 
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  1.550 (152.3585,-116.5744)-(152.3585,-115.0244) off-boundary 1.550 inside-fill 1.550 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  0.450 (164.6335,-114.0244)-(164.6335,-114.4744) off-boundary 0.444 inside-fill 0.444 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=46B   d0 lt=BYLAYER        L  0.450 (164.6335,-114.4744)-(164.6335,-114.0244) off-boundary 0.444 inside-fill 0.444 
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  0.450 (164.7335,-114.4744)-(164.7335,-114.0244) off-boundary 0.094 inside-fill 0.094 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=47F   d0 lt=BYLAYER        L  2.178 (173.3835,-114.4744)-(171.2060,-114.4744) off-boundary 0.088 inside-fill 0.088 
+A-WALL     LINE       h=498   d0 lt=BYLAYER        L  0.450 (173.3685,-114.0094)-(173.3685,-114.4594) off-boundary 0.450 inside-fill 0.000 
+A-WALL     LINE       h=46D   d0 lt=BYLAYER        L  0.655 (164.6335,-114.0244)-(165.2884,-114.0244) off-boundary 0.655 inside-fill 0.655 
+A-WALL     LINE       h=3F8   d0 lt=BYLAYER        L  0.555 (165.2884,-114.0244)-(164.7335,-114.0244) off-boundary 0.555 inside-fill 0.555 
+A-WALL     LINE       h=470   d0 lt=BYLAYER        L  1.400 (165.1335,-114.0244)-(166.5335,-114.0244) off-boundary 1.400 inside-fill 1.400 
+A-WALL     LINE       h=487   d0 lt=BYLAYER        L  7.750 (174.4585,-114.0244)-(174.4585,-106.2744) off-boundary 0.088 inside-fill 0.088 
+A-WALL     LINE       h=499   d0 lt=BYLAYER        L  0.925 (174.2935,-114.0094)-(173.3685,-114.0094) off-boundary 0.925 inside-fill 0.000 
+A-WALL     LINE       h=49E   d0 lt=BYLAYER        L  0.796 (174.2935,-113.2135)-(174.2935,-114.0094) off-boundary 0.796 inside-fill 0.000 
+A-WALL     LINE       h=49D   d0 lt=BYLAYER        L  2.243 (174.2935,-110.9607)-(174.2935,-113.2035) off-boundary 2.138 inside-fill 0.000 
+A-WALL     LINE       h=472   d0 lt=BYLAYER        L  5.700 (169.9085,-107.2994)-(169.9085,-112.9994) off-boundary 0.226 inside-fill 0.226 
+A-WALL     LINE       h=473   d0 lt=BYLAYER        L  3.735 (169.9335,-111.0094)-(169.9335,-107.2744) off-boundary 3.729 inside-fill 3.729 
+A-WALL     LINE       h=47B   d0 lt=BYLAYER        L  3.735 (170.0835,-111.0094)-(170.0835,-107.2744) off-boundary 3.729 inside-fill 3.729 
+A-WALL     LINE       h=489   d0 lt=BYLAYER        L  4.610 (174.3085,-106.2744)-(174.3085,-110.8844) off-boundary 4.604 inside-fill 4.604 
+A-WALL     LINE       h=456   d0 lt=BYLAYER        L  2.045 (152.3585,-107.2744)-(152.3585,-109.3194) off-boundary 0.929 inside-fill 0.929 
+A-WALL     LINE       h=4A1   d0 lt=BYLAYER        L  1.033 (170.2835,-108.2434)-(170.2835,-109.2769) off-boundary 1.033 inside-fill 0.000 
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  1.550 (152.3585,-108.8244)-(152.3585,-107.2744) off-boundary 0.793 inside-fill 0.793 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=49F   d0 lt=BYLAYER        L  1.844 (170.2835,-108.2434)-(170.2835,-106.3994) off-boundary 1.790 inside-fill 0.000 
+A-WALL     LINE       h=450   d0 lt=BYLAYER        L  0.572 (156.8613,-106.3994)-(157.4335,-106.3994) off-boundary 0.144 inside-fill 0.000 
+A-WALL     LINE       h=444   d0 lt=BYLAYER        L  1.164 (165.6113,-106.3994)-(166.7757,-106.3994) off-boundary 0.138 inside-fill 0.138 
+A-WALL     LINE       h=452   d0 lt=BYLAYER        L  1.777 (156.8758,-106.3744)-(155.9873,-104.8358) off-boundary 1.332 inside-fill 1.332 
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  1.777 (155.9873,-104.8358)-(156.8758,-106.3744) off-boundary 1.332 inside-fill 1.332 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=44F   d0 lt=BYLAYER        L  0.408 (157.2835,-106.3744)-(156.8758,-106.3744) off-boundary 0.208 inside-fill 0.208 
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  0.653 (156.9912,-106.3744)-(157.6442,-106.3744) off-boundary 0.284 inside-fill 0.284 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=424   d0 lt=BYLAYER        L  0.723 (158.0066,-106.3744)-(157.2835,-106.3744) off-boundary 0.192 inside-fill 0.192 
+A-WALL     LINE       h=43A   d0 lt=BYLAYER        L  0.873 (162.3816,-106.3744)-(161.5085,-106.3744) off-boundary 0.602 inside-fill 0.602 
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  0.511 (161.5085,-106.3744)-(162.0192,-106.3744) off-boundary 0.505 inside-fill 0.505 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=445   d0 lt=BYLAYER        L  1.131 (166.7566,-106.3744)-(165.6258,-106.3744) off-boundary 0.861 inside-fill 0.861 
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  0.653 (165.7412,-106.3744)-(166.3942,-106.3744) off-boundary 0.653 inside-fill 0.653 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  1.777 (173.4873,-104.8358)-(174.3758,-106.3744) off-boundary 1.740 inside-fill 1.740 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  1.661 (160.3623,-104.8358)-(161.1930,-106.2744) off-boundary 1.648 inside-fill 1.648 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=422   d0 lt=BYLAYER        L  1.661 (161.1930,-106.2744)-(160.3623,-104.8358) off-boundary 1.648 inside-fill 1.648 
+A-WALL     LINE       h=86    d1 lt=BYLAYER        L  1.661 (169.1123,-104.8358)-(169.9430,-106.2744) off-boundary 1.645 inside-fill 1.645 RSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN
+A-WALL     LINE       h=477   d0 lt=BYLAYER        L  1.661 (169.9430,-106.2744)-(169.1123,-104.8358) off-boundary 1.645 inside-fill 1.645 
+A-WALL     LINE       h=494   d0 lt=BYLAYER        L  1.642 (174.3085,-106.2579)-(173.4873,-104.8358) off-boundary 1.630 inside-fill 1.630 
+A-WALL     LINE       h=42E   d0 lt=BYLAYER        L  0.745 (155.9873,-104.8358)-(155.3421,-105.2084) off-boundary 0.365 inside-fill 0.365 
+A-WALL     LINE       h=420   d0 lt=BYLAYER        L  0.745 (160.3623,-104.8358)-(159.7171,-105.2084) off-boundary 0.299 inside-fill 0.299 
+A-WALL     LINE       h=438   d0 lt=BYLAYER        L  0.745 (164.7373,-104.8358)-(164.0921,-105.2084) off-boundary 0.365 inside-fill 0.365 
+A-WALL     LINE       h=48E   d0 lt=BYLAYER        L  0.745 (173.4873,-104.8358)-(172.8421,-105.2084) off-boundary 0.379 inside-fill 0.379 
+I-DIMS     LWPOLYLINE h=394A  d0 lt=BYLAYER        L  1.699 (173.6935,-114.0094)-(173.6935,-112.3107) off-boundary 1.699 inside-fill 0.000 
+I-DIMS     LWPOLYLINE h=38C6  d0 lt=BYLAYER        L  1.000 (171.3360,-113.0607)-(171.3360,-112.0607) off-boundary 1.000 inside-fill 0.000 
+I-DIMS     LWPOLYLINE h=38C6  d0 lt=BYLAYER        L  1.000 (171.3660,-112.0607)-(171.3660,-113.0607) off-boundary 1.000 inside-fill 0.000 
+I-DIMS     LWPOLYLINE h=3877  d0 lt=BYLAYER        L  1.400 (171.3935,-111.0607)-(171.3935,-112.4607) off-boundary 1.389 inside-fill 0.000 
+I-DIMS     LINE       h=38DF  d0 lt=BYLAYER        L  1.400 (172.0585,-111.0607)-(172.0585,-112.4607) off-boundary 1.389 inside-fill 0.000 
+I-DIMS     LWPOLYLINE h=394A  d0 lt=BYLAYER        L  0.500 (173.7935,-112.2107)-(174.2935,-112.2107) off-boundary 0.500 inside-fill 0.000 
+I-DIMS     LWPOLYLINE h=399E  d0 lt=BYLAYER        L  0.395 (170.6085,-110.3769)-(170.2137,-110.3769) off-boundary 0.395 inside-fill 0.000 
+I-DIMS     LWPOLYLINE h=399E  d0 lt=BYLAYER        L  0.800 (170.7085,-109.4769)-(170.7085,-110.2769) off-boundary 0.800 inside-fill 0.000 
+I-DIMS     LWPOLYLINE h=399E  d0 lt=BYLAYER        L  0.500 (170.1085,-109.3769)-(170.6085,-109.3769) off-boundary 0.494 inside-fill 0.000 
+XREF_PLAN_AR$0$I-GLAZ-FULL LWPOLYLINE h=35BC  d0 lt=BYLAYER        L  0.788 (172.4385,-113.6709)-(172.4385,-114.4594) off-boundary 0.788 inside-fill 0.000 
+XREF_PLAN_AR$0$I-GLAZ-FULL LWPOLYLINE h=35BC  d0 lt=BYLAYER        L  0.793 (172.4485,-114.4594)-(172.4485,-113.6668) off-boundary 0.793 inside-fill 0.000 
+200 pieces

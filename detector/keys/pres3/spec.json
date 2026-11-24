@@ -1,0 +1,59 @@
+{
+  "_what": "The answer key's spec for Pres-3.dwg (cache pres3), the sixth drawing of the door finders' held-out test. 'parts' is what tools/combine_keys.py reads (one part covering the whole plan, as keys/suite_revit/spec.json); everything else is the key's conventions, set on 24 Nov 2026 by the describer, before any detector output was opened, before the labellers started and before anything was scored. They start from the fifth drawing's conventions (keys/suite_revit/README.md, 'Conventions' and 'Uncertain points') and add what this drawing needs, each with its reason. The candidate places named here (PL-nn, X-n) are those of description.md sections 8 and 9.",
+  "parts": [
+    {
+      "file": "keys/pres3/parts/pres3.json",
+      "floor": "pres3",
+      "box": [151.065, -117.776, 174.576, -104.699],
+      "own": [151.065, -117.776, 174.576, -104.699]
+    }
+  ],
+  "floor": "pres3",
+  "floor_reason": "tools/prims.py tags every item of this one-plan file with the cache name 'pres3', and the first-run mapping (blind_run_pres3/mappings_first_run/pres3.json) names the floor 'pres3'. tools/score.py pairs key and output per floor string, so every key entry carries 'pres3'.",
+  "coordinates": "drawing metres (DXF millimetres / 1000), the cache's and the detectors' coordinates; a and b are [x, y]",
+  "scorer": "tools/score.py as it is: a detection matches a key opening whose centre is within max(0.30 m, 0.30 x key width) along the same wall; RIGHT = matched, width within max(0.10 m, 10 %), and the same class (door and passage are one walkable class; window the other). Optional entries are counted neither way.",
+  "conventions": {
+    "measure": [
+      {"id": "M1", "rule": "a and b lie on the centre line of the wall that holds the opening, at the faces of the wall ends that bound it. The wall ends are where the A-WALL solid fills stop. Door frames (A-DOOR-FRAM) inside the opening are included: the width is wall end to wall end. A door at a corner ends at the face of the cross wall.", "reason": "The fifth key's rule, kept so that the two keys measure alike."},
+      {"id": "M2", "rule": "Where a door block's frame reaches into the wall fill, or stops short of it, the fill decides. PL-01 is 0.775 m between the fills; its frame's outer edges are 0.800 m apart.", "reason": "The walls of this drawing are the A-WALL fills (layer 0 only repeats them as outlines). The 0.025 m difference is inside the scorer's width tolerance either way."},
+      {"id": "M3", "rule": "A door in a glass screen is measured by its leaf: from the hinge to the closed position of the leaf's tip (PL-12, PL-13: 0.70 m). Where the glass stops at the door, the gap in the glass is the same thing (PL-17: wall face to the end of the fixed glass, 0.70 m).", "reason": "In the fifth drawing the glass stopped at each door, and the key measured the gap. Here the layer-0 screen lines of the master bathroom run on through both doors, so there is no gap to measure; the leaf gives the same 0.70 m as the family name (Shower door_700X2160MM)."},
+      {"id": "M4", "rule": "A door cut by the view's crop keeps the nominal width of its block (hinge spacing plus frames, 1.80 m for the D22 double doors), with a at the drawn wall end and b beyond the crop.", "reason": "As SR-17 and SR-18 of the fifth key."},
+      {"id": "M5", "rule": "A curtain-wall bay is listed as one window per straight facet, with a and b at the faces of the wall material that bounds the facet (the A-WALL corner wedges or the wall pieces); where a 50 x 100 mullion box stands between the pane's end and the wall, the end is the pane's end plus the mullion.", "reason": "As SR-25 to SR-42 of the fifth key; the bays here are the same blocks in the same places."},
+      {"id": "M6", "rule": "An open side (a room meeting the next with no wall) lies on the centre line of the wall whose end bounds it, from that end's face to the face of the cross wall.", "reason": "As the fifth key's decision on SR-24."},
+      {"id": "M7", "rule": "A doorless opening under a head is measured between the wall-end faces; its line is the centre of the wall band that the head covers. PL-05: the head (A-DETL) covers y -112.9994 to -112.7994, where two 0.10 m walls meet with a 0.10 m step; the line is y -112.8994.", "reason": "New: here the walls on either side of the opening do not share one centre line."}
+    ],
+    "kinds": [
+      {"id": "K1", "rule": "door = an opening with a leaf of any kind: hinged, double, pocket sliding, surface sliding, folding or bi-fold, glass. passage = a wall gap with no leaf, with or without a head. window = glazing in an outside wall; in this drawing that is only the curtain-wall facets. The subtype is free text; the scorer reads only the kind, and does not fail a door read as a passage or the reverse."},
+      {"id": "K2", "rule": "A door drawn as a block and a door drawn exploded (loose leaf, arc and frame lines) count the same.", "reason": "This drawing has both: blocks for most doors, exploded lines for PL-06, PL-07, PL-08 and PL-15."}
+    ],
+    "scored": [
+      {"id": "S1", "rule": "Every door and doorless opening between the suite's rooms, the suite's entrance (PL-09), and the suite's service door from the BOH to the corridor (PL-03).", "reason": "The fifth key's rule."},
+      {"id": "S2", "rule": "Doors outside the suite that stand in walls of the drawing and whose wall gap lies whole inside the drawing: the corridor's riser doors PL-19 (D22) and PL-20 (D06), and the two unit doors PL-21 and PL-22 (D01), although their leaves and swings are cut by the crop.", "reason": "The fifth key scored the same doors (SR-13 to SR-16), like the tower key's shaft doors."},
+      {"id": "S3", "rule": "The entrance from the lobby of bedroom 2 into its bathroom (PL-16, a 0.90 m wall gap) is scored. It is a door if the labellers read the 1.00 x 0.03 m panel on I-DIMS as its leaf, and a passage if they do not.", "reason": "New: the only thing that may be a leaf is on a layer named for dimensions, with no swing, frame or arrow. Either reading is a walkable opening, and the bathroom has no other way in, so the gap is scored whatever its leaf; the scorer does not fail a door/passage mix-up."}
+    ],
+    "optional": [
+      {"id": "O1", "rule": "Doors of shower and WC glass screens: PL-12, PL-13, PL-17.", "reason": "The screen is a glass wall and its door belongs to the enclosure, as in the shared definition of 26 Oct (Sukhumvit) and the fifth key (SR-19 to SR-22). PL-12 and PL-13 are the same family as the fifth's (IN_SHOWER DOOR1); PL-17 is a shower door drawn on layer 0."},
+      {"id": "O2", "rule": "Doors cut by the view's crop whose second jamb is not in the drawing: PL-23, PL-24.", "reason": "As SR-17 and SR-18 of the fifth key."},
+      {"id": "O3", "rule": "Open sides of rooms, where a wall end faces a cross wall and nothing is drawn across: PL-18.", "reason": "As SR-23 and SR-24 of the fifth key."},
+      {"id": "O4", "rule": "Fixed curtain-wall facets: PL-25 to PL-42, 18 windows.", "reason": "As SR-25 to SR-42 of the fifth key. The tower key scored no curtain-wall window, so the bays are counted neither way."},
+      {"id": "O5", "rule": "A door that closes a built-in cupboard too shallow to walk into (less than 0.6 m deep), standing in a gap between A-WALL walls: PL-04, the 2.0 m folding door of the 0.40 m deep foyer cupboard.", "reason": "New. It is a leaf in a wall gap, in line with the foyer's wall, so a door finder may well report it, and in 3D it would stand as a door. But it closes a cupboard, not a room. The fifth key scored the walk-in wardrobe's bi-fold as a room door (SR-03), and the older keys counted casework and wardrobe fronts as not openings. A cupboard built of walls lies between the two, so it is counted neither way."}
+    ],
+    "not_openings": [
+      {"id": "N1", "rule": "Recesses in front of a door: the two 1.175 m mouths of the corridor alcove in front of the unit doors (X-1).", "reason": "As the fifth key's rejected C-40 and C-43: the opening is the door at the recess's back."},
+      {"id": "N2", "rule": "Equipment niches: the fire-hose cabinet in the corridor's south wall (X-2).", "reason": "As the fifth key; both of its auditors rejected the same cabinet niche."},
+      {"id": "N3", "rule": "Casework, wardrobe and counter fronts and niches with cabinet doors: the wardrobe niche of the lobby of bedroom 2 with its dashed cabinet doors (X-3), and the BOH's counter recess (X-5).", "reason": "The fifth key's rule."},
+      {"id": "N4", "rule": "Open plan and lines with no wall: the open bar, dining, working and living area, the dashed overhead line across the walk-in closet (X-4), the dashed bulkhead lines in the bays, the mouths of the bays into their rooms, and the foyer's narrowing at the riser box.", "reason": "The fifth key's rule (open plan, the corridor's own jogs)."},
+      {"id": "N5", "rule": "Things cut by the crop outside the suite: the stair treads, the glass stub and the void beyond the corridor's south wall (X-6), and the corridor's own end at the east crop (X-7).", "reason": "The fifth key's rule (walls cut by the crop)."},
+      {"id": "N6", "rule": "The 87 mm cavity between the two thin walls of the lobby of bedroom 2 and its bathroom (x 171.306 to 171.394, y -114.474 to -113.459) is not an opening.", "reason": "New: a door finder that reads the two thin walls as separate walls could take the cavity between them for a gap; it is 87 mm wide and is part of one double wall."},
+      {"id": "N7", "rule": "Lines drawn across an opening do not close it. The opening is where the A-WALL fill stops, whatever runs across: the layer-0 outlines across PL-07 and PL-15, the A-FLOR threshold across PL-09, the A-WALL face lines across PL-21 and PL-22, the three frame lines across PL-19, PL-20, PL-23 and PL-24, the layer-0 screen lines through PL-12 and PL-13, and the cupboard outline along PL-04.", "reason": "As in the fifth drawing, such lines come with the door families and with layer 0's copy of the walls."}
+    ],
+    "readings_that_could_go_otherwise": [
+      "Suite only: the four corridor doors outside the suite (PL-19 to PL-22) would become optional: 4 fewer scored.",
+      "Glass-screen doors scored whatever the room: PL-12, PL-13 and PL-17 would be scored: 3 more.",
+      "PL-04 scored as a room door, or set aside as casework; either changes the scored count by one.",
+      "PL-16 read as a passage rather than a door: the count does not change, and the scorer does not fail the mix-up.",
+      "Curtain wall as glass wall only (the tower key): PL-25 to PL-42 leave the key and become detections the key does not list."
+    ],
+    "expected_counts_note": "Applied to the description's candidate list these conventions would give about 17 scored places (16 doors and 1 passage) and 25 optional (one cupboard door, 3 glass-screen doors, 2 doors cut by the crop, 1 open side and 18 curtain-wall facets). That is a reading of the description, not the key: the labellers decide place by place."
+  }
+}

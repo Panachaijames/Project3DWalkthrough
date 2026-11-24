@@ -1,0 +1,11 @@
+14a570251f6d0af4e92037db2db69322b31cc065 *openings.py        (door finder 1)
+0b9b7f77f77add1ec66ec8ab43f0345ce94f191d *openings_v2.py     (door finder 2)
+6d4f8178794ea90821632b945c36d2b4cc25625e *geomkit.py         (geometry helpers, imported by both)
+0e5566a0cf5bf0767cf7c76845aae47316fcbc7a *prims.py           (copy of detector/tools/prims.py, the cache tool)
+8269f9dddba29163ecffc10b836cbe52be51ce1e *render_openings.py (imported by both finders for --png only; not used in this run)
+sha1 (full) of each file in frozen_code/, identical to the detector folder's files at freezing time, and identical to the
+files committed in the project at ce5837b (19 Nov 2026): the working copies had no uncommitted change.
+openings.py and openings_v2.py import nothing else from the detector (geomkit, prims, render_openings only; prims.py imports
+ezdxf and the standard library).
+geomkit.py, prims.py and render_openings.py have the same hashes as in ../blind_run_suite_revit/frozen_code/ (10 Nov).
+frozen at: 2026-11-24 10:32:38 +0700 (before the DWG was copied or converted and before any detector run on this drawing)

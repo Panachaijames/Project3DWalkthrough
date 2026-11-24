@@ -1,0 +1,110 @@
+1. ALIGNMENT: 27 block inserts carry the same name (with the same element id) once in each drawing; the shift from the fifth drawing to Pres-3 is x +149.4969 m, y -117.7835 m (spread of the 27 shifts: x 0.0000, y 0.0000 m); no turn, no mirror
+   inserts of Pres-3 with a twin in the fifth drawing (same name, point within 1 mm, same turn and mirror): 86 of 209
+     shared, by layer: {'S-COLS': 6, 'A-WALL': 1, 'A-GLAZ-CURT': 18, 'A-GLAZ-CWMG': 30, 'M-EQPM': 1, 'A-DOOR': 6, 'Q-SPCQ': 24}
+     Pres-3 only, by layer: {'0': 7, 'A-GLAZ-CWMG': 14, 'A-GLAZ-CURT': 1, 'A-DOOR': 4, 'Q-CASE': 4, 'I-FURN': 11, 'S-GRID-IDEN': 6, 'A-DOOR-FRAM': 3, 'Q-CASE-HDLN': 2, 'E-LITE-EQPM': 16, 'XREF_PLAN_AR$0$I-TOIL-NEWW': 13, 'P-SANR-FIXT': 15, 'Q-SPCQ': 5, 'I-FURN-CHAR': 20, 'A-DOOR-HDLN': 2}
+     pres3 only A-DOOR       DOOR_SWING_1_SOLID - 800-V47-GENERAL ARRANGEMENT PLAN                            at (157.3085, -116.1744)
+     pres3 only A-DOOR       DOOR_SWING_1_SOLID - 800-V47-GENERAL ARRANGEMENT PLAN                            at (161.0585, -116.1744)
+     pres3 only A-DOOR       DOOR_SWING_1_SOLID - 800-V47-GENERAL ARRANGEMENT PLAN                            at (157.3085, -113.3994)
+     pres3 only A-DOOR       DOOR_SWING_DOUBLE_TYPE 2 - L16_D07-13723319-GENERAL ARRANGEMENT PLAN             at (163.6335, -114.5244)
+     SHARED  A-DOOR       SERVICE_DOOR_SWING_1_SOLID - 850X2400MM_D06-3801650-GENERAL ARRANGEMENT PLAN     at (166.1085, -116.6244)
+     SHARED  A-DOOR       SERVICE_SWING_DOUBLE - D22 1800X2100MM-2804302-GENERAL ARRANGEMENT PLAN          at (174.3835, -114.5244)
+     SHARED  A-DOOR       SERVICE_SWING_DOUBLE - D22 1800X2100MM-V24-GENERAL ARRANGEMENT PLAN              at (165.6335, -114.5244)
+     SHARED  A-DOOR       SERVICE_SWING_DOUBLE - D22 1800X2100MM-V25-GENERAL ARRANGEMENT PLAN              at (174.3835, -116.6244)
+     SHARED  A-DOOR       UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM-3324155-GENERAL ARRANGEMENT PLAN       at (169.1735, -116.9244)
+     SHARED  A-DOOR       UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM-3324157-GENERAL ARRANGEMENT PLAN       at (170.8435, -116.9244)
+     pres3 only A-DOOR-FRAM  DOOR_SLIDING_CAVITY_1_SOLID - D13-13733059-GENERAL ARRANGEMENT PLAN              at (170.0085, -113.5494)
+     pres3 only A-DOOR-FRAM  DOOR_SLIDING_CAVITY_1_SOLID - D13-13733059-GENERAL ARRANGEMENT PLAN              at (166.2863, -112.2994)
+     pres3 only A-DOOR-FRAM  DOOR_SLIDING_CAVITY_1_SOLID - D13-13733059-GENERAL ARRANGEMENT PLAN              at (167.5477, -110.2744)
+     pres3 only A-DOOR-HDLN  IN_SHOWER DOOR1 - Shower door_700X2160MM 2-13736524-GENERAL ARRANGEMENT PLAN     at (168.3647, -108.3494)
+     pres3 only A-DOOR-HDLN  IN_SHOWER DOOR1 - Shower door_700X2160MM 2-13736524-GENERAL ARRANGEMENT PLAN     at (168.3647, -109.1494)
+     SHARED  A-WALL       Walls 13 - Walls 1-2656323-GENERAL ARRANGEMENT PLAN                              at (143.7585, -106.7744)
+     SHARED  M-EQPM       FHC 02 - Type 1-2794844-GENERAL ARRANGEMENT PLAN                                 at (163.7835, -116.6744)
+     SHARED  S-COLS       COLUMN_CONCRETE RECTANGLE_GEN - 500W 1000D-2665214-GENERAL ARRANGEMENT PLAN      at (161.2585, -106.7744)
+     SHARED  S-COLS       COLUMN_CONCRETE RECTANGLE_GEN - 500W 1000D-2665214-GENERAL ARRANGEMENT PLAN      at (170.0085, -106.7744)
+     SHARED  S-COLS       COLUMN_CONCRETE RECTANGLE_GEN - 500W 1000D-2665214-GENERAL ARRANGEMENT PLAN      at (161.2585, -117.0744)
+     SHARED  S-COLS       COLUMN_CONCRETE RECTANGLE_GEN - 500W 1000D-2665214-GENERAL ARRANGEMENT PLAN      at (170.0085, -117.0744)
+     SHARED  S-COLS       COLUMN_CONCRETE RECTANGLE_GEN - 500W 1000D-3497240-GENERAL ARRANGEMENT PLAN      at (152.5085, -106.7744)
+     SHARED  S-COLS       COLUMN_CONCRETE RECTANGLE_GEN - 500W 1000D-3497240-GENERAL ARRANGEMENT PLAN      at (152.5085, -117.0744)
+   door-layer inserts of the fifth drawing: 6; with a twin in Pres-3: 6
+
+2. WALLS (solid fills; the fifth's shifted onto Pres-3)
+   Pres-3, all walls: 18.513 m2.  The fifth's shell (A-WALL, S-COLS): 8.363 m2, of which 0.0125 m2 is not in Pres-3's walls (2 mm tolerance):
+     not in Pres-3: x 170.110-170.284, y -110.235--110.019, 0.0107 m2
+     not in Pres-3: x 170.210-170.284, y -109.207--109.177, 0.0018 m2
+   Pres-3's walls beyond that shell (its interior): 10.099 m2, of which 5.863 m2 (58 %) is in no wall of the fifth drawing
+   The fifth's suite partitions (layer 0 fills beyond its shell): 10.516 m2, of which 6.252 m2 (59 %) is in no wall of Pres-3
+
+3. KEY OPENINGS OF PRES-3 (the fifth key shifted by the same amount). In the shared shell = the fifth key has the same opening (same kind, both ends within 1 cm) and the same element draws it (a door: the same door block, same element id, same point; with no block, the same door-layer lines within 2 mm; a curtain-wall facet: the same glass panel; a passage: the same wall fill within 1 m). 'Surroundings' = the wall fill within 1 m of the opening, both drawings' walls compared (m2 that differ).
+   P3-01 door    scored   w 0.775: fifth key none                       drawn by another door block (DOOR_SWING_1_SOLID V47); both ends on the fifth's shell walls: no; surroundings differ by 0.6377 m2 -> NEW LAYOUT
+   P3-02 door    scored   w 0.800: fifth key none                       drawn by another door block (DOOR_SWING_1_SOLID V47); both ends on the fifth's shell walls: no; surroundings differ by 0.6838 m2 -> NEW LAYOUT
+   P3-03 door    scored   w 0.800: fifth key none                       drawn by another door block (DOOR_SWING_1_SOLID V47); both ends on the fifth's shell walls: no; surroundings differ by 0.2169 m2 -> NEW LAYOUT
+   P3-04 passage scored   w 2.000: fifth key none                       drawn by other walls within 1 m; both ends on the fifth's shell walls: no; surroundings differ by 0.8420 m2 -> NEW LAYOUT
+   P3-05 door    scored   w 1.000: fifth key none                       drawn by door lines that differ (13 of 13 not in the fifth, 0 of 0 of the fifth not here); both ends on the fifth's shell walls: no; surroundings differ by 0.8409 m2 -> NEW LAYOUT
+   P3-06 door    scored   w 0.935: fifth key none                       drawn by door lines that differ (22 of 22 not in the fifth, 0 of 0 of the fifth not here); both ends on the fifth's shell walls: no; surroundings differ by 0.5526 m2 -> NEW LAYOUT
+   P3-07 door    scored   w 0.950: fifth key none                       drawn by door lines that differ (6 of 6 not in the fifth, 0 of 0 of the fifth not here); both ends on the fifth's shell walls: no; surroundings differ by 0.5043 m2 -> NEW LAYOUT
+   P3-08 door    scored   w 1.800: fifth key SR-07 (ends 0.0500 m off)  drawn by another door block (DOOR_SWING_DOUBLE_TYPE 2 13723319); both ends on the fifth's shell walls: no; surroundings differ by 0.2072 m2 -> NEW LAYOUT
+   P3-09 door    scored   w 1.100: fifth key none                       drawn by another door block (DOOR_SLIDING_CAVITY_1_SOLID 13733059); both ends on the fifth's shell walls: no; surroundings differ by 0.2692 m2 -> NEW LAYOUT
+   P3-10 door    scored   w 1.100: fifth key none                       drawn by another door block (DOOR_SLIDING_CAVITY_1_SOLID 13733059); both ends on the fifth's shell walls: no; surroundings differ by 0.3229 m2 -> NEW LAYOUT
+   P3-11 door    scored   w 1.100: fifth key none                       drawn by another door block (DOOR_SLIDING_CAVITY_1_SOLID 13733059); both ends on the fifth's shell walls: no; surroundings differ by 0.6361 m2 -> NEW LAYOUT
+   P3-12 door    scored   w 0.935: fifth key SR-09 (ends 0.1397 m off)  drawn by door lines that differ (22 of 22 not in the fifth, 18 of 18 of the fifth not here); both ends on the fifth's shell walls: no; surroundings differ by 0.6414 m2 -> NEW LAYOUT
+   P3-13 door    scored   w 0.899: fifth key none                       drawn by door lines that differ (0 of 0 not in the fifth, 9 of 9 of the fifth not here); both ends on the fifth's shell walls: no; surroundings differ by 0.7366 m2 -> NEW LAYOUT
+   P3-14 door    scored   w 1.800: fifth key SR-13 (ends 0.0000 m off)  drawn by the same door block (SERVICE_SWING_DOUBLE V24); both ends on the fifth's shell walls: no; surroundings differ by 0.2547 m2 -> SHARED SHELL
+   P3-15 door    scored   w 0.850: fifth key SR-14 (ends 0.0000 m off)  drawn by the same door block (SERVICE_DOOR_SWING_1_SOLID 3801650); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-16 door    scored   w 1.000: fifth key SR-15 (ends 0.0000 m off)  drawn by the same door block (UNIT_DOOR_SWING_1_SOLID 3324155); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-17 door    scored   w 1.000: fifth key SR-16 (ends 0.0000 m off)  drawn by the same door block (UNIT_DOOR_SWING_1_SOLID 3324157); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-18 door    optional w 2.000: fifth key none                       drawn by door lines that differ (0 of 0 not in the fifth, 21 of 21 of the fifth not here); both ends on the fifth's shell walls: no; surroundings differ by 0.8347 m2 -> NEW LAYOUT
+   P3-19 door    optional w 0.700: fifth key none                       drawn by another door block (IN_SHOWER DOOR1 13736524); both ends on the fifth's shell walls: no; surroundings differ by 0.1632 m2 -> NEW LAYOUT
+   P3-20 door    optional w 0.700: fifth key none                       drawn by another door block (IN_SHOWER DOOR1 13736524); both ends on the fifth's shell walls: no; surroundings differ by 0.1002 m2 -> NEW LAYOUT
+   P3-21 door    optional w 0.700: fifth key none                       drawn by no door-layer line; both ends on the fifth's shell walls: no; surroundings differ by 0.7084 m2 -> NEW LAYOUT
+   P3-22 door    optional w 1.800: fifth key SR-18 (ends 0.0000 m off)  drawn by the same door block (SERVICE_SWING_DOUBLE V25); both ends on the fifth's shell walls: no; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-23 door    optional w 1.800: fifth key SR-17 (ends 0.0000 m off)  drawn by the same door block (SERVICE_SWING_DOUBLE 2804302); both ends on the fifth's shell walls: no; surroundings differ by 0.2135 m2 -> SHARED SHELL
+   P3-24 passage optional w 1.235: fifth key SR-24 (ends 0.9026 m off)  drawn by other walls within 1 m; both ends on the fifth's shell walls: no; surroundings differ by 0.5078 m2 -> NEW LAYOUT
+   P3-25 window  optional w 1.656: fifth key SR-25 (ends 0.0001 m off)  drawn by the same glass panel (2447693); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-26 window  optional w 3.517: fifth key SR-26 (ends 0.0001 m off)  drawn by the same glass panel (2447692); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-27 window  optional w 1.656: fifth key SR-27 (ends 0.0001 m off)  drawn by the same glass panel (2447693); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-28 window  optional w 0.807: fifth key SR-28 (ends 0.0001 m off)  drawn by the same glass panel (2447686); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-29 window  optional w 1.417: fifth key SR-29 (ends 0.0001 m off)  drawn by the same glass panel (2447687); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-30 window  optional w 0.807: fifth key SR-30 (ends 0.0001 m off)  drawn by the same glass panel (2447686); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-31 window  optional w 0.807: fifth key SR-31 (ends 0.0001 m off)  drawn by the same glass panel (2447686); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-32 window  optional w 1.417: fifth key SR-32 (ends 0.0001 m off)  drawn by the same glass panel (2447687); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-33 window  optional w 0.807: fifth key SR-33 (ends 0.0001 m off)  drawn by the same glass panel (2447686); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-34 window  optional w 0.807: fifth key SR-34 (ends 0.0001 m off)  drawn by the same glass panel (2447686); both ends on the fifth's shell walls: yes; surroundings differ by 0.0002 m2 -> SHARED SHELL
+   P3-35 window  optional w 1.417: fifth key SR-35 (ends 0.0001 m off)  drawn by the same glass panel (2447687); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-36 window  optional w 0.807: fifth key SR-36 (ends 0.0001 m off)  drawn by the same glass panel (2447686); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-37 window  optional w 0.807: fifth key SR-37 (ends 0.0001 m off)  drawn by the same glass panel (2447686); both ends on the fifth's shell walls: yes; surroundings differ by 0.1257 m2 -> SHARED SHELL
+   P3-38 window  optional w 1.417: fifth key SR-38 (ends 0.0001 m off)  drawn by the same glass panel (2447687); both ends on the fifth's shell walls: yes; surroundings differ by 0.0002 m2 -> SHARED SHELL
+   P3-39 window  optional w 0.807: fifth key SR-39 (ends 0.0001 m off)  drawn by the same glass panel (2447686); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-40 window  optional w 0.807: fifth key SR-40 (ends 0.0001 m off)  drawn by the same glass panel (2447686); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-41 window  optional w 1.417: fifth key SR-41 (ends 0.0001 m off)  drawn by the same glass panel (2447687); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+   P3-42 window  optional w 0.807: fifth key SR-42 (ends 0.0001 m off)  drawn by the same glass panel (2447686); both ends on the fifth's shell walls: yes; surroundings differ by 0.0000 m2 -> SHARED SHELL
+
+4. BOTH FINDERS' HELD-OUT FIGURES, SPLIT (audited key; RIGHT = found, width and class right)
+   door finder 1, shared shell:  2 of  4 right (50 %), found 2, the key's kind 2; by kind door 2 of 4; not right: P3-16, P3-17; another kind: none; extras 3 (pres3-010 passage 0.800 m, both ends on the shell walls of the fifth drawing: yes, surroundings differ by 0.0690 m2, the same detection on the fifth drawing: suite_revit-008; pres3-016 passage 1.175 m, both ends on the shell walls of the fifth drawing: yes, surroundings differ by 0.0000 m2, the same detection on the fifth drawing: suite_revit-016; pres3-017 passage 1.175 m, both ends on the shell walls of the fifth drawing: yes, surroundings differ by 0.0000 m2, the same detection on the fifth drawing: suite_revit-017)
+   door finder 1, new layout  : 13 of 13 right (100 %), found 13, the key's kind 11; by kind door 12 of 12, passage 1 of 1; not right: none; another kind: P3-05, P3-07; extras 0
+   door finder 1, all         : 15 of 17 right (88 %), found 15, the key's kind 13; by kind door 14 of 16, passage 1 of 1; not right: P3-16, P3-17; another kind: P3-05, P3-07; extras 3 (pres3-010 passage 0.800 m, both ends on the shell walls of the fifth drawing: yes, surroundings differ by 0.0690 m2, the same detection on the fifth drawing: suite_revit-008; pres3-016 passage 1.175 m, both ends on the shell walls of the fifth drawing: yes, surroundings differ by 0.0000 m2, the same detection on the fifth drawing: suite_revit-016; pres3-017 passage 1.175 m, both ends on the shell walls of the fifth drawing: yes, surroundings differ by 0.0000 m2, the same detection on the fifth drawing: suite_revit-017)
+   door finder 2, shared shell:  4 of  4 right (100 %), found 4, the key's kind 4; by kind door 4 of 4; not right: none; another kind: none; extras 1 (pres3-012 passage 0.800 m, both ends on the shell walls of the fifth drawing: yes, surroundings differ by 0.0690 m2, the same detection on the fifth drawing: suite_revit-016)
+   door finder 2, new layout  : 13 of 13 right (100 %), found 13, the key's kind 11; by kind door 12 of 12, passage 1 of 1; not right: none; another kind: P3-05, P3-07; extras 0
+   door finder 2, all         : 17 of 17 right (100 %), found 17, the key's kind 15; by kind door 16 of 16, passage 1 of 1; not right: none; another kind: P3-05, P3-07; extras 1 (pres3-012 passage 0.800 m, both ends on the shell walls of the fifth drawing: yes, surroundings differ by 0.0690 m2, the same detection on the fifth drawing: suite_revit-016)
+   optional entries: 20 in the shared shell, 5 in the new layout (P3-18, P3-19, P3-20, P3-21, P3-24)
+
+5. THE SHARED DOORS AND THE EXTRAS: what each finder read on the fifth drawing (door finder 1: the held-out run of 10 Nov; door finder 2: ../../output_v2/suite_revit_first_run_openings.json, the same first-run mapping) and on Pres-3
+   P3-14 = SR-13 door finder 1: fifth drawing: suite_revit-018 door 1.800 m, swing arc + leaf on A-DOOR; second leaf, closed tips meet  |  Pres-3: pres3-018 door 1.800 m, wall gap (L-end); 2 swing arc(s)
+   P3-14 = SR-13 door finder 2: fifth drawing: suite_revit-025 door 1.800 m, swing arc + leaf on A-DOOR; second leaf, closed tips meet  |  Pres-3: pres3-018 door 1.800 m, wall gap (L-end); 2 swing arc(s)
+   P3-15 = SR-14 door finder 1: fifth drawing: suite_revit-015 door 0.850 m, wall gap (L-end); 1 swing arc(s)  |  Pres-3: pres3-015 door 0.850 m, wall gap (L-end); 1 swing arc(s)
+   P3-15 = SR-14 door finder 2: fifth drawing: suite_revit-024 door 0.850 m, wall gap (L-end); 1 swing arc(s)  |  Pres-3: pres3-017 door 0.850 m, wall gap (L-end); 1 swing arc(s)
+   P3-16 = SR-15 door finder 1: fifth drawing: not found  |  Pres-3: not found
+   P3-16 = SR-15 door finder 2: fifth drawing: suite_revit-004 door 1.000 m, wall gap (cap-end); 1 swing arc(s)  |  Pres-3: pres3-007 door 1.000 m, wall gap (cap-end); 1 swing arc(s)
+   P3-17 = SR-16 door finder 1: fifth drawing: not found  |  Pres-3: not found
+   P3-17 = SR-16 door finder 2: fifth drawing: suite_revit-009 door 1.000 m, wall gap (cap-end); 1 swing arc(s)  |  Pres-3: pres3-008 door 1.000 m, wall gap (cap-end); 1 swing arc(s)
+   P3-22 (optional) = SR-18 door finder 1: fifth drawing: suite_revit-020 door 0.900 m, swing arc + leaf on A-DOOR; ends: wall end  |  Pres-3: pres3-020 door 0.900 m, swing arc + leaf on A-DOOR; ends: wall end
+   P3-22 (optional) = SR-18 door finder 2: fifth drawing: suite_revit-027 door 0.900 m, swing arc + leaf on A-DOOR; ends: wall end  |  Pres-3: pres3-020 door 0.900 m, swing arc + leaf on A-DOOR; ends: wall end
+   P3-23 (optional) = SR-17 door finder 1: fifth drawing: suite_revit-019 door 0.865 m, swing arc + leaf on A-DOOR; ends from the swing  |  Pres-3: pres3-019 door 0.900 m, swing arc + leaf on A-DOOR; ends: wall end
+   P3-23 (optional) = SR-17 door finder 2: fifth drawing: suite_revit-026 door 0.865 m, swing arc + leaf on A-DOOR; ends from the swing  |  Pres-3: pres3-019 door 0.900 m, swing arc + leaf on A-DOOR; ends: wall end
+   extra of door finder 1 on Pres-3: pres3-010 passage 0.800 m, wall gap (cap-end), nothing drawn in it  |  on the fifth drawing: suite_revit-008 passage 0.800 m, wall gap (cap-end), nothing drawn in it
+   extra of door finder 1 on Pres-3: pres3-016 passage 1.175 m, wall gap (L-end), nothing drawn in it  |  on the fifth drawing: suite_revit-016 passage 1.175 m, wall gap (L-end), nothing drawn in it
+   extra of door finder 1 on Pres-3: pres3-017 passage 1.175 m, wall gap (L-end), nothing drawn in it  |  on the fifth drawing: suite_revit-017 passage 1.175 m, wall gap (L-end), nothing drawn in it
+   extra of door finder 2 on Pres-3: pres3-012 passage 0.800 m, wall gap (cap-end), nothing drawn in it  |  on the fifth drawing: suite_revit-016 passage 0.800 m, wall gap (cap-end), nothing drawn in it
+   the two recess mouths in front of the unit doors, door finder 1 on the fifth drawing: suite_revit-016, suite_revit-017
+   the two recess mouths in front of the unit doors, door finder 2 on the fifth drawing: no passage there
+
+wrote shared_shell.json and shared_shell.png

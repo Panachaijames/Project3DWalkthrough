@@ -15,13 +15,14 @@ passage; or window).
 
 ### What to expect on a new drawing: the held-out figures
 
-Three drawings were run with the code frozen before their answer key existed. These are the only honest predictions:
+Four drawings were run with the code frozen before their answer key existed. These are the only honest predictions:
 
 | Drawing | Right | |
 |---|---|---|
 | Bank branch, Revit export (first run, `blind_run/`) | **39 of 41 (95 %)** | |
 | **Tower floors L29 and L30**, Revit export (27 Oct, `blind_run_L29_L30/`) | **39 of 54 (72 %)** | **Below the 80 % gate.** 85 % of the openings were found, but the width was right on fewer, and 48 detections were not in the audited key (45 of the 49 extras were judged not to be openings by two blind auditors). The causes were general, see below |
 | **Presidential suite, the 3D team's Revit export** (`presidential suite_layout.dwg`, 10 Nov, [`blind_run_suite_revit/README.md`](blind_run_suite_revit/README.md)) | **7 of 16 (44 %)** | **Below the 80 % gate**, with the detector as fixed on 28 Oct. 50 % of the openings were found: every hinged door whose swing is drawn whole, and none of the four pocket doors, the two doors cut by the view's crop, the bi-fold door or the wide doorless opening. Seven of the nine failures have one cause: the wall's lines are drawn on across the door opening, so no gap is found. 8 detections were not in the key (all 8 judged not to be openings by two blind auditors): furniture on the wall layer, two recess mouths, a cabinet niche. Nothing was fixed |
+| **Presidential suite "Option 3"**, the 3D team's Revit export (`Pres-3.dwg`, 24 Nov, [`blind_run_pres3/README.md`](blind_run_pres3/README.md)) | **New layout: 13 of 13 (100 %) for both door finders** | **Meets the 80 % gate**, both finders frozen and run once. The drawing shares its shell with the fifth drawing (27 Revit elements give one shift), so only the 13 scored openings of the new interior are held out; that is the fair figure, and the sample is small (a finder right 80 % of the time would still get 13 of 13 about 1 time in 18). 0 extras in the new layout. Whole drawing: door finder 1 15 of 17 (88 %, 3 extras), door finder 2 17 of 17 (1 extra), but door finder 2 was developed on the shell's four openings. Two blind auditors agreed with the key on all 10 places and their sweep found nothing it lacks. Nothing was fixed |
 
 ### After the fix round (28 Oct): development-set figures, not held out
 
@@ -270,6 +271,7 @@ new DXF.
 | `output_original_detector_27oct/` | The results of the detector as it was on 27 Oct (four older drawings), for comparison |
 | `blind_run/` | The frozen code and the output of the blind bank run (39 of 41) |
 | `blind_run_L29_L30/` | The held-out test on the fourth drawing (tower floors L29, L30): frozen code, both mappings, outputs, scores, README |
+| `blind_run_pres3/` | The held-out test of both door finders on the sixth drawing (`Pres-3.dwg`, 24 Nov): frozen code, the mapping and its helpers, the sealed outputs, scores as made and audited, the diagnosis, `result_marked.png`, README; its key is `keys/pres3/` |
 | `fix_round_28oct/` | What the fix round changed and how it was reviewed: the diff of `openings.py` and `geomkit.py` against the frozen code, the six cluster patches, the reviewers' findings, the checks |
 | `openings_v2.py` | Door finder 2 (sha1 starts `0b9b7f77f77a` since the app's review of 19 Nov; drop 1 was `71f71477fed1`): `openings.py` with the six rules of the second fix round and `extras()`; it imports the same `geomkit.py` and `tools/prims.py` |
 | `output_v2/` | Door finder 2's output for the six drawings, the Revit suite declared (`suite_revit_openings.json`) and with its first-run mapping (`suite_revit_first_run_openings.json`), with the logs of what the rules did |
@@ -300,6 +302,12 @@ drawings; a drawing with one plan per file, like the bank's, needs nothing. `map
 
 ## Limits worth knowing
 
+- **Found by the sixth drawing's held-out run (24 Nov), not fixed** (`blind_run_pres3/README.md`): door finder 2's rule (b)
+  (a swing cut by the view's crop) measures from the outer edge of everything drawn, so a sheet frame drawn on a kept layer
+  (here on layer 0, 3.5 m outside the crop) stops it from firing; it was not needed there, but a door readable only from a
+  cut swing would be lost on such a sheet. Pocket leaves drawn as loose lines and parked with only 0.06 m inside the
+  opening are read as passages of the right width (both finders need 0.10 m); with the leaves moved 0.05 m further into the
+  opening (a test on a copy), both read as sliding doors, but one pocket door is then reported twice, once on each half of a 0.5 m wall, and the two are not merged.
 - **The fifth drawing was run held out on 10 Nov and came out below the gate: 7 of 16 right** (the 3D team's Revit export of
   a presidential suite, `blind_run_suite_revit/README.md`). What it showed, none of it fixed in door finder 1 (door finder 2 fixes most of it: see "Door finder 2" above): wall lines drawn on across a door
   opening (every pocket door, both unit doors, one hinged door) leave no gap, so the door is missed, or read from its swing at

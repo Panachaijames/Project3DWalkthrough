@@ -1,0 +1,955 @@
+{
+ "part": "pres3",
+ "accepted": [
+  {
+   "id": "L1-01",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "hinged single door, block DOOR_SWING_1_SOLID - 800, leaf 0.70 m",
+   "a": [
+    157.3085,
+    -116.5744
+   ],
+   "b": [
+    157.3085,
+    -115.7994
+   ],
+   "width": 0.775,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "Partition x 157.2585-157.3585 (A-WALL fill 121F): the piece y -116.7744..-116.5744 ends at y -116.5744, the piece y -115.7994..-113.7994 starts at y -115.7994. Door block at (157.3085,-116.1744) rot -90: hinge (157.3385,-116.5244) at the south jamb, leaf A-DOOR 0.70 x 0.04 (y -116.5244 / -116.4844, x 157.3385-158.0385) open 90 degrees east into the BOH, dashed arc r 0.70 to (157.3324,-115.8245); frames A-DOOR-FRAM y -116.5744..-116.5244 and -115.8244..-115.7744 (the north frame reaches 0.025 m into the fill). Nothing else across.",
+   "confidence": "high",
+   "notes": "Place PL-01. Bar <-> BOH. Width between the fills 0.775 (spec M2); the frames' outer edges are 0.800 apart, clear between the frames 0.70.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-02",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "hinged single door, block DOOR_SWING_1_SOLID - 800 (mirrored), leaf 0.70 m",
+   "a": [
+    157.3085,
+    -113.7994
+   ],
+   "b": [
+    157.3085,
+    -112.9994
+   ],
+   "width": 0.8,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "Same partition: fill 121F ends at y -113.7994, fill 1219 starts at y -112.9994. Block at (157.3085,-113.3994) rot 90, mirrored: hinge (157.3385,-113.0494) at the north jamb, leaf 0.70 x 0.04 (y -113.0894 / -113.0494) open 90 degrees east into the powder room, dashed arc r 0.70 to (157.3324,-113.7494); frames y -113.7994..-113.7494 and -113.0494..-112.9994. Nothing else across.",
+   "confidence": "high",
+   "notes": "Place PL-02. Bar / dining area <-> powder room (the room with the basin and WC, x 157.36-158.91; its name text stands off it in the dining area). Clear between the frames 0.70.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-03",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "hinged single door, block DOOR_SWING_1_SOLID - 800 (mirrored), leaf 0.70 m",
+   "a": [
+    161.0585,
+    -116.5744
+   ],
+   "b": [
+    161.0585,
+    -115.7744
+   ],
+   "width": 0.8,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "BOH end wall x 161.0085-161.1085 (A-WALL 1218) starts at y -115.7744; the south end is the north face (y -116.5744) of the column S-COLS x 161.0085-161.5085. Block at (161.0585,-116.1744) rot -90, mirrored: hinge (161.0285,-116.5244) at the south jamb, leaf 0.70 x 0.04 (x 160.3285-161.0285) open 90 degrees west into the BOH, dashed arc r 0.70; frames y -116.5744..-116.5244 and -115.8244..-115.7744. Nothing else across.",
+   "confidence": "high",
+   "notes": "Place PL-03. BOH <-> corridor: the suite's service door (scored, spec S1). Clear between the frames 0.70.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-04",
+   "floor": "pres3",
+   "kind": "passage",
+   "subtype": "doorless opening under a head (dashed A-DETL rectangle), no leaf",
+   "a": [
+    159.0085,
+    -112.8994
+   ],
+   "b": [
+    161.0085,
+    -112.8994
+   ],
+   "width": 2.0,
+   "wallThickness": 0.2,
+   "host": "wall",
+   "evidence": "West end: the powder room's north-east corner (A-WALL 1219: north wall y -112.8994..-112.7994, east wall x 158.9085-159.0085, face x 159.0085). East end: the foyer's north wall (A-WALL 1206, y -112.9994..-112.8994) and its stub (x 161.0085-161.1835, y -112.8994..-112.7994) end at x 161.0085. A closed dashed rectangle on A-DETL, x 159.009-161.009, y -112.999..-112.799, covers the gap (a head over both wall bands). No leaf, swing, frame, track or threshold.",
+   "confidence": "high",
+   "notes": "Place PL-05. Foyer (its west end) <-> living area. The two walls either side are 0.10 m bands offset by 0.10 m; the line is the middle of the 0.20 m band the head covers (spec M7).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-05",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "pocket sliding door, drawn exploded (no block), leaf 1.20 m, in the 0.5 m TV wall",
+   "a": [
+    161.2585,
+    -112.7994
+   ],
+   "b": [
+    161.2585,
+    -111.7994
+   ],
+   "width": 1.0,
+   "wallThickness": 0.5,
+   "host": "wall",
+   "evidence": "TV wall x 161.0085-161.5085 (A-WALL 1205) ends at y -111.7994 with a 70 mm pocket slot (x 161.2235-161.2935) running north to y -110.3369; the two stubs of A-WALL 1206 on the foyer wall (x 161.0085-161.1835 and 161.3335-161.5085) end at y -112.7994. Leaf A-DOOR two lines x 161.2385 / 161.2785, 1.20 m (y -111.8594..-110.6594), in the pocket and 0.06 m into the opening; slide arrow A-DOOR (0.60 m shaft, 0.14 m heads) at x 161.1285, y -112.5994 -> -111.9994, pointing north into the pocket, inside the wall's thickness; frame lines A-DOOR-FRAM at both ends (y -112.8494..-112.7994 between the stubs, y -111.7994..-111.7494 at the pocket's mouth). Nothing else across.",
+   "confidence": "high",
+   "notes": "Place PL-06. Living area <-> master bedroom, at the south end of the free-standing TV wall. The frames sit inside the wall's thickness, so the clear width is also 1.00.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-06",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "hinged single door, drawn exploded (no block), leaf 0.865 m",
+   "a": [
+    161.624,
+    -112.9494
+   ],
+   "b": [
+    162.559,
+    -112.9494
+   ],
+   "width": 0.935,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "Foyer north wall y -112.9994..-112.8994 (A-WALL 1206): the piece x 161.2585-161.6240 ends at x 161.6240, the piece from x 162.5590 runs east to 169.9085. Hinge (161.6590,-112.8994) at the west jamb; leaf A-DOOR 0.865 x 0.04 (x 161.659 / 161.699, y -112.8994..-112.0344) open 90 degrees north into the master bedroom; dashed arc r 0.865 to (162.524,-112.907); rebated frames A-DOOR-FRAM x 161.624-161.674 and 162.509-162.559. The layer-0 outline of the wall runs on across the gap (spec N7).",
+   "confidence": "high",
+   "notes": "Place PL-07. Foyer <-> master bedroom. Clear between the frames 0.835.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-07",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "pocket sliding door, drawn exploded (no block), leaf 1.00 m, in the 0.5 m TV wall",
+   "a": [
+    161.2585,
+    -108.3744
+   ],
+   "b": [
+    161.2585,
+    -107.4244
+   ],
+   "width": 0.95,
+   "wallThickness": 0.5,
+   "host": "wall",
+   "evidence": "TV wall A-WALL 1205 ends at y -108.3744 with its north pocket slot (x 161.2235-161.2935) running south to y -109.6369; the north end is the stub under the column (A-WALL 85, x 161.0085-161.5085, y -107.4244..-107.2744), face y -107.4244. Leaf A-DOOR x 161.2385 / 161.2785, 1.00 m (y -109.3144..-108.3144), 0.06 m into the opening; slide arrow x 161.1285, y -107.5744 -> -108.1744, pointing south into the pocket; frames at both ends (y -108.4244..-108.3744 and -107.4244..-107.3744). Nothing else across.",
+   "confidence": "high",
+   "notes": "Place PL-08. Living area <-> master bedroom, at the north end of the TV wall.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-08",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "double hinged door, block DOOR_SWING_DOUBLE_TYPE 2 - L16_D07, two leaves 0.865 m",
+   "a": [
+    162.7335,
+    -114.5244
+   ],
+   "b": [
+    164.5335,
+    -114.5244
+   ],
+   "width": 1.8,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "Corridor north wall y -114.5744..-114.4744: A-WALL 1204 ends at x 162.7335, A-WALL 82 starts at x 164.5335. Block at (163.6335,-114.5244): hinges (162.7685,-114.4744) and (164.4985,-114.4744), two leaves 0.865 x 0.04 open 90 degrees north into the foyer, two dashed arcs r 0.865 meeting at x 163.6335; rebated frames at both jambs. A threshold line on A-FLOR runs across (spec N7).",
+   "confidence": "high",
+   "notes": "Place PL-09. Corridor <-> foyer: the suite's entrance. Clear between the frames 1.70.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-09",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "pocket sliding door, block DOOR_SLIDING_CAVITY_1_SOLID - D13, leaf 1.00 m",
+   "a": [
+    166.2863,
+    -112.8494
+   ],
+   "b": [
+    166.2863,
+    -111.7494
+   ],
+   "width": 1.1,
+   "wallThickness": 0.15,
+   "host": "wall",
+   "evidence": "Partition x 166.2113-166.3613 (A-WALL 1211) ends at y -111.7494, split round a 70 mm pocket slot (x 166.2513-166.3213) that runs north to y -110.3369; the south end is the 0.05 m stub on the foyer wall (A-WALL 1206, y -112.8994..-112.8494). Block D13 at (166.2863,-112.2994) on A-DOOR-FRAM: leaf 1.00 m (x 166.2663 / 166.3063, y -111.8594..-110.8594) in the pocket; slide arrow x 166.1563, y -112.5994 -> -111.9994 (north) in the master bedroom; frames y -112.8494..-112.7994 and -111.7994..-111.7494. Nothing across.",
+   "confidence": "high",
+   "notes": "Place PL-10. Master bedroom <-> walk-in closet. Clear between the frames 1.00 (= the leaf).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-10",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "pocket sliding door, block DOOR_SLIDING_CAVITY_1_SOLID - D13, leaf 1.00 m",
+   "a": [
+    166.9977,
+    -110.2744
+   ],
+   "b": [
+    168.0977,
+    -110.2744
+   ],
+   "width": 1.1,
+   "wallThickness": 0.15,
+   "host": "wall",
+   "evidence": "Wall y -110.3494..-110.1994: A-WALL 3BC3 ends at x 166.9977, A-WALL 471 starts at x 168.0977 with the pocket slot (y -110.3094..-110.2394) running east to x 169.0613. Block D13 at (167.5477,-110.2744): leaf 1.00 m (y -110.2944 / -110.2544, x 167.9877-168.9877) in the pocket; slide arrow y -110.1444, x 167.2477 -> 167.8477 (east) in the bathroom; frames x 166.9977-167.0477 and 168.0477-168.0977. Nothing across.",
+   "confidence": "high",
+   "notes": "Place PL-11. Walk-in closet <-> master bathroom. Clear 1.00.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-11",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "pocket sliding door, block DOOR_SLIDING_CAVITY_1_SOLID - D13, leaf 1.00 m",
+   "a": [
+    170.0085,
+    -114.0994
+   ],
+   "b": [
+    170.0085,
+    -112.9994
+   ],
+   "width": 1.1,
+   "wallThickness": 0.2,
+   "host": "wall",
+   "evidence": "Partition x 169.9085-170.1085 (A-WALL 3FD8) ends at y -112.9994, split round the pocket slot x 169.9735-170.0435 (running north to y -111.7869); the south end is the 0.15 m stub x 169.9335-170.0835 (A-WALL 47D) standing on the corridor wall, face y -114.0994. Block D13 at (170.0085,-113.5494): leaf 1.00 m (x 169.9885 / 170.0285, y -113.1094..-112.1094) in the pocket; slide arrow x 169.8785, y -113.8494 -> -113.2494 (north) in the foyer; frames y -114.0994..-114.0494 and -113.0494..-112.9994. Nothing across.",
+   "confidence": "high",
+   "notes": "Place PL-14. Foyer (east end) <-> lobby of bedroom 2. Clear 1.00.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-12",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "hinged single door, drawn exploded (no block), leaf 0.865 m",
+   "a": [
+    170.171,
+    -114.5244
+   ],
+   "b": [
+    171.106,
+    -114.5244
+   ],
+   "width": 0.935,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "Corridor north wall y -114.5744..-114.4744: A-WALL 399C ends at x 170.1710, A-WALL 399A starts at x 171.1060. Hinge (171.0710,-114.4744) at the east jamb; leaf A-DOOR 0.865 x 0.04 (x 171.031 / 171.071, y -114.4744..-113.6094) open 90 degrees north into the lobby; dashed arc r 0.865 to (170.206,-114.482); rebated frames x 170.171-170.221 and 171.056-171.106. The layer-0 outline of the wall runs on across the gap (spec N7).",
+   "confidence": "high",
+   "notes": "Place PL-15. Corridor <-> lobby of bedroom 2: the suite's second door from the corridor. Clear 0.835.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-13",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "sliding door (pocket or surface), leaf 1.00 x 0.03 m drawn half open on layer I-DIMS; no swing, frame or arrow",
+   "a": [
+    171.3498,
+    -113.4594
+   ],
+   "b": [
+    171.3498,
+    -112.5607
+   ],
+   "width": 0.8987,
+   "wallThickness": 0.288,
+   "host": "wall",
+   "evidence": "Double wall between the lobby and the bathroom: two thin A-WALL walls (47D) x 171.2060-171.3060 and 171.3935-171.4935 with an 87 mm cavity between them, both ending square at y -113.4594 (1.015 m north of the corridor wall); the north side of the gap is the south face (y -112.5607) of the wardrobe niche's U-shaped A-WALL (49C), from x 171.3935 east. In the gap stands a closed I-DIMS rectangle 1.00 x 0.03 m (x 171.336-171.366, y -113.0607..-112.0607), on the cavity's line: it covers the gap's north 0.50 m and runs 0.50 m on in front of the niche. Read as a sliding leaf drawn half open: it is 1.00 m long like every other sliding leaf of the drawing, and the 1.015 m cavity behind the south jamb is the size of a pocket for it. Nothing else is drawn in the gap (a short layer-0 CENTER2 line at x 171.292, y -112.83..-112.29, and three hidden A-ANNO-DIMS lines next to it lie in the lobby, west of the gap).",
+   "confidence": "medium",
+   "notes": "Place PL-16. Lobby of bedroom 2 <-> its bathroom; the bathroom's only way in, scored whatever its leaf (spec S3). The opening and its ends are certain; the kind is not: if the panel is not a leaf it is a passage of the same ends (the scorer does not fail the mix-up). Width 0.899 from the thin walls' ends to the niche's south face.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-14",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "double service door, block SERVICE_SWING_DOUBLE - D22 1800X2100MM, leaves 0.865 m drawn open 35 degrees",
+   "a": [
+    164.7335,
+    -114.5244
+   ],
+   "b": [
+    166.5335,
+    -114.5244
+   ],
+   "width": 1.8,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "Corridor north wall line y -114.5744..-114.4744: A-WALL 82 (x 164.5335-164.7335) ends at x 164.7335; the riser box's wall (x 166.5335-166.6335, inside the link block) starts at x 166.5335. Block D22 (V24) at (165.6335,-114.5244) rot 180: hinges (164.7685,-114.5744) and (166.4985,-114.5744), two leaves 0.865 open 35 degrees south into the corridor, dashed arcs; three A-DOOR-FRAM lines across the whole opening (y -114.5744, -114.5344, -114.4744; spec N7). Riser R1 behind (x 164.73-166.53, y -114.47 to -114.12).",
+   "confidence": "high",
+   "notes": "Place PL-19. Corridor <-> riser R1, outside the suite; scored (spec S2). Clear between the frames 1.70.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-15",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "single service door, block SERVICE_DOOR_SWING_1_SOLID - 850X2400MM_D06, leaf 0.78 m drawn open 35 degrees",
+   "a": [
+    165.6835,
+    -116.6244
+   ],
+   "b": [
+    166.5335,
+    -116.6244
+   ],
+   "width": 0.85,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "Corridor south wall y -116.6744..-116.5744: the piece x 165.5835-165.6835 ends at x 165.6835; the riser's wall x 166.5335-166.6335 starts at x 166.5335 (both in the link block). Block D06 at (166.1085,-116.6244): hinge (166.4985,-116.5744), leaf 0.78 open 35 degrees north into the corridor, dashed arc r 0.78; three frame lines across (y -116.6744, -116.6144, -116.5744). Riser R2 behind (x 165.68-166.53, y -117.02 to -116.67).",
+   "confidence": "high",
+   "notes": "Place PL-20. Corridor <-> riser R2, outside the suite; scored (spec S2). Clear between the frames 0.75.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-16",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM; leaf and swing cut by the crop",
+   "a": [
+    168.6735,
+    -116.9244
+   ],
+   "b": [
+    169.6735,
+    -116.9244
+   ],
+   "width": 1.0,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "Alcove back wall y -116.9744..-116.8744 (link block): pieces x 168.5835-168.6735 and 169.6735-169.7585. Block D01 at (169.1735,-116.9244): hinge (169.6385,-116.9744), leaf drawn open 90 degrees south (x 169.5985 / 169.6385) and cut at the crop y -117.775, dashed arc r 0.93 cut by the crop; rebated frames x 168.6735-168.7235 and 169.6235-169.6735. The wall's two A-WALL face lines run on across the gap (spec N7). The gap itself is whole in the drawing.",
+   "confidence": "high",
+   "notes": "Place PL-21. Corridor alcove <-> a neighbouring unit (west), outside the suite; scored (spec S2).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-17",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM (rotated 180); leaf and swing cut by the crop",
+   "a": [
+    170.3435,
+    -116.9244
+   ],
+   "b": [
+    171.3435,
+    -116.9244
+   ],
+   "width": 1.0,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "Alcove back wall: pieces x 170.2585-170.3435 and 171.3435-171.4335 (link block). Block D01 at (170.8435,-116.9244) rot 180: hinge (170.3785,-116.9744), leaf (x 170.3785 / 170.4185) south to the crop, arc r 0.93 cut by the crop; frames x 170.3435-170.3935 and 171.2935-171.3435; the A-WALL face lines run across.",
+   "confidence": "high",
+   "notes": "Place PL-22. Corridor alcove <-> a neighbouring unit (east), outside the suite; scored (spec S2).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-18",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "folding door of a built-in cupboard, four 0.50 m panels in two folding pairs, on layer 0",
+   "a": [
+    159.0085,
+    -114.4744
+   ],
+   "b": [
+    161.0085,
+    -114.4744
+   ],
+   "width": 2.0,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "The foyer cupboard x 159.0085-161.0085, y -114.8744..-114.4744 (0.40 m deep): back wall A-WALL 1218 (y -114.9744..-114.8744), sides the powder room's east wall (x 158.9085-159.0085) and the BOH end wall (x 161.0085-161.1085). Its front on y -114.4744, in line with the north face of the corridor wall, holds four layer-0 panels 0.50 x 0.02 m hinged at (159.0085,-114.4744), (160.0085,-114.4744) and (161.0085,-114.4744), folded as a shallow zigzag up to y -114.345, with four dashed fold arcs and a centre line at x 160.0085 on E-LITE-EQPM. A layer-0 outline of the cupboard runs along the front. No frame or track.",
+   "confidence": "high",
+   "optional": true,
+   "notes": "Place PL-04. OPTIONAL (spec O5): the door of a cupboard 0.40 m deep, too shallow to walk into. Foyer <-> its cupboard. Line = the panels' hinge line.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-19",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "glass hinged door 0.70 m in a glass screen, block IN_SHOWER DOOR1 - Shower door_700X2160MM",
+   "a": [
+    168.3537,
+    -109.4994
+   ],
+   "b": [
+    168.3537,
+    -108.7994
+   ],
+   "width": 0.7,
+   "wallThickness": 0.012,
+   "host": "glass",
+   "evidence": "Master bathroom glass screen on layer 0: a 0.10 m outline (x 168.3037 / 168.4037) with a 12 mm pane (x 168.3477 / 168.3597), y -110.1994 to -107.2994, along the west side of the WC compartment and of the shower; its lines run on unbroken past both doors. Block on A-DOOR-HDLN at (168.3647,-109.1494): glass leaf 0.70 (A-DOOR, 10 mm) hinged at (168.3597,-109.4994), open 30 degrees west into the bathroom; dashed 30-degree arc on A-DOOR-HDLN ending at the closed tip (168.3597,-108.7994), on the south face of the shower/WC divider (A-WALL 3BC0, y -108.7994..-108.6994). No frame.",
+   "confidence": "high",
+   "optional": true,
+   "notes": "Place PL-12. OPTIONAL (spec O1): door of the WC compartment's glass screen. Master bathroom <-> WC compartment. Measured by the leaf, hinge to closed tip (spec M3).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-20",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "glass hinged door 0.70 m in a glass screen, block IN_SHOWER DOOR1 - Shower door_700X2160MM",
+   "a": [
+    168.3537,
+    -108.6994
+   ],
+   "b": [
+    168.3537,
+    -107.9994
+   ],
+   "width": 0.7,
+   "wallThickness": 0.012,
+   "host": "glass",
+   "evidence": "Same screen. Block at (168.3647,-108.3494) rot -90: glass leaf 0.70 hinged at (168.3597,-107.9994), open 30 degrees west; dashed arc ending at the closed tip (168.3597,-108.6994), on the north face of the divider. The screen's lines run on through the door. No frame.",
+   "confidence": "high",
+   "optional": true,
+   "notes": "Place PL-13. OPTIONAL (spec O1): shower door. Master bathroom <-> shower. Measured by the leaf.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-21",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "glass hinged shower door, layer-0 block XREF_PLAN_AR$0$D1-700-45-02, leaf 0.625 m drawn open 45 degrees",
+   "a": [
+    171.4935,
+    -113.5094
+   ],
+   "b": [
+    172.1935,
+    -113.5094
+   ],
+   "width": 0.7,
+   "wallThickness": 0.01,
+   "host": "glass",
+   "evidence": "Shower in the south-west corner of bedroom 2's bathroom (x 171.49-172.45, y -114.46 to -113.51). Layer-0 block at (171.5685,-113.5094) rot -45: hinge pieces at the thin wall's face x 171.4935, a 0.625 m glass leaf open 45 degrees, arc r 0.625 from the closed tip (172.1935,-113.5094). The fixed bent glass (XREF_PLAN_AR$0$I-GLAZ-FULL, 10 mm) starts at x 172.1935 and runs to (172.4485,-114.4594). The shower tray's edge (I-FLOR-LEVL) runs across.",
+   "confidence": "high",
+   "optional": true,
+   "notes": "Place PL-17. OPTIONAL (spec O1): shower door. Bathroom of bedroom 2 <-> its shower. Wall face to the end of the fixed glass, 0.70 (spec M3).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-22",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "double service door D22 cut by the view crop (second leaf hinged outside the drawing)",
+   "a": [
+    173.4835,
+    -116.6244
+   ],
+   "b": [
+    175.2835,
+    -116.6244
+   ],
+   "width": 1.8,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "Corridor south wall piece x 171.5335-173.4835 ends at x 173.4835 (riser R3's west wall x 173.3835-173.4835 behind). Block D22 (V25) at (174.3835,-116.6244): hinge (173.5185,-116.5744), leaf 0.865 open 35 degrees north into the corridor, three frame lines across up to the crop x 174.5754; the second leaf's hinge (175.2485) is beyond the crop, only its arc and the tip of its leaf are drawn. Only 1.092 m of the opening is in the drawing.",
+   "confidence": "high",
+   "optional": true,
+   "notes": "Place PL-23. OPTIONAL (spec O2): cut by the crop; b at the block's nominal 1.80 m (spec M4). Corridor <-> riser R3.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-23",
+   "floor": "pres3",
+   "kind": "door",
+   "subtype": "double service door D22 cut by the view crop (second leaf hinged outside the drawing)",
+   "a": [
+    173.4835,
+    -114.5244
+   ],
+   "b": [
+    175.2835,
+    -114.5244
+   ],
+   "width": 1.8,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "Corridor north wall (A-WALL 47C, y -114.5744..-114.4744) ends at x 173.4835, where riser R4's box turns north. Block D22 (-2804302) at (174.3835,-114.5244) rot 180: hinge (173.5185,-114.5744), leaf 0.865 open 35 degrees south into the corridor, three frame lines across up to the crop; second leaf hinged at x 175.2485, outside.",
+   "confidence": "high",
+   "optional": true,
+   "notes": "Place PL-24. OPTIONAL (spec O2): cut by the crop; nominal 1.80 (spec M4). Corridor <-> riser R4.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-24",
+   "floor": "pres3",
+   "kind": "passage",
+   "subtype": "open side of a room (no wall, nothing drawn)",
+   "a": [
+    170.1085,
+    -111.0094
+   ],
+   "b": [
+    171.3435,
+    -111.0094
+   ],
+   "width": 1.235,
+   "wallThickness": 0.1,
+   "host": "wall",
+   "evidence": "The bathroom's north wall (A-WALL 49C, y -111.0594..-110.9594) ends at x 171.3435; across 1.235 m to the west is the east face (x 170.1085) of bedroom 2's west partition (A-WALL 3FD8). Nothing is drawn across: no head, threshold, frame or leaf.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-18. OPTIONAL (spec O3): open side, a wall end facing the side of a cross wall. Lobby of bedroom 2 <-> bedroom 2.",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-25",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet south of bay W (dining area)",
+   "a": [
+    151.1231,
+    -113.7184
+   ],
+   "b": [
+    152.2938,
+    -114.8891
+   ],
+   "width": 1.6556,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 151.1585,-113.7537 -> 152.2585,-114.8537 (1.556 m, -45 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends plus the 50 x 100 mullion box at each end (its far face is the face of the wall material: an A-WALL corner wedge or wall piece). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-25. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-26",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet middle of bay W (dining area)",
+   "a": [
+    151.1085,
+    -113.683
+   ],
+   "b": [
+    151.1085,
+    -110.1659
+   ],
+   "width": 3.5171,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 151.1085,-113.6830 -> 151.1085,-110.1659 (3.517 m, 90 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends, which lie on the faces of the A-WALL corner wedges (no mullion box between). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-26. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-27",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet north of bay W (dining area)",
+   "a": [
+    151.1231,
+    -110.1305
+   ],
+   "b": [
+    152.2938,
+    -108.9598
+   ],
+   "width": 1.6556,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 151.1585,-110.0951 -> 152.2585,-108.9951 (1.556 m, 45 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends plus the 50 x 100 mullion box at each end (its far face is the face of the wall material: an A-WALL corner wedge or wall piece). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-27. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-28",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet west of bay N1 (working area)",
+   "a": [
+    153.3443,
+    -106.2874
+   ],
+   "b": [
+    153.5531,
+    -105.5077
+   ],
+   "width": 0.8072,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 153.3572,-106.2391 -> 153.5402,-105.5560 (0.707 m, 75 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends plus the 50 x 100 mullion box at each end (its far face is the face of the wall material: an A-WALL corner wedge or wall piece). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-28. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-29",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet middle of bay N1 (working area)",
+   "a": [
+    153.5764,
+    -105.4774
+   ],
+   "b": [
+    154.8037,
+    -104.7687
+   ],
+   "width": 1.4172,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 153.5764,-105.4774 -> 154.8037,-104.7687 (1.417 m, 30 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends, which lie on the faces of the A-WALL corner wedges (no mullion box between). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-29. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-30",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet east of bay N1 (working area)",
+   "a": [
+    154.8416,
+    -104.7637
+   ],
+   "b": [
+    155.6212,
+    -104.9725
+   ],
+   "width": 0.8071,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 154.8899,-104.7766 -> 155.5729,-104.9596 (0.707 m, -15 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends plus the 50 x 100 mullion box at each end (its far face is the face of the wall material: an A-WALL corner wedge or wall piece). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-30. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-31",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet west of bay N2 (living area)",
+   "a": [
+    157.7193,
+    -106.2874
+   ],
+   "b": [
+    157.9281,
+    -105.5077
+   ],
+   "width": 0.8072,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 157.7322,-106.2391 -> 157.9152,-105.5560 (0.707 m, 75 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends plus the 50 x 100 mullion box at each end (its far face is the face of the wall material: an A-WALL corner wedge or wall piece). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-31. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-32",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet middle of bay N2 (living area)",
+   "a": [
+    157.9514,
+    -105.4774
+   ],
+   "b": [
+    159.1787,
+    -104.7687
+   ],
+   "width": 1.4172,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 157.9514,-105.4774 -> 159.1787,-104.7687 (1.417 m, 30 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends, which lie on the faces of the A-WALL corner wedges (no mullion box between). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-32. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-33",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet east of bay N2 (living area)",
+   "a": [
+    159.2166,
+    -104.7637
+   ],
+   "b": [
+    159.9962,
+    -104.9725
+   ],
+   "width": 0.8071,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 159.2649,-104.7766 -> 159.9479,-104.9596 (0.707 m, -15 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends plus the 50 x 100 mullion box at each end (its far face is the face of the wall material: an A-WALL corner wedge or wall piece). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-33. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-34",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet west of bay N3 (master bedroom)",
+   "a": [
+    162.0943,
+    -106.2874
+   ],
+   "b": [
+    162.3031,
+    -105.5077
+   ],
+   "width": 0.8072,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 162.1072,-106.2391 -> 162.2902,-105.5560 (0.707 m, 75 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends plus the 50 x 100 mullion box at each end (its far face is the face of the wall material: an A-WALL corner wedge or wall piece). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-34. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-35",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet middle of bay N3 (master bedroom)",
+   "a": [
+    162.3264,
+    -105.4774
+   ],
+   "b": [
+    163.5537,
+    -104.7687
+   ],
+   "width": 1.4172,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 162.3264,-105.4774 -> 163.5537,-104.7687 (1.417 m, 30 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends, which lie on the faces of the A-WALL corner wedges (no mullion box between). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-35. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-36",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet east of bay N3 (master bedroom)",
+   "a": [
+    163.5916,
+    -104.7637
+   ],
+   "b": [
+    164.3712,
+    -104.9725
+   ],
+   "width": 0.8071,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 163.6399,-104.7766 -> 164.3229,-104.9596 (0.707 m, -15 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends plus the 50 x 100 mullion box at each end (its far face is the face of the wall material: an A-WALL corner wedge or wall piece). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-36. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-37",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet west of bay N4 (master bathroom)",
+   "a": [
+    166.4693,
+    -106.2874
+   ],
+   "b": [
+    166.6781,
+    -105.5077
+   ],
+   "width": 0.8072,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 166.4822,-106.2391 -> 166.6652,-105.5560 (0.707 m, 75 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends plus the 50 x 100 mullion box at each end (its far face is the face of the wall material: an A-WALL corner wedge or wall piece). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-37. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-38",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet middle of bay N4 (master bathroom)",
+   "a": [
+    166.7014,
+    -105.4774
+   ],
+   "b": [
+    167.9287,
+    -104.7687
+   ],
+   "width": 1.4172,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 166.7014,-105.4774 -> 167.9287,-104.7687 (1.417 m, 30 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends, which lie on the faces of the A-WALL corner wedges (no mullion box between). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-38. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-39",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet east of bay N4 (master bathroom)",
+   "a": [
+    167.9666,
+    -104.7637
+   ],
+   "b": [
+    168.7462,
+    -104.9725
+   ],
+   "width": 0.8071,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 168.0149,-104.7766 -> 168.6979,-104.9596 (0.707 m, -15 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends plus the 50 x 100 mullion box at each end (its far face is the face of the wall material: an A-WALL corner wedge or wall piece). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-39. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-40",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet west of bay N5 (bedroom 2)",
+   "a": [
+    170.8443,
+    -106.2874
+   ],
+   "b": [
+    171.0531,
+    -105.5077
+   ],
+   "width": 0.8072,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 170.8572,-106.2391 -> 171.0402,-105.5560 (0.707 m, 75 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends plus the 50 x 100 mullion box at each end (its far face is the face of the wall material: an A-WALL corner wedge or wall piece). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-40. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-41",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet middle of bay N5 (bedroom 2)",
+   "a": [
+    171.0764,
+    -105.4774
+   ],
+   "b": [
+    172.3037,
+    -104.7687
+   ],
+   "width": 1.4172,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 171.0764,-105.4774 -> 172.3037,-104.7687 (1.417 m, 30 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends, which lie on the faces of the A-WALL corner wedges (no mullion box between). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-41. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  },
+  {
+   "id": "L1-42",
+   "floor": "pres3",
+   "kind": "window",
+   "subtype": "fixed curtain-wall glazing, facet east of bay N5 (bedroom 2)",
+   "a": [
+    172.3416,
+    -104.7637
+   ],
+   "b": [
+    173.1212,
+    -104.9725
+   ],
+   "width": 0.8071,
+   "wallThickness": 0.1,
+   "host": "curtain wall",
+   "evidence": "A-GLAZ-CURT pane (System Panel - GLAZED): two lines 10 mm apart, midway line 172.3899,-104.7766 -> 173.0729,-104.9596 (0.707 m, -15 deg); A-GLAZ-CWMG mullion lines 0.10 m apart along it; a/b = the pane ends plus the 50 x 100 mullion box at each end (its far face is the face of the wall material: an A-WALL corner wedge or wall piece). No sash or opening light drawn.",
+   "confidence": "medium",
+   "optional": true,
+   "notes": "Place PL-42. OPTIONAL (spec O4): fixed curtain-wall facet, one entry per straight facet (spec M5).",
+   "agreement": "both",
+   "decision": "A and B agree (kind, ends within 5 cm); inventory agrees"
+  }
+ ],
+ "disputes": []
+}

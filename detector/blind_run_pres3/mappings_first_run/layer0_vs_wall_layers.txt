@@ -1,0 +1,213 @@
+layer '0': 271.88 m of segments, 169.73 m (62 %) drawn again within 0.02 m on A-WALL*,S-COLS,XREF_PLAN_AR$0$A-WALL
+segments with 0.05 m or more NOT drawn on A-WALL*,S-COLS,XREF_PLAN_AR$0$A-WALL: 211, 95.30 m
+  uncovered  4.475 of  4.475 m  ( 157.258, -116.849)-( 152.783, -116.849)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  3.650 of  3.650 m  ( 161.008, -116.849)-( 157.358, -116.849)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  2.800 of  2.900 m  ( 168.304, -110.199)-( 168.304, -107.299)  LINE lt=BYLAYER depth=0
+  uncovered  2.800 of  2.900 m  ( 169.704, -107.299)-( 169.704, -110.199)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  2.750 of  2.750 m  ( 166.961, -110.199)-( 166.961, -107.449)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  2.550 of  2.550 m  ( 169.308, -110.349)-( 169.308, -112.899)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  2.202 of  2.202 m  ( 153.920, -115.599)-( 156.122, -115.599)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  2.000 of  2.000 m  ( 161.008, -114.474)-( 159.008, -114.474)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  2.000 of  2.000 m  ( 159.008, -115.574)-( 161.008, -115.574)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  1.902 of  1.902 m  ( 155.972, -114.799)-( 154.070, -114.799)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  1.747 of  1.747 m  ( 168.161, -110.949)-( 169.908, -110.949)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  1.747 of  1.747 m  ( 169.908, -112.299)-( 168.161, -112.299)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  1.556 of  1.556 m  ( 169.904, -107.343)-( 168.348, -107.343)  LINE lt=BYLAYER depth=0
+  uncovered  1.544 of  1.544 m  ( 169.904, -107.355)-( 168.360, -107.355)  LINE lt=BYLAYER depth=0
+  uncovered  1.500 of  1.500 m  ( 169.904, -107.399)-( 168.404, -107.399)  LINE lt=BYLAYER depth=0
+  uncovered  1.430 of  1.600 m  ( 169.904, -107.299)-( 168.304, -107.299)  LINE lt=BYLAYER depth=0
+  uncovered  1.400 of  1.400 m  ( 166.961, -111.749)-( 166.961, -110.349)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  1.400 of  1.400 m  ( 168.360, -110.199)-( 168.360, -108.799)  LINE lt=BYLAYER depth=0
+  uncovered  1.400 of  1.400 m  ( 168.348, -110.199)-( 168.348, -108.799)  LINE lt=BYLAYER depth=0
+  uncovered  1.400 of  1.400 m  ( 168.404, -110.199)-( 168.404, -108.799)  LINE lt=BYLAYER depth=0
+  uncovered  1.375 of  1.375 m  ( 158.308, -114.274)-( 158.308, -112.899)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  1.356 of  1.356 m  ( 168.348, -108.699)-( 168.348, -107.343)  LINE lt=BYLAYER depth=0
+  uncovered  1.344 of  1.344 m  ( 168.360, -108.699)-( 168.360, -107.355)  LINE lt=BYLAYER depth=0
+  uncovered  1.341 of  1.341 m  ( 156.671, -114.034)-( 158.012, -114.034)  LINE lt=BYLAYER depth=0
+  uncovered  1.300 of  1.300 m  ( 168.404, -108.699)-( 168.404, -107.399)  LINE lt=BYLAYER depth=0
+  uncovered  0.935 of  8.900 m  ( 161.008, -112.999)-( 169.908, -112.999)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.935 of  8.900 m  ( 169.908, -112.899)-( 161.008, -112.899)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.935 of  1.223 m  ( 170.083, -114.574)-( 171.306, -114.574)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.935 of  1.223 m  ( 171.306, -114.474)-( 170.083, -114.474)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.919 of  0.919 m  ( 165.683, -116.674)-( 166.533, -117.024)  LINE lt=BYLAYER depth=1
+  uncovered  0.919 of  0.919 m  ( 166.533, -116.674)-( 165.683, -117.024)  LINE lt=BYLAYER depth=1
+  uncovered  0.900 of  0.900 m  ( 166.776, -107.299)-( 166.776, -106.399)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.700 of  0.700 m  ( 169.043, -105.365)-( 169.393, -105.971)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.650 of  0.650 m  ( 156.122, -115.599)-( 156.122, -114.949)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.650 of  0.650 m  ( 153.920, -114.949)-( 153.920, -115.599)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.600 of  0.600 m  ( 158.908, -114.274)-( 158.308, -114.274)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.600 of  0.600 m  ( 168.161, -110.349)-( 168.161, -110.949)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.600 of  0.600 m  ( 168.161, -112.299)-( 168.161, -112.899)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.600 of  0.600 m  ( 159.679, -111.033)-( 159.079, -111.033)  LWPOLYLINE closed lt=Hidden depth=0
+  uncovered  0.600 of  0.600 m  ( 159.079, -111.493)-( 159.679, -111.493)  LWPOLYLINE closed lt=Hidden depth=0
+  uncovered  0.600 of  0.600 m  ( 158.932, -111.033)-( 158.332, -111.033)  LWPOLYLINE closed lt=Hidden depth=0
+  uncovered  0.600 of  0.600 m  ( 158.332, -111.493)-( 158.932, -111.493)  LWPOLYLINE closed lt=Hidden depth=0
+  uncovered  0.600 of  0.600 m  ( 166.361, -111.749)-( 166.961, -111.749)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.538 of  0.538 m  ( 171.292, -112.292)-( 171.292, -112.830)  LINE lt=IN-01-2000_Elevation$0$IN-01-2000_Elevation$0$CENTER2 depth=0
+  uncovered  0.515 of  0.515 m  ( 171.534, -113.450)-( 171.898, -113.086)  LWPOLYLINE closed lt=ByBlock depth=2
+  uncovered  0.515 of  0.515 m  ( 171.916, -113.104)-( 171.552, -113.468)  LWPOLYLINE closed lt=ByBlock depth=2
+  uncovered  0.500 of  0.500 m  ( 159.491, -114.345)-( 159.008, -114.474)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.500 of  0.500 m  ( 160.526, -114.345)-( 161.008, -114.474)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.500 of  0.500 m  ( 159.014, -114.494)-( 159.497, -114.364)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.500 of  0.500 m  ( 159.526, -114.345)-( 160.008, -114.474)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.500 of  0.500 m  ( 161.003, -114.494)-( 160.520, -114.364)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.500 of  0.500 m  ( 160.491, -114.345)-( 160.008, -114.474)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.500 of  0.500 m  ( 160.003, -114.494)-( 159.520, -114.364)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.500 of  0.500 m  ( 160.014, -114.494)-( 160.497, -114.364)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.485 of  0.485 m  ( 173.748, -113.353)-( 173.748, -112.868)  LINE lt=BYLAYER depth=0
+  uncovered  0.484 of  0.484 m  ( 173.749, -112.868)-( 173.749, -113.352)  LINE lt=BYLAYER depth=0
+  uncovered  0.484 of  0.484 m  ( 173.748, -112.868)-( 173.748, -113.352)  LINE lt=BYLAYER depth=0
+  uncovered  0.484 of  0.484 m  ( 173.768, -113.352)-( 173.768, -112.868)  LINE lt=BYLAYER depth=0
+  uncovered  0.484 of  0.484 m  ( 174.193, -113.352)-( 174.193, -112.868)  LINE lt=BYLAYER depth=0
+  uncovered  0.462 of  0.462 m  ( 171.274, -111.539)-( 171.393, -111.986)  LWPOLYLINE closed lt=HIDDEN2 depth=0
+  uncovered  0.462 of  0.462 m  ( 171.418, -111.067)-( 171.298, -111.514)  LWPOLYLINE closed lt=HIDDEN2 depth=0
+  uncovered  0.462 of  0.462 m  ( 171.274, -111.507)-( 171.393, -111.061)  LWPOLYLINE closed lt=HIDDEN2 depth=0
+  uncovered  0.462 of  0.462 m  ( 171.418, -111.979)-( 171.298, -111.532)  LWPOLYLINE closed lt=HIDDEN2 depth=0
+  uncovered  0.450 of  0.450 m  ( 166.811, -107.299)-( 166.361, -107.299)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.414 of  0.414 m  ( 166.361, -107.299)-( 166.776, -107.299)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.400 of  0.400 m  ( 159.049, -111.063)-( 159.049, -111.463)  LWPOLYLINE closed lt=Hidden depth=0
+  uncovered  0.400 of  0.400 m  ( 159.709, -111.463)-( 159.709, -111.063)  LWPOLYLINE closed lt=Hidden depth=0
+  uncovered  0.400 of  0.400 m  ( 158.302, -111.063)-( 158.302, -111.463)  LWPOLYLINE closed lt=Hidden depth=0
+  uncovered  0.400 of  0.400 m  ( 158.962, -111.463)-( 158.962, -111.063)  LWPOLYLINE closed lt=Hidden depth=0
+  uncovered  0.345 of  0.345 m  ( 173.798, -112.818)-( 174.143, -112.818)  LINE lt=BYLAYER depth=0
+  uncovered  0.345 of  0.345 m  ( 174.143, -113.403)-( 173.798, -113.403)  LINE lt=BYLAYER depth=0
+  uncovered  0.345 of  0.345 m  ( 174.143, -113.382)-( 173.798, -113.382)  LINE lt=BYLAYER depth=0
+  uncovered  0.345 of  0.345 m  ( 173.798, -112.838)-( 174.143, -112.838)  LINE lt=BYLAYER depth=0
+  uncovered  0.344 of  0.344 m  ( 173.799, -113.402)-( 174.143, -113.402)  LINE lt=BYLAYER depth=0
+  uncovered  0.344 of  0.344 m  ( 174.143, -112.818)-( 173.798, -112.818)  LINE lt=BYLAYER depth=0
+  uncovered  0.344 of  0.344 m  ( 174.143, -112.818)-( 173.799, -112.818)  LINE lt=BYLAYER depth=0
+  uncovered  0.344 of  0.344 m  ( 173.798, -113.402)-( 174.143, -113.402)  LINE lt=BYLAYER depth=0
+  uncovered  0.293 of  0.293 m  ( 162.687, -105.713)-( 162.613, -105.997)  LINE lt=BYLAYER depth=0
+  uncovered  0.279 of  0.279 m  ( 162.650, -106.033)-( 162.728, -105.765)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.262 of  0.262 m  ( 174.293, -112.061)-( 174.032, -112.061)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.518, -111.269)-( 171.743, -111.256)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.350)-( 171.968, -111.363)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.491)-( 171.518, -111.478)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.868)-( 171.518, -111.855)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.518, -111.458)-( 171.743, -111.445)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.518, -111.740)-( 171.743, -111.727)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.585)-( 171.518, -111.572)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.633)-( 171.968, -111.646)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.302)-( 171.518, -111.289)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.518, -111.552)-( 171.743, -111.539)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.208)-( 171.518, -111.195)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.518, -111.835)-( 171.743, -111.821)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.968, -111.760)-( 171.743, -111.773)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.968, -111.666)-( 171.743, -111.679)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.968, -111.383)-( 171.743, -111.397)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.518, -111.646)-( 171.743, -111.633)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.727)-( 171.968, -111.740)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.821)-( 171.968, -111.835)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.773)-( 171.518, -111.760)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.679)-( 171.518, -111.666)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.397)-( 171.518, -111.383)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.968, -111.195)-( 171.743, -111.208)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.968, -111.572)-( 171.743, -111.585)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.968, -111.478)-( 171.743, -111.491)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.518, -111.363)-( 171.743, -111.350)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.968, -111.855)-( 171.743, -111.868)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.968, -111.289)-( 171.743, -111.302)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.445)-( 171.968, -111.458)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.256)-( 171.968, -111.269)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.225 of  0.225 m  ( 171.743, -111.539)-( 171.968, -111.552)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.224 of  0.224 m  ( 174.173, -112.868)-( 174.173, -113.092)  LINE lt=BYLAYER depth=0
+  uncovered  0.224 of  0.224 m  ( 174.173, -113.128)-( 174.173, -113.352)  LINE lt=BYLAYER depth=0
+  uncovered  0.224 of  0.224 m  ( 174.144, -111.949)-( 174.144, -112.173)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.221 of  0.221 m  ( 174.193, -113.131)-( 174.193, -113.353)  LINE lt=BYLAYER depth=0
+  uncovered  0.221 of  0.221 m  ( 174.193, -112.868)-( 174.193, -113.089)  LINE lt=BYLAYER depth=0
+  uncovered  0.221 of  0.221 m  ( 174.193, -113.352)-( 174.193, -113.131)  LINE lt=BYLAYER depth=0
+  uncovered  0.221 of  0.221 m  ( 174.193, -113.089)-( 174.193, -112.868)  LINE lt=BYLAYER depth=0
+  uncovered  0.207 of  0.207 m  ( 162.900, -105.868)-( 162.970, -105.673)  LWPOLYLINE lt=BYLAYER depth=0
+  uncovered  0.207 of  0.207 m  ( 162.583, -106.280)-( 162.652, -106.085)  LINE lt=BYLAYER depth=0
+  uncovered  0.200 of  1.412 m  ( 170.043, -112.999)-( 170.043, -111.587)  LINE lt=BYLAYER depth=0
+  uncovered  0.200 of  1.412 m  ( 169.973, -112.999)-( 169.973, -111.587)  LINE lt=BYLAYER depth=0
+  uncovered  0.187 of  0.187 m  ( 157.869, -113.913)-( 158.012, -114.034)  LINE lt=BYLAYER depth=0
+  uncovered  0.187 of  0.187 m  ( 157.869, -114.155)-( 158.012, -114.034)  LINE lt=BYLAYER depth=0
+  uncovered  0.177 of  0.177 m  ( 162.860, -106.056)-( 162.908, -105.885)  LWPOLYLINE lt=BYLAYER depth=0
+  uncovered  0.173 of  0.173 m  ( 162.773, -106.085)-( 162.735, -105.916)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.172 of  0.172 m  ( 163.128, -106.170)-( 163.083, -106.337)  LINE lt=BYLAYER depth=0
+  uncovered  0.160 of  0.160 m  ( 163.316, -105.813)-( 163.287, -105.970)  LINE lt=BYLAYER depth=0
+  uncovered  0.157 of  3.425 m  ( 161.508, -108.374)-( 161.508, -111.799)  LWPOLYLINE lt=BYLAYER depth=0
+  uncovered  0.155 of  0.155 m  ( 162.668, -106.199)-( 162.773, -106.085)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.153 of  0.153 m  ( 163.287, -105.970)-( 163.241, -106.116)  LINE lt=BYLAYER depth=0
+  uncovered  0.150 of  0.150 m  ( 169.227, -105.085)-( 169.098, -105.160)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.150 of  0.150 m  ( 169.598, -106.026)-( 169.728, -105.951)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.150 of  0.500 m  ( 161.008, -107.424)-( 161.508, -107.424)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.150 of  0.500 m  ( 161.008, -112.799)-( 161.508, -112.799)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.150 of  0.150 m  ( 161.183, -112.849)-( 161.333, -112.849)  LINE lt=BYLAYER depth=0
+  uncovered  0.147 of  0.147 m  ( 162.927, -105.992)-( 162.951, -105.847)  LWPOLYLINE lt=BYLAYER depth=0
+  uncovered  0.138 of  0.138 m  ( 174.270, -111.992)-( 174.270, -112.130)  LWPOLYLINE closed lt=HIDDEN2 depth=0
+  uncovered  0.135 of  0.135 m  ( 162.606, -106.059)-( 162.560, -106.186)  LINE lt=BYLAYER depth=0
+  uncovered  0.123 of  0.123 m  ( 172.193, -113.509)-( 172.181, -113.387)  ARC lt=ByBlock depth=1
+  uncovered  0.123 of  0.123 m  ( 172.088, -113.163)-( 172.010, -113.067)  ARC lt=ByBlock depth=1
+  uncovered  0.122 of  0.122 m  ( 172.146, -113.270)-( 172.088, -113.163)  ARC lt=ByBlock depth=1
+  uncovered  0.122 of  0.122 m  ( 172.181, -113.387)-( 172.146, -113.270)  ARC lt=ByBlock depth=1
+  uncovered  0.118 of  0.118 m  ( 162.951, -105.847)-( 162.985, -105.733)  LWPOLYLINE lt=BYLAYER depth=0
+  uncovered  0.100 of  0.100 m  ( 171.510, -113.557)-( 171.581, -113.486)  LWPOLYLINE closed lt=ByBlock depth=2
+  uncovered  0.100 of  1.750 m  ( 159.008, -115.574)-( 157.258, -115.574)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.100 of  0.100 m  ( 171.582, -113.488)-( 171.511, -113.558)  LWPOLYLINE closed lt=ByBlock depth=2
+  uncovered  0.100 of  0.100 m  ( 171.520, -113.567)-( 171.590, -113.496)  LWPOLYLINE closed lt=ByBlock depth=2
+  uncovered  0.100 of  0.100 m  ( 166.733, -114.474)-( 166.733, -114.574)  LINE lt=BYLAYER depth=0
+  uncovered  0.100 of  0.100 m  ( 171.591, -113.497)-( 171.521, -113.568)  LWPOLYLINE closed lt=ByBlock depth=2
+  uncovered  0.100 of  1.750 m  ( 157.258, -115.474)-( 159.008, -115.474)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.100 of  0.100 m  ( 162.619, -106.286)-( 162.668, -106.199)  LINE lt=BYLAYER depth=0
+  uncovered  0.099 of  0.099 m  ( 174.111, -113.122)-( 174.209, -113.137)  LINE lt=BYLAYER depth=0
+  uncovered  0.099 of  0.099 m  ( 174.209, -113.084)-( 174.111, -113.098)  LINE lt=BYLAYER depth=0
+  uncovered  0.096 of  0.096 m  ( 162.560, -106.186)-( 162.527, -106.276)  LINE lt=BYLAYER depth=0
+  uncovered  0.092 of  0.092 m  ( 162.929, -106.061)-( 162.990, -105.992)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.089 of  0.089 m  ( 174.179, -113.098)-( 174.090, -113.102)  LINE lt=BYLAYER depth=0
+  uncovered  0.089 of  0.089 m  ( 174.090, -113.118)-( 174.179, -113.122)  LINE lt=BYLAYER depth=0
+  uncovered  0.089 of  0.089 m  ( 163.029, -106.145)-( 162.944, -106.120)  LWPOLYLINE lt=BYLAYER depth=0
+  uncovered  0.088 of  0.088 m  ( 162.985, -106.344)-( 163.039, -106.274)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.082 of  0.082 m  ( 163.128, -106.170)-( 163.049, -106.151)  LINE lt=BYLAYER depth=0
+  uncovered  0.077 of  0.077 m  ( 162.568, -106.314)-( 162.645, -106.317)  LINE lt=BYLAYER depth=0
+  uncovered  0.075 of  0.075 m  ( 171.568, -113.509)-( 171.493, -113.509)  LWPOLYLINE lt=XREF_PLAN_AR$0$HIDDEN2 depth=1
+  uncovered  0.075 of  0.075 m  ( 163.175, -105.756)-( 163.246, -105.777)  LWPOLYLINE lt=BYLAYER depth=0
+  uncovered  0.074 of  0.074 m  ( 162.888, -105.747)-( 162.815, -105.736)  LINE lt=BYLAYER depth=0
+  uncovered  0.070 of  0.070 m  ( 169.973, -111.587)-( 170.043, -111.587)  LINE lt=BYLAYER depth=0
+  uncovered  0.070 of  0.150 m  ( 166.211, -111.749)-( 166.361, -111.749)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.070 of  0.070 m  ( 162.645, -106.317)-( 162.710, -106.342)  LINE lt=BYLAYER depth=0
+  uncovered  0.066 of  0.066 m  ( 174.111, -113.098)-( 174.176, -113.088)  LINE lt=BYLAYER depth=0
+  uncovered  0.065 of  0.065 m  ( 163.241, -106.116)-( 163.213, -106.174)  LINE lt=BYLAYER depth=0
+  uncovered  0.064 of  0.064 m  ( 162.882, -106.089)-( 162.901, -106.027)  LWPOLYLINE lt=BYLAYER depth=0
+  uncovered  0.064 of  0.064 m  ( 174.174, -113.131)-( 174.111, -113.122)  LINE lt=BYLAYER depth=0
+  uncovered  0.064 of  0.064 m  ( 162.815, -105.736)-( 162.766, -105.695)  LINE lt=BYLAYER depth=0
+  uncovered  0.063 of  0.063 m  ( 162.990, -105.992)-( 163.037, -105.950)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.062 of  0.062 m  ( 171.715, -111.352)-( 171.759, -111.396)  LINE lt=Continuous depth=0
+  uncovered  0.062 of  0.062 m  ( 171.715, -111.729)-( 171.759, -111.773)  LINE lt=Continuous depth=0
+  uncovered  0.062 of  0.062 m  ( 171.715, -111.823)-( 171.759, -111.867)  LINE lt=Continuous depth=0
+  uncovered  0.062 of  0.062 m  ( 171.715, -111.635)-( 171.759, -111.678)  LINE lt=Continuous depth=0
+  uncovered  0.062 of  0.062 m  ( 162.931, -106.374)-( 162.985, -106.344)  LINE lt=BYLAYER depth=0
+  uncovered  0.061 of  0.061 m  ( 162.710, -106.342)-( 162.771, -106.348)  LINE lt=BYLAYER depth=0
+  uncovered  0.061 of  0.061 m  ( 162.831, -106.345)-( 162.883, -106.313)  LINE lt=BYLAYER depth=0
+  uncovered  0.060 of  0.060 m  ( 162.771, -106.348)-( 162.831, -106.345)  LINE lt=BYLAYER depth=0
+  uncovered  0.060 of  0.060 m  ( 156.031, -114.811)-( 155.972, -114.799)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.060 of  0.060 m  ( 154.070, -114.799)-( 154.011, -114.811)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.060 of  0.060 m  ( 169.098, -105.160)-( 169.053, -105.200)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.060 of  0.060 m  ( 156.122, -114.949)-( 156.110, -114.891)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.060 of  0.060 m  ( 153.932, -114.891)-( 153.920, -114.949)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.060 of  0.060 m  ( 169.024, -105.309)-( 169.043, -105.365)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.060 of  0.060 m  ( 166.870, -107.311)-( 166.811, -107.299)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.060 of  0.060 m  ( 166.961, -107.449)-( 166.950, -107.391)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.059 of  0.059 m  ( 171.762, -111.540)-( 171.803, -111.582)  LINE lt=Continuous depth=0
+  uncovered  0.059 of  0.059 m  ( 171.762, -111.257)-( 171.804, -111.299)  LINE lt=Continuous depth=0
+  uncovered  0.059 of  0.059 m  ( 162.883, -106.313)-( 162.910, -106.261)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.058 of  0.058 m  ( 163.083, -106.337)-( 163.054, -106.387)  LINE lt=BYLAYER depth=0
+  uncovered  0.058 of  0.058 m  ( 156.110, -114.891)-( 156.078, -114.843)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.058 of  0.058 m  ( 153.964, -114.843)-( 153.932, -114.891)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.058 of  0.058 m  ( 169.028, -105.251)-( 169.024, -105.309)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.058 of  0.058 m  ( 169.053, -105.200)-( 169.028, -105.251)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.058 of  0.058 m  ( 166.950, -107.391)-( 166.917, -107.343)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.058 of  0.058 m  ( 156.078, -114.843)-( 156.031, -114.811)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.058 of  0.058 m  ( 154.011, -114.811)-( 153.964, -114.843)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.058 of  0.058 m  ( 166.917, -107.343)-( 166.870, -107.311)  LWPOLYLINE closed lt=BYLAYER depth=0
+  uncovered  0.057 of  0.057 m  ( 171.671, -111.166)-( 171.711, -111.206)  LINE lt=Continuous depth=0
+  uncovered  0.057 of  0.057 m  ( 171.671, -111.449)-( 171.711, -111.489)  LINE lt=Continuous depth=0
+  uncovered  0.057 of  0.057 m  ( 162.831, -106.345)-( 162.885, -106.361)  LINE lt=BYLAYER depth=0
+  uncovered  0.056 of  0.056 m  ( 162.986, -106.388)-( 162.931, -106.374)  LINE lt=BYLAYER depth=0
+  uncovered  0.055 of  0.055 m  ( 162.882, -106.089)-( 162.929, -106.061)  LINE lt=BYLAYER depth=0
+  uncovered  0.055 of  0.055 m  ( 162.766, -105.695)-( 162.712, -105.688)  LINE lt=BYLAYER depth=0
+  uncovered  0.052 of  0.052 m  ( 162.935, -105.770)-( 162.888, -105.747)  LINE lt=BYLAYER depth=0
+  uncovered  0.052 of  0.052 m  ( 162.652, -106.085)-( 162.650, -106.033)  LINE lt=HIDDEN2 depth=0
+  uncovered  0.051 of  0.051 m  ( 171.812, -111.449)-( 171.848, -111.485)  LINE lt=Continuous depth=0
+  uncovered  0.051 of  0.051 m  ( 171.812, -111.166)-( 171.848, -111.202)  LINE lt=Continuous depth=0

@@ -1,0 +1,451 @@
+DXF AC1027  INSUNITS 4  MEASUREMENT 1  LUNITS 2  EXTMIN (65733, -121702, 0)  EXTMAX (198541, 6428, 0)
+
+== layer table (name | colour | linetype | on/off frozen) and items per effective layer (top level / inside blocks)
+  0                                          col    7 lt Continuous     on         top    327  in blocks     24
+  A-ANNO-DIMS                                col  211 lt Continuous     on         top     25  in blocks      0
+  A-ANNO-IDEN                                col  131 lt Continuous     on         top     14  in blocks      0
+  A-ANNO-NOTE                                col    7 lt Continuous     on         top      0  in blocks      1
+  A-DETL                                     col   50 lt Continuous     on         top     20  in blocks      6
+  A-DETL-GENF                                col   92 lt Continuous     on         top      0  in blocks    128
+  A-DOOR                                     col    7 lt Continuous     on         top     28  in blocks    101
+  A-DOOR-FRAM                                col   10 lt Continuous     on         top     53  in blocks    142
+  A-DOOR-HDLN                                col    7 lt IMPORT-- DASH SMALL on         top      2  in blocks      2
+  A-FLOR                                     col    7 lt Continuous     on         top      5  in blocks      0
+  A-GENM                                     col   13 lt Continuous     on         top      0  in blocks    139
+  A-GENM-HDLN                                col   13 lt - DASH SMALL   on         top      0  in blocks    262
+  A-GLAZ-CURT                                col    7 lt Continuous     on         top      0  in blocks     94
+  A-GLAZ-CWMG                                col    7 lt Continuous     on         top      0  in blocks    189
+  A-WALL                                     col    7 lt Continuous     on         top    201  in blocks    271
+  A-WALL-PATT                                col  111 lt Continuous     on         top      2  in blocks      0
+  Defpoints                                  col    7 lt Continuous     on         top      0  in blocks     35
+  E-LITE-EQPM                                col   33 lt Continuous     on         top     37  in blocks    422
+  G-IMPT                                     col    8 lt Continuous     on         top      0  in blocks     24
+  I-DIMS                                     col    2 lt Continuous     on         top      7  in blocks      0
+  I-FURN                                     col   30 lt Continuous     on         top     46  in blocks    174
+  I-FURN-CHAR                                col  140 lt Continuous     on         top     20  in blocks    116
+  I-FURN-FREE                                col   96 lt Continuous     on         top     65  in blocks      0
+  ID-LOOSE                                   col   31 lt Continuous     on         top     36  in blocks      0
+  ID-LOOSE2                                  col    8 lt Continuous     on         top     20  in blocks      0
+  M-EQPM                                     col    7 lt Continuous     on         top      0  in blocks      5
+  P-SANR-FIXT                                col    6 lt Continuous     on         top     53  in blocks    765
+  Q-CASE                                     col   31 lt Continuous     on         top     53  in blocks  20178
+  Q-CASE-HDLN                                col   31 lt - DASH SMALL   on         top    106  in blocks     58
+  Q-SPCQ                                     col   91 lt Continuous     on         top     29  in blocks    858
+  S-COLS                                     col    7 lt Continuous     on         top      0  in blocks     36
+  S-GRID                                     col    1 lt Continuous     on         top     18  in blocks      0
+  S-GRID-IDEN                                col    1 lt Continuous     on         top     12  in blocks      6
+  S-STRS                                     col    7 lt Continuous     on         top      0  in blocks     16
+  S-STRS-MBND                                col   10 lt Continuous     on         top      0  in blocks      1
+  XREF_PLAN_AR$0$A-WALL                      col    3 lt Continuous     on         top      3  in blocks      0
+  XREF_PLAN_AR$0$I-DETL-PATT                 col  251 lt Continuous     on         top      0  in blocks      2
+  XREF_PLAN_AR$0$I-FLOR-LEVL                 col    2 lt Continuous     on         top      2  in blocks      0
+  XREF_PLAN_AR$0$I-GLAZ-FULL                 col  140 lt Continuous     on         top      1  in blocks      0
+  XREF_PLAN_AR$0$I-TOIL-NEWW                 col   11 lt Continuous     on         top     10  in blocks    834
+  XREF_PLAN_AR$0$I-WALL-PRHT                 col  136 lt Continuous     on         top      1  in blocks      0
+  XREF_PLAN_AR$0$WIPEOUT                     col    7 lt Continuous     on         top      0  in blocks     18
+
+== per effective layer (sizes in DXF units)
+
+-- Q-CASE
+   top level:     {'LINE': 35, 'HATCH': 8, 'INSERT': 4, 'SPLINE': 4, 'ARC': 2}
+   inside blocks: {'LINE': 20102, 'ARC': 34, 'SPLINE': 24, 'LWPOLYLINE': 16, 'HATCH': 2}
+   linetypes: {'BYLAYER': 19997, 'Continuous': 234}
+   LINE lengths n=20137 min/p10/med/p90/max 0 / 0 / 0 / 1 / 4696
+   ARC radius n=36 min/p10/med/p90/max 10 / 10 / 45 / 100 / 100; sweep 5 / 6 / 65 / 115 / 115; r 280-2000 & sweep 20-125 deg: 0
+   open polylines 16
+   HATCH {'FP_17': 6, 'FP_15': 2, 'FP_6': 2}; area (units^2) 9 / 3150 / 3150 / 187673 / 216750
+   ellipses 0, splines 28
+   blocks: {'WORKING DESK_KING TYPE1 - WORKING DESK_KING TYPE-13832699-GENERAL ARRANGEMENT PLAN': 1, 'FP_53-GENERAL ARRANGEMENT PLAN': 1, 'FP_58-GENERAL ARRANGEMENT PLAN': 1, 'FP_59-GENERAL ARRANGEMENT PLAN': 1}
+   extent x 161508..174283  y -110961..-106265
+
+-- Q-SPCQ
+   top level:     {'INSERT': 29}
+   inside blocks: {'ARC': 724, 'LINE': 120, 'ELLIPSE': 8, 'LWPOLYLINE': 6}
+   linetypes: {'BYLAYER': 887}
+   LINE lengths n=120 min/p10/med/p90/max 3 / 7 / 28 / 162 / 1450
+   ARC radius n=724 min/p10/med/p90/max 15 / 20 / 20 / 20 / 100; sweep 32 / 108 / 127 / 127 / 171; r 280-2000 & sweep 20-125 deg: 0
+   open polylines 6
+   ellipses 8, splines 0
+   blocks: {'CURTAIN_LINEAR_SINGLE - DB01-11356429-GENERAL ARRANGEMENT PLAN': 12, 'CURTAIN_LINEAR_SINGLE - DB01-11357310-GENERAL ARRANGEMENT PLAN': 12, 'HOOK_TYPE 1 - HOOK_TYPE 1-4617533-BATHROOM FURNITURE _ FIT-OUT PLAN': 2, 'APPLIANCE_TV_WALL MOUNT WITH BRACKET - 65_-11362946-GENERAL ARRANGEMENT PLAN': 2, 'LAMP_TABLE LAMP_003_ANTIFONI - DL-08-13906887-FURNITURE PLAN': 1}
+   extent x 151825..172963  y -114716..-104861
+
+-- XREF_PLAN_AR$0$I-TOIL-NEWW
+   top level:     {'LWPOLYLINE': 7, 'INSERT': 3}
+   inside blocks: {'LINE': 375, 'ARC': 356, 'LWPOLYLINE': 67, 'INSERT': 17, 'CIRCLE': 17, 'WIPEOUT': 2}
+   raw layers of these items: {'0': 834, 'XREF_PLAN_AR$0$I-TOIL-NEWW': 10}
+   linetypes: {'ByBlock': 823, 'BYLAYER': 21}
+   LINE lengths n=375 min/p10/med/p90/max 1 / 3 / 23 / 263 / 457
+   ARC radius n=356 min/p10/med/p90/max 0 / 1 / 6 / 2489 / 55622; sweep 0 / 4 / 89 / 105 / 135; r 280-2000 & sweep 20-125 deg: 0
+   CIRCLE radius n=17 4 / 4 / 4 / 20 / 22
+   closed outlines n=26 mean width 2 / 2 / 5 / 18 / 75; long side 10 / 18 / 28 / 119 / 200
+   open polylines 48
+   blocks: {'*U95': 2, 'XREF_PLAN_AR$0$Space solution (s) C-1702-P': 2, 'XREF_PLAN_AR$0$Space solution (s) C-1702-F': 2, 'XREF_PLAN_AR$0$Space solution (s) C-1702-L': 2, 'XREF_PLAN_AR$0$Space solution (s) C-1702-R': 2, 'XREF_PLAN_AR$0$A$C345F6994': 1, 'XREF_PLAN_AR$0$A$C091350A5': 1, 'XREF_PLAN_AR$0$A$C16832399': 1} ... (15 names)
+   extent x 152529..214925  y -170492..-108097
+
+-- P-SANR-FIXT
+   top level:     {'LINE': 23, 'INSERT': 15, 'SPLINE': 6, 'ARC': 5, 'CIRCLE': 2, 'ELLIPSE': 2}
+   inside blocks: {'LINE': 390, 'ARC': 157, 'SPLINE': 119, 'ELLIPSE': 59, 'LWPOLYLINE': 40}
+   linetypes: {'BYLAYER': 818}
+   LINE lengths n=413 min/p10/med/p90/max 0 / 1 / 20 / 280 / 950
+   ARC radius n=162 min/p10/med/p90/max 2 / 5 / 22 / 50 / 373; sweep 2 / 20 / 90 / 180 / 269; r 280-2000 & sweep 20-125 deg: 4
+   door-like arc radii by 100s: {300: 4}
+   door-size arcs (world centre x, y, radius, sweep, block depth): [(172656, -111463, 320, 89, 0), (172656, -111463, 320, 89, 0), (173584, -111463, 320, 89, 0), (173584, -111463, 320, 89, 0)]
+   CIRCLE radius n=2 10 / 10 / 10 / 50 / 50
+   open polylines 40
+   ellipses 61, splines 125
+   blocks: {'BASIN - PB-01-11560490-GENERAL ARRANGEMENT PLAN': 3, 'Faucet-Lavatory-KOHLER-Hint-K-97093 - PB-02-V108-FURNITURE PLAN - EXECUTIVE SUITE': 3, 'axor_universal_roll_holder_42836000 - Chrome 000-2215888-BATHROOM ELECTRICAL PLAN': 1, 'PLUMBING FIXTURE_FLOOR DRAIN - PF05-2048745-BATHROOM ELECTRICAL PLAN': 1, 'metropol_3_hole_rim_mounted_single_lever_bath_mixer_with_lever_handle_32551000 - PB-11-12054607-GENERAL ARRANGEMENT PLAN - KING CORNER': 1, 'MEISTERST_CK_CENTRO_DUO_OVAL_750x1700x485 - PB-10-11761122-GENERAL ARRANGEMENT PLAN': 1, 'metropol_3_hole_rim_mounted_single_lever_bath_mixer_with_lever_handle_32551000 - PB-11-12438235-LEVEL 16 FURNITURE PLAN': 1, 'Sanitary_Toilets_Roca_ONA-Vitreous-china-close-coupled-Rimless-WC-with-dual-outlet - PB-06-V32-GENERAL ARRANGEMENT PLAN': 1} ... (11 names)
+   extent x 158408..173588  y -114409..-105383
+
+-- A-WALL
+   top level:     {'LINE': 135, 'HATCH': 66}
+   inside blocks: {'LINE': 214, 'HATCH': 56, 'INSERT': 1}
+   linetypes: {'BYLAYER': 472}
+   LINE lengths n=349 min/p10/med/p90/max 0 / 31 / 201 / 1766 / 8250
+   HATCH {'solid': 122}; area (units^2) 0 / 6304 / 40000 / 330000 / 1520540
+   blocks: {'Walls 13 - Walls 1-2656323-GENERAL ARRANGEMENT PLAN': 1}
+   extent x 151066..174575  y -117775..-104699
+
+-- E-LITE-EQPM
+   top level:     {'INSERT': 16, 'LINE': 8, 'CIRCLE': 7, 'ARC': 4, 'LWPOLYLINE': 2}
+   inside blocks: {'ARC': 220, 'LINE': 124, 'ELLIPSE': 70, 'CIRCLE': 4, 'LWPOLYLINE': 4}
+   linetypes: {'BYLAYER': 438, '- DASH MEDIUM': 21}
+   LINE lengths n=132 min/p10/med/p90/max 0 / 1 / 7 / 275 / 5529
+   ARC radius n=224 min/p10/med/p90/max 3 / 6 / 29 / 175 / 418; sweep 18 / 180 / 180 / 180 / 180; r 280-2000 & sweep 20-125 deg: 0
+   CIRCLE radius n=11 50 / 50 / 75 / 158 / 305
+   closed outlines n=2 mean width 235 / 235 / 235 / 381 / 381; long side 523 / 523 / 523 / 1602 / 1602
+   open polylines 4
+   ellipses 70, splines 0
+   blocks: {'ADC-DO2-Lamp - 64312 MAMBO_CONGA_SAMBA White structure floor lamp-12661938-GENERAL ARRANGEMENT PLAN': 10, 'LIGHT_WALL_HEADBOARD_LIGHT1 - DL-02-13757200-GENERAL ARRANGEMENT PLAN': 2, 'MARSET_Interior-Lighting-Fixture-Wall-Based_Ledtube-RSC_US - DL-03-11739012-GENERAL ARRANGEMENT PLAN': 2, 'Boyd_Lighting-Loop-Single_Sconce1 - DL-01-13749029-GENERAL ARRANGEMENT PLAN': 2}
+   extent x 152582..174210  y -117474..-105053
+
+-- 0
+   top level:     {'LINE': 214, 'LWPOLYLINE': 67, 'ARC': 30, 'SPLINE': 12, 'INSERT': 2, 'CIRCLE': 1, 'WIPEOUT': 1}
+   inside blocks: {'INSERT': 8, 'LWPOLYLINE': 5, 'LINE': 4, 'WIPEOUT': 4, 'ARC': 2, 'CIRCLE': 1}
+   linetypes: {'BYLAYER': 242, 'HIDDEN2': 59, 'Continuous': 28, 'ByBlock': 16, 'Hidden': 3}
+   LINE lengths n=218 min/p10/med/p90/max 0 / 20 / 89 / 1212 / 2900
+   ARC radius n=32 min/p10/med/p90/max 12 / 28 / 36 / 50 / 625; sweep 9 / 9 / 90 / 90 / 180; r 280-2000 & sweep 20-125 deg: 1
+   door-like arc radii by 100s: {600: 1}
+   door-size arcs (world centre x, y, radius, sweep, block depth): [(171568, -113509, 625, 45, 1)]
+   CIRCLE radius n=2 4 / 4 / 4 / 84 / 84
+   closed outlines n=53 mean width 1 / 19 / 96 / 486 / 12742; long side 53 / 170 / 1223 / 3450 / 31592
+   open polylines 19
+   ellipses 0, splines 12
+   blocks: {'*U88': 3, '25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN': 1, 'XREF_PLAN_AR$0$D1-700-45-02': 1, 'XREF_PLAN_AR$0$STEEL 1-01': 1, '*U85': 1, '*U86': 1, '*U87': 1, 'XREF_PLAN_AR$0$Bolt-1': 1}
+   extent x 146528..178120  y -121702..-100347
+
+-- A-GENM-HDLN
+   top level:     {}
+   inside blocks: {'LINE': 260, 'CIRCLE': 2}
+   linetypes: {'BYLAYER': 262}
+   LINE lengths n=260 min/p10/med/p90/max 2 / 2 / 3 / 28 / 571
+   CIRCLE radius n=2 12 / 12 / 12 / 12 / 12
+   extent x 167980..168369  y -109504..-107994
+
+-- I-FURN
+   top level:     {'LWPOLYLINE': 24, 'INSERT': 11, 'LINE': 9, 'WIPEOUT': 2}
+   inside blocks: {'ARC': 96, 'LINE': 64, 'LWPOLYLINE': 14}
+   linetypes: {'BYLAYER': 218, '- DASH SMALL': 2}
+   LINE lengths n=73 min/p10/med/p90/max 3 / 3 / 5 / 1945 / 3950
+   ARC radius n=96 min/p10/med/p90/max 10 / 10 / 275 / 2333 / 5250; sweep 1 / 4 / 49 / 180 / 180; r 280-2000 & sweep 20-125 deg: 4
+   door-like arc radii by 100s: {600: 4}
+   door-size arcs (world centre x, y, radius, sweep, block depth): [(165791, -110174, 609, 20, 1), (165791, -109274, 609, 20, 1), (173754, -109957, 609, 20, 1), (173754, -107752, 609, 20, 1)]
+   closed outlines n=24 mean width 33 / 33 / 237 / 540 / 1301; long side 175 / 175 / 700 / 2650 / 3450
+   open polylines 14
+   blocks: {'TABLE COFFEE_CIRCLE - TA-02-11735035-FURNITURE PLAN - KING CORNER': 2, 'TABLE_BEDSIDE_ROUND WITH 2 DRAWER - TA-01-11828395-GENERAL ARRANGEMENT PLAN': 2, 'BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-13832700-GENERAL ARRANGEMENT PLAN': 1, 'BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-V60-GENERAL ARRANGEMENT PLAN': 1, 'TABLE_BEDSIDE - TA-03-13826992-GENERAL ARRANGEMENT PLAN': 1, 'CARPET TILE - CP-11-13832701-GENERAL ARRANGEMENT PLAN': 1, 'BED_KING SIZE_NO HEADBOARD1 - CG-01 2-13749030-GENERAL ARRANGEMENT PLAN': 1, 'L16_SOFA_TYPE 1 - SE-14-13757199-GENERAL ARRANGEMENT PLAN': 1} ... (9 names)
+   extent x 152383..178946  y -116549..-105051
+
+-- A-DOOR-FRAM
+   top level:     {'LINE': 50, 'INSERT': 3}
+   inside blocks: {'LINE': 142}
+   linetypes: {'BYLAYER': 195}
+   LINE lengths n=192 min/p10/med/p90/max 5 / 5 / 40 / 100 / 1730
+   blocks: {'DOOR_SLIDING_CAVITY_1_SOLID - D13-13733059-GENERAL ARRANGEMENT PLAN': 3}
+   extent x 157258..174575  y -116974..-107374
+
+-- A-GLAZ-CWMG
+   top level:     {}
+   inside blocks: {'LINE': 136, 'INSERT': 44, 'HATCH': 9}
+   linetypes: {'BYLAYER': 189}
+   LINE lengths n=136 min/p10/med/p90/max 50 / 50 / 100 / 1417 / 3517
+   HATCH {'FP_1': 9}; area (units^2) 63640 / 63640 / 63640 / 140007 / 291517
+   blocks: {'Rectangular Mullion - 100X50-2447682-GENERAL ARRANGEMENT PLAN': 12, 'Rectangular Mullion - 100X50-2447683-GENERAL ARRANGEMENT PLAN': 12, 'Rectangular Mullion - 100X50-2447657-GENERAL ARRANGEMENT PLAN': 1, 'Rectangular Mullion - 100X50-2447655-GENERAL ARRANGEMENT PLAN': 1, 'Rectangular Mullion - 100X50-V10-GENERAL ARRANGEMENT PLAN': 1, 'Rectangular Mullion - 100X50-V11-GENERAL ARRANGEMENT PLAN': 1, 'Rectangular Mullion - 100X50-V12-GENERAL ARRANGEMENT PLAN': 1, 'Rectangular Mullion - 100X50-V13-GENERAL ARRANGEMENT PLAN': 1} ... (22 names)
+   extent x 151066..173134  y -117775..-104715
+
+-- Q-CASE-HDLN
+   top level:     {'LINE': 104, 'INSERT': 2}
+   inside blocks: {'LINE': 52, 'ARC': 4, 'LWPOLYLINE': 2}
+   linetypes: {'BYLAYER': 164}
+   LINE lengths n=156 min/p10/med/p90/max 20 / 20 / 239 / 560 / 1400
+   ARC radius n=4 min/p10/med/p90/max 75 / 75 / 75 / 75 / 75; sweep 90 / 90 / 90 / 90 / 90; r 280-2000 & sweep 20-125 deg: 0
+   open polylines 2
+   blocks: {'MINI BAR - MINI BAR-12122978-FURNITURE PLAN - EXECUTIVE SUITE': 2}
+   extent x 155767..171121  y -112840..-105089
+
+-- A-GENM
+   top level:     {}
+   inside blocks: {'LINE': 77, 'ARC': 62}
+   linetypes: {'BYLAYER': 87, 'Continuous': 52}
+   LINE lengths n=77 min/p10/med/p90/max 5 / 25 / 208 / 431 / 1295
+   ARC radius n=62 min/p10/med/p90/max 10 / 10 / 894 / 4156 / 5250; sweep 1 / 4 / 14 / 91 / 131; r 280-2000 & sweep 20-125 deg: 16
+   door-like arc radii by 100s: {200: 3, 500: 3, 600: 4, 800: 3, 900: 3}
+   door-size arcs (world centre x, y, radius, sweep, block depth): [(164699, -111054, 532, 31, 1), (164807, -109977, 972, 25, 1), (164972, -109775, 849, 50, 1), (165381, -110326, 300, 31, 1), (165791, -110174, 609, 20, 1), (165791, -109274, 609, 20, 1), (172661, -108862, 532, 31, 1), (172661, -106657, 532, 31, 1), (172770, -109939, 972, 25, 1), (172770, -107734, 972, 25, 1), (172934, -110141, 849, 50, 1), (172934, -107936, 849, 50, 1), (173343, -109590, 300, 31, 1), (173343, -107385, 300, 31, 1), (173754, -109957, 609, 20, 1), (173754, -107752, 609, 20, 1)]
+   extent x 161561..178946  y -111523..-106188
+
+-- I-FURN-CHAR
+   top level:     {'INSERT': 20}
+   inside blocks: {'LWPOLYLINE': 110, 'LINE': 6}
+   raw layers of these items: {'0': 116, 'I-FURN-CHAR': 20}
+   linetypes: {'Continuous': 116, 'BYLAYER': 20}
+   LINE lengths n=6 min/p10/med/p90/max 0 / 0 / 25 / 25 / 25
+   closed outlines n=34 mean width 71 / 71 / 92 / 244 / 244; long side 318 / 354 / 541 / 601 / 641
+   open polylines 76
+   blocks: {'Gruppo-19': 14, 'TABLE COFFEE_CIRCLE - 400R-12567706-FURNITURE PLAN - EXECUTIVE SUITE': 2, 'Gruppo-16': 2, 'chair': 2}
+   extent x 152038..173704  y -113484..-105416
+
+-- A-DOOR
+   top level:     {'LINE': 22, 'INSERT': 4, 'ARC': 2}
+   inside blocks: {'LINE': 81, 'ARC': 14, 'INSERT': 6}
+   linetypes: {'BYLAYER': 113, '- DASH SMALL': 16}
+   LINE lengths n=103 min/p10/med/p90/max 10 / 40 / 141 / 865 / 1200
+   ARC radius n=16 min/p10/med/p90/max 700 / 700 / 865 / 930 / 930; sweep 35 / 35 / 60 / 91 / 91; r 280-2000 & sweep 20-125 deg: 16
+   door-like arc radii by 100s: {600: 3, 700: 1, 800: 10, 900: 2}
+   door-size arcs (world centre x, y, radius, sweep, block depth): [(157338, -116524, 700, 91, 1), (157338, -113049, 700, 90, 1), (161028, -116524, 700, 91, 1), (161659, -112899, 865, 90, 0), (162768, -114474, 865, 91, 1), (164498, -114474, 865, 90, 1), (164768, -114574, 865, 35, 2), (166498, -116574, 780, 35, 2), (166498, -114574, 865, 36, 2), (169638, -116974, 930, 60, 2), (170378, -116974, 930, 60, 2), (171071, -114474, 865, 90, 0), (173518, -116574, 865, 36, 2), (173518, -114574, 865, 35, 2), (175248, -116574, 865, 35, 2), (175248, -114574, 865, 36, 2)]
+   blocks: {'DOOR_SWING_1_SOLID - 800-V47-GENERAL ARRANGEMENT PLAN': 3, 'UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM-3324157-GENERAL ARRANGEMENT PLAN': 1, 'UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM-3324155-GENERAL ARRANGEMENT PLAN': 1, 'SERVICE_SWING_DOUBLE - D22 1800X2100MM-2804302-GENERAL ARRANGEMENT PLAN': 1, 'SERVICE_SWING_DOUBLE - D22 1800X2100MM-V24-GENERAL ARRANGEMENT PLAN': 1, 'SERVICE_SWING_DOUBLE - D22 1800X2100MM-V25-GENERAL ARRANGEMENT PLAN': 1, 'SERVICE_DOOR_SWING_1_SOLID - 850X2400MM_D06-3801650-GENERAL ARRANGEMENT PLAN': 1, 'DOOR_SWING_DOUBLE_TYPE 2 - L16_D07-13723319-GENERAL ARRANGEMENT PLAN': 1}
+   extent x 157338..175248  y -117775..-107574
+
+-- A-DETL-GENF
+   top level:     {}
+   inside blocks: {'LINE': 86, 'ARC': 42}
+   linetypes: {'BYLAYER': 128}
+   LINE lengths n=86 min/p10/med/p90/max 3 / 3 / 29 / 109 / 112
+   ARC radius n=42 min/p10/med/p90/max 3 / 3 / 3 / 5 / 5; sweep 90 / 90 / 90 / 90 / 90; r 280-2000 & sweep 20-125 deg: 0
+   extent x 157835..170468  y -117775..-112999
+
+-- A-GLAZ-CURT
+   top level:     {}
+   inside blocks: {'LINE': 75, 'INSERT': 19}
+   linetypes: {'BYLAYER': 94}
+   LINE lengths n=75 min/p10/med/p90/max 10 / 10 / 101 / 1417 / 3517
+   blocks: {'System Panel - GLAZED-2447686-GENERAL ARRANGEMENT PLAN': 10, 'System Panel - GLAZED-2447687-GENERAL ARRANGEMENT PLAN': 5, 'System Panel - GLAZED-2447693-GENERAL ARRANGEMENT PLAN': 2, 'System Panel - GLAZED-2447692-GENERAL ARRANGEMENT PLAN': 1, 'System Panel - GLAZED-2447700-GENERAL ARRANGEMENT PLAN': 1}
+   extent x 151103..173074  y -117775..-104764
+
+-- I-FURN-FREE
+   top level:     {'SPLINE': 42, 'LWPOLYLINE': 13, 'LINE': 10}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 65}
+   LINE lengths n=10 min/p10/med/p90/max 85 / 85 / 88 / 108 / 561
+   open polylines 13
+   ellipses 0, splines 42
+   extent x 156113..158054  y -111092..-106563
+
+-- S-COLS
+   top level:     {}
+   inside blocks: {'LINE': 24, 'INSERT': 6, 'HATCH': 6}
+   linetypes: {'BYLAYER': 36}
+   LINE lengths n=24 min/p10/med/p90/max 500 / 500 / 1000 / 1000 / 1000
+   HATCH {'solid': 6}; area (units^2) 500000 / 500000 / 500000 / 500000 / 500000
+   blocks: {'COLUMN_CONCRETE RECTANGLE_GEN - 500W 1000D-2665214-GENERAL ARRANGEMENT PLAN': 4, 'COLUMN_CONCRETE RECTANGLE_GEN - 500W 1000D-3497240-GENERAL ARRANGEMENT PLAN': 2}
+   extent x 152258..170258  y -117574..-106274
+
+-- ID-LOOSE
+   top level:     {'LINE': 22, 'LWPOLYLINE': 9, 'CIRCLE': 5}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 33, 'Hidden': 3}
+   LINE lengths n=22 min/p10/med/p90/max 20 / 20 / 20 / 20 / 925
+   CIRCLE radius n=5 200 / 200 / 200 / 200 / 200
+   closed outlines n=7 mean width 19 / 19 / 19 / 200 / 671; long side 400 / 451 / 451 / 451 / 1932
+   open polylines 2
+   extent x 154065..172093  y -114746..-105122
+
+-- Defpoints
+   top level:     {}
+   inside blocks: {'LINE': 18, 'INSERT': 9, 'TEXT': 8}
+   linetypes: {'BYLAYER': 33, 'ByBlock': 2}
+   LINE lengths n=18 min/p10/med/p90/max 20 / 50 / 50 / 50 / 50
+   blocks: {'XREF_PLAN_AR$0$CLOSS-001': 9}
+   extent x 158873..172936  y -114892..-114440
+
+-- A-DETL
+   top level:     {'LINE': 19, 'LWPOLYLINE': 1}
+   inside blocks: {'LINE': 6}
+   linetypes: {'- DASH SMALL': 20, 'Centre': 6}
+   LINE lengths n=25 min/p10/med/p90/max 495 / 495 / 1112 / 1834 / 3310
+   closed outlines n=1 mean width 182 / 182 / 182 / 182 / 182; long side 2000 / 2000 / 2000 / 2000 / 2000
+   extent x 151408..174575  y -117024..-105080
+
+-- A-ANNO-DIMS
+   top level:     {'DIMENSION': 22, 'LINE': 3}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 22, 'HIDDEN2': 3}
+   LINE lengths n=3 min/p10/med/p90/max 52 / 52 / 52 / 109 / 109
+   extent x 171256..171292  y -112830..-112683
+
+-- G-IMPT
+   top level:     {}
+   inside blocks: {'LINE': 19, 'LWPOLYLINE': 5}
+   linetypes: {'BYLAYER': 24}
+   LINE lengths n=19 min/p10/med/p90/max 0 / 1 / 4 / 121 / 341
+   open polylines 5
+   extent x 169457..169708  y -109690..-109318
+
+-- ID-LOOSE2
+   top level:     {'LINE': 10, 'LWPOLYLINE': 5, 'CIRCLE': 5}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 20}
+   LINE lengths n=10 min/p10/med/p90/max 20 / 20 / 20 / 20 / 20
+   CIRCLE radius n=5 180 / 180 / 180 / 180 / 180
+   open polylines 5
+   extent x 154081..169254  y -114746..-111434
+
+-- S-GRID-IDEN
+   top level:     {'INSERT': 6, 'MTEXT': 6}
+   inside blocks: {'CIRCLE': 6}
+   linetypes: {'BYLAYER': 18}
+   CIRCLE radius n=6 320 / 320 / 320 / 320 / 320
+   blocks: {'Grid - CIRCLE_A3 ONLY-1810919-GENERAL ARRANGEMENT PLAN': 6}
+   extent x 148187..170008  y -116774..-101570
+
+-- S-GRID
+   top level:     {'LINE': 18}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 12, '- GRIDLINE': 6}
+   LINE lengths n=18 min/p10/med/p90/max 500 / 500 / 500 / 27628 / 27628
+   extent x 148507..177135  y -120334..-101890
+
+-- XREF_PLAN_AR$0$WIPEOUT
+   top level:     {}
+   inside blocks: {'WIPEOUT': 18}
+   linetypes: {'BYLAYER': 17, 'ByBlock': 1}
+
+-- S-STRS
+   top level:     {}
+   inside blocks: {'LINE': 16}
+   linetypes: {'BYLAYER': 8, '- DASH SMALL': 8}
+   LINE lengths n=16 min/p10/med/p90/max 201 / 201 / 201 / 201 / 201
+   extent x 162243..163783  y -117775..-117574
+
+-- A-ANNO-IDEN
+   top level:     {'MTEXT': 14}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 14}
+
+-- I-DIMS
+   top level:     {'LWPOLYLINE': 4, 'LINE': 3}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 7}
+   LINE lengths n=3 min/p10/med/p90/max 68 / 68 / 68 / 1400 / 1400
+   closed outlines n=2 mean width 29 / 29 / 29 / 467 / 467; long side 1000 / 1000 / 1000 / 1400 / 1400
+   open polylines 2
+   extent x 170214..174293  y -114009..-109385
+
+-- M-EQPM
+   top level:     {}
+   inside blocks: {'LINE': 4, 'INSERT': 1}
+   linetypes: {'BYLAYER': 5}
+   LINE lengths n=4 min/p10/med/p90/max 350 / 350 / 800 / 800 / 800
+   blocks: {'FHC 02 - Type 1-2794844-GENERAL ARRANGEMENT PLAN': 1}
+   extent x 163383..164183  y -116924..-116574
+
+-- A-FLOR
+   top level:     {'LINE': 5}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 5}
+   LINE lengths n=5 min/p10/med/p90/max 5 / 5 / 1765 / 1990 / 1990
+   extent x 162783..170083  y -114474..-111009
+
+-- A-DOOR-HDLN
+   top level:     {'INSERT': 2}
+   inside blocks: {'ARC': 2}
+   linetypes: {'- DASH SMALL': 4}
+   ARC radius n=2 min/p10/med/p90/max 700 / 700 / 700 / 700 / 700; sweep 30 / 30 / 30 / 30 / 30; r 280-2000 & sweep 20-125 deg: 2
+   door-like arc radii by 100s: {600: 2}
+   door-size arcs (world centre x, y, radius, sweep, block depth): [(168360, -109499, 700, 30, 1), (168360, -107999, 700, 30, 1)]
+   blocks: {'IN_SHOWER DOOR1 - Shower door_700X2160MM 2-13736524-GENERAL ARRANGEMENT PLAN': 2}
+   extent x 168360..168360  y -109499..-107999
+
+-- XREF_PLAN_AR$0$A-WALL
+   top level:     {'LWPOLYLINE': 3}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 3}
+   open polylines 3
+   extent x 174043..174293  y -111911..-111061
+
+-- A-WALL-PATT
+   top level:     {'HATCH': 2}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 2}
+   HATCH {'solid': 2}; area (units^2) 25 / 25 / 25 / 25 / 25
+   extent x 170283..170288  y -107960..-107000
+
+-- XREF_PLAN_AR$0$I-FLOR-LEVL
+   top level:     {'LWPOLYLINE': 2}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 2}
+   open polylines 2
+   extent x 171493..172493  y -114459..-113459
+
+-- XREF_PLAN_AR$0$I-DETL-PATT
+   top level:     {}
+   inside blocks: {'HATCH': 1, 'LWPOLYLINE': 1}
+   linetypes: {'BYLAYER': 1, 'ByBlock': 1}
+   closed outlines n=1 mean width 9 / 9 / 9 / 9 / 9; long side 498 / 498 / 498 / 498 / 498
+   HATCH {'AR-RROOF': 1}; area (units^2) 6691 / 6691 / 6691 / 6691 / 6691
+   extent x 171514..172012  y -113564..-113066
+
+-- S-STRS-MBND
+   top level:     {}
+   inside blocks: {'LINE': 1}
+   linetypes: {'BYLAYER': 1}
+   LINE lengths n=1 min/p10/med/p90/max 221 / 221 / 221 / 221 / 221
+   extent x 162243..162337  y -117775..-117574
+
+-- A-ANNO-NOTE
+   top level:     {}
+   inside blocks: {'MTEXT': 1}
+   linetypes: {'BYLAYER': 1}
+
+-- XREF_PLAN_AR$0$I-GLAZ-FULL
+   top level:     {'LWPOLYLINE': 1}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 1}
+   closed outlines n=1 mean width 10 / 10 / 10 / 10 / 10; long side 955 / 955 / 955 / 955 / 955
+   extent x 172193..172448  y -114459..-113504
+
+-- XREF_PLAN_AR$0$I-WALL-PRHT
+   top level:     {'LINE': 1}
+   inside blocks: {}
+   linetypes: {'BYLAYER': 1}
+   LINE lengths n=1 min/p10/med/p90/max 600 / 600 / 600 / 600 / 600
+   extent x 174043..174043  y -111811..-111211
+
+== raw layers used inside block definitions (entity counts per block definition, not per insert)
+  Q-CASE                                     11684
+  P-SANR-FIXT                                667
+  0                                          519
+  A-WALL                                     271
+  I-FURN                                     155
+  A-ANNO-DIMS                                132
+  A-GENM-HDLN                                131
+  Q-SPCQ                                     129
+  A-DOOR-FRAM                                112
+  A-GENM                                     105
+  A-GLAZ-CWMG                                101
+  Defpoints                                  77
+  A-DOOR                                     73
+  E-LITE-EQPM                                67
+  A-DETL-GENF                                64
+  A-GLAZ-CURT                                38
+  Q-CASE-HDLN                                29
+  G-IMPT                                     24
+  XREF_PLAN_AR$0$WIPEOUT                     18
+  S-STRS                                     16
+  S-COLS                                     16
+  A-DETL                                     6
+  M-EQPM                                     5
+  XREF_PLAN_AR$0$I-DETL-PATT                 4
+  S-STRS-MBND                                1
+  A-ANNO-NOTE                                1
+  A-DOOR-HDLN                                1
+  S-GRID-IDEN                                1
+
+audit errors 0 fixes 76

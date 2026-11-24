@@ -1,0 +1,408 @@
+{
+ "floors": {
+  "pres3": {
+   "keyCount": 17,
+   "detCount": 18,
+   "optionalKeys": 25,
+   "optionalFound": [
+    {
+     "key": "P3-21",
+     "det": "pres3-021"
+    },
+    {
+     "key": "P3-19",
+     "det": "pres3-023"
+    },
+    {
+     "key": "P3-20",
+     "det": "pres3-022"
+    },
+    {
+     "key": "P3-30",
+     "det": "pres3-025"
+    },
+    {
+     "key": "P3-29",
+     "det": "pres3-024"
+    },
+    {
+     "key": "P3-32",
+     "det": "pres3-027"
+    },
+    {
+     "key": "P3-35",
+     "det": "pres3-030"
+    },
+    {
+     "key": "P3-38",
+     "det": "pres3-033"
+    },
+    {
+     "key": "P3-41",
+     "det": "pres3-036"
+    },
+    {
+     "key": "P3-31",
+     "det": "pres3-029"
+    },
+    {
+     "key": "P3-34",
+     "det": "pres3-032"
+    },
+    {
+     "key": "P3-37",
+     "det": "pres3-035"
+    },
+    {
+     "key": "P3-40",
+     "det": "pres3-038"
+    },
+    {
+     "key": "P3-33",
+     "det": "pres3-028"
+    },
+    {
+     "key": "P3-36",
+     "det": "pres3-031"
+    },
+    {
+     "key": "P3-39",
+     "det": "pres3-034"
+    },
+    {
+     "key": "P3-42",
+     "det": "pres3-037"
+    },
+    {
+     "key": "P3-28",
+     "det": "pres3-026"
+    },
+    {
+     "key": "P3-23",
+     "det": "pres3-019"
+    },
+    {
+     "key": "P3-22",
+     "det": "pres3-020"
+    }
+   ],
+   "matched": 15,
+   "width": 15,
+   "ends": 14,
+   "class": 15,
+   "kind": 13,
+   "right": 15,
+   "recall": 0.882,
+   "precision": 0.833,
+   "rightShare": 0.882,
+   "byKind": {
+    "door": {
+     "key": 16,
+     "right": 14,
+     "share": 0.875
+    },
+    "passage": {
+     "key": 1,
+     "right": 1,
+     "share": 1.0
+    }
+   },
+   "missed": [
+    {
+     "key": "P3-16",
+     "kind": "door",
+     "at": [
+      169.173,
+      -116.924
+     ],
+     "width": 1.0,
+     "subtype": "hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM; leaf and swing cut by the crop"
+    },
+    {
+     "key": "P3-17",
+     "kind": "door",
+     "at": [
+      170.844,
+      -116.924
+     ],
+     "width": 1.0,
+     "subtype": "hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM (rotated 180); leaf and swing cut by the crop"
+    }
+   ],
+   "extra": [
+    {
+     "det": "pres3-010",
+     "kind": "passage",
+     "at": [
+      163.784,
+      -116.674
+     ],
+     "width": 0.8,
+     "why": [
+      "wall gap (cap-end), nothing drawn in it"
+     ]
+    },
+    {
+     "det": "pres3-016",
+     "kind": "passage",
+     "at": [
+      169.171,
+      -116.624
+     ],
+     "width": 1.175,
+     "why": [
+      "wall gap (L-end), nothing drawn in it"
+     ]
+    },
+    {
+     "det": "pres3-017",
+     "kind": "passage",
+     "at": [
+      170.846,
+      -116.624
+     ],
+     "width": 1.175,
+     "why": [
+      "wall gap (L-end), nothing drawn in it"
+     ]
+    }
+   ],
+   "pairs": [
+    {
+     "key": "P3-01",
+     "det": "pres3-003",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.0,
+     "widthKey": 0.775,
+     "widthDet": 0.775,
+     "endErr": 0.0,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-02",
+     "det": "pres3-002",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.0,
+     "widthKey": 0.8,
+     "widthDet": 0.8,
+     "endErr": 0.0,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-03",
+     "det": "pres3-008",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.0,
+     "widthKey": 0.8,
+     "widthDet": 0.8,
+     "endErr": 0.0,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-04",
+     "det": "pres3-009",
+     "kindKey": "passage",
+     "kindDet": "passage",
+     "centreOff": 0.0,
+     "widthKey": 2.0,
+     "widthDet": 2.0,
+     "endErr": 0.0,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-06",
+     "det": "pres3-005",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.0,
+     "widthKey": 0.935,
+     "widthDet": 0.935,
+     "endErr": 0.0,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-08",
+     "det": "pres3-001",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.0,
+     "widthKey": 1.8,
+     "widthDet": 1.8,
+     "endErr": 0.0,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-11",
+     "det": "pres3-011",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.0,
+     "widthKey": 1.1,
+     "widthDet": 1.1,
+     "endErr": 0.0,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-12",
+     "det": "pres3-007",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.0,
+     "widthKey": 0.935,
+     "widthDet": 0.935,
+     "endErr": 0.0,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-14",
+     "det": "pres3-018",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.0,
+     "widthKey": 1.8,
+     "widthDet": 1.8,
+     "endErr": 0.0,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-15",
+     "det": "pres3-015",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.05,
+     "widthKey": 0.85,
+     "widthDet": 0.85,
+     "endErr": 0.05,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-09",
+     "det": "pres3-014",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.055,
+     "widthKey": 1.1,
+     "widthDet": 1.1,
+     "endErr": 0.055,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-10",
+     "det": "pres3-013",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.055,
+     "widthKey": 1.1,
+     "widthDet": 1.1,
+     "endErr": 0.055,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-13",
+     "det": "pres3-012",
+     "kindKey": "door",
+     "kindDet": "door",
+     "centreOff": 0.094,
+     "widthKey": 0.899,
+     "widthDet": 0.899,
+     "endErr": 0.094,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": true,
+     "right": true
+    },
+    {
+     "key": "P3-07",
+     "det": "pres3-006",
+     "kindKey": "door",
+     "kindDet": "passage",
+     "centreOff": 0.142,
+     "widthKey": 0.95,
+     "widthDet": 0.95,
+     "endErr": 0.142,
+     "widthOk": true,
+     "endsOk": true,
+     "classOk": true,
+     "kindOk": false,
+     "right": true
+    },
+    {
+     "key": "P3-05",
+     "det": "pres3-004",
+     "kindKey": "door",
+     "kindDet": "passage",
+     "centreOff": 0.162,
+     "widthKey": 1.0,
+     "widthDet": 1.0,
+     "endErr": 0.162,
+     "widthOk": true,
+     "endsOk": false,
+     "classOk": true,
+     "kindOk": false,
+     "right": true
+    }
+   ]
+  }
+ },
+ "total": {
+  "keyCount": 17,
+  "detCount": 18,
+  "matched": 15,
+  "right": 15,
+  "recall": 0.882,
+  "precision": 0.833,
+  "rightShare": 0.882
+ }
+}

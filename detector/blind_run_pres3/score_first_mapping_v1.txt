@@ -1,0 +1,9 @@
+pres3                    key  17  detected  18  matched  15  right  15  recall 0.882  precision 0.833  RIGHT 0.882  door: 14/16  passage: 1/1  (optional 20/25 found)
+    missed P3-16 door at [169.173, -116.924] w 1.0 hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM; leaf and swing cut by the crop
+    missed P3-17 door at [170.844, -116.924] w 1.0 hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM (rotated 180); leaf and swing cut by the crop
+    extra  pres3-010 passage at [163.784, -116.674] w 0.8
+    extra  pres3-016 passage at [169.171, -116.624] w 1.175
+    extra  pres3-017 passage at [170.846, -116.624] w 1.175
+    wrong  P3-07~pres3-006 kind door/passage width 0.95/0.95 ends 0.142
+    wrong  P3-05~pres3-004 kind door/passage width 1.0/1.0 ends 0.162
+TOTAL key 17 detected 18 matched 15 right 15  recall 0.882  precision 0.833  RIGHT 0.882  (gate: >= 0.80)

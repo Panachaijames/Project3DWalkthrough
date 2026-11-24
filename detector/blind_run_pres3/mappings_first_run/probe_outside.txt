@@ -1,0 +1,50 @@
+INSERT     A-GLAZ-CWMG                  depth 1 x -155.621..-155.621 y -104.973..-104.973 npts 1 | 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN |  Rectangular Mullion - 100X50-2447682-GEN
+INSERT     A-GLAZ-CWMG                  depth 1 x -153.344..-153.344 y -106.287..-106.287 npts 1 | 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN |  Rectangular Mullion - 100X50-2447682-GEN
+INSERT     A-GLAZ-CWMG                  depth 1 x -159.996..-159.996 y -104.973..-104.973 npts 1 | 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN |  Rectangular Mullion - 100X50-2447682-GEN
+INSERT     A-GLAZ-CWMG                  depth 1 x -157.719..-157.719 y -106.287..-106.287 npts 1 | 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN |  Rectangular Mullion - 100X50-2447682-GEN
+INSERT     A-GLAZ-CWMG                  depth 1 x -164.371..-164.371 y -104.973..-104.973 npts 1 | 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN |  Rectangular Mullion - 100X50-2447682-GEN
+INSERT     A-GLAZ-CWMG                  depth 1 x -162.094..-162.094 y -106.287..-106.287 npts 1 | 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN |  Rectangular Mullion - 100X50-2447682-GEN
+INSERT     A-GLAZ-CWMG                  depth 1 x -168.746..-168.746 y -104.973..-104.973 npts 1 | 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN |  Rectangular Mullion - 100X50-2447682-GEN
+INSERT     A-GLAZ-CWMG                  depth 1 x -166.469..-166.469 y -106.287..-106.287 npts 1 | 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN |  Rectangular Mullion - 100X50-2447682-GEN
+INSERT     A-GLAZ-CWMG                  depth 1 x -173.121..-173.121 y -104.973..-104.973 npts 1 | 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN |  Rectangular Mullion - 100X50-2447682-GEN
+INSERT     A-GLAZ-CWMG                  depth 1 x -170.844..-170.844 y -106.287..-106.287 npts 1 | 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN |  Rectangular Mullion - 100X50-2447682-GEN
+INSERT     A-GLAZ-CWMG                  depth 1 x -152.294..-152.294 y -108.960..-108.960 npts 1 | 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN |  Rectangular Mullion - 100X50-2447682-GEN
+INSERT     A-GLAZ-CWMG                  depth 1 x -152.294..-152.294 y -114.889..-114.889 npts 1 | 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GENERAL ARRANGEMENT PLAN |  Rectangular Mullion - 100X50-2447682-GEN
+INSERT     S-GRID-IDEN                  depth 0 x 152.508..152.508 y -101.570..-101.570 npts 1 |  |  Grid - CIRCLE_A3 ONLY-1810919-GENERAL AR
+CIRCLE     S-GRID-IDEN                  depth 1 x 152.188..152.828 y -101.890..-101.250 npts 17 | Grid - CIRCLE_A3 ONLY-1810919-GENERAL ARRANGEMENT PLAN |  
+MTEXT      S-GRID-IDEN                  depth 0 x 152.277..152.277 y -101.456..-101.456 npts 1 |  | 02' 
+LINE       S-GRID                       depth 0 x 152.508..152.508 y -120.334..-119.834 npts 2 |  |  
+LINE       S-GRID                       depth 0 x 152.508..152.508 y -119.834..-102.390 npts 2 |  |  
+LINE       S-GRID                       depth 0 x 152.508..152.508 y -102.390..-101.890 npts 2 |  |  
+INSERT     S-GRID-IDEN                  depth 0 x 161.258..161.258 y -101.570..-101.570 npts 1 |  |  Grid - CIRCLE_A3 ONLY-1810919-GENERAL AR
+CIRCLE     S-GRID-IDEN                  depth 1 x 160.938..161.578 y -101.890..-101.250 npts 17 | Grid - CIRCLE_A3 ONLY-1810919-GENERAL ARRANGEMENT PLAN |  
+MTEXT      S-GRID-IDEN                  depth 0 x 161.027..161.027 y -101.456..-101.456 npts 1 |  | 03' 
+LINE       S-GRID                       depth 0 x 161.258..161.258 y -120.334..-119.834 npts 2 |  |  
+LINE       S-GRID                       depth 0 x 161.258..161.258 y -119.834..-102.390 npts 2 |  |  
+LINE       S-GRID                       depth 0 x 161.258..161.258 y -102.390..-101.890 npts 2 |  |  
+INSERT     S-GRID-IDEN                  depth 0 x 170.008..170.008 y -101.570..-101.570 npts 1 |  |  Grid - CIRCLE_A3 ONLY-1810919-GENERAL AR
+CIRCLE     S-GRID-IDEN                  depth 1 x 169.688..170.328 y -101.890..-101.250 npts 17 | Grid - CIRCLE_A3 ONLY-1810919-GENERAL ARRANGEMENT PLAN |  
+MTEXT      S-GRID-IDEN                  depth 0 x 169.777..169.777 y -101.456..-101.456 npts 1 |  | 04' 
+LINE       S-GRID                       depth 0 x 170.008..170.008 y -120.334..-119.834 npts 2 |  |  
+LINE       S-GRID                       depth 0 x 170.008..170.008 y -119.834..-102.390 npts 2 |  |  
+LINE       S-GRID                       depth 0 x 170.008..170.008 y -102.390..-101.890 npts 2 |  |  
+LINE       S-GRID                       depth 0 x 149.007..176.635 y -106.774..-106.774 npts 2 |  |  
+LINE       S-GRID                       depth 0 x 176.635..177.135 y -106.774..-106.774 npts 2 |  |  
+LINE       S-GRID                       depth 0 x 176.635..177.135 y -114.774..-114.774 npts 2 |  |  
+LINE       S-GRID                       depth 0 x 149.007..176.635 y -114.774..-114.774 npts 2 |  |  
+LINE       S-GRID                       depth 0 x 176.635..177.135 y -116.774..-116.774 npts 2 |  |  
+LINE       S-GRID                       depth 0 x 149.007..176.635 y -116.774..-116.774 npts 2 |  |  
+LWPOLYLINE 0                            depth 0 x 146.528..178.120 y -121.702..-100.347 npts 5 |  |  
+MTEXT      A-ANNO-IDEN                  depth 0 x 147.475..147.475 y -120.501..-120.501 npts 1 |  | PRESIDENTIAL SUITE 
+INSERT     0                            depth 2 x -171.955..-171.955 y -113.136..-113.136 npts 1 | XREF_PLAN_AR$0$D1-700-45-02>*U87 |  *U88
+TEXT       Defpoints                    depth 2 x -172.753..-172.753 y -114.054..-114.054 npts 1 | *U95>XREF_PLAN_AR$0$Space solution (s) C-1702-P | C-1702-P 
+TEXT       Defpoints                    depth 2 x -172.774..-172.774 y -114.785..-114.785 npts 1 | *U95>XREF_PLAN_AR$0$Space solution (s) C-1702-F | C-1702-F 
+TEXT       Defpoints                    depth 2 x -172.359..-172.359 y -114.785..-114.785 npts 1 | *U95>XREF_PLAN_AR$0$Space solution (s) C-1702-L | C-1702-L 
+TEXT       Defpoints                    depth 2 x -173.211..-173.211 y -114.785..-114.785 npts 1 | *U95>XREF_PLAN_AR$0$Space solution (s) C-1702-R | C-1702-R 
+INSERT     I-FURN-CHAR                  depth 0 x 179.777..179.777 y -103.530..-103.530 npts 1 |  |  Gruppo-19
+MTEXT      A-ANNO-IDEN                  depth 0 x 173.987..173.987 y -120.501..-120.501 npts 1 |  | Option 3 
+INSERT     P-SANR-FIXT                  depth 0 x 166.639..166.639 y -124.471..-124.471 npts 1 |  |  SHOWER WALL BASE - PF21-11399860-GENERAL
+INSERT     P-SANR-FIXT                  depth 0 x 166.639..166.639 y -124.471..-124.471 npts 1 |  |  FFAS4950-709500BT0 - A6413AA - CERATHERM
+INSERT     I-FURN-CHAR                  depth 0 x 165.607..165.607 y -97.402..-97.402 npts 1 |  |  Gruppo-16
+INSERT     I-FURN-CHAR                  depth 0 x 153.145..153.145 y -97.434..-97.434 npts 1 |  |  Gruppo-16
+items with a point outside x 140.0..176.0, y -119.0..-103.0: 49

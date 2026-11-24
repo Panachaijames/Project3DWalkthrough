@@ -1,0 +1,4965 @@
+{
+ "what": "every place of the three lists (the scorer's matching from tools/score.py, pairwise, joined transitively) with its members and the checks: presence, one entry per list, kind (a trailing ? stripped and noted), optional flag, ends within 5 cm, width within the scorer's tolerance, floor tag; then every rejected place against the other lists' openings, and the glass walls of lists 1 and 2 side by side",
+ "summary": {
+  "lists": {
+   "labeller1": 42,
+   "labeller2": 42,
+   "labeller3": 42
+  },
+  "places": 42,
+  "agreed": 42,
+  "disputes": 0,
+  "placesWithNotes": 3,
+  "rejectedPlaces": {
+   "labeller1": 13,
+   "labeller2": 13,
+   "labeller3": 15
+  },
+  "rejectedConflicts": 0
+ },
+ "places": [
+  {
+   "at": [
+    151.1085,
+    -111.9245
+   ],
+   "place": "PL-26",
+   "ids": {
+    "labeller1": "L1-26",
+    "labeller2": "L2-W02",
+    "labeller3": "L3-26"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 3.5171,
+    "labeller2": 3.5171,
+    "labeller3": 3.5171
+   },
+   "ends": {
+    "labeller1": [
+     [
+      151.1085,
+      -113.683
+     ],
+     [
+      151.1085,
+      -110.1659
+     ]
+    ],
+    "labeller2": [
+     [
+      151.1085,
+      -113.683
+     ],
+     [
+      151.1085,
+      -110.1659
+     ]
+    ],
+    "labeller3": [
+     [
+      151.1085,
+      -113.683
+     ],
+     [
+      151.1085,
+      -110.1659
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet middle of bay W (dining area)",
+    "labeller2": "fixed curtain-wall glazing, facet 2 of 3 of bay W (3.517 m, between the corner wedges, no mullion box)",
+    "labeller3": "fixed curtain-wall glazing, bay W middle facet (pane 3.517)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    151.7084,
+    -114.3038
+   ],
+   "place": "PL-25",
+   "ids": {
+    "labeller1": "L1-25",
+    "labeller2": "L2-W01",
+    "labeller3": "L3-25"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 1.6556,
+    "labeller2": 1.6556,
+    "labeller3": 1.6558
+   },
+   "ends": {
+    "labeller1": [
+     [
+      151.1231,
+      -113.7184
+     ],
+     [
+      152.2938,
+      -114.8891
+     ]
+    ],
+    "labeller2": [
+     [
+      152.2938,
+      -114.8891
+     ],
+     [
+      151.1231,
+      -113.7184
+     ]
+    ],
+    "labeller3": [
+     [
+      151.1231,
+      -113.7183
+     ],
+     [
+      152.2939,
+      -114.8891
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0001,
+   "maxWidthDiff": 0.0001,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0001,
+     "widthDiff": 0.0001,
+     "centreDiff": 0.0001,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0001,
+     "widthDiff": 0.0001,
+     "centreDiff": 0.0001,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet south of bay W (dining area)",
+    "labeller2": "fixed curtain-wall glazing, facet 1 of 3 of bay W (1.656 m, its two 50 x 100 mullion boxes included)",
+    "labeller3": "fixed curtain-wall glazing, bay W south facet (pane 1.556)"
+   },
+   "issues": [],
+   "notes": [
+    "ends differ within the 5 cm of agreement, by up to 0.0001 m"
+   ]
+  },
+  {
+   "at": [
+    151.7084,
+    -109.5452
+   ],
+   "place": "PL-27",
+   "ids": {
+    "labeller1": "L1-27",
+    "labeller2": "L2-W03",
+    "labeller3": "L3-27"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 1.6556,
+    "labeller2": 1.6556,
+    "labeller3": 1.6558
+   },
+   "ends": {
+    "labeller1": [
+     [
+      151.1231,
+      -110.1305
+     ],
+     [
+      152.2938,
+      -108.9598
+     ]
+    ],
+    "labeller2": [
+     [
+      151.1231,
+      -110.1305
+     ],
+     [
+      152.2938,
+      -108.9598
+     ]
+    ],
+    "labeller3": [
+     [
+      151.1231,
+      -110.1305
+     ],
+     [
+      152.2939,
+      -108.9597
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0001,
+   "maxWidthDiff": 0.0001,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0001,
+     "widthDiff": 0.0001,
+     "centreDiff": 0.0001,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0001,
+     "widthDiff": 0.0001,
+     "centreDiff": 0.0001,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet north of bay W (dining area)",
+    "labeller2": "fixed curtain-wall glazing, facet 3 of 3 of bay W (1.656 m, its two 50 x 100 mullion boxes included)",
+    "labeller3": "fixed curtain-wall glazing, bay W north facet (pane 1.556)"
+   },
+   "issues": [],
+   "notes": [
+    "ends differ within the 5 cm of agreement, by up to 0.0001 m"
+   ]
+  },
+  {
+   "at": [
+    153.4487,
+    -105.8975
+   ],
+   "place": "PL-28",
+   "ids": {
+    "labeller1": "L1-28",
+    "labeller2": "L2-W04",
+    "labeller3": "L3-28"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.8072,
+    "labeller2": 0.8072,
+    "labeller3": 0.8072
+   },
+   "ends": {
+    "labeller1": [
+     [
+      153.3443,
+      -106.2874
+     ],
+     [
+      153.5531,
+      -105.5077
+     ]
+    ],
+    "labeller2": [
+     [
+      153.3443,
+      -106.2874
+     ],
+     [
+      153.5531,
+      -105.5077
+     ]
+    ],
+    "labeller3": [
+     [
+      153.3443,
+      -106.2874
+     ],
+     [
+      153.5531,
+      -105.5077
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet west of bay N1 (working area)",
+    "labeller2": "fixed curtain-wall glazing, facet 1 of 3 of bay N1 (0.807 m, its two 50 x 100 mullion boxes included)",
+    "labeller3": "fixed curtain-wall glazing, bay N1 west facet (pane 0.707)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    154.19,
+    -105.1231
+   ],
+   "place": "PL-29",
+   "ids": {
+    "labeller1": "L1-29",
+    "labeller2": "L2-W05",
+    "labeller3": "L3-29"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 1.4172,
+    "labeller2": 1.4172,
+    "labeller3": 1.4172
+   },
+   "ends": {
+    "labeller1": [
+     [
+      153.5764,
+      -105.4774
+     ],
+     [
+      154.8037,
+      -104.7687
+     ]
+    ],
+    "labeller2": [
+     [
+      153.5764,
+      -105.4774
+     ],
+     [
+      154.8037,
+      -104.7687
+     ]
+    ],
+    "labeller3": [
+     [
+      153.5764,
+      -105.4774
+     ],
+     [
+      154.8037,
+      -104.7687
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet middle of bay N1 (working area)",
+    "labeller2": "fixed curtain-wall glazing, facet 2 of 3 of bay N1 (1.417 m, between the corner wedges, no mullion box)",
+    "labeller3": "fixed curtain-wall glazing, bay N1 middle facet (pane 1.417)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    155.2314,
+    -104.8681
+   ],
+   "place": "PL-30",
+   "ids": {
+    "labeller1": "L1-30",
+    "labeller2": "L2-W06",
+    "labeller3": "L3-30"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.8071,
+    "labeller2": 0.8071,
+    "labeller3": 0.8071
+   },
+   "ends": {
+    "labeller1": [
+     [
+      154.8416,
+      -104.7637
+     ],
+     [
+      155.6212,
+      -104.9725
+     ]
+    ],
+    "labeller2": [
+     [
+      154.8416,
+      -104.7637
+     ],
+     [
+      155.6212,
+      -104.9725
+     ]
+    ],
+    "labeller3": [
+     [
+      154.8416,
+      -104.7637
+     ],
+     [
+      155.6212,
+      -104.9725
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet east of bay N1 (working area)",
+    "labeller2": "fixed curtain-wall glazing, facet 3 of 3 of bay N1 (0.807 m, its two 50 x 100 mullion boxes included)",
+    "labeller3": "fixed curtain-wall glazing, bay N1 east facet (pane 0.707)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    157.3085,
+    -116.1869
+   ],
+   "place": "PL-01",
+   "ids": {
+    "labeller1": "L1-01",
+    "labeller2": "L2-01",
+    "labeller3": "L3-01"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 0.775,
+    "labeller2": 0.775,
+    "labeller3": 0.775
+   },
+   "ends": {
+    "labeller1": [
+     [
+      157.3085,
+      -116.5744
+     ],
+     [
+      157.3085,
+      -115.7994
+     ]
+    ],
+    "labeller2": [
+     [
+      157.3085,
+      -116.5744
+     ],
+     [
+      157.3085,
+      -115.7994
+     ]
+    ],
+    "labeller3": [
+     [
+      157.3085,
+      -116.5744
+     ],
+     [
+      157.3085,
+      -115.7994
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "hinged single door, block DOOR_SWING_1_SOLID - 800, leaf 0.70 m",
+    "labeller2": "single hinged door, block DOOR_SWING_1_SOLID - 800, leaf 0.70 m",
+    "labeller3": "hinged single door, leaf 0.70 (block DOOR_SWING_1_SOLID - 800)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    157.3085,
+    -113.3994
+   ],
+   "place": "PL-02",
+   "ids": {
+    "labeller1": "L1-02",
+    "labeller2": "L2-02",
+    "labeller3": "L3-02"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 0.8,
+    "labeller2": 0.8,
+    "labeller3": 0.8
+   },
+   "ends": {
+    "labeller1": [
+     [
+      157.3085,
+      -113.7994
+     ],
+     [
+      157.3085,
+      -112.9994
+     ]
+    ],
+    "labeller2": [
+     [
+      157.3085,
+      -113.7994
+     ],
+     [
+      157.3085,
+      -112.9994
+     ]
+    ],
+    "labeller3": [
+     [
+      157.3085,
+      -113.7994
+     ],
+     [
+      157.3085,
+      -112.9994
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "hinged single door, block DOOR_SWING_1_SOLID - 800 (mirrored), leaf 0.70 m",
+    "labeller2": "single hinged door, block DOOR_SWING_1_SOLID - 800 (mirrored), leaf 0.70 m",
+    "labeller3": "hinged single door, leaf 0.70 (block DOOR_SWING_1_SOLID - 800, mirrored)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    157.8237,
+    -105.8975
+   ],
+   "place": "PL-31",
+   "ids": {
+    "labeller1": "L1-31",
+    "labeller2": "L2-W07",
+    "labeller3": "L3-31"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.8072,
+    "labeller2": 0.8072,
+    "labeller3": 0.8072
+   },
+   "ends": {
+    "labeller1": [
+     [
+      157.7193,
+      -106.2874
+     ],
+     [
+      157.9281,
+      -105.5077
+     ]
+    ],
+    "labeller2": [
+     [
+      157.7193,
+      -106.2874
+     ],
+     [
+      157.9281,
+      -105.5077
+     ]
+    ],
+    "labeller3": [
+     [
+      157.7193,
+      -106.2874
+     ],
+     [
+      157.9281,
+      -105.5077
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet west of bay N2 (living area)",
+    "labeller2": "fixed curtain-wall glazing, facet 1 of 3 of bay N2 (0.807 m, its two 50 x 100 mullion boxes included)",
+    "labeller3": "fixed curtain-wall glazing, bay N2 west facet (pane 0.707)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    158.565,
+    -105.1231
+   ],
+   "place": "PL-32",
+   "ids": {
+    "labeller1": "L1-32",
+    "labeller2": "L2-W08",
+    "labeller3": "L3-32"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 1.4172,
+    "labeller2": 1.4172,
+    "labeller3": 1.4172
+   },
+   "ends": {
+    "labeller1": [
+     [
+      157.9514,
+      -105.4774
+     ],
+     [
+      159.1787,
+      -104.7687
+     ]
+    ],
+    "labeller2": [
+     [
+      157.9514,
+      -105.4774
+     ],
+     [
+      159.1787,
+      -104.7687
+     ]
+    ],
+    "labeller3": [
+     [
+      157.9514,
+      -105.4774
+     ],
+     [
+      159.1787,
+      -104.7687
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet middle of bay N2 (living area)",
+    "labeller2": "fixed curtain-wall glazing, facet 2 of 3 of bay N2 (1.417 m, between the corner wedges, no mullion box)",
+    "labeller3": "fixed curtain-wall glazing, bay N2 middle facet (pane 1.417)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    159.6064,
+    -104.8681
+   ],
+   "place": "PL-33",
+   "ids": {
+    "labeller1": "L1-33",
+    "labeller2": "L2-W09",
+    "labeller3": "L3-33"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.8071,
+    "labeller2": 0.8071,
+    "labeller3": 0.8071
+   },
+   "ends": {
+    "labeller1": [
+     [
+      159.2166,
+      -104.7637
+     ],
+     [
+      159.9962,
+      -104.9725
+     ]
+    ],
+    "labeller2": [
+     [
+      159.2166,
+      -104.7637
+     ],
+     [
+      159.9962,
+      -104.9725
+     ]
+    ],
+    "labeller3": [
+     [
+      159.2166,
+      -104.7637
+     ],
+     [
+      159.9962,
+      -104.9725
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet east of bay N2 (living area)",
+    "labeller2": "fixed curtain-wall glazing, facet 3 of 3 of bay N2 (0.807 m, its two 50 x 100 mullion boxes included)",
+    "labeller3": "fixed curtain-wall glazing, bay N2 east facet (pane 0.707)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    160.0085,
+    -114.4744
+   ],
+   "place": "PL-04",
+   "ids": {
+    "labeller1": "L1-18",
+    "labeller2": "L2-21",
+    "labeller3": "L3-18"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 2.0,
+    "labeller2": 2.0,
+    "labeller3": 2.0
+   },
+   "ends": {
+    "labeller1": [
+     [
+      159.0085,
+      -114.4744
+     ],
+     [
+      161.0085,
+      -114.4744
+     ]
+    ],
+    "labeller2": [
+     [
+      159.0085,
+      -114.4744
+     ],
+     [
+      161.0085,
+      -114.4744
+     ]
+    ],
+    "labeller3": [
+     [
+      159.0085,
+      -114.4744
+     ],
+     [
+      161.0085,
+      -114.4744
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "folding door of a built-in cupboard, four 0.50 m panels in two folding pairs, on layer 0",
+    "labeller2": "folding door 2.00 m: two bi-fold pairs of 0.50 m panels (layer 0), meeting in the middle",
+    "labeller3": "folding door, four 0.50 m panels in two pairs (layer 0), cupboard door"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    160.0085,
+    -112.8994
+   ],
+   "place": "PL-05",
+   "ids": {
+    "labeller1": "L1-04",
+    "labeller2": "L2-12",
+    "labeller3": "L3-04"
+   },
+   "kind": {
+    "labeller1": "passage",
+    "labeller2": "passage",
+    "labeller3": "passage"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 2.0,
+    "labeller2": 2.0,
+    "labeller3": 2.0
+   },
+   "ends": {
+    "labeller1": [
+     [
+      159.0085,
+      -112.8994
+     ],
+     [
+      161.0085,
+      -112.8994
+     ]
+    ],
+    "labeller2": [
+     [
+      159.0085,
+      -112.8994
+     ],
+     [
+      161.0085,
+      -112.8994
+     ]
+    ],
+    "labeller3": [
+     [
+      159.0085,
+      -112.8994
+     ],
+     [
+      161.0085,
+      -112.8994
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "doorless opening under a head (dashed A-DETL rectangle), no leaf",
+    "labeller2": "doorless opening with a head (dashed A-DETL rectangle over the gap)",
+    "labeller3": "doorless opening under a head (dashed rectangle on A-DETL)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    161.0585,
+    -116.1744
+   ],
+   "place": "PL-03",
+   "ids": {
+    "labeller1": "L1-03",
+    "labeller2": "L2-03",
+    "labeller3": "L3-03"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 0.8,
+    "labeller2": 0.8,
+    "labeller3": 0.8
+   },
+   "ends": {
+    "labeller1": [
+     [
+      161.0585,
+      -116.5744
+     ],
+     [
+      161.0585,
+      -115.7744
+     ]
+    ],
+    "labeller2": [
+     [
+      161.0585,
+      -116.5744
+     ],
+     [
+      161.0585,
+      -115.7744
+     ]
+    ],
+    "labeller3": [
+     [
+      161.0585,
+      -116.5744
+     ],
+     [
+      161.0585,
+      -115.7744
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "hinged single door, block DOOR_SWING_1_SOLID - 800 (mirrored), leaf 0.70 m",
+    "labeller2": "single hinged door, block DOOR_SWING_1_SOLID - 800 (mirrored), leaf 0.70 m",
+    "labeller3": "hinged single door, leaf 0.70 (block DOOR_SWING_1_SOLID - 800, mirrored), service door of the BOH"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    161.2585,
+    -112.2994
+   ],
+   "place": "PL-06",
+   "ids": {
+    "labeller1": "L1-05",
+    "labeller2": "L2-07",
+    "labeller3": "L3-05"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 1.0,
+    "labeller2": 1.0,
+    "labeller3": 1.0
+   },
+   "ends": {
+    "labeller1": [
+     [
+      161.2585,
+      -112.7994
+     ],
+     [
+      161.2585,
+      -111.7994
+     ]
+    ],
+    "labeller2": [
+     [
+      161.2585,
+      -112.7994
+     ],
+     [
+      161.2585,
+      -111.7994
+     ]
+    ],
+    "labeller3": [
+     [
+      161.2585,
+      -112.7994
+     ],
+     [
+      161.2585,
+      -111.7994
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "pocket sliding door, drawn exploded (no block), leaf 1.20 m, in the 0.5 m TV wall",
+    "labeller2": "pocket (cavity) sliding door, exploded, leaf 1.20 m",
+    "labeller3": "pocket sliding door, leaf 1.20 (exploded)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    161.2585,
+    -107.8994
+   ],
+   "place": "PL-08",
+   "ids": {
+    "labeller1": "L1-07",
+    "labeller2": "L2-08",
+    "labeller3": "L3-07"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 0.95,
+    "labeller2": 0.95,
+    "labeller3": 0.95
+   },
+   "ends": {
+    "labeller1": [
+     [
+      161.2585,
+      -108.3744
+     ],
+     [
+      161.2585,
+      -107.4244
+     ]
+    ],
+    "labeller2": [
+     [
+      161.2585,
+      -108.3744
+     ],
+     [
+      161.2585,
+      -107.4244
+     ]
+    ],
+    "labeller3": [
+     [
+      161.2585,
+      -108.3744
+     ],
+     [
+      161.2585,
+      -107.4244
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "pocket sliding door, drawn exploded (no block), leaf 1.00 m, in the 0.5 m TV wall",
+    "labeller2": "pocket (cavity) sliding door, exploded, leaf 1.00 m",
+    "labeller3": "pocket sliding door, leaf 1.00 (exploded)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    162.0915,
+    -112.9494
+   ],
+   "place": "PL-07",
+   "ids": {
+    "labeller1": "L1-06",
+    "labeller2": "L2-04",
+    "labeller3": "L3-06"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 0.935,
+    "labeller2": 0.935,
+    "labeller3": 0.935
+   },
+   "ends": {
+    "labeller1": [
+     [
+      161.624,
+      -112.9494
+     ],
+     [
+      162.559,
+      -112.9494
+     ]
+    ],
+    "labeller2": [
+     [
+      161.624,
+      -112.9494
+     ],
+     [
+      162.559,
+      -112.9494
+     ]
+    ],
+    "labeller3": [
+     [
+      161.624,
+      -112.9494
+     ],
+     [
+      162.559,
+      -112.9494
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "hinged single door, drawn exploded (no block), leaf 0.865 m",
+    "labeller2": "single hinged door, exploded (no block), leaf 0.865 m",
+    "labeller3": "hinged single door, leaf 0.865 (exploded)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    162.1987,
+    -105.8975
+   ],
+   "place": "PL-34",
+   "ids": {
+    "labeller1": "L1-34",
+    "labeller2": "L2-W10",
+    "labeller3": "L3-34"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.8072,
+    "labeller2": 0.8072,
+    "labeller3": 0.8072
+   },
+   "ends": {
+    "labeller1": [
+     [
+      162.0943,
+      -106.2874
+     ],
+     [
+      162.3031,
+      -105.5077
+     ]
+    ],
+    "labeller2": [
+     [
+      162.0943,
+      -106.2874
+     ],
+     [
+      162.3031,
+      -105.5077
+     ]
+    ],
+    "labeller3": [
+     [
+      162.0943,
+      -106.2874
+     ],
+     [
+      162.3031,
+      -105.5077
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet west of bay N3 (master bedroom)",
+    "labeller2": "fixed curtain-wall glazing, facet 1 of 3 of bay N3 (0.807 m, its two 50 x 100 mullion boxes included)",
+    "labeller3": "fixed curtain-wall glazing, bay N3 west facet (pane 0.707)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    162.94,
+    -105.1231
+   ],
+   "place": "PL-35",
+   "ids": {
+    "labeller1": "L1-35",
+    "labeller2": "L2-W11",
+    "labeller3": "L3-35"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 1.4172,
+    "labeller2": 1.4172,
+    "labeller3": 1.4172
+   },
+   "ends": {
+    "labeller1": [
+     [
+      162.3264,
+      -105.4774
+     ],
+     [
+      163.5537,
+      -104.7687
+     ]
+    ],
+    "labeller2": [
+     [
+      162.3264,
+      -105.4774
+     ],
+     [
+      163.5537,
+      -104.7687
+     ]
+    ],
+    "labeller3": [
+     [
+      162.3264,
+      -105.4774
+     ],
+     [
+      163.5537,
+      -104.7687
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet middle of bay N3 (master bedroom)",
+    "labeller2": "fixed curtain-wall glazing, facet 2 of 3 of bay N3 (1.417 m, between the corner wedges, no mullion box)",
+    "labeller3": "fixed curtain-wall glazing, bay N3 middle facet (pane 1.417)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    163.6335,
+    -114.5244
+   ],
+   "place": "PL-09",
+   "ids": {
+    "labeller1": "L1-08",
+    "labeller2": "L2-05",
+    "labeller3": "L3-08"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 1.8,
+    "labeller2": 1.8,
+    "labeller3": 1.8
+   },
+   "ends": {
+    "labeller1": [
+     [
+      162.7335,
+      -114.5244
+     ],
+     [
+      164.5335,
+      -114.5244
+     ]
+    ],
+    "labeller2": [
+     [
+      162.7335,
+      -114.5244
+     ],
+     [
+      164.5335,
+      -114.5244
+     ]
+    ],
+    "labeller3": [
+     [
+      162.7335,
+      -114.5244
+     ],
+     [
+      164.5335,
+      -114.5244
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "double hinged door, block DOOR_SWING_DOUBLE_TYPE 2 - L16_D07, two leaves 0.865 m",
+    "labeller2": "double hinged door, block DOOR_SWING_DOUBLE_TYPE 2 - L16_D07, two leaves 0.865 m",
+    "labeller3": "double swing door, two leaves 0.865 (block DOOR_SWING_DOUBLE_TYPE 2 - L16_D07), suite entrance"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    163.9814,
+    -104.8681
+   ],
+   "place": "PL-36",
+   "ids": {
+    "labeller1": "L1-36",
+    "labeller2": "L2-W12",
+    "labeller3": "L3-36"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.8071,
+    "labeller2": 0.8071,
+    "labeller3": 0.8071
+   },
+   "ends": {
+    "labeller1": [
+     [
+      163.5916,
+      -104.7637
+     ],
+     [
+      164.3712,
+      -104.9725
+     ]
+    ],
+    "labeller2": [
+     [
+      163.5916,
+      -104.7637
+     ],
+     [
+      164.3712,
+      -104.9725
+     ]
+    ],
+    "labeller3": [
+     [
+      163.5916,
+      -104.7637
+     ],
+     [
+      164.3712,
+      -104.9725
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet east of bay N3 (master bedroom)",
+    "labeller2": "fixed curtain-wall glazing, facet 3 of 3 of bay N3 (0.807 m, its two 50 x 100 mullion boxes included)",
+    "labeller3": "fixed curtain-wall glazing, bay N3 east facet (pane 0.707)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    165.6335,
+    -114.5244
+   ],
+   "place": "PL-19",
+   "ids": {
+    "labeller1": "L1-14",
+    "labeller2": "L2-14",
+    "labeller3": "L3-14"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 1.8,
+    "labeller2": 1.8,
+    "labeller3": 1.8
+   },
+   "ends": {
+    "labeller1": [
+     [
+      164.7335,
+      -114.5244
+     ],
+     [
+      166.5335,
+      -114.5244
+     ]
+    ],
+    "labeller2": [
+     [
+      164.7335,
+      -114.5244
+     ],
+     [
+      166.5335,
+      -114.5244
+     ]
+    ],
+    "labeller3": [
+     [
+      164.7335,
+      -114.5244
+     ],
+     [
+      166.5335,
+      -114.5244
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "double service door, block SERVICE_SWING_DOUBLE - D22 1800X2100MM, leaves 0.865 m drawn open 35 degrees",
+    "labeller2": "double hinged service door, block SERVICE_SWING_DOUBLE - D22 1800X2100MM, two leaves 0.865 m",
+    "labeller3": "double swing service door, two leaves 0.865 (block SERVICE_SWING_DOUBLE - D22 1800X2100MM-V24)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    166.1085,
+    -116.6244
+   ],
+   "place": "PL-20",
+   "ids": {
+    "labeller1": "L1-15",
+    "labeller2": "L2-15",
+    "labeller3": "L3-15"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 0.85,
+    "labeller2": 0.85,
+    "labeller3": 0.85
+   },
+   "ends": {
+    "labeller1": [
+     [
+      165.6835,
+      -116.6244
+     ],
+     [
+      166.5335,
+      -116.6244
+     ]
+    ],
+    "labeller2": [
+     [
+      165.6835,
+      -116.6244
+     ],
+     [
+      166.5335,
+      -116.6244
+     ]
+    ],
+    "labeller3": [
+     [
+      165.6835,
+      -116.6244
+     ],
+     [
+      166.5335,
+      -116.6244
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "single service door, block SERVICE_DOOR_SWING_1_SOLID - 850X2400MM_D06, leaf 0.78 m drawn open 35 degrees",
+    "labeller2": "single hinged service door, block SERVICE_DOOR_SWING_1_SOLID - 850X2400MM_D06, leaf 0.78 m",
+    "labeller3": "single swing service door, leaf 0.78 (block SERVICE_DOOR_SWING_1_SOLID - 850X2400MM_D06)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    166.2863,
+    -112.2994
+   ],
+   "place": "PL-10",
+   "ids": {
+    "labeller1": "L1-09",
+    "labeller2": "L2-09",
+    "labeller3": "L3-09"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 1.1,
+    "labeller2": 1.1,
+    "labeller3": 1.1
+   },
+   "ends": {
+    "labeller1": [
+     [
+      166.2863,
+      -112.8494
+     ],
+     [
+      166.2863,
+      -111.7494
+     ]
+    ],
+    "labeller2": [
+     [
+      166.2863,
+      -112.8494
+     ],
+     [
+      166.2863,
+      -111.7494
+     ]
+    ],
+    "labeller3": [
+     [
+      166.2863,
+      -112.8494
+     ],
+     [
+      166.2863,
+      -111.7494
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "pocket sliding door, block DOOR_SLIDING_CAVITY_1_SOLID - D13, leaf 1.00 m",
+    "labeller2": "pocket (cavity) sliding door, block DOOR_SLIDING_CAVITY_1_SOLID - D13, leaf 1.00 m",
+    "labeller3": "pocket sliding door, leaf 1.00 (block DOOR_SLIDING_CAVITY_1_SOLID - D13)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    166.5737,
+    -105.8975
+   ],
+   "place": "PL-37",
+   "ids": {
+    "labeller1": "L1-37",
+    "labeller2": "L2-W13",
+    "labeller3": "L3-37"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.8072,
+    "labeller2": 0.8072,
+    "labeller3": 0.8072
+   },
+   "ends": {
+    "labeller1": [
+     [
+      166.4693,
+      -106.2874
+     ],
+     [
+      166.6781,
+      -105.5077
+     ]
+    ],
+    "labeller2": [
+     [
+      166.4693,
+      -106.2874
+     ],
+     [
+      166.6781,
+      -105.5077
+     ]
+    ],
+    "labeller3": [
+     [
+      166.4693,
+      -106.2874
+     ],
+     [
+      166.6781,
+      -105.5077
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet west of bay N4 (master bathroom)",
+    "labeller2": "fixed curtain-wall glazing, facet 1 of 3 of bay N4 (0.807 m, its two 50 x 100 mullion boxes included)",
+    "labeller3": "fixed curtain-wall glazing, bay N4 west facet (pane 0.707)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    167.315,
+    -105.1231
+   ],
+   "place": "PL-38",
+   "ids": {
+    "labeller1": "L1-38",
+    "labeller2": "L2-W14",
+    "labeller3": "L3-38"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 1.4172,
+    "labeller2": 1.4172,
+    "labeller3": 1.4172
+   },
+   "ends": {
+    "labeller1": [
+     [
+      166.7014,
+      -105.4774
+     ],
+     [
+      167.9287,
+      -104.7687
+     ]
+    ],
+    "labeller2": [
+     [
+      166.7014,
+      -105.4774
+     ],
+     [
+      167.9287,
+      -104.7687
+     ]
+    ],
+    "labeller3": [
+     [
+      166.7014,
+      -105.4774
+     ],
+     [
+      167.9287,
+      -104.7687
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet middle of bay N4 (master bathroom)",
+    "labeller2": "fixed curtain-wall glazing, facet 2 of 3 of bay N4 (1.417 m, between the corner wedges, no mullion box)",
+    "labeller3": "fixed curtain-wall glazing, bay N4 middle facet (pane 1.417)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    167.5477,
+    -110.2744
+   ],
+   "place": "PL-11",
+   "ids": {
+    "labeller1": "L1-10",
+    "labeller2": "L2-10",
+    "labeller3": "L3-10"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 1.1,
+    "labeller2": 1.1,
+    "labeller3": 1.1
+   },
+   "ends": {
+    "labeller1": [
+     [
+      166.9977,
+      -110.2744
+     ],
+     [
+      168.0977,
+      -110.2744
+     ]
+    ],
+    "labeller2": [
+     [
+      166.9977,
+      -110.2744
+     ],
+     [
+      168.0977,
+      -110.2744
+     ]
+    ],
+    "labeller3": [
+     [
+      166.9977,
+      -110.2744
+     ],
+     [
+      168.0977,
+      -110.2744
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "pocket sliding door, block DOOR_SLIDING_CAVITY_1_SOLID - D13, leaf 1.00 m",
+    "labeller2": "pocket (cavity) sliding door, block DOOR_SLIDING_CAVITY_1_SOLID - D13, leaf 1.00 m",
+    "labeller3": "pocket sliding door, leaf 1.00 (block DOOR_SLIDING_CAVITY_1_SOLID - D13)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    168.3537,
+    -109.1494
+   ],
+   "place": "PL-12",
+   "ids": {
+    "labeller1": "L1-19",
+    "labeller2": "L2-18",
+    "labeller3": "L3-19"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.7,
+    "labeller2": 0.7,
+    "labeller3": 0.7
+   },
+   "ends": {
+    "labeller1": [
+     [
+      168.3537,
+      -109.4994
+     ],
+     [
+      168.3537,
+      -108.7994
+     ]
+    ],
+    "labeller2": [
+     [
+      168.3537,
+      -109.4994
+     ],
+     [
+      168.3537,
+      -108.7994
+     ]
+    ],
+    "labeller3": [
+     [
+      168.3537,
+      -109.4994
+     ],
+     [
+      168.3537,
+      -108.7994
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "glass hinged door 0.70 m in a glass screen, block IN_SHOWER DOOR1 - Shower door_700X2160MM",
+    "labeller2": "glass swing door 0.70 m in a layer-0 glass screen (IN_SHOWER DOOR1 - Shower door_700X2160MM), WC compartment",
+    "labeller3": "glass swing door 0.70 in a glass screen (block IN_SHOWER DOOR1 - Shower door_700X2160MM), WC compartment"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    168.3537,
+    -108.3494
+   ],
+   "place": "PL-13",
+   "ids": {
+    "labeller1": "L1-20",
+    "labeller2": "L2-19",
+    "labeller3": "L3-20"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.7,
+    "labeller2": 0.7,
+    "labeller3": 0.7
+   },
+   "ends": {
+    "labeller1": [
+     [
+      168.3537,
+      -108.6994
+     ],
+     [
+      168.3537,
+      -107.9994
+     ]
+    ],
+    "labeller2": [
+     [
+      168.3537,
+      -108.6994
+     ],
+     [
+      168.3537,
+      -107.9994
+     ]
+    ],
+    "labeller3": [
+     [
+      168.3537,
+      -108.6994
+     ],
+     [
+      168.3537,
+      -107.9994
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "glass hinged door 0.70 m in a glass screen, block IN_SHOWER DOOR1 - Shower door_700X2160MM",
+    "labeller2": "glass swing door 0.70 m in a layer-0 glass screen (IN_SHOWER DOOR1 - Shower door_700X2160MM), shower",
+    "labeller3": "glass swing door 0.70 in a glass screen (block IN_SHOWER DOOR1 - Shower door_700X2160MM), shower"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    168.3564,
+    -104.8681
+   ],
+   "place": "PL-39",
+   "ids": {
+    "labeller1": "L1-39",
+    "labeller2": "L2-W15",
+    "labeller3": "L3-39"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.8071,
+    "labeller2": 0.8071,
+    "labeller3": 0.8071
+   },
+   "ends": {
+    "labeller1": [
+     [
+      167.9666,
+      -104.7637
+     ],
+     [
+      168.7462,
+      -104.9725
+     ]
+    ],
+    "labeller2": [
+     [
+      167.9666,
+      -104.7637
+     ],
+     [
+      168.7462,
+      -104.9725
+     ]
+    ],
+    "labeller3": [
+     [
+      167.9666,
+      -104.7637
+     ],
+     [
+      168.7462,
+      -104.9725
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet east of bay N4 (master bathroom)",
+    "labeller2": "fixed curtain-wall glazing, facet 3 of 3 of bay N4 (0.807 m, its two 50 x 100 mullion boxes included)",
+    "labeller3": "fixed curtain-wall glazing, bay N4 east facet (pane 0.707)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    169.1735,
+    -116.9244
+   ],
+   "place": "PL-21",
+   "ids": {
+    "labeller1": "L1-16",
+    "labeller2": "L2-16",
+    "labeller3": "L3-16"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 1.0,
+    "labeller2": 1.0,
+    "labeller3": 1.0
+   },
+   "ends": {
+    "labeller1": [
+     [
+      168.6735,
+      -116.9244
+     ],
+     [
+      169.6735,
+      -116.9244
+     ]
+    ],
+    "labeller2": [
+     [
+      168.6735,
+      -116.9244
+     ],
+     [
+      169.6735,
+      -116.9244
+     ]
+    ],
+    "labeller3": [
+     [
+      168.6735,
+      -116.9244
+     ],
+     [
+      169.6735,
+      -116.9244
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM; leaf and swing cut by the crop",
+    "labeller2": "single hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM (leaf and swing cut by the crop)",
+    "labeller3": "single swing unit door, leaf 0.80 drawn to the crop (block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    170.0085,
+    -113.5494
+   ],
+   "place": "PL-14",
+   "ids": {
+    "labeller1": "L1-11",
+    "labeller2": "L2-11",
+    "labeller3": "L3-11"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 1.1,
+    "labeller2": 1.1,
+    "labeller3": 1.1
+   },
+   "ends": {
+    "labeller1": [
+     [
+      170.0085,
+      -114.0994
+     ],
+     [
+      170.0085,
+      -112.9994
+     ]
+    ],
+    "labeller2": [
+     [
+      170.0085,
+      -114.0994
+     ],
+     [
+      170.0085,
+      -112.9994
+     ]
+    ],
+    "labeller3": [
+     [
+      170.0085,
+      -114.0994
+     ],
+     [
+      170.0085,
+      -112.9994
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "pocket sliding door, block DOOR_SLIDING_CAVITY_1_SOLID - D13, leaf 1.00 m",
+    "labeller2": "pocket (cavity) sliding door, block DOOR_SLIDING_CAVITY_1_SOLID - D13, leaf 1.00 m",
+    "labeller3": "pocket sliding door, leaf 1.00 (block DOOR_SLIDING_CAVITY_1_SOLID - D13)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    170.6385,
+    -114.5244
+   ],
+   "place": "PL-15",
+   "ids": {
+    "labeller1": "L1-12",
+    "labeller2": "L2-06",
+    "labeller3": "L3-12"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 0.935,
+    "labeller2": 0.935,
+    "labeller3": 0.935
+   },
+   "ends": {
+    "labeller1": [
+     [
+      170.171,
+      -114.5244
+     ],
+     [
+      171.106,
+      -114.5244
+     ]
+    ],
+    "labeller2": [
+     [
+      170.171,
+      -114.5244
+     ],
+     [
+      171.106,
+      -114.5244
+     ]
+    ],
+    "labeller3": [
+     [
+      170.171,
+      -114.5244
+     ],
+     [
+      171.106,
+      -114.5244
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "hinged single door, drawn exploded (no block), leaf 0.865 m",
+    "labeller2": "single hinged door, exploded (no block), leaf 0.865 m",
+    "labeller3": "hinged single door, leaf 0.865 (exploded), second door of bedroom 2 from the corridor"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    170.726,
+    -111.0094
+   ],
+   "place": "PL-18",
+   "ids": {
+    "labeller1": "L1-24",
+    "labeller2": "L2-24",
+    "labeller3": "L3-22"
+   },
+   "kind": {
+    "labeller1": "passage",
+    "labeller2": "passage",
+    "labeller3": "passage"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 1.235,
+    "labeller2": 1.235,
+    "labeller3": 1.235
+   },
+   "ends": {
+    "labeller1": [
+     [
+      170.1085,
+      -111.0094
+     ],
+     [
+      171.3435,
+      -111.0094
+     ]
+    ],
+    "labeller2": [
+     [
+      170.1085,
+      -111.0094
+     ],
+     [
+      171.3435,
+      -111.0094
+     ]
+    ],
+    "labeller3": [
+     [
+      170.1085,
+      -111.0094
+     ],
+     [
+      171.3435,
+      -111.0094
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "open side of a room (no wall, nothing drawn)",
+    "labeller2": "open side of the lobby of bedroom 2 into bedroom 2 (no wall, nothing drawn)",
+    "labeller3": "open side of a room (nothing drawn across)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    170.8435,
+    -116.9244
+   ],
+   "place": "PL-22",
+   "ids": {
+    "labeller1": "L1-17",
+    "labeller2": "L2-17",
+    "labeller3": "L3-17"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 1.0,
+    "labeller2": 1.0,
+    "labeller3": 1.0
+   },
+   "ends": {
+    "labeller1": [
+     [
+      170.3435,
+      -116.9244
+     ],
+     [
+      171.3435,
+      -116.9244
+     ]
+    ],
+    "labeller2": [
+     [
+      170.3435,
+      -116.9244
+     ],
+     [
+      171.3435,
+      -116.9244
+     ]
+    ],
+    "labeller3": [
+     [
+      170.3435,
+      -116.9244
+     ],
+     [
+      171.3435,
+      -116.9244
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM (rotated 180); leaf and swing cut by the crop",
+    "labeller2": "single hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM, rotated 180 (leaf and swing cut by the crop)",
+    "labeller3": "single swing unit door, leaf 0.80 drawn to the crop (block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM, rotated 180)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    170.9487,
+    -105.8975
+   ],
+   "place": "PL-40",
+   "ids": {
+    "labeller1": "L1-40",
+    "labeller2": "L2-W16",
+    "labeller3": "L3-40"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.8072,
+    "labeller2": 0.8072,
+    "labeller3": 0.8072
+   },
+   "ends": {
+    "labeller1": [
+     [
+      170.8443,
+      -106.2874
+     ],
+     [
+      171.0531,
+      -105.5077
+     ]
+    ],
+    "labeller2": [
+     [
+      170.8443,
+      -106.2874
+     ],
+     [
+      171.0531,
+      -105.5077
+     ]
+    ],
+    "labeller3": [
+     [
+      170.8443,
+      -106.2874
+     ],
+     [
+      171.0531,
+      -105.5077
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet west of bay N5 (bedroom 2)",
+    "labeller2": "fixed curtain-wall glazing, facet 1 of 3 of bay N5 (0.807 m, its two 50 x 100 mullion boxes included)",
+    "labeller3": "fixed curtain-wall glazing, bay N5 west facet (pane 0.707)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    171.3498,
+    -113.0101
+   ],
+   "place": "PL-16",
+   "ids": {
+    "labeller1": "L1-13",
+    "labeller2": "L2-13",
+    "labeller3": "L3-13"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door?"
+   },
+   "optional": {
+    "labeller1": false,
+    "labeller2": false,
+    "labeller3": false
+   },
+   "width": {
+    "labeller1": 0.8987,
+    "labeller2": 0.8987,
+    "labeller3": 0.8987
+   },
+   "ends": {
+    "labeller1": [
+     [
+      171.3498,
+      -113.4594
+     ],
+     [
+      171.3498,
+      -112.5607
+     ]
+    ],
+    "labeller2": [
+     [
+      171.3498,
+      -113.4594
+     ],
+     [
+      171.3498,
+      -112.5607
+     ]
+    ],
+    "labeller3": [
+     [
+      171.3498,
+      -113.4594
+     ],
+     [
+      171.3498,
+      -112.5607
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "sliding door (pocket or surface), leaf 1.00 x 0.03 m drawn half open on layer I-DIMS; no swing, frame or arrow",
+    "labeller2": "surface sliding door (read so): a 1.00 x 0.03 m panel on I-DIMS drawn half open along the face of the wardrobe niche",
+    "labeller3": "sliding door (a 1.00 x 0.03 m panel on I-DIMS drawn half open, no swing or frame), or a doorless opening"
+   },
+   "issues": [],
+   "notes": [
+    "kind marked uncertain (labeller3 wrote 'door?'); the kind without the mark is the same as the other lists' (three_way.py strips the mark)"
+   ]
+  },
+  {
+   "at": [
+    171.69,
+    -105.1231
+   ],
+   "place": "PL-41",
+   "ids": {
+    "labeller1": "L1-41",
+    "labeller2": "L2-W17",
+    "labeller3": "L3-41"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 1.4172,
+    "labeller2": 1.4172,
+    "labeller3": 1.4172
+   },
+   "ends": {
+    "labeller1": [
+     [
+      171.0764,
+      -105.4774
+     ],
+     [
+      172.3037,
+      -104.7687
+     ]
+    ],
+    "labeller2": [
+     [
+      171.0764,
+      -105.4774
+     ],
+     [
+      172.3037,
+      -104.7687
+     ]
+    ],
+    "labeller3": [
+     [
+      171.0764,
+      -105.4774
+     ],
+     [
+      172.3037,
+      -104.7687
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet middle of bay N5 (bedroom 2)",
+    "labeller2": "fixed curtain-wall glazing, facet 2 of 3 of bay N5 (1.417 m, between the corner wedges, no mullion box)",
+    "labeller3": "fixed curtain-wall glazing, bay N5 middle facet (pane 1.417)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    171.8435,
+    -113.5094
+   ],
+   "place": "PL-17",
+   "ids": {
+    "labeller1": "L1-21",
+    "labeller2": "L2-20",
+    "labeller3": "L3-21"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.7,
+    "labeller2": 0.7,
+    "labeller3": 0.7
+   },
+   "ends": {
+    "labeller1": [
+     [
+      171.4935,
+      -113.5094
+     ],
+     [
+      172.1935,
+      -113.5094
+     ]
+    ],
+    "labeller2": [
+     [
+      171.4935,
+      -113.5094
+     ],
+     [
+      172.1935,
+      -113.5094
+     ]
+    ],
+    "labeller3": [
+     [
+      171.4935,
+      -113.5094
+     ],
+     [
+      172.1935,
+      -113.5094
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "glass hinged shower door, layer-0 block XREF_PLAN_AR$0$D1-700-45-02, leaf 0.625 m drawn open 45 degrees",
+    "labeller2": "glass shower door 0.625 m leaf, layer-0 block XREF_PLAN_AR$0$D1-700-45-02, drawn open 45 deg",
+    "labeller3": "glass swing door, leaf 0.625 on hinge pieces (layer-0 block D1-700-45-02), shower"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    172.7314,
+    -104.8681
+   ],
+   "place": "PL-42",
+   "ids": {
+    "labeller1": "L1-42",
+    "labeller2": "L2-W18",
+    "labeller3": "L3-42"
+   },
+   "kind": {
+    "labeller1": "window",
+    "labeller2": "window",
+    "labeller3": "window"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 0.8071,
+    "labeller2": 0.8071,
+    "labeller3": 0.8071
+   },
+   "ends": {
+    "labeller1": [
+     [
+      172.3416,
+      -104.7637
+     ],
+     [
+      173.1212,
+      -104.9725
+     ]
+    ],
+    "labeller2": [
+     [
+      172.3416,
+      -104.7637
+     ],
+     [
+      173.1212,
+      -104.9725
+     ]
+    ],
+    "labeller3": [
+     [
+      172.3416,
+      -104.7637
+     ],
+     [
+      173.1212,
+      -104.9725
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "fixed curtain-wall glazing, facet east of bay N5 (bedroom 2)",
+    "labeller2": "fixed curtain-wall glazing, facet 3 of 3 of bay N5 (0.807 m, its two 50 x 100 mullion boxes included)",
+    "labeller3": "fixed curtain-wall glazing, bay N5 east facet (pane 0.707)"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    174.3835,
+    -116.6244
+   ],
+   "place": "PL-23",
+   "ids": {
+    "labeller1": "L1-22",
+    "labeller2": "L2-23",
+    "labeller3": "L3-23"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 1.8,
+    "labeller2": 1.8,
+    "labeller3": 1.8
+   },
+   "ends": {
+    "labeller1": [
+     [
+      173.4835,
+      -116.6244
+     ],
+     [
+      175.2835,
+      -116.6244
+     ]
+    ],
+    "labeller2": [
+     [
+      173.4835,
+      -116.6244
+     ],
+     [
+      175.2835,
+      -116.6244
+     ]
+    ],
+    "labeller3": [
+     [
+      173.4835,
+      -116.6244
+     ],
+     [
+      175.2835,
+      -116.6244
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "double service door D22 cut by the view crop (second leaf hinged outside the drawing)",
+    "labeller2": "double hinged service door, block SERVICE_SWING_DOUBLE - D22 1800X2100MM (second leaf outside the crop)",
+    "labeller3": "double swing service door (block SERVICE_SWING_DOUBLE - D22 1800X2100MM-V25), cut by the view crop"
+   },
+   "issues": [],
+   "notes": []
+  },
+  {
+   "at": [
+    174.3835,
+    -114.5244
+   ],
+   "place": "PL-24",
+   "ids": {
+    "labeller1": "L1-23",
+    "labeller2": "L2-22",
+    "labeller3": "L3-24"
+   },
+   "kind": {
+    "labeller1": "door",
+    "labeller2": "door",
+    "labeller3": "door"
+   },
+   "optional": {
+    "labeller1": true,
+    "labeller2": true,
+    "labeller3": true
+   },
+   "width": {
+    "labeller1": 1.8,
+    "labeller2": 1.8,
+    "labeller3": 1.8
+   },
+   "ends": {
+    "labeller1": [
+     [
+      173.4835,
+      -114.5244
+     ],
+     [
+      175.2835,
+      -114.5244
+     ]
+    ],
+    "labeller2": [
+     [
+      173.4835,
+      -114.5244
+     ],
+     [
+      175.2835,
+      -114.5244
+     ]
+    ],
+    "labeller3": [
+     [
+      173.4835,
+      -114.5244
+     ],
+     [
+      175.2835,
+      -114.5244
+     ]
+    ]
+   },
+   "maxEndDiff": 0.0,
+   "maxWidthDiff": 0.0,
+   "pairs": {
+    "labeller1-labeller2": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller1-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    },
+    "labeller2-labeller3": {
+     "endDiff": 0.0,
+     "widthDiff": 0.0,
+     "centreDiff": 0.0,
+     "sameWall": true
+    }
+   },
+   "subtype": {
+    "labeller1": "double service door D22 cut by the view crop (second leaf hinged outside the drawing)",
+    "labeller2": "double hinged service door, block SERVICE_SWING_DOUBLE - D22 1800X2100MM (second leaf outside the crop)",
+    "labeller3": "double swing service door (block SERVICE_SWING_DOUBLE - D22 1800X2100MM-2804302), cut by the view crop"
+   },
+   "issues": [],
+   "notes": []
+  }
+ ],
+ "rejected": [
+  {
+   "list": "labeller1",
+   "id": "R-01",
+   "where": [
+    169.171,
+    -116.574
+   ],
+   "place": null,
+   "reason": "West mouth of the corridor alcove, x 168.5835-169.7585 on y -116.5744 (1.175 m, 0.30 m deep, nothing drawn across): the recess in front of door L1-16; the openi",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-16",
+     "distance": 0.35,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-16",
+     "distance": 0.35,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-16",
+     "distance": 0.35,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller1",
+   "id": "R-02",
+   "where": [
+    170.846,
+    -116.574
+   ],
+   "place": null,
+   "reason": "East mouth of the alcove, x 170.2585-171.4335: the recess in front of door L1-17 (spec N1, X-1).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-17",
+     "distance": 0.35,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-17",
+     "distance": 0.35,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-17",
+     "distance": 0.35,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller1",
+   "id": "R-03",
+   "where": [
+    163.783,
+    -116.674
+   ],
+   "place": null,
+   "reason": "Gap x 163.3835-164.1835 in the 0.20 m corridor / shaft wall: the fire-hose cabinet (block FHC 02 on M-EQPM, text FHC) stands in it, the closed shaft behind. An ",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-08",
+     "distance": 2.155,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-05",
+     "distance": 2.155,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-08",
+     "distance": 2.155,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller1",
+   "id": "R-04",
+   "where": [
+    171.394,
+    -111.76
+   ],
+   "place": null,
+   "reason": "Front of the wardrobe niche of the lobby of bedroom 2, x 171.3935, y -112.4607..-111.0594 (1.40 m): a 0.70 m deep niche with dashed cabinet doors on layer 0 (tw",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-24",
+     "distance": 1.005,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-24",
+     "distance": 1.005,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-22",
+     "distance": 1.005,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller1",
+   "id": "R-05",
+   "where": [
+    160.009,
+    -115.274
+   ],
+   "place": null,
+   "reason": "The BOH's recess x 159.0085-161.0085 between y -115.5744 and -114.9744: the walls on both sides run on (no wall ends in line), it is the BOH's own shape behind ",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-18",
+     "distance": 0.8,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-21",
+     "distance": 0.8,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-18",
+     "distance": 0.8,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller1",
+   "id": "R-06",
+   "where": [
+    168.161,
+    -111.62
+   ],
+   "place": null,
+   "reason": "Dashed A-DETL line at x 168.161 across the walk-in closet (y -112.299..-110.949): an overhead line between the wardrobe rows; no wall on either side (spec N4, X",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-10",
+     "distance": 1.479,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-10",
+     "distance": 1.479,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-10",
+     "distance": 1.479,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller1",
+   "id": "R-07",
+   "where": [
+    165.58,
+    -113.5
+   ],
+   "place": null,
+   "reason": "The foyer's narrowing at riser R1's box (north face y -113.9994, 1.00 m from the foyer's north wall) and the open plan of the bar, dining, working and living ar",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-14",
+     "distance": 1.026,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-14",
+     "distance": 1.026,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-14",
+     "distance": 1.026,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller1",
+   "id": "R-08",
+   "where": [
+    171.35,
+    -113.97
+   ],
+   "place": null,
+   "reason": "The 87 mm cavity between the two thin walls of the lobby / bathroom double wall (x 171.306-171.394, y -114.474..-113.459): part of one double wall (spec N6).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-21",
+     "distance": 0.675,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-20",
+     "distance": 0.675,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-21",
+     "distance": 0.675,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller1",
+   "id": "R-09",
+   "where": [
+    163.0,
+    -117.67
+   ],
+   "place": null,
+   "reason": "South crop: the stair treads (x 162.24-163.78), the 0.10 m glass stub and two 200 x 100 mullions at x 161.0-161.2, the void between x 164.383 and 165.383, and t",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-03",
+     "distance": 2.451,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-03",
+     "distance": 2.451,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-03",
+     "distance": 2.451,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller1",
+   "id": "R-10",
+   "where": [
+    157.358,
+    -106.387
+   ],
+   "place": null,
+   "reason": "Break x 157.2835-157.4335 in the 25 mm lining of the north facade: the A-WALL shell wall (x 156.9335-157.6710, y -106.3744..-106.2744) runs on behind it. Not a ",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-31",
+     "distance": 0.676,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-W07",
+     "distance": 0.676,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-31",
+     "distance": 0.676,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller1",
+   "id": "R-11",
+   "where": [
+    162.85,
+    -117.07
+   ],
+   "place": null,
+   "reason": "The shaft x 161.51-164.18, y -117.37..-116.77: closed on all sides by 0.20 m walls; no door.",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-03",
+     "distance": 2.003,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-03",
+     "distance": 2.003,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-03",
+     "distance": 2.003,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller1",
+   "id": "R-13",
+   "where": [
+    157.34,
+    -114.034
+   ],
+   "place": null,
+   "reason": "A layer-0 arrow (shaft x 156.671-158.012 on y -114.034, head pointing east into the powder room) crosses the bar / powder room partition where its A-WALL fill (",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-02",
+     "distance": 0.635,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-02",
+     "distance": 0.635,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-02",
+     "distance": 0.635,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller1",
+   "id": "R-12",
+   "where": [
+    158.9,
+    -114.85
+   ],
+   "place": null,
+   "reason": "WC elevations drawn across walls (XREF_PLAN_AR$0$I-TOIL-NEWW) and swing-sized arcs on bed, bath and furniture layers (A-GENM, I-FURN, P-SANR-FIXT): not doors, n",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-18",
+     "distance": 1.17,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-21",
+     "distance": 1.17,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-18",
+     "distance": 1.17,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-01",
+   "where": [
+    169.9585,
+    -116.5744
+   ],
+   "place": "X-1",
+   "reason": "The two 1.175 m mouths of the corridor alcove (x 168.5835-169.7585 and 170.2585-171.4335 on y -116.5744): a 0.30 m recess in front of the unit doors L2-16 / L2-",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-16",
+     "distance": 0.859,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-16",
+     "distance": 0.859,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-16",
+     "distance": 0.859,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-02",
+   "where": [
+    163.7835,
+    -116.6744
+   ],
+   "place": "X-2",
+   "reason": "Fire-hose cabinet FHC 02 (M-EQPM) in a 0.80 m niche of the corridor's 0.20 m south wall, x 163.3835-164.1835; the shaft behind it is closed (N2).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-08",
+     "distance": 2.155,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-05",
+     "distance": 2.155,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-08",
+     "distance": 2.155,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-03",
+   "where": [
+    171.3935,
+    -111.7607
+   ],
+   "place": "X-3",
+   "reason": "Wardrobe niche of the lobby of bedroom 2, front x 171.394, y -112.46 to -111.06: dashed cabinet doors on layer 0 (two arcs r 0.446, 15.5 deg), hanging lines, a ",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-24",
+     "distance": 1.005,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-24",
+     "distance": 1.005,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-22",
+     "distance": 1.005,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-04",
+   "where": [
+    168.161,
+    -111.62
+   ],
+   "place": "X-4",
+   "reason": "Dashed A-DETL line across the walk-in closet at x 168.161: an overhead line between the wardrobe rows, no wall (N4).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-10",
+     "distance": 1.479,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-10",
+     "distance": 1.479,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-10",
+     "distance": 1.479,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-05",
+   "where": [
+    160.0085,
+    -115.27
+   ],
+   "place": "X-5",
+   "reason": "BOH recess x 159.0085-161.0085, y -115.5744 to -114.9744 behind the foyer cupboard, closed by a layer-0 counter line (N3).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-18",
+     "distance": 0.796,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-21",
+     "distance": 0.796,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-18",
+     "distance": 0.796,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-06",
+   "where": [
+    163.0,
+    -117.68
+   ],
+   "place": "X-6",
+   "reason": "South crop: stair treads, the glass stub and two 200 x 100 mullions at x 161.0-161.2, the void between x 164.383 and 165.383: outside the suite, cut by the crop",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-03",
+     "distance": 2.457,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-03",
+     "distance": 2.457,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-03",
+     "distance": 2.457,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-07",
+   "where": [
+    174.5754,
+    -115.57
+   ],
+   "place": "X-7",
+   "reason": "East crop: the corridor runs on out of the drawing; only the doors L2-22 / L2-23 are listed there (N5).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-23",
+     "distance": 1.063,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-22",
+     "distance": 1.063,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-24",
+     "distance": 1.063,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-08",
+   "where": [
+    171.35,
+    -113.97
+   ],
+   "place": null,
+   "reason": "The 87 mm cavity between the two thin walls x 171.3060-171.3935, y -114.4744 to -113.4594: part of one double wall, not a gap (N6).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-21",
+     "distance": 0.675,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-20",
+     "distance": 0.675,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-21",
+     "distance": 0.675,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-09",
+   "where": [
+    157.3585,
+    -106.3869
+   ],
+   "place": null,
+   "reason": "Break x 157.2835-157.4335 in the 25 mm A-WALL lining of the north facade between bays N1 and N2 (y -106.3994 to -106.3744): the facade wall fill x 156.9335-157.",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-31",
+     "distance": 0.675,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-W07",
+     "distance": 0.675,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-31",
+     "distance": 0.675,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-10",
+   "where": [
+    174.2935,
+    -113.2085
+   ],
+   "place": null,
+   "reason": "10 mm break in the inner A-WALL lining line x 174.2935 (y -113.2135 to -113.2035) of the east wall of bedroom 2's bathroom, at a basin tap: the wall fill x 174.",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-23",
+     "distance": 1.319,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-22",
+     "distance": 1.319,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-24",
+     "distance": 1.319,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-11",
+   "where": [
+    157.3085,
+    -114.034
+   ],
+   "place": null,
+   "reason": "A layer-0 arrow x 156.67-158.01 at y -114.034 drawn across the bar / powder room partition: it points from the off-room name POWDER ROOM to the room; the wall f",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-02",
+     "distance": 0.635,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-02",
+     "distance": 0.635,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-02",
+     "distance": 0.635,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-12",
+   "where": [
+    169.8037,
+    -108.75
+   ],
+   "place": null,
+   "reason": "Closed layer-0 box x 169.7037-169.9037, y -110.1994 to -107.2994 behind the WC and the shower of the master bathroom (a duct or ledge), against the bedroom-2 pa",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-19",
+     "distance": 1.504,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-18",
+     "distance": 1.504,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-19",
+     "distance": 1.504,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller2",
+   "id": "R-13",
+   "where": [
+    158.5,
+    -109.5
+   ],
+   "place": null,
+   "reason": "Open plan of the bar, dining, working and living area, the mouths of the six bays into their rooms, the dashed bulkhead lines in the bays, the foyer's narrowing",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-07",
+     "distance": 3.189,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-08",
+     "distance": 3.189,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-07",
+     "distance": 3.189,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    169.171,
+    -116.6244
+   ],
+   "place": null,
+   "reason": "X-1: the west mouth of the corridor alcove, 1.175 m (x 168.5835-169.7585 on the corridor wall line), between the alcove's side wall and the south-east column; n",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-16",
+     "distance": 0.3,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-16",
+     "distance": 0.3,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-16",
+     "distance": 0.3,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    170.846,
+    -116.6244
+   ],
+   "place": null,
+   "reason": "X-1: the east mouth, 1.175 m (x 170.2585-171.4335); the recess in front of L3-17 (N1).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-17",
+     "distance": 0.3,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-17",
+     "distance": 0.3,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-17",
+     "distance": 0.3,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    163.7835,
+    -116.6744
+   ],
+   "place": null,
+   "reason": "X-2: 0.80 m gap x 163.3835-164.1835 in the 0.20 m corridor south wall = the shaft's north wall; the fire-hose cabinet block FHC 02 (M-EQPM, text FHC) stands in ",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-08",
+     "distance": 2.155,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-05",
+     "distance": 2.155,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-08",
+     "distance": 2.155,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    171.3935,
+    -111.76
+   ],
+   "place": null,
+   "reason": "X-3: the wardrobe niche of the lobby of bedroom 2 (front x 171.3935, y -112.4607 to -111.0594, 0.70 m deep), with two layer-0 cabinet doors drawn open (HIDDEN2 ",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-24",
+     "distance": 1.004,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-24",
+     "distance": 1.004,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-22",
+     "distance": 1.004,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    160.0085,
+    -115.5244
+   ],
+   "place": null,
+   "reason": "X-5: the BOH's recess x 159.0085-161.0085, y -115.5744 to -114.9744 (march gap G033): part of the BOH itself, closed by a layer-0 counter line at y -115.5744; n",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-18",
+     "distance": 1.05,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-21",
+     "distance": 1.05,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-18",
+     "distance": 1.05,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    168.1613,
+    -111.62
+   ],
+   "place": null,
+   "reason": "X-4: the dashed A-DETL line across the walk-in closet at x 168.1613: an overhead line, no wall either side (N4).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-10",
+     "distance": 1.479,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-10",
+     "distance": 1.479,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-10",
+     "distance": 1.479,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    164.8835,
+    -117.4744
+   ],
+   "place": null,
+   "reason": "X-6: the void between the shaft's east wall (x 164.3835) and the wall x 165.3835 south of the corridor, and the stair and glass stub at the south crop: outside ",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-15",
+     "distance": 1.491,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-15",
+     "distance": 1.491,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-15",
+     "distance": 1.491,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    174.5754,
+    -115.57
+   ],
+   "place": null,
+   "reason": "X-7: the corridor's own end at the east crop and the open ends of the risers R3 and R4 at the crop (N5).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-23",
+     "distance": 1.063,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-22",
+     "distance": 1.063,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-24",
+     "distance": 1.063,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    171.3498,
+    -113.97
+   ],
+   "place": null,
+   "reason": "The 87 mm cavity between the two thin walls x 171.3060-171.3935, y -114.4744 to -113.4594 (march gap G045 starts in it): part of one double wall (N6).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-21",
+     "distance": 0.675,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-20",
+     "distance": 0.675,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-21",
+     "distance": 0.675,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    152.3085,
+    -111.92
+   ],
+   "place": null,
+   "reason": "The mouth of the west bay along the west facade line (y -114.8537 to -108.9951) and the mouths of the five north bays along y -106.3244 (march gaps G083-G096 an",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-26",
+     "distance": 1.2,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-W02",
+     "distance": 1.2,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-26",
+     "distance": 1.2,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    165.58,
+    -113.5
+   ],
+   "place": null,
+   "reason": "The foyer's narrowing to 1.0 m at the riser box R1 (march gaps G053-G055, G048, G049) (N4).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-14",
+     "distance": 1.026,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-14",
+     "distance": 1.026,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-14",
+     "distance": 1.026,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    161.2585,
+    -112.8494
+   ],
+   "place": null,
+   "reason": "The 0.15 m notch x 161.1835-161.3335 between the two stubs at the south jamb of L3-05 (march gap G065), with three A-DOOR-FRAM lines in it: the pocket door's fr",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-05",
+     "distance": 0.55,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-07",
+     "distance": 0.55,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-05",
+     "distance": 0.55,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    170.0085,
+    -112.9494
+   ],
+   "place": null,
+   "reason": "The 0.07 m mouth of L3-11's pocket slot x 169.9735-170.0435 at y -112.9994 (march gap G062).",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-11",
+     "distance": 0.6,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-11",
+     "distance": 0.6,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-11",
+     "distance": 0.6,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    157.34,
+    -114.034
+   ],
+   "place": null,
+   "reason": "A layer-0 arrow (x 156.671-158.012, y -114.034, head at the east end) drawn across the bar / powder-room partition: it points from the label POWDER ROOM into th",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-02",
+     "distance": 0.635,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-02",
+     "distance": 0.635,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-02",
+     "distance": 0.635,
+     "withinTolerance": false
+    }
+   }
+  },
+  {
+   "list": "labeller3",
+   "id": null,
+   "where": [
+    160.0,
+    -113.7
+   ],
+   "place": null,
+   "reason": "Room and corridor crossings found by the march (G001, G004-G010, G016-G032, G034, G036-G038, G040, G043, G046, G047, G059-G060, G063, G073, G075, G079, G081): e",
+   "nearest": {
+    "labeller1": {
+     "opening": "L1-18",
+     "distance": 0.774,
+     "withinTolerance": false
+    },
+    "labeller2": {
+     "opening": "L2-21",
+     "distance": 0.774,
+     "withinTolerance": false
+    },
+    "labeller3": {
+     "opening": "L3-18",
+     "distance": 0.774,
+     "withinTolerance": false
+    }
+   }
+  }
+ ],
+ "glassWalls": [
+  {
+   "labeller1": [
+    [
+     168.3537,
+     -110.1994
+    ],
+    [
+     168.3537,
+     -107.3994
+    ]
+   ],
+   "labeller2": [
+    [
+     168.3537,
+     -110.1994
+    ],
+    [
+     168.3537,
+     -107.3494
+    ]
+   ],
+   "centreDiff": 0.025,
+   "endDiff": 0.05,
+   "labeller1Notes": "Master bathroom glass screen on layer 0 (0.10 m outline x 168.3037 / 168.4037, 12 mm pane x 168.3477 / 168.3597): fixed ",
+   "labeller2Notes": "Master bathroom glass screen on layer 0: 0.10 m outline x 168.3037-168.4037 with a 12 mm pane (x 168.3477 / 168.3597), f"
+  },
+  {
+   "labeller1": [
+    [
+     168.3537,
+     -107.3494
+    ],
+    [
+     169.9037,
+     -107.3494
+    ]
+   ],
+   "labeller2": [
+    [
+     168.3537,
+     -107.3494
+    ],
+    [
+     169.9037,
+     -107.3494
+    ]
+   ],
+   "centreDiff": 0.0,
+   "endDiff": 0.0,
+   "labeller1Notes": "Shower's north glass, layer 0 (outline y -107.3994 / -107.2994, pane y -107.3554 / -107.3434), from the west screen to b",
+   "labeller2Notes": "North side of the master shower: the same layer-0 screen turned east (y -107.3994 to -107.2994), no door."
+  },
+  {
+   "labeller1": [
+    [
+     172.1935,
+     -113.5094
+    ],
+    [
+     172.4485,
+     -114.4594
+    ]
+   ],
+   "labeller2": [
+    [
+     172.1935,
+     -113.5094
+    ],
+    [
+     172.4435,
+     -114.4594
+    ]
+   ],
+   "centreDiff": 0.0025,
+   "endDiff": 0.005,
+   "labeller1Notes": "Fixed bent shower glass of bedroom 2's bathroom (XREF_PLAN_AR$0$I-GLAZ-FULL, 10 mm), along the tray's edge, beside door ",
+   "labeller2Notes": "Fixed shower glass of bedroom 2's bathroom (XREF I-GLAZ-FULL, 10 mm, bent: east along y -113.51, then diagonal, then sou"
+  },
+  {
+   "labeller1": [
+    [
+     151.1085,
+     -114.8891
+    ],
+    [
+     151.1085,
+     -108.9598
+    ]
+   ],
+   "labeller2": [
+    [
+     152.2938,
+     -114.8891
+    ],
+    [
+     152.2938,
+     -108.9598
+    ]
+   ],
+   "centreDiff": 1.1853,
+   "endDiff": 1.1853,
+   "labeller1Notes": "West bay W: three curtain-wall facets (L1-25..L1-27) between the west facade's wall pieces; a/b here only mark the bay's",
+   "labeller2Notes": "West bay W of the dining area: curtain wall of three facets (1.656 / 3.517 / 1.656 m), also listed facet by facet as opt"
+  },
+  {
+   "labeller1": [
+    [
+     153.3443,
+     -106.2874
+    ],
+    [
+     173.1212,
+     -104.7637
+    ]
+   ],
+   "labeller2": [
+    [
+     153.3443,
+     -106.2874
+    ],
+    [
+     173.1212,
+     -104.9725
+    ]
+   ],
+   "centreDiff": 0.1044,
+   "endDiff": 0.2088,
+   "labeller1Notes": "Five north bays N1..N5 (L1-28..L1-42), each three facets (0.707 / 1.417 / 0.707 m panes at 75 / 30 / -15 deg) from the e",
+   "labeller2Notes": "Five north bays N1-N5 (facets 0.807 / 1.417 / 0.807 m at 75 / 30 / -15 deg, repeated every 4.375 m), each listed facet b"
+  }
+ ]
+}

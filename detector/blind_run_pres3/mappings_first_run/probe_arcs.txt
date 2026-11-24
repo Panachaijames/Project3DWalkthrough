@@ -1,0 +1,42 @@
+I-FURN                       centre (173.75, -107.75) r 0.609 sweep 20 lt BYLAYER depth 1 | BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-1383270
+A-GENM                       centre (173.75, -107.75) r 0.609 sweep 20 lt BYLAYER depth 1 | BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-1383270
+A-GENM                       centre (172.77, -107.73) r 0.972 sweep 25 lt BYLAYER depth 1 | BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-1383270
+A-GENM                       centre (172.93, -107.94) r 0.849 sweep 50 lt BYLAYER depth 1 | BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-1383270
+A-GENM                       centre (172.66, -106.66) r 0.532 sweep 31 lt BYLAYER depth 1 | BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-1383270
+A-GENM                       centre (173.34, -107.39) r 0.300 sweep 31 lt BYLAYER depth 1 | BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-1383270
+I-FURN                       centre (173.75, -109.96) r 0.609 sweep 20 lt BYLAYER depth 1 | BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-V60-GEN
+A-GENM                       centre (173.75, -109.96) r 0.609 sweep 20 lt BYLAYER depth 1 | BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-V60-GEN
+A-GENM                       centre (172.77, -109.94) r 0.972 sweep 25 lt BYLAYER depth 1 | BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-V60-GEN
+A-GENM                       centre (172.93, -110.14) r 0.849 sweep 50 lt BYLAYER depth 1 | BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-V60-GEN
+A-GENM                       centre (172.66, -108.86) r 0.532 sweep 31 lt BYLAYER depth 1 | BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-V60-GEN
+A-GENM                       centre (173.34, -109.59) r 0.300 sweep 31 lt BYLAYER depth 1 | BED_SINGLE SIZE_URBAN LADDER_COVELO_STORAGE SINGLE BED - CG-02-V60-GEN
+0                            centre (171.57, -113.51) r 0.625 sweep 45 lt ByBlock depth 1 | XREF_PLAN_AR$0$D1-700-45-02
+P-SANR-FIXT                  centre (172.66, -111.46) r 0.320 sweep 89 lt BYLAYER depth 0 | 
+P-SANR-FIXT                  centre (172.66, -111.46) r 0.320 sweep 89 lt BYLAYER depth 0 | 
+P-SANR-FIXT                  centre (173.58, -111.46) r 0.320 sweep 89 lt BYLAYER depth 0 | 
+P-SANR-FIXT                  centre (173.58, -111.46) r 0.320 sweep 89 lt BYLAYER depth 0 | 
+I-FURN                       centre (165.79, -109.27) r 0.609 sweep 20 lt BYLAYER depth 1 | BED_KING SIZE_NO HEADBOARD1 - CG-01 2-13749030-GENERAL ARRANGEMENT PLA
+I-FURN                       centre (165.79, -110.17) r 0.609 sweep 20 lt BYLAYER depth 1 | BED_KING SIZE_NO HEADBOARD1 - CG-01 2-13749030-GENERAL ARRANGEMENT PLA
+A-GENM                       centre (165.79, -109.27) r 0.609 sweep 20 lt BYLAYER depth 1 | BED_KING SIZE_NO HEADBOARD1 - CG-01 2-13749030-GENERAL ARRANGEMENT PLA
+A-GENM                       centre (165.79, -110.17) r 0.609 sweep 20 lt BYLAYER depth 1 | BED_KING SIZE_NO HEADBOARD1 - CG-01 2-13749030-GENERAL ARRANGEMENT PLA
+A-GENM                       centre (164.81, -109.98) r 0.972 sweep 25 lt BYLAYER depth 1 | BED_KING SIZE_NO HEADBOARD1 - CG-01 2-13749030-GENERAL ARRANGEMENT PLA
+A-GENM                       centre (164.97, -109.78) r 0.849 sweep 50 lt BYLAYER depth 1 | BED_KING SIZE_NO HEADBOARD1 - CG-01 2-13749030-GENERAL ARRANGEMENT PLA
+A-GENM                       centre (164.70, -111.05) r 0.532 sweep 31 lt BYLAYER depth 1 | BED_KING SIZE_NO HEADBOARD1 - CG-01 2-13749030-GENERAL ARRANGEMENT PLA
+A-GENM                       centre (165.38, -110.33) r 0.300 sweep 31 lt BYLAYER depth 1 | BED_KING SIZE_NO HEADBOARD1 - CG-01 2-13749030-GENERAL ARRANGEMENT PLA
+
+  0                              door-size  1
+  0                              other      31
+  A-DETL-GENF                    other      42
+  A-DOOR                         door-size  16
+  A-DOOR-HDLN                    door-size  2
+  A-GENM                         door-size  16
+  A-GENM                         other      46
+  E-LITE-EQPM                    other      224
+  I-FURN                         door-size  4
+  I-FURN                         other      92
+  P-SANR-FIXT                    door-size  4
+  P-SANR-FIXT                    other      158
+  Q-CASE                         other      36
+  Q-CASE-HDLN                    other      4
+  Q-SPCQ                         other      724
+  XREF_PLAN_AR$0$I-TOIL-NEWW     other      356

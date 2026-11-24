@@ -1,0 +1,5 @@
+# The pictures the describer, labellers and auditors worked from (94 files, about 26 MB) stay on disk, untracked, as in
+# ../suite_revit/: pictures/INDEX.md lists the describer's, scripts/ re-makes them from the drawing, and
+# audit/draw_box.py (with audit_secret/make_audit_places.py) re-makes the audit close-ups. The marked key is kept.
+*.png
+!disputes/work/key_marked.png

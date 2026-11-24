@@ -1,0 +1,2 @@
+pres3: 38 openings (door 17, window 15, passage 6)  0.5 s
+total 0.7 s -> blind_run_pres3/output_first_mapping/v1/pres3.json

@@ -1,0 +1,5 @@
+pres3                    key  17  detected  18  matched  17  right  17  recall 1.0  precision 0.944  RIGHT 1.0  door: 16/16  passage: 1/1  (optional 20/25 found)
+    extra  pres3-012 passage at [163.784, -116.674] w 0.8
+    wrong  P3-07~pres3-006 kind door/passage width 0.95/0.95 ends 0.142
+    wrong  P3-05~pres3-004 kind door/passage width 1.0/1.0 ends 0.162
+TOTAL key 17 detected 18 matched 17 right 17  recall 1.0  precision 0.944  RIGHT 1.0  (gate: >= 0.80)

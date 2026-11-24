@@ -1,0 +1,354 @@
+frozen door finder 1 on pres3.json: 38 openings, 0.6 s; wall solid 21 parts, 217 strips, 62 gaps (T ends left out), 19 swing arcs, 19 glazing bands
+  the openings of this run are those of the held-out output (v1/pres3.json): True
+pres3: rule (a): wall lines carried across a door opening left out of the wall solid at (169.173, -116.924): 0.900 m, t 0.100 m, owned by a swing
+pres3: rule (a): wall lines carried across a door opening left out of the wall solid at (170.843, -116.924): 0.900 m, t 0.100 m, owned by a swing
+pres3: rule (f): the passage at (169.171, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (169.173, -116.924) (cover 1.00); not an opening
+pres3: rule (f): the passage at (170.846, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (170.843, -116.924) (cover 1.00); not an opening
+frozen door finder 2 on pres3.json: 38 openings, 1.0 s; wall solid 23 parts, 223 strips, 63 gaps (T ends left out), 19 swing arcs, 19 glazing bands
+  the openings of this run are those of the held-out output (v2/pres3.json): True
+  and its extras block (door symbols no opening used, ...) is the held-out one: True
+
+################ what door finder 2 changed against door finder 1 on this drawing (records matched by kind and both ends within 1 mm)
+  pres3-009 / pres3-011 passage 2.000: changed {'confidence': (0.5, 0.6), 'evidence': (['wall gap (cap-end), nothing drawn in it'], ['wall gap (cap-end), nothing drawn in it', 'opening head drawn (dashed lines along both faces)'])}
+  only door finder 1: pres3-016 passage 1.175 (168.5835, -116.6244)-(169.7585, -116.6244) ['wall gap (L-end), nothing drawn in it']
+  only door finder 1: pres3-017 passage 1.175 (171.4335, -116.6244)-(170.2585, -116.6244) ['wall gap (L-end), nothing drawn in it']
+  only door finder 2: pres3-007 door 1.000 (168.6735, -116.9244)-(169.6735, -116.9244) ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'wall lines carried across the opening left out (a door symbol stands in it)']
+  only door finder 2: pres3-008 door 1.000 (170.3435, -116.9244)-(171.3435, -116.9244) ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'wall lines carried across the opening left out (a door symbol stands in it)']
+  the rule log of door finder 2 on this drawing:
+    rule (a): wall lines carried across a door opening left out of the wall solid at (169.173, -116.924): 0.900 m, t 0.100 m, owned by a swing
+    rule (a): wall lines carried across a door opening left out of the wall solid at (170.843, -116.924): 0.900 m, t 0.100 m, owned by a swing
+    rule (f): the passage at (169.171, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (169.173, -116.924) (cover 1.00); not an opening
+    rule (f): the passage at (170.846, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (170.843, -116.924) (cover 1.00); not an opening
+  rule (b)'s floor edge (the minimum rotated rectangle of every kept item): x 146.528-178.120, y -121.702--100.347; the wall solid spans x 152.171-174.575, y -117.775--104.699
+    kept item 990 on layer 0 (no role, read as context): LWPOLYLINE x 146.528-178.120, y -121.702--100.347: the sheet's frame, so the floor's edge is the frame, not the view's crop (x 174.575, y -117.775)
+
+################ scored key openings a finder missed, found not right, or read as another kind
+
+=== door finder 1: P3-05 door (pocket sliding door, drawn exploded (no block), leaf 1.20 m, in the 0.) found as pres3-004 passage w 1.0 ['wall gap (cap-end), nothing drawn in it'] (RIGHT, another kind): (161.2585, -112.7994) -> (161.2585, -111.7994), w 1.000
+    wall solid along the opening at offset -0.05: [1.000-1.000] = 0 % of it
+    wall solid along the opening at offset +0.00: [] = 0 % of it
+    wall solid along the opening at offset +0.05: [1.000-1.000] = 0 % of it
+    wall solid across the middle of the opening (offsets): []
+    no wall-layer fill or line in the opening box
+    GAP (161.0960, -112.7994) -> (161.0960, -111.7994) w 1.000 t 0.175 near 'cap' far 'end' (collinear strip) wall ends 0.100 / 1.462 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: passage open ['wall gap (cap-end), nothing drawn in it']
+      door-layer lines along this gap:
+      LINE A-DOOR item 1245: along +0.2000 to +0.8000 (0.600 m), across -0.0325 (gap half-thickness 0.0875); inside the gap 0.6000 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+      LINE A-DOOR item 1247: along +0.9400 to +2.1400 (1.200 m), across -0.1425 (gap half-thickness 0.0875); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+      LINE A-DOOR item 1249: along +0.9400 to +2.1400 (1.200 m), across -0.1825 (gap half-thickness 0.0875); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+    GAP (161.4210, -112.7994) -> (161.4210, -111.7994) w 1.000 t 0.175 near 'cap' far 'end' (found from both ends) wall ends 0.100 / 0.942 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False
+      wall carries on past the far end for 0.500 m (looked 0.5 m)
+      wall-solid faces along the gap's two faces: left [-0.100-0.000], right [-0.100-0.000, 1.000-1.442, 1.521-4.055] (gap 0-1.000)
+      far face met by the centre line: True; the far material stands out 0.000 / 0.040 m past the two faces
+      -> NO: does not interrupt a wall line (a mouth, or a wall face drawn across)
+      door-layer lines along this gap:
+      LINE A-DOOR item 1247: along +0.9400 to +2.1400 (1.200 m), across +0.1825 (gap half-thickness 0.0875); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+      LINE A-DOOR item 1249: along +0.9400 to +2.1400 (1.200 m), across +0.1425 (gap half-thickness 0.0875); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+    SWING arc on A-DOOR lt=- DASH SMALL item 1497 centre (161.6590, -112.8994) r 0.865 sweep 90.5 ends (162.5240, -112.9070) (161.6590, -112.0344); leaf found for the two readings [True, False]; used in an opening: True
+
+=== door finder 2: P3-05 door (pocket sliding door, drawn exploded (no block), leaf 1.20 m, in the 0.) found as pres3-004 passage w 1.0 ['wall gap (cap-end), nothing drawn in it'] (RIGHT, another kind): (161.2585, -112.7994) -> (161.2585, -111.7994), w 1.000
+    wall solid along the opening at offset -0.05: [1.000-1.000] = 0 % of it
+    wall solid along the opening at offset +0.00: [] = 0 % of it
+    wall solid along the opening at offset +0.05: [1.000-1.000] = 0 % of it
+    wall solid across the middle of the opening (offsets): []
+    no wall-layer fill or line in the opening box
+    GAP (161.0960, -112.7994) -> (161.0960, -111.7994) w 1.000 t 0.175 near 'cap' far 'end' (collinear strip) wall ends 0.100 / 1.462 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: passage open ['wall gap (cap-end), nothing drawn in it']
+      door-layer lines along this gap:
+      LINE A-DOOR item 1245: along +0.2000 to +0.8000 (0.600 m), across -0.0325 (gap half-thickness 0.0875); inside the gap 0.6000 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+      LINE A-DOOR item 1247: along +0.9400 to +2.1400 (1.200 m), across -0.1425 (gap half-thickness 0.0875); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+      LINE A-DOOR item 1249: along +0.9400 to +2.1400 (1.200 m), across -0.1825 (gap half-thickness 0.0875); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+    GAP (161.4210, -112.7994) -> (161.4210, -111.7994) w 1.000 t 0.175 near 'cap' far 'end' (found from both ends) wall ends 0.100 / 0.942 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False; head drawn dashed (rule d): False
+      wall carries on past the far end for 0.500 m (looked 0.5 m)
+      wall-solid faces along the gap's two faces: left [-0.100-0.000], right [-0.100-0.000, 1.000-1.442, 1.521-4.055] (gap 0-1.000)
+      far face met by the centre line: True; the far material stands out 0.000 / 0.040 m past the two faces
+      -> NO: does not interrupt a wall line (a mouth, or a wall face drawn across)
+      door-layer lines along this gap:
+      LINE A-DOOR item 1247: along +0.9400 to +2.1400 (1.200 m), across +0.1825 (gap half-thickness 0.0875); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+      LINE A-DOOR item 1249: along +0.9400 to +2.1400 (1.200 m), across +0.1425 (gap half-thickness 0.0875); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+    SWING arc on A-DOOR lt=- DASH SMALL item 1497 centre (161.6590, -112.8994) r 0.865 sweep 90.5 ends (162.5240, -112.9070) (161.6590, -112.0344); leaf found for the two readings [True, False]; used in an opening: True
+
+=== door finder 1: P3-07 door (pocket sliding door, drawn exploded (no block), leaf 1.00 m, in the 0.) found as pres3-006 passage w 0.95 ['wall gap (cap-end), nothing drawn in it'] (RIGHT, another kind): (161.2585, -108.3744) -> (161.2585, -107.4244), w 0.950
+    wall solid along the opening at offset -0.05: [] = 0 % of it
+    wall solid along the opening at offset +0.00: [] = 0 % of it
+    wall solid along the opening at offset +0.05: [] = 0 % of it
+    wall solid across the middle of the opening (offsets): []
+    no wall-layer fill or line in the opening box
+    GAP (161.1160, -108.3744) -> (161.1160, -107.4244) w 0.950 t 0.215 near 'cap' far 'end' (collinear strip) wall ends 1.262 / 1.262 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: passage open ['wall gap (cap-end), nothing drawn in it']
+      door-layer lines along this gap:
+      LINE A-DOOR item 1259: along +0.2000 to +0.8000 (0.600 m), across -0.0125 (gap half-thickness 0.1075); inside the gap 0.6000 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+      LINE A-DOOR item 1261: along -0.9400 to +0.0600 (1.000 m), across -0.1225 (gap half-thickness 0.1075); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+      LINE A-DOOR item 1263: along -0.9400 to +0.0600 (1.000 m), across -0.1625 (gap half-thickness 0.1075); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+    GAP (161.4210, -107.4244) -> (161.4210, -108.3744) w 0.950 t 0.175 near 'cap' far 'end' (found from both ends) wall ends 0.050 / 0.893 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False
+      wall carries on past the far end for 0.500 m (looked 0.5 m)
+      wall-solid faces along the gap's two faces: left [-1.025-0.000, 0.950-1.241, 1.320-3.854], right [-0.050--0.000] (gap 0-0.950)
+      far face met by the centre line: True; the far material stands out 0.040 / -0.000 m past the two faces
+      -> NO: does not interrupt a wall line (a mouth, or a wall face drawn across)
+      door-layer lines along this gap:
+      LINE A-DOOR item 1261: along +0.8900 to +1.8900 (1.000 m), across -0.1825 (gap half-thickness 0.0875); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+      LINE A-DOOR item 1263: along +0.8900 to +1.8900 (1.000 m), across -0.1425 (gap half-thickness 0.0875); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+    no door-size arc within reach
+
+=== door finder 2: P3-07 door (pocket sliding door, drawn exploded (no block), leaf 1.00 m, in the 0.) found as pres3-006 passage w 0.95 ['wall gap (cap-end), nothing drawn in it'] (RIGHT, another kind): (161.2585, -108.3744) -> (161.2585, -107.4244), w 0.950
+    wall solid along the opening at offset -0.05: [] = 0 % of it
+    wall solid along the opening at offset +0.00: [] = 0 % of it
+    wall solid along the opening at offset +0.05: [] = 0 % of it
+    wall solid across the middle of the opening (offsets): []
+    no wall-layer fill or line in the opening box
+    GAP (161.1160, -108.3744) -> (161.1160, -107.4244) w 0.950 t 0.215 near 'cap' far 'end' (collinear strip) wall ends 1.262 / 1.262 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: passage open ['wall gap (cap-end), nothing drawn in it']
+      door-layer lines along this gap:
+      LINE A-DOOR item 1259: along +0.2000 to +0.8000 (0.600 m), across -0.0125 (gap half-thickness 0.1075); inside the gap 0.6000 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+      LINE A-DOOR item 1261: along -0.9400 to +0.0600 (1.000 m), across -0.1225 (gap half-thickness 0.1075); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+      LINE A-DOOR item 1263: along -0.9400 to +0.0600 (1.000 m), across -0.1625 (gap half-thickness 0.1075); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+    GAP (161.4210, -107.4244) -> (161.4210, -108.3744) w 0.950 t 0.175 near 'cap' far 'end' (found from both ends) wall ends 0.050 / 0.893 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False; head drawn dashed (rule d): False
+      wall carries on past the far end for 0.500 m (looked 0.5 m)
+      wall-solid faces along the gap's two faces: left [-1.025-0.000, 0.950-1.241, 1.320-3.854], right [-0.050--0.000] (gap 0-0.950)
+      far face met by the centre line: True; the far material stands out 0.040 / -0.000 m past the two faces
+      -> NO: does not interrupt a wall line (a mouth, or a wall face drawn across)
+      door-layer lines along this gap:
+      LINE A-DOOR item 1261: along +0.8900 to +1.8900 (1.000 m), across -0.1825 (gap half-thickness 0.0875); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+      LINE A-DOOR item 1263: along +0.8900 to +1.8900 (1.000 m), across -0.1425 (gap half-thickness 0.0875); inside the gap 0.0600 m (needs 0.1); within t/2 + 0.10: True; a swing's leaf: False
+    no door-size arc within reach
+
+=== door finder 1: P3-16 door (hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM; lea) MISSED: (168.6735, -116.9244) -> (169.6735, -116.9244), w 1.000
+    wall solid along the opening at offset -0.05: [0.000-1.000] = 100 % of it
+    wall solid along the opening at offset +0.00: [0.000-1.000] = 100 % of it
+    wall solid along the opening at offset +0.05: [] = 0 % of it
+    wall solid across the middle of the opening (offsets): [-0.050-0.050]
+    LINE along LINE A-WALL item 209 lt=Continuous offset -0.050 from +0.035 to +0.965 (opening 0-1.000): covers 93 %
+    LINE along LINE A-WALL item 212 lt=Continuous offset +0.050 from +0.050 to +0.950 (opening 0-1.000): covers 90 %
+    GAP (166.6335, -117.0744) -> (169.7585, -117.0744) w 3.125 t 0.100 near 'L' far 'end' (found from both ends) wall ends 0.850 / 0.850 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False
+      wall carries on past the far end for 0.500 m (looked 0.5 m)
+      -> NO: width 3.125 outside 0.6-2.75 (far end = wall end)
+    GAP (168.5835, -116.6244) -> (169.7585, -116.6244) w 1.175 t 0.100 near 'L' far 'end' (found from both ends) wall ends 1.850 / 1.850 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: passage open ['wall gap (L-end), nothing drawn in it']
+    GAP (168.4835, -116.9244) -> (166.6335, -116.9244) w 1.850 t 0.100 near 'L' far 'end' (found from both ends) wall ends 1.175 / 1.175 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False
+      wall carries on past the far end for 0.105 m (looked 0.5 m)
+      -> NO: L-corner and the wall does not carry on 0.2 m past the far end
+    SWING arc on A-DOOR lt=- DASH SMALL item 629 centre (170.3785, -116.9744) r 0.930 sweep 59.9 ends (170.8513, -117.7753) (171.3085, -116.9663); leaf found for the two readings [False, False]; used in an opening: False
+      free swing: no leaf drawn toward the open end -> no door from the symbol
+    SWING arc on A-DOOR lt=- DASH SMALL item 652 centre (169.6385, -116.9744) r 0.930 sweep 59.9 ends (168.7085, -116.9663) (169.1657, -117.7753); leaf found for the two readings [False, False]; used in an opening: False
+      free swing: no leaf drawn toward the open end -> no door from the symbol
+
+=== door finder 2: P3-16 door (hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM; lea) found as pres3-007 door w 1.0 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'wall lines carried across the opening left out (a door symbol stands in it)'] (RIGHT): (168.6735, -116.9244) -> (169.6735, -116.9244), w 1.000
+    wall solid along the opening at offset -0.05: [] = 0 % of it
+    wall solid along the opening at offset +0.00: [] = 0 % of it
+    wall solid along the opening at offset +0.05: [] = 0 % of it
+    wall solid across the middle of the opening (offsets): []
+    LINE along LINE A-WALL item 209 lt=Continuous offset -0.050 from +0.035 to +0.965 (opening 0-1.000): covers 93 %
+    LINE along LINE A-WALL item 212 lt=Continuous offset +0.050 from +0.050 to +0.950 (opening 0-1.000): covers 90 %
+    rule (a): the strip (169.6235, -116.9244) -> (168.7235, -116.9244) (0.900 m, t 0.100) was left out of the wall solid, owned by a swing
+    GAP (168.6735, -116.9244) -> (169.6735, -116.9244) w 1.000 t 0.100 near 'cap' far 'end' (collinear strip) wall ends 0.090 / 0.090 m
+      swings 1, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: door hinged single ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'wall lines carried across the opening left out (a door symbol stands in it)']
+    GAP (166.6335, -117.0744) -> (169.7585, -117.0744) w 3.125 t 0.100 near 'L' far 'end' (found from both ends) wall ends 0.850 / 0.850 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False; head drawn dashed (rule d): False
+      wall carries on past the far end for 0.500 m (looked 0.5 m)
+      -> NO: width 3.125 outside 0.6-2.75 (far end = wall end)
+    GAP (168.5835, -116.6244) -> (169.7585, -116.6244) w 1.175 t 0.100 near 'L' far 'end' (found from both ends) wall ends 1.850 / 1.850 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: passage open ['wall gap (L-end), nothing drawn in it']
+    GAP (168.4835, -116.9244) -> (166.6335, -116.9244) w 1.850 t 0.100 near 'L' far 'end' (found from both ends) wall ends 0.090 / 0.090 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False; head drawn dashed (rule d): False
+      -> NO: stub to stub (wall ends 0.090 / 0.090 m, under 0.3) and no frame / own wall ends
+    SWING arc on A-DOOR lt=- DASH SMALL item 629 centre (170.3785, -116.9744) r 0.930 sweep 59.9 ends (170.8513, -117.7753) (171.3085, -116.9663); leaf found for the two readings [False, False]; used in an opening: True
+    SWING arc on A-DOOR lt=- DASH SMALL item 652 centre (169.6385, -116.9744) r 0.930 sweep 59.9 ends (168.7085, -116.9663) (169.1657, -117.7753); leaf found for the two readings [False, False]; used in an opening: True
+
+=== door finder 1: P3-17 door (hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM (rot) MISSED: (170.3435, -116.9244) -> (171.3435, -116.9244), w 1.000
+    wall solid along the opening at offset -0.05: [0.000-1.000] = 100 % of it
+    wall solid along the opening at offset +0.00: [0.000-1.000] = 100 % of it
+    wall solid along the opening at offset +0.05: [] = 0 % of it
+    wall solid across the middle of the opening (offsets): [-0.050-0.050]
+    LINE along LINE A-WALL item 221 lt=Continuous offset -0.050 from +0.035 to +0.965 (opening 0-1.000): covers 93 %
+    LINE along LINE A-WALL item 224 lt=Continuous offset +0.050 from +0.050 to +0.950 (opening 0-1.000): covers 90 %
+    GAP (171.5335, -116.9244) -> (173.3835, -116.9244) w 1.850 t 0.100 near 'L' far 'end' (found from both ends) wall ends 1.175 / 1.175 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False
+      wall carries on past the far end for 0.105 m (looked 0.5 m)
+      -> NO: L-corner and the wall does not carry on 0.2 m past the far end
+    GAP (171.4335, -116.6244) -> (170.2585, -116.6244) w 1.175 t 0.100 near 'L' far 'end' (found from both ends) wall ends 1.850 / 1.850 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: passage open ['wall gap (L-end), nothing drawn in it']
+    GAP (173.3835, -117.0744) -> (170.2585, -117.0744) w 3.125 t 0.100 near 'L' far 'end' (found from both ends) wall ends 0.850 / 0.850 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False
+      wall carries on past the far end for 0.500 m (looked 0.5 m)
+      -> NO: width 3.125 outside 0.6-2.75 (far end = wall end)
+    SWING arc on A-DOOR lt=- DASH SMALL item 629 centre (170.3785, -116.9744) r 0.930 sweep 59.9 ends (170.8513, -117.7753) (171.3085, -116.9663); leaf found for the two readings [False, False]; used in an opening: False
+      free swing: no leaf drawn toward the open end -> no door from the symbol
+    SWING arc on A-DOOR lt=- DASH SMALL item 652 centre (169.6385, -116.9744) r 0.930 sweep 59.9 ends (168.7085, -116.9663) (169.1657, -117.7753); leaf found for the two readings [False, False]; used in an opening: False
+      free swing: no leaf drawn toward the open end -> no door from the symbol
+
+=== door finder 2: P3-17 door (hinged unit door, block UNIT_DOOR_SWING_1_SOLID - D01_1000X2250MM (rot) found as pres3-008 door w 1.0 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'wall lines carried across the opening left out (a door symbol stands in it)'] (RIGHT): (170.3435, -116.9244) -> (171.3435, -116.9244), w 1.000
+    wall solid along the opening at offset -0.05: [] = 0 % of it
+    wall solid along the opening at offset +0.00: [] = 0 % of it
+    wall solid along the opening at offset +0.05: [] = 0 % of it
+    wall solid across the middle of the opening (offsets): []
+    LINE along LINE A-WALL item 221 lt=Continuous offset -0.050 from +0.035 to +0.965 (opening 0-1.000): covers 93 %
+    LINE along LINE A-WALL item 224 lt=Continuous offset +0.050 from +0.050 to +0.950 (opening 0-1.000): covers 90 %
+    rule (a): the strip (171.2935, -116.9244) -> (170.3935, -116.9244) (0.900 m, t 0.100) was left out of the wall solid, owned by a swing
+    GAP (170.3435, -116.9244) -> (171.3435, -116.9244) w 1.000 t 0.100 near 'cap' far 'end' (collinear strip) wall ends 0.085 / 0.090 m
+      swings 1, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: door hinged single ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'wall lines carried across the opening left out (a door symbol stands in it)']
+    GAP (173.3835, -117.0744) -> (170.2585, -117.0744) w 3.125 t 0.100 near 'L' far 'end' (found from both ends) wall ends 0.850 / 0.850 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False; head drawn dashed (rule d): False
+      wall carries on past the far end for 0.500 m (looked 0.5 m)
+      -> NO: width 3.125 outside 0.6-2.75 (far end = wall end)
+    GAP (171.4335, -116.6244) -> (170.2585, -116.6244) w 1.175 t 0.100 near 'L' far 'end' (found from both ends) wall ends 1.850 / 1.850 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: passage open ['wall gap (L-end), nothing drawn in it']
+    GAP (171.5335, -116.9244) -> (173.3835, -116.9244) w 1.850 t 0.100 near 'L' far 'end' (found from both ends) wall ends 0.090 / 0.090 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False; head drawn dashed (rule d): False
+      -> NO: stub to stub (wall ends 0.090 / 0.090 m, under 0.3) and no frame / own wall ends
+    SWING arc on A-DOOR lt=- DASH SMALL item 629 centre (170.3785, -116.9744) r 0.930 sweep 59.9 ends (170.8513, -117.7753) (171.3085, -116.9663); leaf found for the two readings [False, False]; used in an opening: True
+    SWING arc on A-DOOR lt=- DASH SMALL item 652 centre (169.6385, -116.9744) r 0.930 sweep 59.9 ends (168.7085, -116.9663) (169.1657, -117.7753); leaf found for the two readings [False, False]; used in an opening: True
+
+################ detections the key does not list (extras)
+
+=== door finder 1: pres3-010 passage w 0.8 (163.3835, -116.6744) -> (164.1835, -116.6744) t 0.2 ['wall gap (cap-end), nothing drawn in it']
+    GAP (163.3835, -116.6744) -> (164.1835, -116.6744) w 0.800 t 0.200 near 'cap' far 'end' (found from both ends) wall ends 1.875 / 1.875 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: passage open ['wall gap (cap-end), nothing drawn in it']
+    end a (163.3835, -116.6744) stands on a wall-solid part: bounds x 152.171-174.575 y -117.775--114.325, area 5.643 m2
+    end b (164.1835, -116.6744) stands on a wall-solid part: bounds x 152.171-174.575 y -117.775--114.325, area 5.643 m2
+    in the gap on ignored layer A-ANNO-NOTE: 1 item(s) of 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GEN
+    in the gap on ignored layer M-EQPM: 1 item(s) of FHC 02 - Type 1-2794844-GENERAL ARRANGEMENT PLAN
+
+=== door finder 1: pres3-016 passage w 1.175 (168.5835, -116.6244) -> (169.7585, -116.6244) t 0.1 ['wall gap (L-end), nothing drawn in it']
+    GAP (168.5835, -116.6244) -> (169.7585, -116.6244) w 1.175 t 0.100 near 'L' far 'end' (found from both ends) wall ends 1.850 / 1.850 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: passage open ['wall gap (L-end), nothing drawn in it']
+    end a (168.5835, -116.6244) stands on a wall-solid part: bounds x 152.171-174.575 y -117.775--114.325, area 5.643 m2
+    end b (169.7585, -116.6244) stands on a wall-solid part: bounds x 152.171-174.575 y -117.775--114.325, area 5.643 m2
+
+=== door finder 1: pres3-017 passage w 1.175 (171.4335, -116.6244) -> (170.2585, -116.6244) t 0.1 ['wall gap (L-end), nothing drawn in it']
+    GAP (171.4335, -116.6244) -> (170.2585, -116.6244) w 1.175 t 0.100 near 'L' far 'end' (found from both ends) wall ends 1.850 / 1.850 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: passage open ['wall gap (L-end), nothing drawn in it']
+    end a (171.4335, -116.6244) stands on a wall-solid part: bounds x 152.171-174.575 y -117.775--114.325, area 5.643 m2
+    end b (170.2585, -116.6244) stands on a wall-solid part: bounds x 152.171-174.575 y -117.775--114.325, area 5.643 m2
+
+=== door finder 2: pres3-012 passage w 0.8 (163.3835, -116.6744) -> (164.1835, -116.6744) t 0.2 ['wall gap (cap-end), nothing drawn in it']
+    GAP (163.3835, -116.6744) -> (164.1835, -116.6744) w 0.800 t 0.200 near 'cap' far 'end' (found from both ends) wall ends 1.875 / 1.875 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: passage open ['wall gap (cap-end), nothing drawn in it']
+    end a (163.3835, -116.6744) stands on a wall-solid part: bounds x 152.171-168.673 y -117.775--114.325, area 4.423 m2
+    end b (164.1835, -116.6744) stands on a wall-solid part: bounds x 152.171-168.673 y -117.775--114.325, area 4.423 m2
+    in the gap on ignored layer A-ANNO-NOTE: 1 item(s) of 25-0314 MARRIOTT RIVERSIDE HOTEL_ARC_R24_rvt-1-GEN
+    in the gap on ignored layer M-EQPM: 1 item(s) of FHC 02 - Type 1-2794844-GENERAL ARRANGEMENT PLAN
+
+  door finder 2 dropped these passages as recess mouths (rule f):
+    rule (f): the passage at (169.171, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (169.173, -116.924) (cover 1.00); not an opening
+    rule (f): the passage at (170.846, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (170.843, -116.924) (cover 1.00); not an opening
+
+################ optional key entries (not counted either way) that no finder found, or found at another width
+  door finder 1: optional found 20 of 25
+  door finder 2: optional found 20 of 25
+  the two finders found the same optional entries with the same records (ids apart): True
+
+=== door finder 2: P3-18 door (folding door of a built-in cupboard, four 0.50 m panels in two folding) NOT FOUND: (159.0085, -114.4744) -> (161.0085, -114.4744), w 2.000
+    wall solid along the opening at offset -0.05: [] = 0 % of it
+    wall solid along the opening at offset +0.00: [] = 0 % of it
+    wall solid along the opening at offset +0.05: [] = 0 % of it
+    wall solid across the middle of the opening (offsets): [-0.500--0.400]
+    no wall-layer fill or line in the opening box
+    GAP (161.0085, -114.5244) -> (159.0085, -114.5244) w 2.000 t 0.100 near 'L' far 'end' (found from both ends) wall ends 1.625 / 1.625 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False; head drawn dashed (rule d): False
+      wall carries on past the far end for 0.105 m (looked 0.5 m)
+      -> NO: L-corner and the wall does not carry on 0.2 m past the far end
+    GAP (164.6085, -114.0619) -> (159.0085, -114.0619) w 5.600 t 0.125 near 'L' far 'end' (found from both ends) wall ends 1.800 / 1.800 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False; head drawn dashed (rule d): False
+      wall carries on past the far end for 0.105 m (looked 0.5 m)
+      -> NO: width 5.600 outside 0.6-2.75 (far end = wall end)
+    SWING arc on A-DOOR lt=- DASH SMALL item 1343 centre (161.0285, -116.5244) r 0.700 sweep 90.5 ends (160.3285, -116.5244) (161.0346, -115.8245); leaf found for the two readings [False, True]; used in an opening: True
+    SWING arc on A-DOOR lt=- DASH SMALL item 1497 centre (161.6590, -112.8994) r 0.865 sweep 90.5 ends (162.5240, -112.9070) (161.6590, -112.0344); leaf found for the two readings [True, False]; used in an opening: True
+
+=== door finder 2: P3-22 door (double service door D22 cut by the view crop (second leaf hinged outsi) found as pres3-020 w 0.9 ['swing arc + leaf on A-DOOR', 'ends: wall end']: (173.4835, -116.6244) -> (175.2835, -116.6244), w 1.800
+    wall solid along the opening at offset -0.05: [] = 0 % of it
+    wall solid along the opening at offset +0.00: [] = 0 % of it
+    wall solid along the opening at offset +0.05: [] = 0 % of it
+    wall solid across the middle of the opening (offsets): [-0.600--0.400]
+    no wall-layer fill or line in the opening box
+    GAP (171.5335, -116.9244) -> (173.3835, -116.9244) w 1.850 t 0.100 near 'L' far 'end' (found from both ends) wall ends 0.090 / 0.090 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False; head drawn dashed (rule d): False
+      -> NO: stub to stub (wall ends 0.090 / 0.090 m, under 0.3) and no frame / own wall ends
+    SWING arc on A-DOOR lt=- DASH SMALL item 697 centre (173.5185, -116.5744) r 0.865 sweep 35.5 ends (174.3835, -116.5820) (174.2271, -116.0783); leaf found for the two readings [True, False]; used in an opening: True
+    SWING arc on A-DOOR lt=- DASH SMALL item 710 centre (175.2485, -116.5744) r 0.865 sweep 35.5 ends (174.5399, -116.0783) (174.3835, -116.5820); leaf found for the two readings [False, False]; used in an opening: False
+      free swing: which end is the closed leaf is undecided (no leaf found, or a tie) -> no door from the symbol
+      reading closed (174.5399, -116.0783) / open (174.3835, -116.5820): the open end lies 3.7363 m from the floor's edge (rule b reads a cut swing within 0.02)
+      reading closed (174.3835, -116.5820) / open (174.5399, -116.0783): the open end lies 3.5799 m from the floor's edge (rule b reads a cut swing within 0.02)
+
+=== door finder 2: P3-23 door (double service door D22 cut by the view crop (second leaf hinged outsi) found as pres3-019 w 0.9 ['swing arc + leaf on A-DOOR', 'ends: wall end']: (173.4835, -114.5244) -> (175.2835, -114.5244), w 1.800
+    wall solid along the opening at offset -0.05: [] = 0 % of it
+    wall solid along the opening at offset +0.00: [] = 0 % of it
+    wall solid along the opening at offset +0.05: [] = 0 % of it
+    wall solid across the middle of the opening (offsets): [0.400-0.600]
+    no wall-layer fill or line in the opening box
+    no gap found by the finder on this line
+    SWING arc on A-DOOR lt=- DASH SMALL item 654 centre (175.2485, -114.5744) r 0.865 sweep 35.5 ends (174.3835, -114.5669) (174.5399, -115.0706); leaf found for the two readings [False, False]; used in an opening: False
+      free swing: which end is the closed leaf is undecided (no leaf found, or a tie) -> no door from the symbol
+      reading closed (174.3835, -114.5669) / open (174.5399, -115.0706): the open end lies 3.5799 m from the floor's edge (rule b reads a cut swing within 0.02)
+      reading closed (174.5399, -115.0706) / open (174.3835, -114.5669): the open end lies 3.7363 m from the floor's edge (rule b reads a cut swing within 0.02)
+    SWING arc on A-DOOR lt=- DASH SMALL item 667 centre (173.5185, -114.5744) r 0.865 sweep 35.5 ends (174.2271, -115.0706) (174.3835, -114.5669); leaf found for the two readings [False, True]; used in an opening: True
+
+=== door finder 2: P3-24 passage (open side of a room (no wall, nothing drawn)) NOT FOUND: (170.1085, -111.0094) -> (171.3435, -111.0094), w 1.235
+    wall solid along the opening at offset -0.05: [] = 0 % of it
+    wall solid along the opening at offset +0.00: [] = 0 % of it
+    wall solid along the opening at offset +0.05: [] = 0 % of it
+    wall solid across the middle of the opening (offsets): []
+    no wall-layer fill or line in the opening box
+    GAP (171.3435, -111.0094) -> (170.1085, -111.0088) w 1.235 t 0.100 near 'cap' far 'end' (found from both ends) wall ends 0.750 / 0.750 m
+      swings 0, glazing bands 0 (+0 running on), panels [], frame pieces inside 0, read as: nothing  []
+      frame drawn (door-layer lines across the wall at both ends): False; head drawn dashed (rule d): False
+      wall carries on past the far end for 0.205 m (looked 0.5 m)
+      wall-solid faces along the gap's two faces: left [-0.750--0.000], right [-2.940-0.000] (gap 0-1.235)
+      far face met by the centre line: True; the far material stands out 2.950 / 1.941 m past the two faces
+      -> NO: does not interrupt a wall line (a mouth, or a wall face drawn across)
+    no door-size arc within reach
+
+=== P3-25 window (fixed curtain-wall glazing, facet south of bay W (dining are): (151.1231, -113.7184) -> (152.2938, -114.8891), w 1.656
+    BAND (152.2585, -114.8537) -> (151.1585, -113.7537) length 1.556, layers ['A-GLAZ-CURT', 'A-GLAZ-CWMG'], used by a gap: False
+      wall solid along its line from 0.4 m before to 0.4 m after: [-0.177--0.050] (band 0-1.556); wall end found at its start: True, at its end: False
+      ends: ['wall', None]
+      -> no bay: an end is neither a wall end nor a post-less glass corner, or both are corners
+
+=== P3-26 window (fixed curtain-wall glazing, facet middle of bay W (dining ar): (151.1085, -113.6830) -> (151.1085, -110.1659), w 3.517
+    BAND (151.1310, -113.6830) -> (151.1310, -110.1659) length 3.517, layers ['A-GLAZ-CURT', 'A-GLAZ-CWMG'], used by a gap: False
+      wall solid along its line from 0.4 m before to 0.4 m after: [] (band 0-3.517); wall end found at its start: False, at its end: False
+      ends: [None, None]
+      -> no bay: an end is neither a wall end nor a post-less glass corner, or both are corners
+
+=== P3-27 window (fixed curtain-wall glazing, facet north of bay W (dining are): (151.1231, -110.1305) -> (152.2938, -108.9598), w 1.656
+    BAND (151.1585, -110.0951) -> (152.2585, -108.9951) length 1.556, layers ['A-GLAZ-CURT', 'A-GLAZ-CWMG'], used by a gap: False
+      wall solid along its line from 0.4 m before to 0.4 m after: [1.606-1.732] (band 0-1.556); wall end found at its start: False, at its end: True
+      ends: [None, 'wall']
+      -> no bay: an end is neither a wall end nor a post-less glass corner, or both are corners
+
+################ scored key openings found right and of the key's kind (for comparison)
+  P3-01 (door 0.775): door finder 1 pres3-003 door hinged single w 0.775 ends off 0.000 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR'] | door finder 2 pres3-003 door hinged single w 0.775 ends off 0.000 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR']
+  P3-02 (door 0.8): door finder 1 pres3-002 door hinged single w 0.800 ends off 0.000 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR'] | door finder 2 pres3-002 door hinged single w 0.800 ends off 0.000 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR']
+  P3-03 (door 0.8): door finder 1 pres3-008 door hinged single w 0.800 ends off 0.000 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR'] | door finder 2 pres3-010 door hinged single w 0.800 ends off 0.000 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR']
+  P3-04 (passage 2.0): door finder 1 pres3-009 passage open w 2.000 ends off 0.000 ['wall gap (cap-end), nothing drawn in it'] | door finder 2 pres3-011 passage open w 2.000 ends off 0.000 ['wall gap (cap-end), nothing drawn in it', 'opening head drawn (dashed lines along both faces)']
+  P3-06 (door 0.935): door finder 1 pres3-005 door hinged single w 0.935 ends off 0.000 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'both wall faces drawn on across the gap (low wall or sill)'] | door finder 2 pres3-005 door hinged single w 0.935 ends off 0.000 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'both wall faces drawn on across the gap (low wall or sill)']
+  P3-08 (door 1.8): door finder 1 pres3-001 door hinged double w 1.800 ends off 0.000 ['wall gap (cap-end)', '2 swing arc(s)', 'arc on A-DOOR'] | door finder 2 pres3-001 door hinged double w 1.800 ends off 0.000 ['wall gap (cap-end)', '2 swing arc(s)', 'arc on A-DOOR']
+  P3-09 (door 1.1): door finder 1 pres3-014 door pocket sliding w 1.100 ends off 0.055 ['wall gap (cap-end)', 'pocket line on A-DOOR', 'sliding panel on A-DOOR'] | door finder 2 pres3-016 door pocket sliding w 1.100 ends off 0.055 ['wall gap (cap-end)', 'pocket line on A-DOOR', 'sliding panel on A-DOOR']
+  P3-10 (door 1.1): door finder 1 pres3-013 door pocket sliding w 1.100 ends off 0.055 ['wall gap (cap-end)', 'pocket line on A-DOOR', 'sliding panel on A-DOOR'] | door finder 2 pres3-015 door pocket sliding w 1.100 ends off 0.055 ['wall gap (cap-end)', 'pocket line on A-DOOR', 'sliding panel on A-DOOR']
+  P3-11 (door 1.1): door finder 1 pres3-011 door pocket sliding w 1.100 ends off 0.000 ['wall gap (cap-end)', 'pocket line on A-DOOR', 'pocket panel on A-DOOR'] | door finder 2 pres3-013 door pocket sliding w 1.100 ends off 0.000 ['wall gap (cap-end)', 'pocket line on A-DOOR', 'pocket panel on A-DOOR']
+  P3-12 (door 0.935): door finder 1 pres3-007 door hinged single w 0.935 ends off 0.000 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'both wall faces drawn on across the gap (low wall or sill)'] | door finder 2 pres3-009 door hinged single w 0.935 ends off 0.000 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'both wall faces drawn on across the gap (low wall or sill)']
+  P3-13 (door 0.8987): door finder 1 pres3-012 door pocket sliding w 0.899 ends off 0.094 ['wall gap (cap-end)', 'pocket panel on I-DIMS'] | door finder 2 pres3-014 door pocket sliding w 0.899 ends off 0.094 ['wall gap (cap-end)', 'pocket panel on I-DIMS']
+  P3-14 (door 1.8): door finder 1 pres3-018 door hinged double w 1.800 ends off 0.000 ['wall gap (L-end)', '2 swing arc(s)', 'arc on A-DOOR'] | door finder 2 pres3-018 door hinged double w 1.800 ends off 0.000 ['wall gap (L-end)', '2 swing arc(s)', 'arc on A-DOOR']
+  P3-15 (door 0.85): door finder 1 pres3-015 door hinged single w 0.850 ends off 0.050 ['wall gap (L-end)', '1 swing arc(s)', 'arc on A-DOOR'] | door finder 2 pres3-017 door hinged single w 0.850 ends off 0.050 ['wall gap (L-end)', '1 swing arc(s)', 'arc on A-DOOR']
+  P3-16 (door 1.0): door finder 2 pres3-007 door hinged single w 1.000 ends off 0.000 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'wall lines carried across the opening left out (a door symbol stands in it)']
+  P3-17 (door 1.0): door finder 2 pres3-008 door hinged single w 1.000 ends off 0.000 ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'wall lines carried across the opening left out (a door symbol stands in it)']

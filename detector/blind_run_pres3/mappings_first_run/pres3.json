@@ -1,0 +1,60 @@
+{
+  "cache": "pres3",
+  "units": "mm",
+  "floors": {
+    "pres3": "pres3"
+  },
+  "layers": {
+    "wall": [
+      "A-WALL",
+      "A-WALL-PATT"
+    ],
+    "column": [
+      "S-COLS"
+    ],
+    "glass": [
+      "A-GLAZ-CURT",
+      "A-GLAZ-CWMG",
+      "XREF_PLAN_AR$0$I-GLAZ-FULL"
+    ],
+    "door": [
+      "A-DOOR",
+      "A-DOOR-FRAM",
+      "A-DOOR-HDLN"
+    ],
+    "stair": [
+      "S-STRS",
+      "S-STRS-MBND"
+    ],
+    "ignore": [
+      "A-ANNO-DIMS",
+      "A-ANNO-IDEN",
+      "A-ANNO-NOTE",
+      "A-DETL-GENF",
+      "A-FLOR",
+      "A-GENM",
+      "A-GENM-HDLN",
+      "Defpoints",
+      "E-LITE-EQPM",
+      "G-IMPT",
+      "I-FURN",
+      "I-FURN-CHAR",
+      "I-FURN-FREE",
+      "ID-LOOSE",
+      "ID-LOOSE2",
+      "M-EQPM",
+      "P-SANR-FIXT",
+      "Q-CASE",
+      "Q-CASE-HDLN",
+      "Q-SPCQ",
+      "S-GRID",
+      "S-GRID-IDEN",
+      "XREF_PLAN_AR$0$A-WALL",
+      "XREF_PLAN_AR$0$I-DETL-PATT",
+      "XREF_PLAN_AR$0$I-FLOR-LEVL",
+      "XREF_PLAN_AR$0$I-TOIL-NEWW",
+      "XREF_PLAN_AR$0$I-WALL-PRHT",
+      "XREF_PLAN_AR$0$WIPEOUT"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+42 entries; {'door': 16, 'passage': 1, 'door (optional)': 6, 'passage (optional)': 1, 'window (optional)': 18}
+L3-01 PL-01  door     SCOR w 0.7750 a [157.3085, -116.5744] b [157.3085, -115.7994]  hinged single door, leaf 0.70 (block DOOR_SWING_1_SOLID - 80
+L3-02 PL-02  door     SCOR w 0.8000 a [157.3085, -113.7994] b [157.3085, -112.9994]  hinged single door, leaf 0.70 (block DOOR_SWING_1_SOLID - 80
+L3-03 PL-03  door     SCOR w 0.8000 a [161.0585, -116.5744] b [161.0585, -115.7744]  hinged single door, leaf 0.70 (block DOOR_SWING_1_SOLID - 80
+L3-04 PL-05  passage  SCOR w 2.0000 a [159.0085, -112.8994] b [161.0085, -112.8994]  doorless opening under a head (dashed rectangle on A-DETL)
+L3-05 PL-06  door     SCOR w 1.0000 a [161.2585, -112.7994] b [161.2585, -111.7994]  pocket sliding door, leaf 1.20 (exploded)
+L3-06 PL-07  door     SCOR w 0.9350 a [161.624, -112.9494] b [162.559, -112.9494]  hinged single door, leaf 0.865 (exploded)
+L3-07 PL-08  door     SCOR w 0.9500 a [161.2585, -108.3744] b [161.2585, -107.4244]  pocket sliding door, leaf 1.00 (exploded)
+L3-08 PL-09  door     SCOR w 1.8000 a [162.7335, -114.5244] b [164.5335, -114.5244]  double swing door, two leaves 0.865 (block DOOR_SWING_DOUBLE
+L3-09 PL-10  door     SCOR w 1.1000 a [166.2863, -112.8494] b [166.2863, -111.7494]  pocket sliding door, leaf 1.00 (block DOOR_SLIDING_CAVITY_1_
+L3-10 PL-11  door     SCOR w 1.1000 a [166.9977, -110.2744] b [168.0977, -110.2744]  pocket sliding door, leaf 1.00 (block DOOR_SLIDING_CAVITY_1_
+L3-11 PL-14  door     SCOR w 1.1000 a [170.0085, -114.0994] b [170.0085, -112.9994]  pocket sliding door, leaf 1.00 (block DOOR_SLIDING_CAVITY_1_
+L3-12 PL-15  door     SCOR w 0.9350 a [170.171, -114.5244] b [171.106, -114.5244]  hinged single door, leaf 0.865 (exploded), second door of be
+L3-13 PL-16  door?    SCOR w 0.8987 a [171.3498, -113.4594] b [171.3498, -112.5607]  sliding door (a 1.00 x 0.03 m panel on I-DIMS drawn half ope
+L3-14 PL-19  door     SCOR w 1.8000 a [164.7335, -114.5244] b [166.5335, -114.5244]  double swing service door, two leaves 0.865 (block SERVICE_S
+L3-15 PL-20  door     SCOR w 0.8500 a [165.6835, -116.6244] b [166.5335, -116.6244]  single swing service door, leaf 0.78 (block SERVICE_DOOR_SWI
+L3-16 PL-21  door     SCOR w 1.0000 a [168.6735, -116.9244] b [169.6735, -116.9244]  single swing unit door, leaf 0.80 drawn to the crop (block U
+L3-17 PL-22  door     SCOR w 1.0000 a [170.3435, -116.9244] b [171.3435, -116.9244]  single swing unit door, leaf 0.80 drawn to the crop (block U
+L3-18 PL-04  door     opt  w 2.0000 a [159.0085, -114.4744] b [161.0085, -114.4744]  folding door, four 0.50 m panels in two pairs (layer 0), cup
+L3-19 PL-12  door     opt  w 0.7000 a [168.3537, -109.4994] b [168.3537, -108.7994]  glass swing door 0.70 in a glass screen (block IN_SHOWER DOO
+L3-20 PL-13  door     opt  w 0.7000 a [168.3537, -108.6994] b [168.3537, -107.9994]  glass swing door 0.70 in a glass screen (block IN_SHOWER DOO
+L3-21 PL-17  door     opt  w 0.7000 a [171.4935, -113.5094] b [172.1935, -113.5094]  glass swing door, leaf 0.625 on hinge pieces (layer-0 block 
+L3-22 PL-18  passage  opt  w 1.2350 a [170.1085, -111.0094] b [171.3435, -111.0094]  open side of a room (nothing drawn across)
+L3-23 PL-23  door     opt  w 1.8000 a [173.4835, -116.6244] b [175.2835, -116.6244]  double swing service door (block SERVICE_SWING_DOUBLE - D22 
+L3-24 PL-24  door     opt  w 1.8000 a [173.4835, -114.5244] b [175.2835, -114.5244]  double swing service door (block SERVICE_SWING_DOUBLE - D22 
+L3-25 PL-25  window   opt  w 1.6556 a [151.1231, -113.7183] b [152.2939, -114.8891]  fixed curtain-wall glazing, bay W south facet (pane 1.556)
+L3-26 PL-26  window   opt  w 3.5171 a [151.1085, -113.683] b [151.1085, -110.1659]  fixed curtain-wall glazing, bay W middle facet (pane 3.517)
+L3-27 PL-27  window   opt  w 1.6556 a [151.1231, -110.1305] b [152.2939, -108.9597]  fixed curtain-wall glazing, bay W north facet (pane 1.556)
+L3-28 PL-28  window   opt  w 0.8072 a [153.3443, -106.2874] b [153.5531, -105.5077]  fixed curtain-wall glazing, bay N1 west facet (pane 0.707)
+L3-29 PL-29  window   opt  w 1.4172 a [153.5764, -105.4774] b [154.8037, -104.7687]  fixed curtain-wall glazing, bay N1 middle facet (pane 1.417)
+L3-30 PL-30  window   opt  w 0.8071 a [154.8416, -104.7637] b [155.6212, -104.9725]  fixed curtain-wall glazing, bay N1 east facet (pane 0.707)
+L3-31 PL-31  window   opt  w 0.8072 a [157.7193, -106.2874] b [157.9281, -105.5077]  fixed curtain-wall glazing, bay N2 west facet (pane 0.707)
+L3-32 PL-32  window   opt  w 1.4172 a [157.9514, -105.4774] b [159.1787, -104.7687]  fixed curtain-wall glazing, bay N2 middle facet (pane 1.417)
+L3-33 PL-33  window   opt  w 0.8071 a [159.2166, -104.7637] b [159.9962, -104.9725]  fixed curtain-wall glazing, bay N2 east facet (pane 0.707)
+L3-34 PL-34  window   opt  w 0.8072 a [162.0943, -106.2874] b [162.3031, -105.5077]  fixed curtain-wall glazing, bay N3 west facet (pane 0.707)
+L3-35 PL-35  window   opt  w 1.4172 a [162.3264, -105.4774] b [163.5537, -104.7687]  fixed curtain-wall glazing, bay N3 middle facet (pane 1.417)
+L3-36 PL-36  window   opt  w 0.8071 a [163.5916, -104.7637] b [164.3712, -104.9725]  fixed curtain-wall glazing, bay N3 east facet (pane 0.707)
+L3-37 PL-37  window   opt  w 0.8072 a [166.4693, -106.2874] b [166.6781, -105.5077]  fixed curtain-wall glazing, bay N4 west facet (pane 0.707)
+L3-38 PL-38  window   opt  w 1.4172 a [166.7014, -105.4774] b [167.9287, -104.7687]  fixed curtain-wall glazing, bay N4 middle facet (pane 1.417)
+L3-39 PL-39  window   opt  w 0.8071 a [167.9666, -104.7637] b [168.7462, -104.9725]  fixed curtain-wall glazing, bay N4 east facet (pane 0.707)
+L3-40 PL-40  window   opt  w 0.8072 a [170.8443, -106.2874] b [171.0531, -105.5077]  fixed curtain-wall glazing, bay N5 west facet (pane 0.707)
+L3-41 PL-41  window   opt  w 1.4172 a [171.0764, -105.4774] b [172.3037, -104.7687]  fixed curtain-wall glazing, bay N5 middle facet (pane 1.417)
+L3-42 PL-42  window   opt  w 0.8071 a [172.3416, -104.7637] b [173.1212, -104.9725]  fixed curtain-wall glazing, bay N5 east facet (pane 0.707)

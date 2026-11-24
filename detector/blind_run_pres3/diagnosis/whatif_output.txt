@@ -1,0 +1,60 @@
+
+== door finder 1: the drawing as it is (the held-out run)
+   15 of 17 right, 15 found, 13 of the key's kind, 3 not in the key, optional found 20/25
+   missed: P3-16, P3-17
+   not in the key: passage 0.800 at (163.78, -116.67), passage 1.175 at (169.17, -116.62), passage 1.175 at (170.85, -116.62)
+   P3-05: passage open w 1.000 (key 1.000) RIGHT, another kind  ['wall gap (cap-end), nothing drawn in it']
+   P3-07: passage open w 0.950 (key 0.950) RIGHT, another kind  ['wall gap (cap-end), nothing drawn in it']
+   P3-16: not found
+   P3-17: not found
+
+== door finder 2: the drawing as it is (the held-out run)
+pres3: rule (a): wall lines carried across a door opening left out of the wall solid at (169.173, -116.924): 0.900 m, t 0.100 m, owned by a swing
+pres3: rule (a): wall lines carried across a door opening left out of the wall solid at (170.843, -116.924): 0.900 m, t 0.100 m, owned by a swing
+pres3: rule (f): the passage at (169.171, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (169.173, -116.924) (cover 1.00); not an opening
+pres3: rule (f): the passage at (170.846, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (170.843, -116.924) (cover 1.00); not an opening
+   17 of 17 right, 17 found, 15 of the key's kind, 1 not in the key, optional found 20/25
+   missed: none
+   not in the key: passage 0.800 at (163.78, -116.67)
+   P3-05: passage open w 1.000 (key 1.000) RIGHT, another kind  ['wall gap (cap-end), nothing drawn in it']
+   P3-07: passage open w 0.950 (key 0.950) RIGHT, another kind  ['wall gap (cap-end), nothing drawn in it']
+   P3-16: door hinged single w 1.000 (key 1.000) RIGHT  ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'wall lines carried across the opening left out (a door symbol stands in it)']
+   P3-17: door hinged single w 1.000 (key 1.000) RIGHT  ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR', 'wall lines carried across the opening left out (a door symbol stands in it)']
+
+== door finder 1: without A-WALL's two face lines drawn on across each unit door (4 lines)
+   (left out 4 line(s))
+   17 of 17 right, 17 found, 15 of the key's kind, 3 not in the key, optional found 20/25
+   missed: none
+   not in the key: passage 0.800 at (163.78, -116.67), passage 1.175 at (169.17, -116.62), passage 1.175 at (170.85, -116.62)
+   P3-16: door hinged single w 1.000 (key 1.000) RIGHT  ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR']
+   P3-17: door hinged single w 1.000 (key 1.000) RIGHT  ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR']
+
+== door finder 2: without A-WALL's two face lines drawn on across each unit door (4 lines)
+   (left out 4 line(s))
+pres3: rule (f): the passage at (169.171, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (169.173, -116.924) (cover 1.00); not an opening
+pres3: rule (f): the passage at (170.846, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (170.843, -116.924) (cover 1.00); not an opening
+   17 of 17 right, 17 found, 15 of the key's kind, 1 not in the key, optional found 20/25
+   missed: none
+   not in the key: passage 0.800 at (163.78, -116.67)
+   P3-16: door hinged single w 1.000 (key 1.000) RIGHT  ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR']
+   P3-17: door hinged single w 1.000 (key 1.000) RIGHT  ['wall gap (cap-end)', '1 swing arc(s)', 'arc on A-DOOR']
+
+== door finder 1: with the two TV-wall pocket leaves drawn 0.05 m further out of their pockets (0.11 m in the opening, not 0.06)
+   (moved 8 line(s))
+   15 of 17 right, 15 found, 15 of the key's kind, 4 not in the key, optional found 20/25
+   missed: P3-16, P3-17
+   not in the key: door 1.000 at (161.42, -112.30), passage 0.800 at (163.78, -116.67), passage 1.175 at (169.17, -116.62), passage 1.175 at (170.85, -116.62)
+   P3-05: door sliding w 1.000 (key 1.000) RIGHT  ['wall gap (cap-end)', 'sliding panel on A-DOOR']
+   P3-07: door sliding w 0.950 (key 0.950) RIGHT  ['wall gap (cap-end)', 'sliding panel on A-DOOR']
+
+== door finder 2: with the two TV-wall pocket leaves drawn 0.05 m further out of their pockets (0.11 m in the opening, not 0.06)
+   (moved 8 line(s))
+pres3: rule (a): wall lines carried across a door opening left out of the wall solid at (169.173, -116.924): 0.900 m, t 0.100 m, owned by a swing
+pres3: rule (a): wall lines carried across a door opening left out of the wall solid at (170.843, -116.924): 0.900 m, t 0.100 m, owned by a swing
+pres3: rule (f): the passage at (169.171, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (169.173, -116.924) (cover 1.00); not an opening
+pres3: rule (f): the passage at (170.846, -116.624), 1.175 m, is the mouth of a recess: a door of 1.000 m stands 0.200 m behind it at (170.843, -116.924) (cover 1.00); not an opening
+   17 of 17 right, 17 found, 17 of the key's kind, 2 not in the key, optional found 20/25
+   missed: none
+   not in the key: door 1.000 at (161.42, -112.30), passage 0.800 at (163.78, -116.67)
+   P3-05: door sliding w 1.000 (key 1.000) RIGHT  ['wall gap (cap-end)', 'sliding panel on A-DOOR']
+   P3-07: door sliding w 0.950 (key 0.950) RIGHT  ['wall gap (cap-end)', 'sliding panel on A-DOOR']

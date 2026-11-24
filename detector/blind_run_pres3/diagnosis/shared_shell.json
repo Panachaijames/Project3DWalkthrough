@@ -1,0 +1,920 @@
+{
+ "about": "Made by shared_shell.py: the shift between the two drawings, the walls compared, each key opening of Pres-3 classed as in the shared shell or in the new layout, and both finders' held-out figures split by that.",
+ "shiftFromFifthToPres3": [
+  149.4969,
+  -117.7835
+ ],
+ "sharedInserts": 86,
+ "insertsOfPres3": 209,
+ "walls": {
+  "pres3All": 18.513,
+  "fifthShell": 8.363,
+  "fifthShellNotInPres3": 0.0125,
+  "pres3Interior": 10.099,
+  "pres3InteriorInNoWallOfFifth": 5.863,
+  "fifthInterior": 10.516,
+  "fifthInteriorInNoWallOfPres3": 6.252
+ },
+ "openings": [
+  {
+   "id": "P3-01",
+   "kind": "door",
+   "optional": false,
+   "width": 0.775,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "another door block (DOOR_SWING_1_SOLID V47)",
+   "sameElement": false,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.6377,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-02",
+   "kind": "door",
+   "optional": false,
+   "width": 0.8,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "another door block (DOOR_SWING_1_SOLID V47)",
+   "sameElement": false,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.6838,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-03",
+   "kind": "door",
+   "optional": false,
+   "width": 0.8,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "another door block (DOOR_SWING_1_SOLID V47)",
+   "sameElement": false,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.2169,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-04",
+   "kind": "passage",
+   "optional": false,
+   "width": 2.0,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "other walls within 1 m",
+   "sameElement": false,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.842,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-05",
+   "kind": "door",
+   "optional": false,
+   "width": 1.0,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "door lines that differ (13 of 13 not in the fifth, 0 of 0 of the fifth not here)",
+   "sameElement": false,
+   "doorLinesNotInFifth": 13,
+   "doorLinesOfFifthNotHere": 0,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.8409,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-06",
+   "kind": "door",
+   "optional": false,
+   "width": 0.935,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "door lines that differ (22 of 22 not in the fifth, 0 of 0 of the fifth not here)",
+   "sameElement": false,
+   "doorLinesNotInFifth": 22,
+   "doorLinesOfFifthNotHere": 0,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.5526,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-07",
+   "kind": "door",
+   "optional": false,
+   "width": 0.95,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "door lines that differ (6 of 6 not in the fifth, 0 of 0 of the fifth not here)",
+   "sameElement": false,
+   "doorLinesNotInFifth": 6,
+   "doorLinesOfFifthNotHere": 0,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.5043,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-08",
+   "kind": "door",
+   "optional": false,
+   "width": 1.8,
+   "fifthKeyTwin": "SR-07",
+   "endsOffFromTwin": 0.05,
+   "sameKeyOpening": false,
+   "drawnBy": "another door block (DOOR_SWING_DOUBLE_TYPE 2 13723319)",
+   "sameElement": false,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.2072,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-09",
+   "kind": "door",
+   "optional": false,
+   "width": 1.1,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "another door block (DOOR_SLIDING_CAVITY_1_SOLID 13733059)",
+   "sameElement": false,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.2692,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-10",
+   "kind": "door",
+   "optional": false,
+   "width": 1.1,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "another door block (DOOR_SLIDING_CAVITY_1_SOLID 13733059)",
+   "sameElement": false,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.3229,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-11",
+   "kind": "door",
+   "optional": false,
+   "width": 1.1,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "another door block (DOOR_SLIDING_CAVITY_1_SOLID 13733059)",
+   "sameElement": false,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.6361,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-12",
+   "kind": "door",
+   "optional": false,
+   "width": 0.935,
+   "fifthKeyTwin": "SR-09",
+   "endsOffFromTwin": 0.1397,
+   "sameKeyOpening": false,
+   "drawnBy": "door lines that differ (22 of 22 not in the fifth, 18 of 18 of the fifth not here)",
+   "sameElement": false,
+   "doorLinesNotInFifth": 22,
+   "doorLinesOfFifthNotHere": 18,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.6414,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-13",
+   "kind": "door",
+   "optional": false,
+   "width": 0.899,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "door lines that differ (0 of 0 not in the fifth, 9 of 9 of the fifth not here)",
+   "sameElement": false,
+   "doorLinesNotInFifth": 0,
+   "doorLinesOfFifthNotHere": 9,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.7366,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-14",
+   "kind": "door",
+   "optional": false,
+   "width": 1.8,
+   "fifthKeyTwin": "SR-13",
+   "endsOffFromTwin": 0.0,
+   "sameKeyOpening": true,
+   "drawnBy": "the same door block (SERVICE_SWING_DOUBLE V24)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.2547,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-15",
+   "kind": "door",
+   "optional": false,
+   "width": 0.85,
+   "fifthKeyTwin": "SR-14",
+   "endsOffFromTwin": 0.0,
+   "sameKeyOpening": true,
+   "drawnBy": "the same door block (SERVICE_DOOR_SWING_1_SOLID 3801650)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-16",
+   "kind": "door",
+   "optional": false,
+   "width": 1.0,
+   "fifthKeyTwin": "SR-15",
+   "endsOffFromTwin": 0.0,
+   "sameKeyOpening": true,
+   "drawnBy": "the same door block (UNIT_DOOR_SWING_1_SOLID 3324155)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-17",
+   "kind": "door",
+   "optional": false,
+   "width": 1.0,
+   "fifthKeyTwin": "SR-16",
+   "endsOffFromTwin": 0.0,
+   "sameKeyOpening": true,
+   "drawnBy": "the same door block (UNIT_DOOR_SWING_1_SOLID 3324157)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-18",
+   "kind": "door",
+   "optional": true,
+   "width": 2.0,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "door lines that differ (0 of 0 not in the fifth, 21 of 21 of the fifth not here)",
+   "sameElement": false,
+   "doorLinesNotInFifth": 0,
+   "doorLinesOfFifthNotHere": 21,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.8347,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-19",
+   "kind": "door",
+   "optional": true,
+   "width": 0.7,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "another door block (IN_SHOWER DOOR1 13736524)",
+   "sameElement": false,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.1632,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-20",
+   "kind": "door",
+   "optional": true,
+   "width": 0.7,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "another door block (IN_SHOWER DOOR1 13736524)",
+   "sameElement": false,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.1002,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-21",
+   "kind": "door",
+   "optional": true,
+   "width": 0.7,
+   "fifthKeyTwin": null,
+   "endsOffFromTwin": null,
+   "sameKeyOpening": false,
+   "drawnBy": "no door-layer line",
+   "sameElement": false,
+   "doorLinesNotInFifth": 0,
+   "doorLinesOfFifthNotHere": 0,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.7084,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-22",
+   "kind": "door",
+   "optional": true,
+   "width": 1.8,
+   "fifthKeyTwin": "SR-18",
+   "endsOffFromTwin": 0.0,
+   "sameKeyOpening": true,
+   "drawnBy": "the same door block (SERVICE_SWING_DOUBLE V25)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-23",
+   "kind": "door",
+   "optional": true,
+   "width": 1.8,
+   "fifthKeyTwin": "SR-17",
+   "endsOffFromTwin": 0.0,
+   "sameKeyOpening": true,
+   "drawnBy": "the same door block (SERVICE_SWING_DOUBLE 2804302)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.2135,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-24",
+   "kind": "passage",
+   "optional": true,
+   "width": 1.235,
+   "fifthKeyTwin": "SR-24",
+   "endsOffFromTwin": 0.9026,
+   "sameKeyOpening": false,
+   "drawnBy": "other walls within 1 m",
+   "sameElement": false,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": false,
+   "surroundingsDiffM2": 0.5078,
+   "group": "new layout"
+  },
+  {
+   "id": "P3-25",
+   "kind": "window",
+   "optional": true,
+   "width": 1.656,
+   "fifthKeyTwin": "SR-25",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447693)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-26",
+   "kind": "window",
+   "optional": true,
+   "width": 3.517,
+   "fifthKeyTwin": "SR-26",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447692)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-27",
+   "kind": "window",
+   "optional": true,
+   "width": 1.656,
+   "fifthKeyTwin": "SR-27",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447693)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-28",
+   "kind": "window",
+   "optional": true,
+   "width": 0.807,
+   "fifthKeyTwin": "SR-28",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447686)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-29",
+   "kind": "window",
+   "optional": true,
+   "width": 1.417,
+   "fifthKeyTwin": "SR-29",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447687)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-30",
+   "kind": "window",
+   "optional": true,
+   "width": 0.807,
+   "fifthKeyTwin": "SR-30",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447686)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-31",
+   "kind": "window",
+   "optional": true,
+   "width": 0.807,
+   "fifthKeyTwin": "SR-31",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447686)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-32",
+   "kind": "window",
+   "optional": true,
+   "width": 1.417,
+   "fifthKeyTwin": "SR-32",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447687)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-33",
+   "kind": "window",
+   "optional": true,
+   "width": 0.807,
+   "fifthKeyTwin": "SR-33",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447686)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-34",
+   "kind": "window",
+   "optional": true,
+   "width": 0.807,
+   "fifthKeyTwin": "SR-34",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447686)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0002,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-35",
+   "kind": "window",
+   "optional": true,
+   "width": 1.417,
+   "fifthKeyTwin": "SR-35",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447687)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-36",
+   "kind": "window",
+   "optional": true,
+   "width": 0.807,
+   "fifthKeyTwin": "SR-36",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447686)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-37",
+   "kind": "window",
+   "optional": true,
+   "width": 0.807,
+   "fifthKeyTwin": "SR-37",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447686)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.1257,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-38",
+   "kind": "window",
+   "optional": true,
+   "width": 1.417,
+   "fifthKeyTwin": "SR-38",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447687)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0002,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-39",
+   "kind": "window",
+   "optional": true,
+   "width": 0.807,
+   "fifthKeyTwin": "SR-39",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447686)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-40",
+   "kind": "window",
+   "optional": true,
+   "width": 0.807,
+   "fifthKeyTwin": "SR-40",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447686)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-41",
+   "kind": "window",
+   "optional": true,
+   "width": 1.417,
+   "fifthKeyTwin": "SR-41",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447687)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  },
+  {
+   "id": "P3-42",
+   "kind": "window",
+   "optional": true,
+   "width": 0.807,
+   "fifthKeyTwin": "SR-42",
+   "endsOffFromTwin": 0.0001,
+   "sameKeyOpening": true,
+   "drawnBy": "the same glass panel (2447686)",
+   "sameElement": true,
+   "doorLinesNotInFifth": null,
+   "doorLinesOfFifthNotHere": null,
+   "endsOnTheFifthsShell": true,
+   "surroundingsDiffM2": 0.0,
+   "group": "shared shell"
+  }
+ ],
+ "split": {
+  "door finder 1": {
+   "shared shell": {
+    "scored": 4,
+    "found": 2,
+    "right": 2,
+    "sameKind": 2,
+    "rightShare": 0.5,
+    "byKind": {
+     "door": {
+      "key": 4,
+      "right": 2
+     }
+    },
+    "notRight": [
+     "P3-16",
+     "P3-17"
+    ],
+    "otherKind": [],
+    "extras": [
+     {
+      "det": "pres3-010",
+      "kind": "passage",
+      "width": 0.8,
+      "endsOnTheFifthsShell": true,
+      "surroundingsDiffM2": 0.069,
+      "inFifthOutput": [
+       "suite_revit-008"
+      ],
+      "group": "shared shell"
+     },
+     {
+      "det": "pres3-016",
+      "kind": "passage",
+      "width": 1.175,
+      "endsOnTheFifthsShell": true,
+      "surroundingsDiffM2": 0.0,
+      "inFifthOutput": [
+       "suite_revit-016"
+      ],
+      "group": "shared shell"
+     },
+     {
+      "det": "pres3-017",
+      "kind": "passage",
+      "width": 1.175,
+      "endsOnTheFifthsShell": true,
+      "surroundingsDiffM2": 0.0,
+      "inFifthOutput": [
+       "suite_revit-017"
+      ],
+      "group": "shared shell"
+     }
+    ]
+   },
+   "new layout": {
+    "scored": 13,
+    "found": 13,
+    "right": 13,
+    "sameKind": 11,
+    "rightShare": 1.0,
+    "byKind": {
+     "door": {
+      "key": 12,
+      "right": 12
+     },
+     "passage": {
+      "key": 1,
+      "right": 1
+     }
+    },
+    "notRight": [],
+    "otherKind": [
+     "P3-05",
+     "P3-07"
+    ],
+    "extras": []
+   },
+   "all": {
+    "scored": 17,
+    "found": 15,
+    "right": 15,
+    "sameKind": 13,
+    "rightShare": 0.882,
+    "byKind": {
+     "door": {
+      "key": 16,
+      "right": 14
+     },
+     "passage": {
+      "key": 1,
+      "right": 1
+     }
+    },
+    "notRight": [
+     "P3-16",
+     "P3-17"
+    ],
+    "otherKind": [
+     "P3-05",
+     "P3-07"
+    ],
+    "extras": [
+     {
+      "det": "pres3-010",
+      "kind": "passage",
+      "width": 0.8,
+      "endsOnTheFifthsShell": true,
+      "surroundingsDiffM2": 0.069,
+      "inFifthOutput": [
+       "suite_revit-008"
+      ],
+      "group": "shared shell"
+     },
+     {
+      "det": "pres3-016",
+      "kind": "passage",
+      "width": 1.175,
+      "endsOnTheFifthsShell": true,
+      "surroundingsDiffM2": 0.0,
+      "inFifthOutput": [
+       "suite_revit-016"
+      ],
+      "group": "shared shell"
+     },
+     {
+      "det": "pres3-017",
+      "kind": "passage",
+      "width": 1.175,
+      "endsOnTheFifthsShell": true,
+      "surroundingsDiffM2": 0.0,
+      "inFifthOutput": [
+       "suite_revit-017"
+      ],
+      "group": "shared shell"
+     }
+    ]
+   }
+  },
+  "door finder 2": {
+   "shared shell": {
+    "scored": 4,
+    "found": 4,
+    "right": 4,
+    "sameKind": 4,
+    "rightShare": 1.0,
+    "byKind": {
+     "door": {
+      "key": 4,
+      "right": 4
+     }
+    },
+    "notRight": [],
+    "otherKind": [],
+    "extras": [
+     {
+      "det": "pres3-012",
+      "kind": "passage",
+      "width": 0.8,
+      "endsOnTheFifthsShell": true,
+      "surroundingsDiffM2": 0.069,
+      "inFifthOutput": [
+       "suite_revit-016"
+      ],
+      "group": "shared shell"
+     }
+    ]
+   },
+   "new layout": {
+    "scored": 13,
+    "found": 13,
+    "right": 13,
+    "sameKind": 11,
+    "rightShare": 1.0,
+    "byKind": {
+     "door": {
+      "key": 12,
+      "right": 12
+     },
+     "passage": {
+      "key": 1,
+      "right": 1
+     }
+    },
+    "notRight": [],
+    "otherKind": [
+     "P3-05",
+     "P3-07"
+    ],
+    "extras": []
+   },
+   "all": {
+    "scored": 17,
+    "found": 17,
+    "right": 17,
+    "sameKind": 15,
+    "rightShare": 1.0,
+    "byKind": {
+     "door": {
+      "key": 16,
+      "right": 16
+     },
+     "passage": {
+      "key": 1,
+      "right": 1
+     }
+    },
+    "notRight": [],
+    "otherKind": [
+     "P3-05",
+     "P3-07"
+    ],
+    "extras": [
+     {
+      "det": "pres3-012",
+      "kind": "passage",
+      "width": 0.8,
+      "endsOnTheFifthsShell": true,
+      "surroundingsDiffM2": 0.069,
+      "inFifthOutput": [
+       "suite_revit-016"
+      ],
+      "group": "shared shell"
+     }
+    ]
+   }
+  }
+ }
+}
