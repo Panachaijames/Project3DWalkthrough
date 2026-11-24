@@ -1,0 +1,1009 @@
+{
+  "format": "walkthrough-max-send-cases/1",
+  "about": [
+    "Send to walkthrough files for the bank's v2 (project bank-sampeng, model sha1 c3a9408304a240b83c36f5c5c53db56b50a72c64, prefix BB), made by tools/boxes/make-send-files.py from a model of 3ds Max (see its docstring), not by 3ds Max itself: the 3D team's own files (BEA-18) are the truth when they come. Written by the scaffold BE0 (24 Nov 2026): the inputs and their expected counts; the API step BE2 writes the full expected rows and proposed records in its tests (test_be_max_send.py) and may correct a count here, saying so in its note.",
+    "Each case: `did` (what was done in 3ds Max), `files` (read in order; `apply`: the files whose answer was applied first, through the PUT, as staff would), `page` (the version the files are read on), `appRecord` (furniture edits the app holds before the first file, when any), `expect`: `counts` (the panel's summary, BE-2.9: per box and kind of change, against the scene's base: moved = centre moved more than 5 mm, turned = more than 0.5 degree, resized = w or d by more than 5 mm, deleted in 3ds Max, added = made or copied in 3ds Max, copies = of the added ones the copies, otherFloor = now on another floor, conflicts, kept = changed in the app only, follows = rows of what follows from the changes, notApplied, heights = kinds whose 3ds Max height differs), or `refused` / `invalid` (the 422 reason), and words its notes must hold.",
+    "The scene: built by the bank's stored v2 script (fixtures/boxes/max-scripts/bank-27oct.ms), datum BB_ORIGIN_DWG at [0, 0, 0] (the drawing's own coordinates), scene key k5f3a9c2e1b7d4 (a scene built before the button gets k6f3a9c2e1b7d4 from its Send), 3ds Max 27000 2025, saved as bank_send_test.max."
+  ],
+  "cases": [
+    {
+      "name": "built",
+      "did": "Built, then sent at once: nothing changed.",
+      "files": [
+        "built.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "moved",
+      "did": "L1-seat-004 moved 1.00 m in x and 0.50 m in y.",
+      "files": [
+        "moved.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 1,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "turned",
+      "did": "L1-sofa-001 turned 90 degrees about its pivot (the middle of its base).",
+      "files": [
+        "turned.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 1,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "resized-params",
+      "did": "L1-cabinet-001 resized in the Modify panel: width 1.80 -> 2.00 m, length 0.32 -> 0.40 m.",
+      "files": [
+        "resized-params.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 1,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "resized-scale",
+      "did": "L1-cabinet-001 scaled with the Scale tool in Local coordinates: x 1.25 (the long side).",
+      "files": [
+        "resized-scale.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 1,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "scaled-uniform-0.9",
+      "did": "L1-seat-004 scaled uniformly to 90 %: not tilted (row 3 normalised is upright); its own height 0.405 m is a note.",
+      "files": [
+        "scaled-uniform-0.9.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 1,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        },
+        "notes": [
+          "its own height"
+        ]
+      }
+    },
+    {
+      "name": "pivot-moved-turned",
+      "did": "L1-seat-004: its pivot moved 0.50 m in x (Affect Pivot Only), then the box turned 30 degrees about it: the box moved and turned.",
+      "files": [
+        "pivot-moved-turned.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 1,
+          "turned": 1,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "group-scaled",
+      "did": "L1-seat-010 and L1-seat-020 grouped, the group scaled uniformly 120 % about its centre: both moved and resized; their own heights are notes.",
+      "files": [
+        "group-scaled.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 2,
+          "turned": 0,
+          "resized": 2,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        },
+        "notes": [
+          "its own height"
+        ]
+      }
+    },
+    {
+      "name": "skewed",
+      "did": "L1-seat-010 (turned 49.27 degrees) scaled 150 % along the world x axis: skewed, not applied.",
+      "files": [
+        "skewed.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 1,
+          "heights": 0
+        },
+        "notes": [
+          "skewed"
+        ]
+      }
+    },
+    {
+      "name": "uvw-map",
+      "did": "L1-seat-020 got a UVW Map modifier and moved 0.30 m: the base object is still a Box (cls Box).",
+      "files": [
+        "uvw-map.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 1,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "deleted",
+      "did": "L1-seat-004 deleted.",
+      "files": [
+        "deleted.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 1,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "table-with-computer-deleted",
+      "did": "L1-table-005 and the computer on it (L1-computer-001) both deleted.",
+      "files": [
+        "table-with-computer-deleted.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 2,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "table-deleted-computer-kept",
+      "did": "L1-table-005 deleted, the computer on it (L1-computer-001) kept where it was: it stays (its own place), a follow row.",
+      "files": [
+        "table-deleted-computer-kept.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 1,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 1,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "table-moved-with-computer",
+      "did": "L1-table-001 moved (0.60, -0.40) with the computer and the phone on it: they follow (no place of their own), two follow rows.",
+      "files": [
+        "table-moved-with-computer.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 1,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 2,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "table-moved-without-computer",
+      "did": "L1-table-001 moved (0.60, -0.40); the computer and the phone on it stayed: they keep their places (two follow rows \"stays where it was\").",
+      "files": [
+        "table-moved-without-computer.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 1,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 2,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "copied-twice",
+      "did": "L1-seat-004 copied twice (Shift+drag, 1.00 and 2.00 m away): two copies, keyed by this Send, named by 3ds Max.",
+      "files": [
+        "copied-twice.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 2,
+          "copies": 2,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "new-on-layer",
+      "did": "A new Box made on layer BB_L1_Furn_Seat: a new chair, keyed by this Send.",
+      "files": [
+        "new-on-layer.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 1,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "box-on-layer-0",
+      "did": "A new Box made on layer 0: not read, named in skipped.",
+      "files": [
+        "box-on-layer-0.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        },
+        "notes": [
+          "skipped"
+        ]
+      }
+    },
+    {
+      "name": "to-level-2",
+      "did": "L1-seat-004 moved up 3.70 m onto Level 2: the button sets its floor (2) and base; another floor.",
+      "files": [
+        "to-level-2.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 1,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "tilted",
+      "did": "L1-cabinet-001 tilted 5 degrees about x: not applied.",
+      "files": [
+        "tilted.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 1,
+          "heights": 0
+        },
+        "notes": [
+          "tilted"
+        ]
+      }
+    },
+    {
+      "name": "mirrored",
+      "did": "L1-sofa-001 mirrored (Mirror tool, its own x) and moved 0.50 m: applied (the move), the mirror noted.",
+      "files": [
+        "mirrored.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 1,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        },
+        "notes": [
+          "mirrored"
+        ]
+      }
+    },
+    {
+      "name": "no-marks",
+      "did": "A scene built before the button (no build marks, no point), L1-seat-004 moved 1.00 m: the Send made the point (madeBySend); read by the script's identity.",
+      "files": [
+        "no-marks.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 1,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        },
+        "readAs": {
+          "version": 2,
+          "identity": "script"
+        },
+        "notes": [
+          "built before the button"
+        ]
+      }
+    },
+    {
+      "name": "height-changed",
+      "did": "The Chair / stool spinner set to 480 mm and \"Apply furniture heights\" pressed: every seat is 0.48 m high; one height row (seat: 480 in 3ds Max, 450 in the app).",
+      "files": [
+        "height-changed.json"
+      ],
+      "page": 2,
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 1
+        }
+      }
+    },
+    {
+      "name": "scene-moved",
+      "did": "Every box moved by (12.40, -3.10) without the hidden datum: refused.",
+      "files": [
+        "scene-moved.json"
+      ],
+      "page": 2,
+      "expect": {
+        "refused": "scene-moved",
+        "move": [
+          12.4,
+          -3.1
+        ]
+      }
+    },
+    {
+      "name": "later-version",
+      "did": "A scene built with a version 3 script (the point and the script both say v3) read on v2: refused (\"This file is from v3: open v3\"); on a v3 made in the test from v2's files it is read.",
+      "files": [
+        "later-version.json"
+      ],
+      "page": 2,
+      "expect": {
+        "refused": "later-version",
+        "version": 3
+      }
+    },
+    {
+      "name": "v2-scene-v3-script",
+      "did": "A scene built with v2's script, sent with v3's (the point says v2, the script v3), L1-seat-004 moved: read as v2 (the point wins); on a v3 page with the same model the ids are taken as they are.",
+      "files": [
+        "v2-scene-v3-script.json"
+      ],
+      "page": 3,
+      "expect": {
+        "counts": {
+          "moved": 1,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        },
+        "readAs": {
+          "version": 2,
+          "identity": "point"
+        }
+      }
+    },
+    {
+      "name": "other-project",
+      "did": "The built file with another project (edited by hand): refused.",
+      "files": [
+        "other-project.json"
+      ],
+      "page": 2,
+      "expect": {
+        "refused": "other-project"
+      }
+    },
+    {
+      "name": "other-prefix",
+      "did": "The built file with another model prefix (edited by hand): refused.",
+      "files": [
+        "other-prefix.json"
+      ],
+      "page": 2,
+      "expect": {
+        "refused": "other-prefix"
+      }
+    },
+    {
+      "name": "units-cm",
+      "did": "The built file with units not metres (edited by hand): refused.",
+      "files": [
+        "units-cm.json"
+      ],
+      "page": 2,
+      "expect": {
+        "refused": "units-cm"
+      }
+    },
+    {
+      "name": "not-a-send-file",
+      "did": "The built file with not a Send file (edited by hand): refused.",
+      "files": [
+        "not-a-send-file.json"
+      ],
+      "page": 2,
+      "expect": {
+        "invalid": "not-a-send-file"
+      }
+    },
+    {
+      "name": "second-send",
+      "did": "Send 1: L1-seat-004 moved 1.00 m (applied). Send 2 from the same scene: L1-seat-004 moved again 1.00 m and L1-seat-020 moved: two moves since the scene's base, no conflict.",
+      "files": [
+        "second-send-1.json",
+        "second-send-2.json"
+      ],
+      "page": 2,
+      "apply": [
+        "second-send-1.json"
+      ],
+      "expect": {
+        "counts": {
+          "moved": 2,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "same-file-twice",
+      "did": "moved.json applied, then read again: nothing would change.",
+      "files": [
+        "moved.json",
+        "moved.json"
+      ],
+      "page": 2,
+      "apply": [
+        "moved.json"
+      ],
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "copy-of-a-copy",
+      "did": "Send 1: L1-seat-004 copied (key -1, applied); then that copy copied: Send 2 has one new copy whose copyOf is the first copy's key.",
+      "files": [
+        "copy-of-a-copy-1.json",
+        "copy-of-a-copy-2.json"
+      ],
+      "page": 2,
+      "apply": [
+        "copy-of-a-copy-1.json"
+      ],
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 1,
+          "copies": 1,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "max-box-deleted-after-apply",
+      "did": "Send 1: a new Box on BB_L1_Furn_Seat (key -1, applied as an added box). Then it was deleted in 3ds Max: Send 2 deletes the added box.",
+      "files": [
+        "max-box-deleted-1.json",
+        "max-box-deleted-2.json"
+      ],
+      "page": 2,
+      "apply": [
+        "max-box-deleted-1.json"
+      ],
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 1,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "scene-not-saved",
+      "did": "Send 1: a new Box (key -1, applied). The scene was not saved: reopened as before Send 1 and sent again, the box gets key -1 again (keyNew) at the same place: it is the added box, nothing changes.",
+      "files": [
+        "not-saved-1.json",
+        "not-saved-2.json"
+      ],
+      "page": 2,
+      "apply": [
+        "not-saved-1.json"
+      ],
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "scene-not-saved-other-box",
+      "did": "Send 1: a new Box at (2, 1) (key -1, applied). The scene was not saved: reopened without it, another Box made at (6, 4) and sent: it gets key -1 again (keyNew) but stands elsewhere: BE0 reads it as the added box deleted and a new box added (a keyNew key is not trusted alone: BE-10.4 step 7's place fallback); BE2 confirms.",
+      "files": [
+        "not-saved-other-1.json",
+        "not-saved-other-2.json"
+      ],
+      "page": 2,
+      "apply": [
+        "not-saved-other-1.json"
+      ],
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 1,
+          "added": 1,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "app-moved-max-deleted",
+      "did": "The app moved L1-seat-004 (its record has a place); 3ds Max deleted it: a conflict.",
+      "files": [
+        "app-moved-max-deleted.json"
+      ],
+      "page": 2,
+      "appRecord": {
+        "pieceEdits": {
+          "L1-seat-004": {
+            "place": {
+              "x": -1.147,
+              "y": 1.668,
+              "rot": 90.0,
+              "w": 0.613,
+              "d": 0.535
+            }
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 1,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "app-deleted-max-moved",
+      "did": "The app deleted L1-seat-010; 3ds Max moved it: a conflict.",
+      "files": [
+        "app-deleted-max-moved.json"
+      ],
+      "page": 2,
+      "appRecord": {
+        "pieceEdits": {
+          "L1-seat-010": {
+            "removed": true
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 1,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "app-moved-other-box",
+      "did": "The app moved L1-seat-020; 3ds Max moved L1-seat-004: one change, one kept.",
+      "files": [
+        "app-moved-other-box.json"
+      ],
+      "page": 2,
+      "appRecord": {
+        "pieceEdits": {
+          "L1-seat-020": {
+            "place": {
+              "x": 2.337,
+              "y": -0.908,
+              "rot": 57.82,
+              "w": 0.4,
+              "d": 0.4
+            }
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "moved": 1,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 1,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "from-v2-into-v3-same-drawing",
+      "did": "moved.json read on a v3 made in the test from v2's files (the same drawing, a new version): the ids are mapped with BX's matcher; L1-seat-004 moved.",
+      "files": [
+        "moved.json"
+      ],
+      "page": 3,
+      "pageNote": "v3 = v2's files saved again as a new version (the same model sha1)",
+      "expect": {
+        "counts": {
+          "moved": 1,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 0,
+          "heights": 0
+        }
+      }
+    },
+    {
+      "name": "from-v2-into-v3-shifted",
+      "did": "moved.json read on a v3 made in the test from v2's model shifted 10 cm in x: a v2 file is mapped to v3 by the matcher, which fails for every box (10 cm > 10 mm): not applied, \"not found in v3\".",
+      "files": [
+        "moved.json"
+      ],
+      "page": 3,
+      "pageNote": "v3 = v2's model with every piece x + 0.10 m",
+      "expect": {
+        "counts": {
+          "moved": 0,
+          "turned": 0,
+          "resized": 0,
+          "deleted": 0,
+          "added": 0,
+          "copies": 0,
+          "otherFloor": 0,
+          "conflicts": 0,
+          "kept": 0,
+          "follows": 0,
+          "notApplied": 1,
+          "heights": 0
+        }
+      }
+    }
+  ]
+}

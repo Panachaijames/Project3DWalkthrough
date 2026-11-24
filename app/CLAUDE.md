@@ -472,3 +472,110 @@ Nothing of the prototypes' 93xx - 94xx.
 |---|---|
 | `node tools/run-builder-py.mjs tools/doors/make-door-dxf.py <variant>\|all <dir>` | the synthetic door drawings (found, fill, lines-across, casement, terrace, folded), one DXF per variant (floor L1, mm) and a manifest of what is drawn and what is expected; deterministic; `services/builder/tests/rooms_kit.py`'s `_plan` and `plan_settings` read a manifest as they read a stair drawing's |
 | `node tools/check-openapi-additive.mjs --base 8195ec1` | the API change is additive against the API before this round (the default base, `66b4c06`, must pass too) |
+
+---
+
+# Box editing and the 3ds Max round trip (24 Nov 2026 -): step BE
+
+Design: `docs/boxes/BE-DESIGN.md` (sections cited BE-n, criteria BEA-1 ... BEA-19; BE-12 binds every step: the work
+packages, owners, ports and order; BE-16 records the main session's decisions). It builds on the delete-one-box step
+(`docs/boxes/DESIGN.md`, cited BX-n; record `docs/contract-issues/BX.md`). The owner asked for speed on 24 Nov, so
+BE-15's three recommended answers are built: about 122 h recorded, a 3ds Max file saved in the same version with Undo,
+and moving, turning and sizing drawn boxes in the app. Contract issues: `docs/contract-issues/<BE0 ... BE4, BEI, BER,
+BEM>.md`, each step its own. Everything above still holds; this adds:
+
+* **Git**: the branch is `box-edit`, the main session's. No step commits, switches branches, stashes or pushes; the main
+  session commits a checkpoint after BE0, after BE1 - BE4, after BEI and after BER. `git show`, `git diff` and
+  `git status` are fine.
+* **The owner's app serves this working tree** (5710 / 8710): never start a server there, never write `app/data`,
+  `dist/` or the default cache. Every run sets `WT_TMP`, `WALKTHROUGH_DATA_DIR=<WT_TMP>\data`,
+  `WALKTHROUGH_CACHE_DIR=<WT_TMP>\cache` and your ports; keep `WT_TMP` paths short. One headless Edge at a time
+  (`tools/edge-lock.mjs`); heavy builder tests take the machine run lock themselves.
+* **Another run works at the same time** (BE-16 item 6): the held-out test of door finder 2 writes only under
+  `PROJECT/detector/blind_run_pres3/`, `PROJECT/detector/keys/pres3/` and `%TEMP%\wt-h6`. No BE step touches
+  `PROJECT/detector/`.
+* **One batch, tested once, reviewed once**: each step runs only its targeted checks (BE-12.1) and the tests it adds;
+  BEI runs everything once (BEA-1's guards included), BER reviews once (four reviewers, one fixer).
+* **Nothing old moves** (BEA-1): saved versions and every file outside `app/`; `test_r_old_rule.py`,
+  `walk-parity.test.ts`, `test_vendor.py`, `test_u4_maxscript.py`, `test_furniture_csv.py`, the rooms and doors goldens,
+  `close-removed.cases.json`, the reference checks (`node tools/rooms/reference.mjs versions --check`, `outside
+  --check`); BX's promises the design keeps. A pinned or guarded test is edited only where BE-11.3 names it for your
+  step, with the reason in your note; before finishing, grep the test tree for the pins your change touches.
+* **No builder change** (BE-10.1): nothing under `services/builder/walkthrough_builder/` changes. The API never
+  imports the builder; the builder never imports `walkthrough_api`. The fixture tools below use the builder's code read
+  only.
+* **The record** is the BX file `versions/<n>/overrides.json`: `pieceEdits` entries gain `kind`, `name`, `place`; five
+  sibling keys `kindEdits`, `addedKinds`, `addedBoxes`, `lastAdded`, `maxScenes`, each absent when empty, never a null
+  (BE-3). **One derived view** (BE-3.7), `effectiveFurniture` in TypeScript and `furniture_edits.effective` in Python,
+  feeds every output; both pass `packages/viewer/test/fixtures/furniture/effective.cases.json` (its header states the
+  rules R0 - R10; BE1 owns it after BE0, BE2 reads it).
+* **The 3ds Max download** is the stored script with B, the Send to walkthrough additions (`max_send_block.py`, BE0's;
+  constant per version), then A, the edits (`max_edits.py`, BE2's). The MAXScript stays thin; every number is worked
+  out by the API (`max_send.py`). It is ASCII with CRLF, never converts or collapses anything (the boxes stay Box
+  primitives), and escapes every text from the drawing or from staff. Nothing of it has run in 3ds Max: the 3D team's
+  run (BEA-18, step BEM) decides; their files become tests.
+* **Drawing text, kind labels, box names and anything read from a 3ds Max file are untrusted**: DOM text only (React
+  text, `textContent`), never `innerHTML`; the formula guard in the CSV.
+* **The contract change of BE-6 was made once, by BE0** (`docs/contract-issues/BE0.md`): `PiecePlace`, `PieceEdit.kind
+  / name / place`, `KindEdit`, `AddedKind`, `AddedBox`, `MaxScene`, `FurnitureEdits`, the five keys on
+  `HeightOverridesFile` and `ViewerProject`, `boxeschange` / `pieces` with `edits` and `'edited'`,
+  `Viewer.getFurnitureEdits` / `setFurnitureEdits`, the twelve `FurnitureApi` members (with `PlaceChange`, `NewBox`,
+  `BoxOutline`), the view flags, `FurnitureCsv`'s `edits`, `EffectiveFurniture`; `models.py` likewise (answers without
+  nulls), the store record, the route `readMaxSend` (`POST .../furniture-max-send`, 501 until BE2 writes its body),
+  40 operations. The new `Viewer` and `FurnitureApi` methods are optional in the contract only so the scaffold's
+  typecheck held before the viewer has them: the viewer of step BE has every one.
+
+## Ports and temp folders (docs/boxes/BE-DESIGN.md BE-12)
+
+This milestone's block, free in every table above and in the docs: 5780 - 5787, 8780 - 8787, 4780 - 4787, 9780 - 9787.
+Nothing of the prototypes' 93xx - 94xx.
+
+| Step | Web dev / harness | API | Preview | CDP | `WT_TMP` |
+|---|---|---|---|---|---|
+| BE0 scaffold | 5780 | 8780 | 4780 | 9780 | `%TEMP%\wt-be0` |
+| BE1 viewer | 5781 | - | 4781 | 9781 | `%TEMP%\wt-be1` |
+| BE2 API | - | 8782 | - | 9782 | `%TEMP%\wt-be2` |
+| BE3 staff app | 5783 | 8783 (mock) | 4783 | 9783 | `%TEMP%\wt-be3` |
+| BE4 browser specs | 5784 | 8784 | 4784 | 9784 | `%TEMP%\wt-be4` |
+| BEI integration | 5785; the e2e config's 5711 / 8711 | 8785 | 4785 | 9785 | `%TEMP%\wt-bei` |
+| BER review and fix | 5786 | 8786 | 4786 | 9786 | `%TEMP%\wt-ber` |
+| BEM the 3D team's run | 5787 | 8787 | 4787 | 9787 | `%TEMP%\wt-bem` |
+
+## Who owns what in this milestone (docs/boxes/BE-DESIGN.md BE-12; read anything, write only what you own)
+
+* **BE0** scaffold (frozen after it, for everyone): BE-6 in every copy (both `contracts.ts`, `models.py`,
+  `store/base.py`'s record and protocol, the route decorator of `readMaxSend`, `apps/web/openapi.json` and the generated
+  client, the three frozen operation lists, the three typed literals' stubs); `walkthrough_api/max_send_block.py` and
+  `services/api/tests/test_be_max_send_block.py`; `effective.cases.json`'s format and first cases (BE1's after BE0);
+  `fixtures/boxes/**` (`builtin-kinds.json`, `max-cases.json`, `max-oracle/`, `max-scripts/`, `max-send/`);
+  `tools/boxes/**`; `services/builder/tests/test_be_builtin_kinds.py`; `docs/boxes/for-3d-team/**` (the early script and
+  the draft `FOR_3D_TEAM.md`); `docs/contract-issues/BE0.md`; this section.
+* **BE1** viewer: `packages/viewer/src/furniture/**`, `viewer.ts`, `offline/entry.ts`, `testhook/hook.ts`; their unit
+  tests (`viewer-events.test.ts` if a line moves); `effective.cases.json` after BE0; the harness specs
+  `furniture/{box-edit (new), furniture, box-delete}.spec.ts`.
+* **BE2** API: `furniture_edits.py`, `max_edits.py`, `max_send.py`, `piece_edits.py`, `furniture_csv.py`, `views.py`,
+  the route bodies, `store/local.py`'s `write_overrides` and carry call, `seed/**`; `services/api/tests/test_be_*.py`
+  (not BE0's two) and BE-11.3's API pins.
+* **BE3** staff app: `apps/web/src/**` (not generated), `apps/web/test/**` (mock API, fake viewer, `web-kit.ts`).
+* **BE4** browser specs: `tests/e2e/{box-edit, max-send}.spec.ts`, BE-11.3's lines in `web.spec.ts`,
+  `upload.spec.ts:215-223`, `box-delete.spec.ts` (if a line moves), `leak.spec.ts`.
+* **BEI** integration: the one full run, the guards, `docs/boxes/BE-GAPS.md`, `docs/boxes/FOR_3D_TEAM.md` (final), the
+  team's file as a fixture if it came, STATUS (the plan and the product doc are the main session's). **BER**: the one
+  review and its fixes. **BEM**: the 3D team's run: their files as fixtures, fixes in `max_send_block.py` /
+  `max_send.py`, `test_the_3d_teams_file`, the affected tests.
+
+Order: BE0 (the early script goes to the 3D team at once); BE1, BE2 and BE3 side by side (BE3 against the mock API and
+the fake viewer; BE1 and BE2 meet only in the case file); BE4 when BE1 - BE3 are in; BEI; BER; BEM when the team's report
+is in.
+
+## Commands added (from `app/`)
+
+| Command | Does |
+|---|---|
+| `node tools/check-openapi-additive.mjs` / `--base 9eb2d58` / `--base 8195ec1` | the API change is additive against the API before rooms (default), the foundation, and before the doors round (BEA-15: all three must pass) |
+| `node tools/run-builder-py.mjs tools/boxes/make-builtin-kinds.py [--check]` | `fixtures/boxes/builtin-kinds.json` from the vendored `furniture_kit.KINDS` |
+| `node tools/run-builder-py.mjs tools/boxes/make-max-oracle.py [scripts] [oracle] [--check]` | `fixtures/boxes/max-scripts/<profile>.ms` (the bank v2 model through today's generator, three profiles) and `fixtures/boxes/max-oracle/` (the vendored generator's lines for each case of `max-cases.json`, and the cases' model script `tiny.ms`) |
+| `node tools/run-py.mjs tools/boxes/make-send-files.py [--check]` | the Send to walkthrough input files of the bank's v2 and their manifest (`fixtures/boxes/max-send/`), from a model of 3ds Max and the button's own JSON templates |
+| `node tools/run-py.mjs tools/boxes/make-send-script.py [--out <dir>] [--docs]` | the early script for the 3D team (the bank's v2 script with the Send additions) and the draft `FOR_3D_TEAM.md` into `%TEMP%\wt-be0\for-3d-team\` (and with `--docs` into `docs/boxes/for-3d-team/`), after the anchor checks |
+| `node tools/run-py.mjs -m pytest services/api/tests/test_be_max_send_block.py -q` | the Send additions: anchors once in every furnished script, stored lines kept, JSON templates against `keys.json`, refusals |
+| `node tools/run-builder-py.mjs -m pytest services/builder/tests/test_be_builtin_kinds.py -q` | the kit's kinds table equals `builtin-kinds.json` |

@@ -5,6 +5,130 @@ export type ClientOptions = {
 };
 
 /**
+ * AddedBox
+ *
+ * A furniture box that is not in the drawing (step BE, BE-3.5), in the order added. Place fields as PiecePlace's
+ * (drawing frame).
+ */
+export type AddedBox = {
+    /**
+     * By
+     *
+     * Where it was added: 'app' (the staff app) or 'max' (a 3ds Max file).
+     */
+    by: 'app' | 'max';
+    /**
+     * Copyof
+     *
+     * The id of the box it was copied from in 3ds Max.
+     */
+    copyOf?: string | null;
+    /**
+     * D
+     */
+    d: number;
+    /**
+     * Family
+     *
+     * The family of the box it was copied from in 3ds Max.
+     */
+    family?: string | null;
+    /**
+     * Floor
+     */
+    floor: string;
+    /**
+     * Id
+     *
+     * '<floor>-<kind at creation>-<n>', n above 900; kept when its kind changes.
+     */
+    id: string;
+    /**
+     * Kind
+     *
+     * A model kind or an added kind.
+     */
+    kind: string;
+    /**
+     * Maxkey
+     *
+     * '<scene key>-<n>': the key 3ds Max holds for a box made or copied there.
+     */
+    maxKey?: string | null;
+    /**
+     * Name
+     *
+     * Staff's name, as PieceEdit's.
+     */
+    name?: string | null;
+    /**
+     * Rot
+     */
+    rot: number;
+    /**
+     * W
+     */
+    w: number;
+    /**
+     * X
+     */
+    x: number;
+    /**
+     * Y
+     */
+    y: number;
+};
+
+/**
+ * AddedKind
+ *
+ * A kind the model does not have (step BE, BE-3.4): the shape of the model's furniture kind without its count. key
+ * 'custom-<n>' or a built-in kind the model does not use; height 10 - 5000 and base 0 - 5000 in whole mm.
+ */
+export type AddedKind = {
+    /**
+     * Base
+     *
+     * Whole mm, 0 - 5000.
+     */
+    base: number;
+    /**
+     * Blocks
+     */
+    blocks: boolean;
+    /**
+     * Colour
+     *
+     * #rrggbb, lower case.
+     */
+    colour: string;
+    /**
+     * Height
+     *
+     * Whole mm, 10 - 5000 (a typed height goes in heights like any other).
+     */
+    height: number;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Label
+     *
+     * 1 - 40 characters.
+     */
+    label: string;
+    /**
+     * Ontop
+     */
+    onTop: boolean;
+    /**
+     * Support
+     */
+    support: boolean;
+};
+
+/**
  * AddedOpening
  *
  * The door finder's second round (DR-3.2.6, question 2): a door or window staff added by hand, sheet m. The builder
@@ -1156,12 +1280,48 @@ export type Health = {
  */
 export type HeightOverrides = {
     /**
+     * Addedboxes
+     *
+     * Step BE: boxes that are not in the drawing, in the order added. Absent when none.
+     */
+    addedBoxes?: Array<AddedBox>;
+    /**
+     * Addedkinds
+     *
+     * Step BE: kinds the model does not have, in legend order after the model's. Absent when none.
+     */
+    addedKinds?: Array<AddedKind>;
+    /**
      * Heights
      *
      * Furniture kind -> whole mm (10 - 5000), only kinds whose height differs from the model's.
      */
     heights: {
         [key: string]: number;
+    };
+    /**
+     * Kindedits
+     *
+     * Step BE: model kind -> its label and colour edit. Absent when none.
+     */
+    kindEdits?: {
+        [key: string]: KindEdit;
+    };
+    /**
+     * Lastadded
+     *
+     * Step BE: '<floor>-<kind>' (and 'custom') -> the highest number handed out; never lower. Absent when none.
+     */
+    lastAdded?: {
+        [key: string]: number;
+    };
+    /**
+     * Maxscenes
+     *
+     * Step BE: scene key -> what that 3ds Max scene held when its Send was applied. Absent when none.
+     */
+    maxScenes?: {
+        [key: string]: MaxScene;
     };
     /**
      * Pieceedits
@@ -1190,6 +1350,18 @@ export type HeightOverrides = {
  */
 export type HeightsUpdate = {
     /**
+     * Addedboxes
+     *
+     * Step BE: boxes that are not in the drawing; replaces the saved ones when sent; left out, they stay.
+     */
+    addedBoxes?: Array<AddedBox> | null;
+    /**
+     * Addedkinds
+     *
+     * Step BE: kinds the model does not have; replaces the saved ones when sent; left out, they stay.
+     */
+    addedKinds?: Array<AddedKind> | null;
+    /**
      * Heights
      *
      * Furniture kind -> whole mm (10 - 5000); replaces the saved map.
@@ -1198,6 +1370,30 @@ export type HeightsUpdate = {
         [key: string]: number;
     };
     /**
+     * Kindedits
+     *
+     * Step BE: model kind -> its label and colour edit; replaces the saved ones when sent; left out, they stay.
+     */
+    kindEdits?: {
+        [key: string]: KindEdit;
+    } | null;
+    /**
+     * Lastadded
+     *
+     * Step BE: the counter of added ids and custom kinds; the server keeps the maximum of the saved one, this one and every number in the record.
+     */
+    lastAdded?: {
+        [key: string]: number;
+    } | null;
+    /**
+     * Maxscenes
+     *
+     * Step BE: the applied 3ds Max scenes; replaces the saved ones when sent; left out, they stay.
+     */
+    maxScenes?: {
+        [key: string]: MaxScene;
+    } | null;
+    /**
      * Pieceedits
      *
      * Piece id -> edit; replaces the saved edits when sent; left out, the saved edits stay.
@@ -1205,6 +1401,27 @@ export type HeightsUpdate = {
     pieceEdits?: {
         [key: string]: PieceEdit;
     } | null;
+};
+
+/**
+ * KindEdit
+ *
+ * A model kind's edit (step BE, BE-3.3): its label (1 - 40 characters) and colour ('#rrggbb', lower case, never the
+ * selection colour #ff2bd6), each absent when it is the model's.
+ */
+export type KindEdit = {
+    /**
+     * Colour
+     *
+     * The kind's colour instead of the model's, #rrggbb.
+     */
+    colour?: string | null;
+    /**
+     * Label
+     *
+     * The kind's label instead of the model's.
+     */
+    label?: string | null;
 };
 
 /**
@@ -1225,6 +1442,372 @@ export type LayerSuggestion = {
      * Role
      */
     role: 'wall' | 'column' | 'glass' | 'window' | 'door' | 'screen' | 'stair' | 'stair-above' | 'railing' | 'furniture' | 'room-name' | 'room-outline' | 'level' | 'grid' | 'light' | 'other' | 'ignore';
+};
+
+/**
+ * MaxScene
+ *
+ * One 3ds Max scene whose Send was applied in this version (step BE, BE-3.6): the base the next Send from that scene
+ * is compared with. boxes: id (or key, for a box the scene made) -> [x, y, rot, w, d, floor] (drawing frame).
+ */
+export type MaxScene = {
+    /**
+     * Boxes
+     *
+     * Id or key -> [x, y, rot, w, d, floor]: every box the scene had changed from its build or made.
+     */
+    boxes: {
+        [key: string]: Array<number | string>;
+    };
+    /**
+     * Gone
+     *
+     * The built boxes the scene had deleted.
+     */
+    gone: Array<string>;
+    /**
+     * Keys
+     *
+     * Each of the scene's keys -> the added box's id it became.
+     */
+    keys: {
+        [key: string]: string;
+    };
+    /**
+     * Sent
+     *
+     * ISO 8601 UTC: when the scene was sent.
+     */
+    sent: string;
+};
+
+/**
+ * MaxSendAnswer
+ *
+ * readMaxSend's answer (step BE, BE-7.2): what the file would change, worked against the saved record at `revision`.
+ * Nothing is written: Apply goes through putFurnitureHeights.
+ */
+export type MaxSendAnswer = {
+    counts: MaxSendCounts;
+    /**
+     * Heights
+     */
+    heights: Array<MaxSendHeight>;
+    /**
+     * Notes
+     */
+    notes: Array<string>;
+    proposed: MaxSendProposed;
+    readAs: MaxSendReadAs;
+    /**
+     * Revision
+     *
+     * The saved record's revision this answer was worked against.
+     */
+    revision: number;
+    /**
+     * Rows
+     *
+     * In the furniture list's order, conflicts first.
+     */
+    rows: Array<MaxSendRow>;
+    sent: MaxSendSent;
+};
+
+/**
+ * MaxSendCounts
+ *
+ * The panel's summary line (step BE, BE-2.9): boxes per kind of change.
+ */
+export type MaxSendCounts = {
+    /**
+     * Added
+     *
+     * New boxes, copies included.
+     */
+    added: number;
+    /**
+     * Conflicts
+     */
+    conflicts: number;
+    /**
+     * Copies
+     *
+     * Of the added boxes, those copied from another box.
+     */
+    copies: number;
+    /**
+     * Deleted
+     */
+    deleted: number;
+    /**
+     * Follows
+     *
+     * Rows of what follows from the changes (supports).
+     */
+    follows: number;
+    /**
+     * Heights
+     *
+     * Kinds whose 3ds Max height differs from the app.
+     */
+    heights: number;
+    /**
+     * Kept
+     *
+     * Changed in the app since the scene's base, not in 3ds Max: kept.
+     */
+    kept: number;
+    /**
+     * Moved
+     */
+    moved: number;
+    /**
+     * Notapplied
+     */
+    notApplied: number;
+    /**
+     * Otherfloor
+     *
+     * Boxes moved to another floor.
+     */
+    otherFloor: number;
+    /**
+     * Resized
+     */
+    resized: number;
+    /**
+     * Turned
+     */
+    turned: number;
+};
+
+/**
+ * MaxSendHeight
+ *
+ * A kind whose 3ds Max height differs from the app's (step BE, BE-10.4 step 10).
+ */
+export type MaxSendHeight = {
+    /**
+     * Appmm
+     */
+    appMm: number;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Maxmm
+     */
+    maxMm: number;
+    /**
+     * Take
+     *
+     * takeHeights names it: the proposed record takes 3ds Max's height.
+     */
+    take: boolean;
+};
+
+/**
+ * MaxSendProposed
+ *
+ * The whole record to save when the file is applied (step BE, BE-7.2): every furniture edit, with lastAdded and the
+ * scene's new maxScenes entry, closed and normalised. Each key absent when empty; `heights` only when a 3ds Max height
+ * is taken (then the saved heights with the taken ones).
+ */
+export type MaxSendProposed = {
+    /**
+     * Addedboxes
+     */
+    addedBoxes?: Array<AddedBox>;
+    /**
+     * Addedkinds
+     */
+    addedKinds?: Array<AddedKind>;
+    /**
+     * Heights
+     */
+    heights?: {
+        [key: string]: number;
+    } | null;
+    /**
+     * Kindedits
+     */
+    kindEdits?: {
+        [key: string]: KindEdit;
+    };
+    /**
+     * Lastadded
+     */
+    lastAdded?: {
+        [key: string]: number;
+    };
+    /**
+     * Maxscenes
+     */
+    maxScenes?: {
+        [key: string]: MaxScene;
+    };
+    /**
+     * Pieceedits
+     */
+    pieceEdits?: {
+        [key: string]: PieceEdit;
+    };
+};
+
+/**
+ * MaxSendReadAs
+ *
+ * Which version of the project the file was read as, and why (step BE, BE-10.4 step 2).
+ */
+export type MaxSendReadAs = {
+    /**
+     * Identity
+     *
+     * 'point': the scene's hidden point named it; 'script': a scene built before the Send button, read by its script.
+     */
+    identity: 'point' | 'script';
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Why
+     *
+     * The reason in words, for the panel.
+     */
+    why: string;
+};
+
+/**
+ * MaxSendRequest
+ *
+ * readMaxSend's body (step BE, BE-7.2): a 3ds Max "Send to walkthrough" file and staff's choices on the panel.
+ */
+export type MaxSendRequest = {
+    /**
+     * Asversion
+     *
+     * The version a scene built before the Send button is read as, chosen by staff; left out, the reader chooses.
+     */
+    asVersion?: number | null;
+    /**
+     * File
+     *
+     * The Send file as JSON (format walkthrough-max-send/1, at most 2 MiB in all).
+     */
+    file: {
+        [key: string]: unknown;
+    };
+    /**
+     * Keepapp
+     *
+     * Conflict rows (by row key) that keep the app's value; the others take 3ds Max's.
+     */
+    keepApp?: Array<string> | null;
+    /**
+     * Takeheights
+     *
+     * Kinds whose 3ds Max height is taken.
+     */
+    takeHeights?: Array<string> | null;
+};
+
+/**
+ * MaxSendRow
+ *
+ * One row of the panel (step BE, BE-7.2). Texts from the drawing or the file are untrusted (DOM text only).
+ */
+export type MaxSendRow = {
+    /**
+     * Detail
+     *
+     * The row's text: 'moved 1.24 m', '1200 x 600 -> 1400 x 600', 'deleted with Table / desk L1-table-005', the reason a row is not applied ...
+     */
+    detail: string;
+    /**
+     * Family
+     */
+    family: string;
+    /**
+     * Floorname
+     */
+    floorName: string;
+    /**
+     * Group
+     */
+    group: 'conflict' | 'change' | 'follow' | 'kept' | 'not-applied';
+    /**
+     * Id
+     *
+     * The box's id in this version, when it has one.
+     */
+    id?: string | null;
+    /**
+     * Keepapp
+     *
+     * On a conflict row: whether it keeps the app's value.
+     */
+    keepApp?: boolean | null;
+    /**
+     * Key
+     *
+     * The row key: the box id, or the 3ds Max key of a box made there (keepApp names it).
+     */
+    key: string;
+    /**
+     * Kindlabel
+     */
+    kindLabel: string;
+    /**
+     * Name
+     *
+     * Staff's name for the box, when it has one.
+     */
+    name?: string | null;
+    /**
+     * Newid
+     *
+     * The id a new box gets when the file is applied.
+     */
+    newId?: string | null;
+    /**
+     * What
+     *
+     * What changed, in words of the counts: 'moved', 'turned', 'resized', 'deleted', 'added', 'copied', 'floor', 'follows', 'kept', 'not-applied'.
+     */
+    what: Array<string>;
+};
+
+/**
+ * MaxSendSent
+ *
+ * When and from where a 3ds Max file was sent (step BE).
+ */
+export type MaxSendSent = {
+    /**
+     * At
+     *
+     * When the file was written (as 3ds Max wrote it).
+     */
+    at: string;
+    /**
+     * Maxversion
+     *
+     * 3ds Max's version.
+     */
+    maxVersion: string;
+    /**
+     * Scene
+     *
+     * The scene's file name (maxFileName; empty for an unsaved scene).
+     */
+    scene: string;
 };
 
 /**
@@ -1296,6 +1879,20 @@ export type NewProjectRequest = {
  */
 export type NotCarriedBox = {
     /**
+     * Candidate
+     *
+     * Step BE: the one box of this version of the same family within 1 m of the box's old place that no carried edit claims: staff can apply the edit to it. Absent otherwise.
+     */
+    candidate?: string | null;
+    /**
+     * Edit
+     *
+     * Step BE: the edit that did not carry over, as it was saved: the piece's entry (kind, name, place) or the whole added box. Absent for a deleted box.
+     */
+    edit?: {
+        [key: string]: unknown;
+    } | null;
+    /**
      * Family
      *
      * The furniture family (drawing text).
@@ -1325,6 +1922,12 @@ export type NotCarriedBox = {
      * Why it did not carry over, e.g. 'not found in the new drawing', 'its floor changed'.
      */
     reason: string;
+    /**
+     * What
+     *
+     * Step BE: which of the box's edits did not carry over ('kind', 'name', 'place'; 'added' for a box added by hand); absent for a deleted box (as every row of before).
+     */
+    what?: Array<'kind' | 'name' | 'place' | 'added'> | null;
 };
 
 /**
@@ -1455,11 +2058,73 @@ export type OutlineEdgeFix = {
  */
 export type PieceEdit = {
     /**
+     * Kind
+     *
+     * Step BE: the box's kind instead of the model's (a model kind or an added kind); the id keeps its old kind part. Absent when unchanged.
+     */
+    kind?: string | null;
+    /**
+     * Name
+     *
+     * Step BE: staff's name for the box, 1 - 60 characters, no control characters (untrusted text). Absent when none.
+     */
+    name?: string | null;
+    /**
+     * Step BE: where the box stands instead of the model's place. Absent when it stands as drawn.
+     */
+    place?: PiecePlace | null;
+    /**
      * Removed
      *
      * true: the box is deleted from this version's view, furniture list, 3ds Max script and offline file
      */
     removed?: boolean | null;
+};
+
+/**
+ * PiecePlace
+ *
+ * Where a furniture box stands instead of the model's place (step BE, docs/boxes/BE-DESIGN.md BE-3.2): drawing frame
+ * (model + offset, as the CSV's x_m / y_m), metres to the mm; rot in degrees to 0.01, in [0, 180) ([0, 90) when
+ * w - d < 1 mm); w >= d, each 0.01 - 30 m; floor only when it differs from the piece's own floor.
+ */
+export type PiecePlace = {
+    /**
+     * D
+     *
+     * Short side, metres (0.01 - 30).
+     */
+    d: number;
+    /**
+     * Floor
+     *
+     * A floor key, only when it differs from the piece's own floor; absent otherwise.
+     */
+    floor?: string | null;
+    /**
+     * Rot
+     *
+     * Degrees from +x to the long side, [0, 180); [0, 90) for a square box.
+     */
+    rot: number;
+    /**
+     * W
+     *
+     * Long side, metres (0.01 - 30), w >= d.
+     */
+    w: number;
+    /**
+     * X
+     *
+     * Centre x, metres, drawing frame.
+     */
+    x: number;
+    /**
+     * Y
+     *
+     * Centre y, metres, drawing frame.
+     */
+    y: number;
 };
 
 /**
@@ -3782,6 +4447,48 @@ export type PutFurnitureHeightsResponses = {
 };
 
 export type PutFurnitureHeightsResponse = PutFurnitureHeightsResponses[keyof PutFurnitureHeightsResponses];
+
+export type ReadMaxSendData = {
+    body: MaxSendRequest;
+    path: {
+        /**
+         * Projectid
+         *
+         * Project id (kebab-case slug).
+         */
+        projectId: string;
+        /**
+         * Version
+         *
+         * Version number, from 1.
+         */
+        version: number;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/versions/{version}/furniture-max-send';
+};
+
+export type ReadMaxSendErrors = {
+    /**
+     * project_not_found, version_not_found, no_furniture
+     */
+    404: ErrorResponse;
+    /**
+     * invalid_max_send (details.reason: not a Send file, a field missing or of the wrong type, a number not finite) or max_send_refused (details.reason, details.version: another project, another model prefix, units not metres, a version that does not exist, a model that matches no version, a file of a later version, a scene moved as a whole, a scene whose boxes are not the named version's) (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError).
+     */
+    422: ErrorResponse | HttpValidationError;
+};
+
+export type ReadMaxSendError = ReadMaxSendErrors[keyof ReadMaxSendErrors];
+
+export type ReadMaxSendResponses = {
+    /**
+     * What the file would change, worked against the saved record at revision.
+     */
+    200: MaxSendAnswer;
+};
+
+export type ReadMaxSendResponse = ReadMaxSendResponses[keyof ReadMaxSendResponses];
 
 export type GetModelData = {
     body?: never;

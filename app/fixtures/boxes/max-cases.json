@@ -1,0 +1,3955 @@
+{
+  "format": "walkthrough-max-cases/1",
+  "about": [
+    "The 3ds Max rewriter's cases (docs/boxes/BE-DESIGN.md BE-5.2 A, BE-10.2, BEA-11; the scaffold BE0, 24 Nov 2026). Each case names a case of packages/viewer/test/fixtures/furniture/effective.cases.json (`effectiveCase`) and copies its record and its expected derived kinds and pieces explicitly (the builder never imports the API: tools/boxes/make-max-oracle.py reads them from here); a test of step BE2 checks that they still equal furniture_edits.effective of that case.",
+    "fixtures/boxes/max-oracle/tiny.ms is the stored script of the model `tiny` (today's generator, profile upload); fixtures/boxes/max-oracle/<name>.json holds the vendored generator's lines for the case's live pieces under the generator's own ids (`ids`). The rewritten script (the Send additions B, then the edits A, on tiny.ms with the case's record) must have, for every live piece, a furnBox line whose kind, floor index, support (through `ids`) and support kind, centre, w, d, cos, sin, corners, block, layer and handle equal the oracle's line for that piece, and whose object name, piece id and family are expect.objects' strings; the four arrays expect.arrays (the stored script's, then the kinds it lacks, appended); for each kind of the arrays, its material line and spinner as the oracle's line for that kind (the spinner's number and its across:2 as the rewritten script needs them); no line for a deleted piece.",
+    "Object names (BE-5.2 A.2): <prefix>_<the id's floor>_Furn_<the id's kind>_<the id's number>, then _ and the name's ASCII form (furniture_max.ascii_name, at most 40 characters, trailing spaces, _ and - taken off) when it is not empty, else the family's the same way, else nothing; the three parts of the id are found against the version's floor keys and kind keys (the model's, the added ones and the built-in ones), never by splitting on hyphens."
+  ],
+  "models": {
+    "tiny": {
+      "photoName": "Tiny_Office",
+      "maxPrefix": "TO",
+      "offset": [
+        10,
+        -5
+      ],
+      "floors": [
+        {
+          "key": "L1",
+          "name": "Level 1",
+          "level": 0
+        },
+        {
+          "key": "L2",
+          "name": "Level 2",
+          "level": 3.7
+        }
+      ],
+      "furnitureKinds": [
+        {
+          "key": "computer",
+          "label": "Computer / monitor",
+          "colour": "#7b3fb5",
+          "height": 450,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "phone",
+          "label": "Telephone",
+          "colour": "#d1306a",
+          "height": 150,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "plant",
+          "label": "Plant",
+          "colour": "#2e9e4f",
+          "height": 600,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "seat",
+          "label": "Chair / stool",
+          "colour": "#e07b00",
+          "height": 450,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "sofa",
+          "label": "Sofa / armchair",
+          "colour": "#ffb347",
+          "height": 800,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "table",
+          "label": "Table / desk",
+          "colour": "#8a5a2b",
+          "height": 750,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "cabinet",
+          "label": "Cabinet / casework",
+          "colour": "#2f7fc1",
+          "height": 900,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 1
+        }
+      ],
+      "furniture": [
+        {
+          "id": "L1-computer-001",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A1",
+          "x": 2.2,
+          "y": 1.1,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 0,
+          "on": "L1-table-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-computer-002",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A2",
+          "x": 6,
+          "y": 1.2,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90,
+          "on": "L1-table-002",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-plant-001",
+          "floor": "L1",
+          "kind": "plant",
+          "family": "Potted plant",
+          "block": "PLANT",
+          "layer": "A-PLNT",
+          "handle": "1A3",
+          "x": 4,
+          "y": 3,
+          "w": 0.4,
+          "d": 0.4,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-001",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A4",
+          "x": 2,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [
+            "L1-D01"
+          ],
+          "n": 1,
+          "note": "in the approach of L1-D01"
+        },
+        {
+          "id": "L1-seat-002",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A5",
+          "x": 6,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-001",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1600",
+          "block": "DESK16",
+          "layer": "A-FURN",
+          "handle": "1A6",
+          "x": 2,
+          "y": 1,
+          "w": 1.6,
+          "d": 0.8,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-002",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1200",
+          "block": "DESK12",
+          "layer": "A-FURN",
+          "handle": "1A7",
+          "x": 6,
+          "y": 1,
+          "w": 1.2,
+          "d": 0.6,
+          "rot": 90,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-phone-001",
+          "floor": "L2",
+          "kind": "phone",
+          "family": "Phone",
+          "block": "PHONE",
+          "layer": "A-EQPM",
+          "handle": "2B1",
+          "x": 1.5,
+          "y": 4.1,
+          "w": 0.2,
+          "d": 0.15,
+          "rot": 0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-sofa-001",
+          "floor": "L2",
+          "kind": "sofa",
+          "family": "Sofa, 3 seat",
+          "block": "SOFA3",
+          "layer": "A-FURN",
+          "handle": "2B2",
+          "x": 5,
+          "y": 5,
+          "w": 2,
+          "d": 0.9,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 2,
+          "note": "merged 2 parts"
+        },
+        {
+          "id": "L2-cabinet-001",
+          "floor": "L2",
+          "kind": "cabinet",
+          "family": "Credenza",
+          "block": "CRED",
+          "layer": "A-CASE",
+          "handle": "2B3",
+          "x": 1,
+          "y": 4,
+          "w": 2,
+          "d": 0.6,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "kinds-renamed",
+      "effectiveCase": "kind-label-colour",
+      "why": "A.5: a renamed kind changes its spinner caption, a recoloured one its material colour; no box line changes.",
+      "model": "tiny",
+      "record": {
+        "kindEdits": {
+          "seat": {
+            "label": "  Guest chair ",
+            "colour": "#123456"
+          },
+          "sofa": {
+            "colour": "#ff2bd6",
+            "label": "12345678901234567890123456789012345678901"
+          },
+          "table": {
+            "colour": "#ABCDEF"
+          },
+          "spaceship": {
+            "label": "x"
+          }
+        }
+      },
+      "kinds": [
+        {
+          "key": "computer",
+          "label": "Computer / monitor",
+          "colour": "#7b3fb5",
+          "height": 450,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "phone",
+          "label": "Telephone",
+          "colour": "#d1306a",
+          "height": 150,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "plant",
+          "label": "Plant",
+          "colour": "#2e9e4f",
+          "height": 600,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "seat",
+          "label": "Guest chair",
+          "colour": "#123456",
+          "height": 450,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "sofa",
+          "label": "Sofa / armchair",
+          "colour": "#ffb347",
+          "height": 800,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "table",
+          "label": "Table / desk",
+          "colour": "#8a5a2b",
+          "height": 750,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "cabinet",
+          "label": "Cabinet / casework",
+          "colour": "#2f7fc1",
+          "height": 900,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 1
+        }
+      ],
+      "pieces": [
+        {
+          "id": "L1-computer-001",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A1",
+          "x": 2.2,
+          "y": 1.1,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 0,
+          "on": "L1-table-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-computer-002",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A2",
+          "x": 6.0,
+          "y": 1.2,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90,
+          "on": "L1-table-002",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-plant-001",
+          "floor": "L1",
+          "kind": "plant",
+          "family": "Potted plant",
+          "block": "PLANT",
+          "layer": "A-PLNT",
+          "handle": "1A3",
+          "x": 4.0,
+          "y": 3.0,
+          "w": 0.4,
+          "d": 0.4,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-001",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A4",
+          "x": 2.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [
+            "L1-D01"
+          ],
+          "n": 1,
+          "note": "in the approach of L1-D01"
+        },
+        {
+          "id": "L1-seat-002",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A5",
+          "x": 6.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-001",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1600",
+          "block": "DESK16",
+          "layer": "A-FURN",
+          "handle": "1A6",
+          "x": 2.0,
+          "y": 1.0,
+          "w": 1.6,
+          "d": 0.8,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-002",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1200",
+          "block": "DESK12",
+          "layer": "A-FURN",
+          "handle": "1A7",
+          "x": 6.0,
+          "y": 1.0,
+          "w": 1.2,
+          "d": 0.6,
+          "rot": 90,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-phone-001",
+          "floor": "L2",
+          "kind": "phone",
+          "family": "Phone",
+          "block": "PHONE",
+          "layer": "A-EQPM",
+          "handle": "2B1",
+          "x": 1.5,
+          "y": 4.1,
+          "w": 0.2,
+          "d": 0.15,
+          "rot": 0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-sofa-001",
+          "floor": "L2",
+          "kind": "sofa",
+          "family": "Sofa, 3 seat",
+          "block": "SOFA3",
+          "layer": "A-FURN",
+          "handle": "2B2",
+          "x": 5.0,
+          "y": 5.0,
+          "w": 2,
+          "d": 0.9,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 2,
+          "note": "merged 2 parts"
+        },
+        {
+          "id": "L2-cabinet-001",
+          "floor": "L2",
+          "kind": "cabinet",
+          "family": "Credenza",
+          "block": "CRED",
+          "layer": "A-CASE",
+          "handle": "2B3",
+          "x": 1.0,
+          "y": 4.0,
+          "w": 2,
+          "d": 0.6,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        }
+      ],
+      "expect": {
+        "objects": {
+          "L1-computer-001": {
+            "name": "TO_L1_Furn_computer_001_Monitor 24",
+            "pid": "L1-computer-001",
+            "family": "Monitor 24"
+          },
+          "L1-computer-002": {
+            "name": "TO_L1_Furn_computer_002_Monitor 24",
+            "pid": "L1-computer-002",
+            "family": "Monitor 24"
+          },
+          "L1-plant-001": {
+            "name": "TO_L1_Furn_plant_001_Potted plant",
+            "pid": "L1-plant-001",
+            "family": "Potted plant"
+          },
+          "L1-seat-001": {
+            "name": "TO_L1_Furn_seat_001_Task chair",
+            "pid": "L1-seat-001",
+            "family": "Task chair"
+          },
+          "L1-seat-002": {
+            "name": "TO_L1_Furn_seat_002_Task chair",
+            "pid": "L1-seat-002",
+            "family": "Task chair"
+          },
+          "L1-table-001": {
+            "name": "TO_L1_Furn_table_001_Desk 1600",
+            "pid": "L1-table-001",
+            "family": "Desk 1600"
+          },
+          "L1-table-002": {
+            "name": "TO_L1_Furn_table_002_Desk 1200",
+            "pid": "L1-table-002",
+            "family": "Desk 1200"
+          },
+          "L2-phone-001": {
+            "name": "TO_L2_Furn_phone_001_Phone",
+            "pid": "L2-phone-001",
+            "family": "Phone"
+          },
+          "L2-sofa-001": {
+            "name": "TO_L2_Furn_sofa_001_Sofa, 3 seat",
+            "pid": "L2-sofa-001",
+            "family": "Sofa, 3 seat"
+          },
+          "L2-cabinet-001": {
+            "name": "TO_L2_Furn_cabinet_001_Credenza",
+            "pid": "L2-cabinet-001",
+            "family": "Credenza"
+          }
+        },
+        "arrays": {
+          "keys": "#(\"computer\",\"phone\",\"plant\",\"seat\",\"sofa\",\"table\",\"cabinet\")",
+          "layers": "#(\"Computer\",\"Phone\",\"Plant\",\"Seat\",\"Sofa\",\"Table\",\"Cabinet\")",
+          "bases": "#(0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000)",
+          "heights": "#(0.4500,0.1500,0.6000,0.4500,0.8000,0.7500,0.9000)"
+        }
+      }
+    },
+    {
+      "name": "heights",
+      "effectiveCase": "heights",
+      "why": "A.5: a saved height is its spinner's start value; the boxes on tables keep their support (the line is the same).",
+      "model": "tiny",
+      "record": {
+        "heights": {
+          "table": 760,
+          "seat": 9,
+          "spaceship": 600
+        }
+      },
+      "kinds": [
+        {
+          "key": "computer",
+          "label": "Computer / monitor",
+          "colour": "#7b3fb5",
+          "height": 450,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "phone",
+          "label": "Telephone",
+          "colour": "#d1306a",
+          "height": 150,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "plant",
+          "label": "Plant",
+          "colour": "#2e9e4f",
+          "height": 600,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "seat",
+          "label": "Chair / stool",
+          "colour": "#e07b00",
+          "height": 450,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "sofa",
+          "label": "Sofa / armchair",
+          "colour": "#ffb347",
+          "height": 800,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "table",
+          "label": "Table / desk",
+          "colour": "#8a5a2b",
+          "height": 760,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "cabinet",
+          "label": "Cabinet / casework",
+          "colour": "#2f7fc1",
+          "height": 900,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 1
+        }
+      ],
+      "pieces": [
+        {
+          "id": "L1-computer-001",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A1",
+          "x": 2.2,
+          "y": 1.1,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 0,
+          "on": "L1-table-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-computer-002",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A2",
+          "x": 6.0,
+          "y": 1.2,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90,
+          "on": "L1-table-002",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-plant-001",
+          "floor": "L1",
+          "kind": "plant",
+          "family": "Potted plant",
+          "block": "PLANT",
+          "layer": "A-PLNT",
+          "handle": "1A3",
+          "x": 4.0,
+          "y": 3.0,
+          "w": 0.4,
+          "d": 0.4,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-001",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A4",
+          "x": 2.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [
+            "L1-D01"
+          ],
+          "n": 1,
+          "note": "in the approach of L1-D01"
+        },
+        {
+          "id": "L1-seat-002",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A5",
+          "x": 6.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-001",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1600",
+          "block": "DESK16",
+          "layer": "A-FURN",
+          "handle": "1A6",
+          "x": 2.0,
+          "y": 1.0,
+          "w": 1.6,
+          "d": 0.8,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-002",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1200",
+          "block": "DESK12",
+          "layer": "A-FURN",
+          "handle": "1A7",
+          "x": 6.0,
+          "y": 1.0,
+          "w": 1.2,
+          "d": 0.6,
+          "rot": 90,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-phone-001",
+          "floor": "L2",
+          "kind": "phone",
+          "family": "Phone",
+          "block": "PHONE",
+          "layer": "A-EQPM",
+          "handle": "2B1",
+          "x": 1.5,
+          "y": 4.1,
+          "w": 0.2,
+          "d": 0.15,
+          "rot": 0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-sofa-001",
+          "floor": "L2",
+          "kind": "sofa",
+          "family": "Sofa, 3 seat",
+          "block": "SOFA3",
+          "layer": "A-FURN",
+          "handle": "2B2",
+          "x": 5.0,
+          "y": 5.0,
+          "w": 2,
+          "d": 0.9,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 2,
+          "note": "merged 2 parts"
+        },
+        {
+          "id": "L2-cabinet-001",
+          "floor": "L2",
+          "kind": "cabinet",
+          "family": "Credenza",
+          "block": "CRED",
+          "layer": "A-CASE",
+          "handle": "2B3",
+          "x": 1.0,
+          "y": 4.0,
+          "w": 2,
+          "d": 0.6,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        }
+      ],
+      "expect": {
+        "objects": {
+          "L1-computer-001": {
+            "name": "TO_L1_Furn_computer_001_Monitor 24",
+            "pid": "L1-computer-001",
+            "family": "Monitor 24"
+          },
+          "L1-computer-002": {
+            "name": "TO_L1_Furn_computer_002_Monitor 24",
+            "pid": "L1-computer-002",
+            "family": "Monitor 24"
+          },
+          "L1-plant-001": {
+            "name": "TO_L1_Furn_plant_001_Potted plant",
+            "pid": "L1-plant-001",
+            "family": "Potted plant"
+          },
+          "L1-seat-001": {
+            "name": "TO_L1_Furn_seat_001_Task chair",
+            "pid": "L1-seat-001",
+            "family": "Task chair"
+          },
+          "L1-seat-002": {
+            "name": "TO_L1_Furn_seat_002_Task chair",
+            "pid": "L1-seat-002",
+            "family": "Task chair"
+          },
+          "L1-table-001": {
+            "name": "TO_L1_Furn_table_001_Desk 1600",
+            "pid": "L1-table-001",
+            "family": "Desk 1600"
+          },
+          "L1-table-002": {
+            "name": "TO_L1_Furn_table_002_Desk 1200",
+            "pid": "L1-table-002",
+            "family": "Desk 1200"
+          },
+          "L2-phone-001": {
+            "name": "TO_L2_Furn_phone_001_Phone",
+            "pid": "L2-phone-001",
+            "family": "Phone"
+          },
+          "L2-sofa-001": {
+            "name": "TO_L2_Furn_sofa_001_Sofa, 3 seat",
+            "pid": "L2-sofa-001",
+            "family": "Sofa, 3 seat"
+          },
+          "L2-cabinet-001": {
+            "name": "TO_L2_Furn_cabinet_001_Credenza",
+            "pid": "L2-cabinet-001",
+            "family": "Credenza"
+          }
+        },
+        "arrays": {
+          "keys": "#(\"computer\",\"phone\",\"plant\",\"seat\",\"sofa\",\"table\",\"cabinet\")",
+          "layers": "#(\"Computer\",\"Phone\",\"Plant\",\"Seat\",\"Sofa\",\"Table\",\"Cabinet\")",
+          "bases": "#(0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000)",
+          "heights": "#(0.4500,0.1500,0.6000,0.4500,0.8000,0.7500,0.9000)"
+        }
+      }
+    },
+    {
+      "name": "rekind",
+      "effectiveCase": "rekind-seat-to-sofa",
+      "why": "A.2: a re-kinded box: its line has the new kind; its object name keeps the id's parts (floor, old kind, number).",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-seat-001": {
+            "kind": "sofa"
+          }
+        }
+      },
+      "kinds": [
+        {
+          "key": "computer",
+          "label": "Computer / monitor",
+          "colour": "#7b3fb5",
+          "height": 450,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "phone",
+          "label": "Telephone",
+          "colour": "#d1306a",
+          "height": 150,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "plant",
+          "label": "Plant",
+          "colour": "#2e9e4f",
+          "height": 600,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "seat",
+          "label": "Chair / stool",
+          "colour": "#e07b00",
+          "height": 450,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "sofa",
+          "label": "Sofa / armchair",
+          "colour": "#ffb347",
+          "height": 800,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "table",
+          "label": "Table / desk",
+          "colour": "#8a5a2b",
+          "height": 750,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "cabinet",
+          "label": "Cabinet / casework",
+          "colour": "#2f7fc1",
+          "height": 900,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 1
+        }
+      ],
+      "pieces": [
+        {
+          "id": "L1-computer-001",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A1",
+          "x": 2.2,
+          "y": 1.1,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 0,
+          "on": "L1-table-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-computer-002",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A2",
+          "x": 6.0,
+          "y": 1.2,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90,
+          "on": "L1-table-002",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-plant-001",
+          "floor": "L1",
+          "kind": "plant",
+          "family": "Potted plant",
+          "block": "PLANT",
+          "layer": "A-PLNT",
+          "handle": "1A3",
+          "x": 4.0,
+          "y": 3.0,
+          "w": 0.4,
+          "d": 0.4,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-002",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A5",
+          "x": 6.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-001",
+          "floor": "L1",
+          "kind": "sofa",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A4",
+          "x": 2.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [
+            "L1-D01"
+          ],
+          "n": 1,
+          "note": "in the approach of L1-D01"
+        },
+        {
+          "id": "L1-table-001",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1600",
+          "block": "DESK16",
+          "layer": "A-FURN",
+          "handle": "1A6",
+          "x": 2.0,
+          "y": 1.0,
+          "w": 1.6,
+          "d": 0.8,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-002",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1200",
+          "block": "DESK12",
+          "layer": "A-FURN",
+          "handle": "1A7",
+          "x": 6.0,
+          "y": 1.0,
+          "w": 1.2,
+          "d": 0.6,
+          "rot": 90,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-phone-001",
+          "floor": "L2",
+          "kind": "phone",
+          "family": "Phone",
+          "block": "PHONE",
+          "layer": "A-EQPM",
+          "handle": "2B1",
+          "x": 1.5,
+          "y": 4.1,
+          "w": 0.2,
+          "d": 0.15,
+          "rot": 0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-sofa-001",
+          "floor": "L2",
+          "kind": "sofa",
+          "family": "Sofa, 3 seat",
+          "block": "SOFA3",
+          "layer": "A-FURN",
+          "handle": "2B2",
+          "x": 5.0,
+          "y": 5.0,
+          "w": 2,
+          "d": 0.9,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 2,
+          "note": "merged 2 parts"
+        },
+        {
+          "id": "L2-cabinet-001",
+          "floor": "L2",
+          "kind": "cabinet",
+          "family": "Credenza",
+          "block": "CRED",
+          "layer": "A-CASE",
+          "handle": "2B3",
+          "x": 1.0,
+          "y": 4.0,
+          "w": 2,
+          "d": 0.6,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        }
+      ],
+      "expect": {
+        "objects": {
+          "L1-computer-001": {
+            "name": "TO_L1_Furn_computer_001_Monitor 24",
+            "pid": "L1-computer-001",
+            "family": "Monitor 24"
+          },
+          "L1-computer-002": {
+            "name": "TO_L1_Furn_computer_002_Monitor 24",
+            "pid": "L1-computer-002",
+            "family": "Monitor 24"
+          },
+          "L1-plant-001": {
+            "name": "TO_L1_Furn_plant_001_Potted plant",
+            "pid": "L1-plant-001",
+            "family": "Potted plant"
+          },
+          "L1-seat-002": {
+            "name": "TO_L1_Furn_seat_002_Task chair",
+            "pid": "L1-seat-002",
+            "family": "Task chair"
+          },
+          "L1-seat-001": {
+            "name": "TO_L1_Furn_seat_001_Task chair",
+            "pid": "L1-seat-001",
+            "family": "Task chair"
+          },
+          "L1-table-001": {
+            "name": "TO_L1_Furn_table_001_Desk 1600",
+            "pid": "L1-table-001",
+            "family": "Desk 1600"
+          },
+          "L1-table-002": {
+            "name": "TO_L1_Furn_table_002_Desk 1200",
+            "pid": "L1-table-002",
+            "family": "Desk 1200"
+          },
+          "L2-phone-001": {
+            "name": "TO_L2_Furn_phone_001_Phone",
+            "pid": "L2-phone-001",
+            "family": "Phone"
+          },
+          "L2-sofa-001": {
+            "name": "TO_L2_Furn_sofa_001_Sofa, 3 seat",
+            "pid": "L2-sofa-001",
+            "family": "Sofa, 3 seat"
+          },
+          "L2-cabinet-001": {
+            "name": "TO_L2_Furn_cabinet_001_Credenza",
+            "pid": "L2-cabinet-001",
+            "family": "Credenza"
+          }
+        },
+        "arrays": {
+          "keys": "#(\"computer\",\"phone\",\"plant\",\"seat\",\"sofa\",\"table\",\"cabinet\")",
+          "layers": "#(\"Computer\",\"Phone\",\"Plant\",\"Seat\",\"Sofa\",\"Table\",\"Cabinet\")",
+          "bases": "#(0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000)",
+          "heights": "#(0.4500,0.1500,0.6000,0.4500,0.8000,0.7500,0.9000)"
+        }
+      }
+    },
+    {
+      "name": "names",
+      "effectiveCase": "names",
+      "why": "A.2, BEA-4: names in object names, ASCII form cut to 40 and trimmed; quotes and backslashes cannot reach the line (ascii_name); a 61-character name and a name with a control character were never applied.",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L2-sofa-001": {
+            "name": "  Reception sofa  "
+          },
+          "L1-seat-001": {
+            "name": "\" \\ <img src=x onerror=alert(1)> =cmd|' /C calc'!A0"
+          },
+          "L1-seat-002": {
+            "name": "=SUM(A1)"
+          },
+          "L1-plant-001": {
+            "name": "1234567890123456789012345678901234567890123456789012345678901"
+          },
+          "L2-phone-001": {
+            "name": "bad\u0007name"
+          }
+        }
+      },
+      "kinds": [
+        {
+          "key": "computer",
+          "label": "Computer / monitor",
+          "colour": "#7b3fb5",
+          "height": 450,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "phone",
+          "label": "Telephone",
+          "colour": "#d1306a",
+          "height": 150,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "plant",
+          "label": "Plant",
+          "colour": "#2e9e4f",
+          "height": 600,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "seat",
+          "label": "Chair / stool",
+          "colour": "#e07b00",
+          "height": 450,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "sofa",
+          "label": "Sofa / armchair",
+          "colour": "#ffb347",
+          "height": 800,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "table",
+          "label": "Table / desk",
+          "colour": "#8a5a2b",
+          "height": 750,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "cabinet",
+          "label": "Cabinet / casework",
+          "colour": "#2f7fc1",
+          "height": 900,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 1
+        }
+      ],
+      "pieces": [
+        {
+          "id": "L1-computer-001",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A1",
+          "x": 2.2,
+          "y": 1.1,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 0,
+          "on": "L1-table-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-computer-002",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A2",
+          "x": 6.0,
+          "y": 1.2,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90,
+          "on": "L1-table-002",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-plant-001",
+          "floor": "L1",
+          "kind": "plant",
+          "family": "Potted plant",
+          "block": "PLANT",
+          "layer": "A-PLNT",
+          "handle": "1A3",
+          "x": 4.0,
+          "y": 3.0,
+          "w": 0.4,
+          "d": 0.4,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-001",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A4",
+          "x": 2.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [
+            "L1-D01"
+          ],
+          "n": 1,
+          "note": "in the approach of L1-D01",
+          "name": "\" \\ <img src=x onerror=alert(1)> =cmd|' /C calc'!A0"
+        },
+        {
+          "id": "L1-seat-002",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A5",
+          "x": 6.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "name": "=SUM(A1)"
+        },
+        {
+          "id": "L1-table-001",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1600",
+          "block": "DESK16",
+          "layer": "A-FURN",
+          "handle": "1A6",
+          "x": 2.0,
+          "y": 1.0,
+          "w": 1.6,
+          "d": 0.8,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-002",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1200",
+          "block": "DESK12",
+          "layer": "A-FURN",
+          "handle": "1A7",
+          "x": 6.0,
+          "y": 1.0,
+          "w": 1.2,
+          "d": 0.6,
+          "rot": 90,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-phone-001",
+          "floor": "L2",
+          "kind": "phone",
+          "family": "Phone",
+          "block": "PHONE",
+          "layer": "A-EQPM",
+          "handle": "2B1",
+          "x": 1.5,
+          "y": 4.1,
+          "w": 0.2,
+          "d": 0.15,
+          "rot": 0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-sofa-001",
+          "floor": "L2",
+          "kind": "sofa",
+          "family": "Sofa, 3 seat",
+          "block": "SOFA3",
+          "layer": "A-FURN",
+          "handle": "2B2",
+          "x": 5.0,
+          "y": 5.0,
+          "w": 2,
+          "d": 0.9,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 2,
+          "note": "merged 2 parts",
+          "name": "Reception sofa"
+        },
+        {
+          "id": "L2-cabinet-001",
+          "floor": "L2",
+          "kind": "cabinet",
+          "family": "Credenza",
+          "block": "CRED",
+          "layer": "A-CASE",
+          "handle": "2B3",
+          "x": 1.0,
+          "y": 4.0,
+          "w": 2,
+          "d": 0.6,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        }
+      ],
+      "expect": {
+        "objects": {
+          "L1-computer-001": {
+            "name": "TO_L1_Furn_computer_001_Monitor 24",
+            "pid": "L1-computer-001",
+            "family": "Monitor 24"
+          },
+          "L1-computer-002": {
+            "name": "TO_L1_Furn_computer_002_Monitor 24",
+            "pid": "L1-computer-002",
+            "family": "Monitor 24"
+          },
+          "L1-plant-001": {
+            "name": "TO_L1_Furn_plant_001_Potted plant",
+            "pid": "L1-plant-001",
+            "family": "Potted plant"
+          },
+          "L1-seat-001": {
+            "name": "TO_L1_Furn_seat_001_' / <img src=x onerror=alert(1)> =cmd|'",
+            "pid": "L1-seat-001",
+            "family": "Task chair"
+          },
+          "L1-seat-002": {
+            "name": "TO_L1_Furn_seat_002_=SUM(A1)",
+            "pid": "L1-seat-002",
+            "family": "Task chair"
+          },
+          "L1-table-001": {
+            "name": "TO_L1_Furn_table_001_Desk 1600",
+            "pid": "L1-table-001",
+            "family": "Desk 1600"
+          },
+          "L1-table-002": {
+            "name": "TO_L1_Furn_table_002_Desk 1200",
+            "pid": "L1-table-002",
+            "family": "Desk 1200"
+          },
+          "L2-phone-001": {
+            "name": "TO_L2_Furn_phone_001_Phone",
+            "pid": "L2-phone-001",
+            "family": "Phone"
+          },
+          "L2-sofa-001": {
+            "name": "TO_L2_Furn_sofa_001_Reception sofa",
+            "pid": "L2-sofa-001",
+            "family": "Sofa, 3 seat"
+          },
+          "L2-cabinet-001": {
+            "name": "TO_L2_Furn_cabinet_001_Credenza",
+            "pid": "L2-cabinet-001",
+            "family": "Credenza"
+          }
+        },
+        "arrays": {
+          "keys": "#(\"computer\",\"phone\",\"plant\",\"seat\",\"sofa\",\"table\",\"cabinet\")",
+          "layers": "#(\"Computer\",\"Phone\",\"Plant\",\"Seat\",\"Sofa\",\"Table\",\"Cabinet\")",
+          "bases": "#(0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000)",
+          "heights": "#(0.4500,0.1500,0.6000,0.4500,0.8000,0.7500,0.9000)"
+        }
+      }
+    },
+    {
+      "name": "name-thai",
+      "effectiveCase": "name-thai",
+      "why": "A.2, BE-2.4: a name with no ASCII form: the object name keeps the family.",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-seat-002": {
+            "name": "เก้าอี้ผู้จัดการ"
+          }
+        }
+      },
+      "kinds": [
+        {
+          "key": "computer",
+          "label": "Computer / monitor",
+          "colour": "#7b3fb5",
+          "height": 450,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "phone",
+          "label": "Telephone",
+          "colour": "#d1306a",
+          "height": 150,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "plant",
+          "label": "Plant",
+          "colour": "#2e9e4f",
+          "height": 600,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "seat",
+          "label": "Chair / stool",
+          "colour": "#e07b00",
+          "height": 450,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "sofa",
+          "label": "Sofa / armchair",
+          "colour": "#ffb347",
+          "height": 800,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "table",
+          "label": "Table / desk",
+          "colour": "#8a5a2b",
+          "height": 750,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "cabinet",
+          "label": "Cabinet / casework",
+          "colour": "#2f7fc1",
+          "height": 900,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 1
+        }
+      ],
+      "pieces": [
+        {
+          "id": "L1-computer-001",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A1",
+          "x": 2.2,
+          "y": 1.1,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 0,
+          "on": "L1-table-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-computer-002",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A2",
+          "x": 6.0,
+          "y": 1.2,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90,
+          "on": "L1-table-002",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-plant-001",
+          "floor": "L1",
+          "kind": "plant",
+          "family": "Potted plant",
+          "block": "PLANT",
+          "layer": "A-PLNT",
+          "handle": "1A3",
+          "x": 4.0,
+          "y": 3.0,
+          "w": 0.4,
+          "d": 0.4,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-001",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A4",
+          "x": 2.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [
+            "L1-D01"
+          ],
+          "n": 1,
+          "note": "in the approach of L1-D01"
+        },
+        {
+          "id": "L1-seat-002",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A5",
+          "x": 6.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "name": "เก้าอี้ผู้จัดการ"
+        },
+        {
+          "id": "L1-table-001",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1600",
+          "block": "DESK16",
+          "layer": "A-FURN",
+          "handle": "1A6",
+          "x": 2.0,
+          "y": 1.0,
+          "w": 1.6,
+          "d": 0.8,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-002",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1200",
+          "block": "DESK12",
+          "layer": "A-FURN",
+          "handle": "1A7",
+          "x": 6.0,
+          "y": 1.0,
+          "w": 1.2,
+          "d": 0.6,
+          "rot": 90,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-phone-001",
+          "floor": "L2",
+          "kind": "phone",
+          "family": "Phone",
+          "block": "PHONE",
+          "layer": "A-EQPM",
+          "handle": "2B1",
+          "x": 1.5,
+          "y": 4.1,
+          "w": 0.2,
+          "d": 0.15,
+          "rot": 0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-sofa-001",
+          "floor": "L2",
+          "kind": "sofa",
+          "family": "Sofa, 3 seat",
+          "block": "SOFA3",
+          "layer": "A-FURN",
+          "handle": "2B2",
+          "x": 5.0,
+          "y": 5.0,
+          "w": 2,
+          "d": 0.9,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 2,
+          "note": "merged 2 parts"
+        },
+        {
+          "id": "L2-cabinet-001",
+          "floor": "L2",
+          "kind": "cabinet",
+          "family": "Credenza",
+          "block": "CRED",
+          "layer": "A-CASE",
+          "handle": "2B3",
+          "x": 1.0,
+          "y": 4.0,
+          "w": 2,
+          "d": 0.6,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        }
+      ],
+      "expect": {
+        "objects": {
+          "L1-computer-001": {
+            "name": "TO_L1_Furn_computer_001_Monitor 24",
+            "pid": "L1-computer-001",
+            "family": "Monitor 24"
+          },
+          "L1-computer-002": {
+            "name": "TO_L1_Furn_computer_002_Monitor 24",
+            "pid": "L1-computer-002",
+            "family": "Monitor 24"
+          },
+          "L1-plant-001": {
+            "name": "TO_L1_Furn_plant_001_Potted plant",
+            "pid": "L1-plant-001",
+            "family": "Potted plant"
+          },
+          "L1-seat-001": {
+            "name": "TO_L1_Furn_seat_001_Task chair",
+            "pid": "L1-seat-001",
+            "family": "Task chair"
+          },
+          "L1-seat-002": {
+            "name": "TO_L1_Furn_seat_002_Task chair",
+            "pid": "L1-seat-002",
+            "family": "Task chair"
+          },
+          "L1-table-001": {
+            "name": "TO_L1_Furn_table_001_Desk 1600",
+            "pid": "L1-table-001",
+            "family": "Desk 1600"
+          },
+          "L1-table-002": {
+            "name": "TO_L1_Furn_table_002_Desk 1200",
+            "pid": "L1-table-002",
+            "family": "Desk 1200"
+          },
+          "L2-phone-001": {
+            "name": "TO_L2_Furn_phone_001_Phone",
+            "pid": "L2-phone-001",
+            "family": "Phone"
+          },
+          "L2-sofa-001": {
+            "name": "TO_L2_Furn_sofa_001_Sofa, 3 seat",
+            "pid": "L2-sofa-001",
+            "family": "Sofa, 3 seat"
+          },
+          "L2-cabinet-001": {
+            "name": "TO_L2_Furn_cabinet_001_Credenza",
+            "pid": "L2-cabinet-001",
+            "family": "Credenza"
+          }
+        },
+        "arrays": {
+          "keys": "#(\"computer\",\"phone\",\"plant\",\"seat\",\"sofa\",\"table\",\"cabinet\")",
+          "layers": "#(\"Computer\",\"Phone\",\"Plant\",\"Seat\",\"Sofa\",\"Table\",\"Cabinet\")",
+          "bases": "#(0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000)",
+          "heights": "#(0.4500,0.1500,0.6000,0.4500,0.8000,0.7500,0.9000)"
+        }
+      }
+    },
+    {
+      "name": "follower",
+      "effectiveCase": "moved-table-computer-follows",
+      "why": "A.2: a moved desk and the computer that follows it: both lines written again from the derived place; the computer keeps its support.",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-table-001": {
+            "place": {
+              "x": 13,
+              "y": -3.5,
+              "rot": 90,
+              "w": 1.6,
+              "d": 0.8
+            }
+          }
+        }
+      },
+      "kinds": [
+        {
+          "key": "computer",
+          "label": "Computer / monitor",
+          "colour": "#7b3fb5",
+          "height": 450,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "phone",
+          "label": "Telephone",
+          "colour": "#d1306a",
+          "height": 150,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "plant",
+          "label": "Plant",
+          "colour": "#2e9e4f",
+          "height": 600,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "seat",
+          "label": "Chair / stool",
+          "colour": "#e07b00",
+          "height": 450,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "sofa",
+          "label": "Sofa / armchair",
+          "colour": "#ffb347",
+          "height": 800,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "table",
+          "label": "Table / desk",
+          "colour": "#8a5a2b",
+          "height": 750,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "cabinet",
+          "label": "Cabinet / casework",
+          "colour": "#2f7fc1",
+          "height": 900,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 1
+        }
+      ],
+      "pieces": [
+        {
+          "id": "L1-computer-001",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A1",
+          "x": 2.9,
+          "y": 1.7,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90.0,
+          "on": "L1-table-001",
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "follows": "L1-table-001"
+        },
+        {
+          "id": "L1-computer-002",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A2",
+          "x": 6.0,
+          "y": 1.2,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90,
+          "on": "L1-table-002",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-plant-001",
+          "floor": "L1",
+          "kind": "plant",
+          "family": "Potted plant",
+          "block": "PLANT",
+          "layer": "A-PLNT",
+          "handle": "1A3",
+          "x": 4.0,
+          "y": 3.0,
+          "w": 0.4,
+          "d": 0.4,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-001",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A4",
+          "x": 2.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [
+            "L1-D01"
+          ],
+          "n": 1,
+          "note": "in the approach of L1-D01"
+        },
+        {
+          "id": "L1-seat-002",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A5",
+          "x": 6.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-001",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1600",
+          "block": "DESK16",
+          "layer": "A-FURN",
+          "handle": "1A6",
+          "x": 3.0,
+          "y": 1.5,
+          "w": 1.6,
+          "d": 0.8,
+          "rot": 90.0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "placed": true
+        },
+        {
+          "id": "L1-table-002",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1200",
+          "block": "DESK12",
+          "layer": "A-FURN",
+          "handle": "1A7",
+          "x": 6.0,
+          "y": 1.0,
+          "w": 1.2,
+          "d": 0.6,
+          "rot": 90,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-phone-001",
+          "floor": "L2",
+          "kind": "phone",
+          "family": "Phone",
+          "block": "PHONE",
+          "layer": "A-EQPM",
+          "handle": "2B1",
+          "x": 1.5,
+          "y": 4.1,
+          "w": 0.2,
+          "d": 0.15,
+          "rot": 0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-sofa-001",
+          "floor": "L2",
+          "kind": "sofa",
+          "family": "Sofa, 3 seat",
+          "block": "SOFA3",
+          "layer": "A-FURN",
+          "handle": "2B2",
+          "x": 5.0,
+          "y": 5.0,
+          "w": 2,
+          "d": 0.9,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 2,
+          "note": "merged 2 parts"
+        },
+        {
+          "id": "L2-cabinet-001",
+          "floor": "L2",
+          "kind": "cabinet",
+          "family": "Credenza",
+          "block": "CRED",
+          "layer": "A-CASE",
+          "handle": "2B3",
+          "x": 1.0,
+          "y": 4.0,
+          "w": 2,
+          "d": 0.6,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        }
+      ],
+      "expect": {
+        "objects": {
+          "L1-computer-001": {
+            "name": "TO_L1_Furn_computer_001_Monitor 24",
+            "pid": "L1-computer-001",
+            "family": "Monitor 24"
+          },
+          "L1-computer-002": {
+            "name": "TO_L1_Furn_computer_002_Monitor 24",
+            "pid": "L1-computer-002",
+            "family": "Monitor 24"
+          },
+          "L1-plant-001": {
+            "name": "TO_L1_Furn_plant_001_Potted plant",
+            "pid": "L1-plant-001",
+            "family": "Potted plant"
+          },
+          "L1-seat-001": {
+            "name": "TO_L1_Furn_seat_001_Task chair",
+            "pid": "L1-seat-001",
+            "family": "Task chair"
+          },
+          "L1-seat-002": {
+            "name": "TO_L1_Furn_seat_002_Task chair",
+            "pid": "L1-seat-002",
+            "family": "Task chair"
+          },
+          "L1-table-001": {
+            "name": "TO_L1_Furn_table_001_Desk 1600",
+            "pid": "L1-table-001",
+            "family": "Desk 1600"
+          },
+          "L1-table-002": {
+            "name": "TO_L1_Furn_table_002_Desk 1200",
+            "pid": "L1-table-002",
+            "family": "Desk 1200"
+          },
+          "L2-phone-001": {
+            "name": "TO_L2_Furn_phone_001_Phone",
+            "pid": "L2-phone-001",
+            "family": "Phone"
+          },
+          "L2-sofa-001": {
+            "name": "TO_L2_Furn_sofa_001_Sofa, 3 seat",
+            "pid": "L2-sofa-001",
+            "family": "Sofa, 3 seat"
+          },
+          "L2-cabinet-001": {
+            "name": "TO_L2_Furn_cabinet_001_Credenza",
+            "pid": "L2-cabinet-001",
+            "family": "Credenza"
+          }
+        },
+        "arrays": {
+          "keys": "#(\"computer\",\"phone\",\"plant\",\"seat\",\"sofa\",\"table\",\"cabinet\")",
+          "layers": "#(\"Computer\",\"Phone\",\"Plant\",\"Seat\",\"Sofa\",\"Table\",\"Cabinet\")",
+          "bases": "#(0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000)",
+          "heights": "#(0.4500,0.1500,0.6000,0.4500,0.8000,0.7500,0.9000)"
+        }
+      }
+    },
+    {
+      "name": "other-floor",
+      "effectiveCase": "computer-to-other-floor",
+      "why": "A.2: a box on another floor: floor index 2 and the new support; its object name keeps L1 (the id's floor).",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-computer-001": {
+            "place": {
+              "x": 11.5,
+              "y": -0.65,
+              "rot": 0,
+              "w": 0.5,
+              "d": 0.2,
+              "floor": "L2"
+            }
+          }
+        }
+      },
+      "kinds": [
+        {
+          "key": "computer",
+          "label": "Computer / monitor",
+          "colour": "#7b3fb5",
+          "height": 450,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "phone",
+          "label": "Telephone",
+          "colour": "#d1306a",
+          "height": 150,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "plant",
+          "label": "Plant",
+          "colour": "#2e9e4f",
+          "height": 600,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "seat",
+          "label": "Chair / stool",
+          "colour": "#e07b00",
+          "height": 450,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "sofa",
+          "label": "Sofa / armchair",
+          "colour": "#ffb347",
+          "height": 800,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "table",
+          "label": "Table / desk",
+          "colour": "#8a5a2b",
+          "height": 750,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "cabinet",
+          "label": "Cabinet / casework",
+          "colour": "#2f7fc1",
+          "height": 900,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 1
+        }
+      ],
+      "pieces": [
+        {
+          "id": "L1-computer-002",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A2",
+          "x": 6.0,
+          "y": 1.2,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90,
+          "on": "L1-table-002",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-plant-001",
+          "floor": "L1",
+          "kind": "plant",
+          "family": "Potted plant",
+          "block": "PLANT",
+          "layer": "A-PLNT",
+          "handle": "1A3",
+          "x": 4.0,
+          "y": 3.0,
+          "w": 0.4,
+          "d": 0.4,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-001",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A4",
+          "x": 2.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [
+            "L1-D01"
+          ],
+          "n": 1,
+          "note": "in the approach of L1-D01"
+        },
+        {
+          "id": "L1-seat-002",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A5",
+          "x": 6.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-001",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1600",
+          "block": "DESK16",
+          "layer": "A-FURN",
+          "handle": "1A6",
+          "x": 2.0,
+          "y": 1.0,
+          "w": 1.6,
+          "d": 0.8,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-002",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1200",
+          "block": "DESK12",
+          "layer": "A-FURN",
+          "handle": "1A7",
+          "x": 6.0,
+          "y": 1.0,
+          "w": 1.2,
+          "d": 0.6,
+          "rot": 90,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-computer-001",
+          "floor": "L2",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A1",
+          "x": 1.5,
+          "y": 4.35,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 0.0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "placed": true
+        },
+        {
+          "id": "L2-phone-001",
+          "floor": "L2",
+          "kind": "phone",
+          "family": "Phone",
+          "block": "PHONE",
+          "layer": "A-EQPM",
+          "handle": "2B1",
+          "x": 1.5,
+          "y": 4.1,
+          "w": 0.2,
+          "d": 0.15,
+          "rot": 0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-sofa-001",
+          "floor": "L2",
+          "kind": "sofa",
+          "family": "Sofa, 3 seat",
+          "block": "SOFA3",
+          "layer": "A-FURN",
+          "handle": "2B2",
+          "x": 5.0,
+          "y": 5.0,
+          "w": 2,
+          "d": 0.9,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 2,
+          "note": "merged 2 parts"
+        },
+        {
+          "id": "L2-cabinet-001",
+          "floor": "L2",
+          "kind": "cabinet",
+          "family": "Credenza",
+          "block": "CRED",
+          "layer": "A-CASE",
+          "handle": "2B3",
+          "x": 1.0,
+          "y": 4.0,
+          "w": 2,
+          "d": 0.6,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        }
+      ],
+      "expect": {
+        "objects": {
+          "L1-computer-002": {
+            "name": "TO_L1_Furn_computer_002_Monitor 24",
+            "pid": "L1-computer-002",
+            "family": "Monitor 24"
+          },
+          "L1-plant-001": {
+            "name": "TO_L1_Furn_plant_001_Potted plant",
+            "pid": "L1-plant-001",
+            "family": "Potted plant"
+          },
+          "L1-seat-001": {
+            "name": "TO_L1_Furn_seat_001_Task chair",
+            "pid": "L1-seat-001",
+            "family": "Task chair"
+          },
+          "L1-seat-002": {
+            "name": "TO_L1_Furn_seat_002_Task chair",
+            "pid": "L1-seat-002",
+            "family": "Task chair"
+          },
+          "L1-table-001": {
+            "name": "TO_L1_Furn_table_001_Desk 1600",
+            "pid": "L1-table-001",
+            "family": "Desk 1600"
+          },
+          "L1-table-002": {
+            "name": "TO_L1_Furn_table_002_Desk 1200",
+            "pid": "L1-table-002",
+            "family": "Desk 1200"
+          },
+          "L1-computer-001": {
+            "name": "TO_L1_Furn_computer_001_Monitor 24",
+            "pid": "L1-computer-001",
+            "family": "Monitor 24"
+          },
+          "L2-phone-001": {
+            "name": "TO_L2_Furn_phone_001_Phone",
+            "pid": "L2-phone-001",
+            "family": "Phone"
+          },
+          "L2-sofa-001": {
+            "name": "TO_L2_Furn_sofa_001_Sofa, 3 seat",
+            "pid": "L2-sofa-001",
+            "family": "Sofa, 3 seat"
+          },
+          "L2-cabinet-001": {
+            "name": "TO_L2_Furn_cabinet_001_Credenza",
+            "pid": "L2-cabinet-001",
+            "family": "Credenza"
+          }
+        },
+        "arrays": {
+          "keys": "#(\"computer\",\"phone\",\"plant\",\"seat\",\"sofa\",\"table\",\"cabinet\")",
+          "layers": "#(\"Computer\",\"Phone\",\"Plant\",\"Seat\",\"Sofa\",\"Table\",\"Cabinet\")",
+          "bases": "#(0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000)",
+          "heights": "#(0.4500,0.1500,0.6000,0.4500,0.8000,0.7500,0.9000)"
+        }
+      }
+    },
+    {
+      "name": "added-boxes",
+      "effectiveCase": "added-boxes",
+      "why": "A.3: added boxes (one copied in 3ds Max, with its family and support; one by hand, named): one line each before the mark line; family none unless copied.",
+      "model": "tiny",
+      "record": {
+        "addedBoxes": [
+          {
+            "id": "L1-seat-901",
+            "floor": "L1",
+            "kind": "seat",
+            "x": 13,
+            "y": -2,
+            "rot": 0,
+            "w": 0.6,
+            "d": 0.6,
+            "by": "app",
+            "name": "Extra chair"
+          },
+          {
+            "id": "L1-computer-901",
+            "floor": "L1",
+            "kind": "computer",
+            "x": 11.8,
+            "y": -4,
+            "rot": 0,
+            "w": 0.5,
+            "d": 0.2,
+            "by": "max",
+            "family": "Monitor 24",
+            "copyOf": "L1-computer-001",
+            "maxKey": "k1a2b3c-1"
+          },
+          {
+            "id": "L1-seat-001",
+            "floor": "L1",
+            "kind": "seat",
+            "x": 13,
+            "y": -2,
+            "rot": 0,
+            "w": 0.6,
+            "d": 0.6,
+            "by": "app"
+          },
+          {
+            "id": "L1-ufo-901",
+            "floor": "L1",
+            "kind": "ufo",
+            "x": 13,
+            "y": -2,
+            "rot": 0,
+            "w": 0.6,
+            "d": 0.6,
+            "by": "app"
+          },
+          {
+            "id": "L1-seat-902",
+            "floor": "L1",
+            "kind": "seat",
+            "x": 13,
+            "y": -2,
+            "rot": 0,
+            "w": 0.6,
+            "d": 0.6,
+            "by": "hand"
+          }
+        ],
+        "lastAdded": {
+          "L1-seat": 902,
+          "L1-computer": 901
+        }
+      },
+      "kinds": [
+        {
+          "key": "computer",
+          "label": "Computer / monitor",
+          "colour": "#7b3fb5",
+          "height": 450,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 3
+        },
+        {
+          "key": "phone",
+          "label": "Telephone",
+          "colour": "#d1306a",
+          "height": 150,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "plant",
+          "label": "Plant",
+          "colour": "#2e9e4f",
+          "height": 600,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "seat",
+          "label": "Chair / stool",
+          "colour": "#e07b00",
+          "height": 450,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 3
+        },
+        {
+          "key": "sofa",
+          "label": "Sofa / armchair",
+          "colour": "#ffb347",
+          "height": 800,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "table",
+          "label": "Table / desk",
+          "colour": "#8a5a2b",
+          "height": 750,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "cabinet",
+          "label": "Cabinet / casework",
+          "colour": "#2f7fc1",
+          "height": 900,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 1
+        }
+      ],
+      "pieces": [
+        {
+          "id": "L1-computer-001",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A1",
+          "x": 2.2,
+          "y": 1.1,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 0,
+          "on": "L1-table-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-computer-002",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A2",
+          "x": 6.0,
+          "y": 1.2,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90,
+          "on": "L1-table-002",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-computer-901",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "",
+          "layer": "",
+          "handle": "",
+          "x": 1.8,
+          "y": 1.0,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 0.0,
+          "on": "L1-table-001",
+          "approach": [],
+          "n": 0,
+          "note": "added in 3ds Max (copy of L1-computer-001)",
+          "added": "max",
+          "copyOf": "L1-computer-001"
+        },
+        {
+          "id": "L1-plant-001",
+          "floor": "L1",
+          "kind": "plant",
+          "family": "Potted plant",
+          "block": "PLANT",
+          "layer": "A-PLNT",
+          "handle": "1A3",
+          "x": 4.0,
+          "y": 3.0,
+          "w": 0.4,
+          "d": 0.4,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-001",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A4",
+          "x": 2.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [
+            "L1-D01"
+          ],
+          "n": 1,
+          "note": "in the approach of L1-D01"
+        },
+        {
+          "id": "L1-seat-002",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A5",
+          "x": 6.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-901",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "",
+          "block": "",
+          "layer": "",
+          "handle": "",
+          "x": 3.0,
+          "y": 3.0,
+          "w": 0.6,
+          "d": 0.6,
+          "rot": 0.0,
+          "on": null,
+          "approach": [],
+          "n": 0,
+          "note": "added by hand",
+          "name": "Extra chair",
+          "added": "app"
+        },
+        {
+          "id": "L1-table-001",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1600",
+          "block": "DESK16",
+          "layer": "A-FURN",
+          "handle": "1A6",
+          "x": 2.0,
+          "y": 1.0,
+          "w": 1.6,
+          "d": 0.8,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-002",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1200",
+          "block": "DESK12",
+          "layer": "A-FURN",
+          "handle": "1A7",
+          "x": 6.0,
+          "y": 1.0,
+          "w": 1.2,
+          "d": 0.6,
+          "rot": 90,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-phone-001",
+          "floor": "L2",
+          "kind": "phone",
+          "family": "Phone",
+          "block": "PHONE",
+          "layer": "A-EQPM",
+          "handle": "2B1",
+          "x": 1.5,
+          "y": 4.1,
+          "w": 0.2,
+          "d": 0.15,
+          "rot": 0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-sofa-001",
+          "floor": "L2",
+          "kind": "sofa",
+          "family": "Sofa, 3 seat",
+          "block": "SOFA3",
+          "layer": "A-FURN",
+          "handle": "2B2",
+          "x": 5.0,
+          "y": 5.0,
+          "w": 2,
+          "d": 0.9,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 2,
+          "note": "merged 2 parts"
+        },
+        {
+          "id": "L2-cabinet-001",
+          "floor": "L2",
+          "kind": "cabinet",
+          "family": "Credenza",
+          "block": "CRED",
+          "layer": "A-CASE",
+          "handle": "2B3",
+          "x": 1.0,
+          "y": 4.0,
+          "w": 2,
+          "d": 0.6,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        }
+      ],
+      "expect": {
+        "objects": {
+          "L1-computer-001": {
+            "name": "TO_L1_Furn_computer_001_Monitor 24",
+            "pid": "L1-computer-001",
+            "family": "Monitor 24"
+          },
+          "L1-computer-002": {
+            "name": "TO_L1_Furn_computer_002_Monitor 24",
+            "pid": "L1-computer-002",
+            "family": "Monitor 24"
+          },
+          "L1-computer-901": {
+            "name": "TO_L1_Furn_computer_901_Monitor 24",
+            "pid": "L1-computer-901",
+            "family": "Monitor 24"
+          },
+          "L1-plant-001": {
+            "name": "TO_L1_Furn_plant_001_Potted plant",
+            "pid": "L1-plant-001",
+            "family": "Potted plant"
+          },
+          "L1-seat-001": {
+            "name": "TO_L1_Furn_seat_001_Task chair",
+            "pid": "L1-seat-001",
+            "family": "Task chair"
+          },
+          "L1-seat-002": {
+            "name": "TO_L1_Furn_seat_002_Task chair",
+            "pid": "L1-seat-002",
+            "family": "Task chair"
+          },
+          "L1-seat-901": {
+            "name": "TO_L1_Furn_seat_901_Extra chair",
+            "pid": "L1-seat-901",
+            "family": "none"
+          },
+          "L1-table-001": {
+            "name": "TO_L1_Furn_table_001_Desk 1600",
+            "pid": "L1-table-001",
+            "family": "Desk 1600"
+          },
+          "L1-table-002": {
+            "name": "TO_L1_Furn_table_002_Desk 1200",
+            "pid": "L1-table-002",
+            "family": "Desk 1200"
+          },
+          "L2-phone-001": {
+            "name": "TO_L2_Furn_phone_001_Phone",
+            "pid": "L2-phone-001",
+            "family": "Phone"
+          },
+          "L2-sofa-001": {
+            "name": "TO_L2_Furn_sofa_001_Sofa, 3 seat",
+            "pid": "L2-sofa-001",
+            "family": "Sofa, 3 seat"
+          },
+          "L2-cabinet-001": {
+            "name": "TO_L2_Furn_cabinet_001_Credenza",
+            "pid": "L2-cabinet-001",
+            "family": "Credenza"
+          }
+        },
+        "arrays": {
+          "keys": "#(\"computer\",\"phone\",\"plant\",\"seat\",\"sofa\",\"table\",\"cabinet\")",
+          "layers": "#(\"Computer\",\"Phone\",\"Plant\",\"Seat\",\"Sofa\",\"Table\",\"Cabinet\")",
+          "bases": "#(0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000)",
+          "heights": "#(0.4500,0.1500,0.6000,0.4500,0.8000,0.7500,0.9000)"
+        }
+      }
+    },
+    {
+      "name": "added-kinds-odd-spinners",
+      "effectiveCase": "added-kinds",
+      "why": "A.4: two kinds appended to the four arrays, materials and spinners; 7 spinners (odd) become 9: the old last spinner fh7 first gains across:2.",
+      "model": "tiny",
+      "record": {
+        "heights": {
+          "custom-1": 1150
+        },
+        "addedKinds": [
+          {
+            "key": "custom-1",
+            "label": "Manager's chair",
+            "colour": "#16a085",
+            "height": 1100,
+            "base": 0,
+            "onTop": false,
+            "support": false,
+            "blocks": true
+          },
+          {
+            "key": "lamp",
+            "label": "Lamp",
+            "colour": "#ffd23f",
+            "height": 500,
+            "base": 0,
+            "onTop": true,
+            "support": false,
+            "blocks": true
+          },
+          {
+            "key": "custom-x",
+            "label": "Bad",
+            "colour": "#000000",
+            "height": 100,
+            "base": 0,
+            "onTop": false,
+            "support": false,
+            "blocks": true
+          },
+          {
+            "key": "seat",
+            "label": "Again",
+            "colour": "#000000",
+            "height": 100,
+            "base": 0,
+            "onTop": false,
+            "support": false,
+            "blocks": true
+          },
+          {
+            "key": "custom-2",
+            "label": "Pink",
+            "colour": "#FF2BD6",
+            "height": 100,
+            "base": 0,
+            "onTop": false,
+            "support": false,
+            "blocks": true
+          }
+        ],
+        "pieceEdits": {
+          "L1-seat-001": {
+            "kind": "custom-1"
+          }
+        },
+        "addedBoxes": [
+          {
+            "id": "L2-lamp-901",
+            "floor": "L2",
+            "kind": "lamp",
+            "x": 10.6,
+            "y": -1,
+            "rot": 0,
+            "w": 0.3,
+            "d": 0.3,
+            "by": "app"
+          }
+        ],
+        "lastAdded": {
+          "custom": 2,
+          "L2-lamp": 901
+        }
+      },
+      "kinds": [
+        {
+          "key": "computer",
+          "label": "Computer / monitor",
+          "colour": "#7b3fb5",
+          "height": 450,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "phone",
+          "label": "Telephone",
+          "colour": "#d1306a",
+          "height": 150,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "plant",
+          "label": "Plant",
+          "colour": "#2e9e4f",
+          "height": 600,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "seat",
+          "label": "Chair / stool",
+          "colour": "#e07b00",
+          "height": 450,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "sofa",
+          "label": "Sofa / armchair",
+          "colour": "#ffb347",
+          "height": 800,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "table",
+          "label": "Table / desk",
+          "colour": "#8a5a2b",
+          "height": 750,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "cabinet",
+          "label": "Cabinet / casework",
+          "colour": "#2f7fc1",
+          "height": 900,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "custom-1",
+          "label": "Manager's chair",
+          "colour": "#16a085",
+          "height": 1150,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1,
+          "added": true
+        },
+        {
+          "key": "lamp",
+          "label": "Lamp",
+          "colour": "#ffd23f",
+          "height": 500,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1,
+          "added": true
+        }
+      ],
+      "pieces": [
+        {
+          "id": "L1-computer-001",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A1",
+          "x": 2.2,
+          "y": 1.1,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 0,
+          "on": "L1-table-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-computer-002",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A2",
+          "x": 6.0,
+          "y": 1.2,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90,
+          "on": "L1-table-002",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-plant-001",
+          "floor": "L1",
+          "kind": "plant",
+          "family": "Potted plant",
+          "block": "PLANT",
+          "layer": "A-PLNT",
+          "handle": "1A3",
+          "x": 4.0,
+          "y": 3.0,
+          "w": 0.4,
+          "d": 0.4,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-002",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A5",
+          "x": 6.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-001",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1600",
+          "block": "DESK16",
+          "layer": "A-FURN",
+          "handle": "1A6",
+          "x": 2.0,
+          "y": 1.0,
+          "w": 1.6,
+          "d": 0.8,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-002",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1200",
+          "block": "DESK12",
+          "layer": "A-FURN",
+          "handle": "1A7",
+          "x": 6.0,
+          "y": 1.0,
+          "w": 1.2,
+          "d": 0.6,
+          "rot": 90,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-001",
+          "floor": "L1",
+          "kind": "custom-1",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A4",
+          "x": 2.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [
+            "L1-D01"
+          ],
+          "n": 1,
+          "note": "in the approach of L1-D01"
+        },
+        {
+          "id": "L2-phone-001",
+          "floor": "L2",
+          "kind": "phone",
+          "family": "Phone",
+          "block": "PHONE",
+          "layer": "A-EQPM",
+          "handle": "2B1",
+          "x": 1.5,
+          "y": 4.1,
+          "w": 0.2,
+          "d": 0.15,
+          "rot": 0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-sofa-001",
+          "floor": "L2",
+          "kind": "sofa",
+          "family": "Sofa, 3 seat",
+          "block": "SOFA3",
+          "layer": "A-FURN",
+          "handle": "2B2",
+          "x": 5.0,
+          "y": 5.0,
+          "w": 2,
+          "d": 0.9,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 2,
+          "note": "merged 2 parts"
+        },
+        {
+          "id": "L2-cabinet-001",
+          "floor": "L2",
+          "kind": "cabinet",
+          "family": "Credenza",
+          "block": "CRED",
+          "layer": "A-CASE",
+          "handle": "2B3",
+          "x": 1.0,
+          "y": 4.0,
+          "w": 2,
+          "d": 0.6,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-lamp-901",
+          "floor": "L2",
+          "kind": "lamp",
+          "family": "",
+          "block": "",
+          "layer": "",
+          "handle": "",
+          "x": 0.6,
+          "y": 4.0,
+          "w": 0.3,
+          "d": 0.3,
+          "rot": 0.0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 0,
+          "note": "added by hand",
+          "added": "app"
+        }
+      ],
+      "expect": {
+        "objects": {
+          "L1-computer-001": {
+            "name": "TO_L1_Furn_computer_001_Monitor 24",
+            "pid": "L1-computer-001",
+            "family": "Monitor 24"
+          },
+          "L1-computer-002": {
+            "name": "TO_L1_Furn_computer_002_Monitor 24",
+            "pid": "L1-computer-002",
+            "family": "Monitor 24"
+          },
+          "L1-plant-001": {
+            "name": "TO_L1_Furn_plant_001_Potted plant",
+            "pid": "L1-plant-001",
+            "family": "Potted plant"
+          },
+          "L1-seat-002": {
+            "name": "TO_L1_Furn_seat_002_Task chair",
+            "pid": "L1-seat-002",
+            "family": "Task chair"
+          },
+          "L1-table-001": {
+            "name": "TO_L1_Furn_table_001_Desk 1600",
+            "pid": "L1-table-001",
+            "family": "Desk 1600"
+          },
+          "L1-table-002": {
+            "name": "TO_L1_Furn_table_002_Desk 1200",
+            "pid": "L1-table-002",
+            "family": "Desk 1200"
+          },
+          "L1-seat-001": {
+            "name": "TO_L1_Furn_seat_001_Task chair",
+            "pid": "L1-seat-001",
+            "family": "Task chair"
+          },
+          "L2-phone-001": {
+            "name": "TO_L2_Furn_phone_001_Phone",
+            "pid": "L2-phone-001",
+            "family": "Phone"
+          },
+          "L2-sofa-001": {
+            "name": "TO_L2_Furn_sofa_001_Sofa, 3 seat",
+            "pid": "L2-sofa-001",
+            "family": "Sofa, 3 seat"
+          },
+          "L2-cabinet-001": {
+            "name": "TO_L2_Furn_cabinet_001_Credenza",
+            "pid": "L2-cabinet-001",
+            "family": "Credenza"
+          },
+          "L2-lamp-901": {
+            "name": "TO_L2_Furn_lamp_901",
+            "pid": "L2-lamp-901",
+            "family": "none"
+          }
+        },
+        "arrays": {
+          "keys": "#(\"computer\",\"phone\",\"plant\",\"seat\",\"sofa\",\"table\",\"cabinet\",\"custom-1\",\"lamp\")",
+          "layers": "#(\"Computer\",\"Phone\",\"Plant\",\"Seat\",\"Sofa\",\"Table\",\"Cabinet\",\"Custom1\",\"Lamp\")",
+          "bases": "#(0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000)",
+          "heights": "#(0.4500,0.1500,0.6000,0.4500,0.8000,0.7500,0.9000,1.1500,0.5000)"
+        }
+      }
+    },
+    {
+      "name": "all-deleted-plus-one",
+      "effectiveCase": "everything-deleted-plus-one-added",
+      "why": "A.1, A.3: every drawn box deleted and one added: the function's body holds the added line and the mark line; the arrays keep every kind of the stored script.",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-computer-001": {
+            "removed": true
+          },
+          "L1-computer-002": {
+            "removed": true
+          },
+          "L1-plant-001": {
+            "removed": true
+          },
+          "L1-seat-001": {
+            "removed": true
+          },
+          "L1-seat-002": {
+            "removed": true
+          },
+          "L1-table-001": {
+            "removed": true
+          },
+          "L1-table-002": {
+            "removed": true
+          },
+          "L2-phone-001": {
+            "removed": true
+          },
+          "L2-sofa-001": {
+            "removed": true
+          },
+          "L2-cabinet-001": {
+            "removed": true
+          }
+        },
+        "addedBoxes": [
+          {
+            "id": "L1-sofa-901",
+            "floor": "L1",
+            "kind": "sofa",
+            "x": 14,
+            "y": -1,
+            "rot": 0,
+            "w": 1.8,
+            "d": 0.9,
+            "by": "app"
+          }
+        ],
+        "lastAdded": {
+          "L1-sofa": 901
+        }
+      },
+      "kinds": [
+        {
+          "key": "computer",
+          "label": "Computer / monitor",
+          "colour": "#7b3fb5",
+          "height": 450,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 0
+        },
+        {
+          "key": "phone",
+          "label": "Telephone",
+          "colour": "#d1306a",
+          "height": 150,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 0
+        },
+        {
+          "key": "plant",
+          "label": "Plant",
+          "colour": "#2e9e4f",
+          "height": 600,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 0
+        },
+        {
+          "key": "seat",
+          "label": "Chair / stool",
+          "colour": "#e07b00",
+          "height": 450,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 0
+        },
+        {
+          "key": "sofa",
+          "label": "Sofa / armchair",
+          "colour": "#ffb347",
+          "height": 800,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "table",
+          "label": "Table / desk",
+          "colour": "#8a5a2b",
+          "height": 750,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 0
+        },
+        {
+          "key": "cabinet",
+          "label": "Cabinet / casework",
+          "colour": "#2f7fc1",
+          "height": 900,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 0
+        }
+      ],
+      "pieces": [
+        {
+          "id": "L1-computer-001",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A1",
+          "x": 2.2,
+          "y": 1.1,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 0,
+          "on": "L1-table-001",
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "removed": true
+        },
+        {
+          "id": "L1-computer-002",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A2",
+          "x": 6.0,
+          "y": 1.2,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90,
+          "on": "L1-table-002",
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "removed": true
+        },
+        {
+          "id": "L1-plant-001",
+          "floor": "L1",
+          "kind": "plant",
+          "family": "Potted plant",
+          "block": "PLANT",
+          "layer": "A-PLNT",
+          "handle": "1A3",
+          "x": 4.0,
+          "y": 3.0,
+          "w": 0.4,
+          "d": 0.4,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "removed": true
+        },
+        {
+          "id": "L1-seat-001",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A4",
+          "x": 2.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [
+            "L1-D01"
+          ],
+          "n": 1,
+          "note": "in the approach of L1-D01",
+          "removed": true
+        },
+        {
+          "id": "L1-seat-002",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A5",
+          "x": 6.0,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "removed": true
+        },
+        {
+          "id": "L1-sofa-901",
+          "floor": "L1",
+          "kind": "sofa",
+          "family": "",
+          "block": "",
+          "layer": "",
+          "handle": "",
+          "x": 4.0,
+          "y": 4.0,
+          "w": 1.8,
+          "d": 0.9,
+          "rot": 0.0,
+          "on": null,
+          "approach": [],
+          "n": 0,
+          "note": "added by hand",
+          "added": "app"
+        },
+        {
+          "id": "L1-table-001",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1600",
+          "block": "DESK16",
+          "layer": "A-FURN",
+          "handle": "1A6",
+          "x": 2.0,
+          "y": 1.0,
+          "w": 1.6,
+          "d": 0.8,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "removed": true
+        },
+        {
+          "id": "L1-table-002",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1200",
+          "block": "DESK12",
+          "layer": "A-FURN",
+          "handle": "1A7",
+          "x": 6.0,
+          "y": 1.0,
+          "w": 1.2,
+          "d": 0.6,
+          "rot": 90,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "removed": true
+        },
+        {
+          "id": "L2-phone-001",
+          "floor": "L2",
+          "kind": "phone",
+          "family": "Phone",
+          "block": "PHONE",
+          "layer": "A-EQPM",
+          "handle": "2B1",
+          "x": 1.5,
+          "y": 4.1,
+          "w": 0.2,
+          "d": 0.15,
+          "rot": 0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "removed": true
+        },
+        {
+          "id": "L2-sofa-001",
+          "floor": "L2",
+          "kind": "sofa",
+          "family": "Sofa, 3 seat",
+          "block": "SOFA3",
+          "layer": "A-FURN",
+          "handle": "2B2",
+          "x": 5.0,
+          "y": 5.0,
+          "w": 2,
+          "d": 0.9,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 2,
+          "note": "merged 2 parts",
+          "removed": true
+        },
+        {
+          "id": "L2-cabinet-001",
+          "floor": "L2",
+          "kind": "cabinet",
+          "family": "Credenza",
+          "block": "CRED",
+          "layer": "A-CASE",
+          "handle": "2B3",
+          "x": 1.0,
+          "y": 4.0,
+          "w": 2,
+          "d": 0.6,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": "",
+          "removed": true
+        }
+      ],
+      "expect": {
+        "objects": {
+          "L1-sofa-901": {
+            "name": "TO_L1_Furn_sofa_901",
+            "pid": "L1-sofa-901",
+            "family": "none"
+          }
+        },
+        "arrays": {
+          "keys": "#(\"computer\",\"phone\",\"plant\",\"seat\",\"sofa\",\"table\",\"cabinet\")",
+          "layers": "#(\"Computer\",\"Phone\",\"Plant\",\"Seat\",\"Sofa\",\"Table\",\"Cabinet\")",
+          "bases": "#(0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000)",
+          "heights": "#(0.4500,0.1500,0.6000,0.4500,0.8000,0.7500,0.9000)"
+        }
+      }
+    }
+  ]
+}

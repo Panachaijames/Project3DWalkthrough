@@ -367,19 +367,90 @@ export interface VersionMeta {
 export type HeightMap = Record<string, number>;
 
 /**
- * The edit of one built furniture piece (docs/boxes/DESIGN.md 3.1; step BX, 16 Nov 2026). Today only `removed`: the box
- * is deleted from the version's view, furniture list, 3ds Max script and offline file. Later steps add optional members.
+ * Where a furniture box stands instead of the model's place (step BE, 24 Nov 2026; docs/boxes/BE-DESIGN.md BE-3.2).
+ * `x`, `y`: metres in the DRAWING frame (model + `offset`, as the CSV's x_m / y_m), to the mm. `rot`: degrees from +x to the
+ * long side, to 0.01, in [0, 180), in [0, 90) when w - d < 1 mm. `w` >= `d` (when d > w they swap and rot gains 90), each
+ * 0.01 - 30 m, to the mm. `floor`: only when it differs from the piece's own floor. A place equal to the model's (1 mm,
+ * 0.01 degree), or for a piece that follows its support to where it follows to, is dropped.
  */
-export interface PieceEdit { removed?: true }
+export interface PiecePlace { x: number; y: number; rot: number; w: number; d: number; floor?: FloorKey }
+
+/**
+ * The edit of one built furniture piece (docs/boxes/DESIGN.md 3.1; step BX, 16 Nov 2026): `removed`, the box is deleted
+ * from the version's view, furniture list, 3ds Max script and offline file. Step BE (BE-3.2) adds `kind` (a key of the
+ * model's kinds or of `addedKinds`; the id keeps its old kind part), `name` (staff's name, 1 - 60 characters, trimmed, no
+ * control characters; untrusted text) and `place`. A member that says nothing is absent (never null); a member equal to
+ * the model's is dropped, an entry with nothing left too. A `removed` entry keeps its other members.
+ */
+export interface PieceEdit { removed?: true; kind?: string; name?: string; place?: PiecePlace }
 /** Furniture piece id -> its edit. Closed: a piece standing on a removed piece is removed too. */
 export type PieceEditMap = Record<string, PieceEdit>;
 
+/**
+ * A model kind's edit (BE-3.3; keys of the model's kinds only): `label` 1 - 40 characters, replacing the model's label
+ * everywhere (legend, card, tip, CSV kind_label, 3ds Max spinner caption); `colour` '#rrggbb' in lower case, never the
+ * selection colour '#ff2bd6'. A member equal to the model's is dropped.
+ */
+export interface KindEdit { label?: string; colour?: string }
+
+/**
+ * A kind the model does not have (BE-3.4): the shape of FurnitureKind without `count`. `key` is 'custom-<n>' (n from
+ * lastAdded.custom) or a built-in key the model does not use; `height` 10 - 5000 and `base` 0 - 5000, whole mm. Legend, CSV
+ * and 3ds Max order: the model's kinds, then this list's. At most 40.
+ */
+export interface AddedKind {
+  key: string; label: string; colour: string; height: number; base: number; onTop: boolean; support: boolean; blocks: boolean;
+}
+
+/**
+ * A box that is not in the drawing (BE-3.5), in the order added. `id` '<floor>-<kind at creation>-<n>' (n above 900 and
+ * above every number handed out for that prefix, lastAdded; kept when its kind changes); `floor` a floor key; `kind` a model
+ * kind or an added kind; `x`, `y`, `rot`, `w`, `d` as PiecePlace's (drawing frame); `name` as PieceEdit's; `family` and
+ * `copyOf` for a box copied in 3ds Max (its original's family and id); `by` who added it; `maxKey` '<scene key>-<n>', the
+ * key 3ds Max holds for a box made or copied there. At most 2,000.
+ */
+export interface AddedBox {
+  id: string; floor: FloorKey; kind: string; x: number; y: number; rot: number; w: number; d: number;
+  name?: string; family?: string; copyOf?: string; by: 'app' | 'max'; maxKey?: string;
+}
+
+/** A box's place as a 3ds Max scene held it: [x, y, rot, w, d, floor], drawing frame, as PiecePlace's (floor always given). */
+export type MaxScenePlace = [x: number, y: number, rot: number, w: number, d: number, floor: FloorKey];
+/**
+ * One 3ds Max scene whose Send was applied in this version (BE-3.6), by its scene key: `sent` (ISO 8601 UTC), `boxes` (id,
+ * or key for a box the scene made -> the place of every box it had changed from its build or made), `gone` (the built
+ * boxes it had deleted), `keys` (each of its keys -> the added box's id it became). The base the next Send from that
+ * scene is compared with. Written only by the Apply of a 3ds Max file and put back by its Undo; at most 8 scenes; the
+ * viewer passes it through untouched; never carried into a new version.
+ */
+export interface MaxScene { sent: string; boxes: Record<string, MaxScenePlace>; gone: string[]; keys: Record<string, string> }
+
+/**
+ * Every furniture edit of a version (BE-3.1: overrides.json's keys beside `heights`; FurnitureEdits is also what the
+ * viewer, the staff app's saver and the readMaxSend answer's `proposed` carry). Each key is absent when it is empty.
+ */
+export interface FurnitureEdits {
+  pieceEdits?: PieceEditMap;
+  kindEdits?: Record<string, KindEdit>;
+  addedKinds?: AddedKind[];
+  addedBoxes?: AddedBox[];
+  /** '<floor>-<kind>' -> the highest n handed out for that id prefix, and 'custom' -> the highest custom-<n>; never lower. */
+  lastAdded?: Record<string, number>;
+  maxScenes?: Record<string, MaxScene>;
+}
+
 export interface HeightOverridesFile {
   format: 'walkthrough-overrides/1';
-  /** kind key -> whole mm (10 - 5000); only kinds whose height differs from the model's. */
+  /** kind key -> whole mm (10 - 5000); only kinds whose height differs from the model's (step BE: added kinds' too). */
   heights: HeightMap;
-  /** The deleted boxes (step BX); the key is absent when there are none. */
+  /** The deleted boxes (step BX); the key is absent when there are none. Step BE: also re-kinded, named and placed boxes. */
   pieceEdits?: PieceEditMap;
+  /** Step BE (BE-3.3 - 3.6), each key absent when empty. */
+  kindEdits?: Record<string, KindEdit>;
+  addedKinds?: AddedKind[];
+  addedBoxes?: AddedBox[];
+  lastAdded?: Record<string, number>;
+  maxScenes?: Record<string, MaxScene>;
   revision: number;
   updatedAt: string;
 }
@@ -446,6 +517,13 @@ export interface ViewerProject {
   heights?: HeightMap | null;
   /** Saved piece edits (overrides.json pieceEdits): the deleted boxes. Read leniently (odd values and unknown ids ignored). */
   pieceEdits?: PieceEditMap | null;
+  /** Step BE: the saved furniture edits beyond pieceEdits (overrides.json), read leniently (an odd entry is ignored). */
+  kindEdits?: Record<string, KindEdit> | null;
+  addedKinds?: AddedKind[] | null;
+  addedBoxes?: AddedBox[] | null;
+  lastAdded?: Record<string, number> | null;
+  /** Passed through untouched (the next save carries it). */
+  maxScenes?: Record<string, MaxScene> | null;
   /** 12 hex model-data stamp. */
   stamp: string;
   /** For storage keys and messages. */
@@ -496,8 +574,11 @@ export interface ViewerEvents {
   /**
    * A furniture box was deleted or restored in the viewer (editBoxes). Emitted by viewer.ts from bus 'pieces' for sources
    * 'removed' and 'restored' only (never 'api' = setPieceEdits). pieceEdits = the whole map each time.
+   * Step BE (BE-6, BE-9.1): also source 'edited' (any other edit made in the viewer, an undo of one, and
+   * setFurnitureEdits with { undoable: true }); `edits` = every furniture edit, always sent by BE code (an old event
+   * without it: read pieceEdits). Never for setFurnitureEdits without undoable (source 'api' on the bus).
    */
-  boxeschange: { pieceEdits: PieceEditMap; source: 'removed' | 'restored' };
+  boxeschange: { pieceEdits: PieceEditMap; edits?: FurnitureEdits; source: 'removed' | 'restored' | 'edited' };
   replayphase: { phase: ReplayPhase };
   photo: PhotoResult;
   error: { message: string };
@@ -528,6 +609,19 @@ export interface Viewer {
   getPieceEdits(): PieceEditMap;
   /** Apply piece edits from outside (the map replaces the deleted set); unknown ids are ignored, the map is closed; no boxeschange event. */
   setPieceEdits(e: PieceEditMap): void;
+  /**
+   * Step BE (BE-6): every furniture edit, canonical (each key absent when empty; {} without furniture). Optional in this
+   * contract only so that the scaffold's typecheck holds before the viewer has it (docs/contract-issues/BE0.md); the viewer
+   * of step BE always has it.
+   */
+  getFurnitureEdits?(): FurnitureEdits;
+  /**
+   * Step BE (BE-6, BE-9.1). Plain: edits from the host (the record replaces the viewer's edits; odd entries ignored; no
+   * event; the undo stack is cleared only when the edits really change). { undoable: true }: one undo entry and a
+   * boxeschange 'edited' (the 3ds Max file's Apply and its Undo, the carried-edits note's "Apply my edit to it").
+   * BX's getPieceEdits / setPieceEdits stay and touch pieceEdits only. Optional as getFurnitureEdits.
+   */
+  setFurnitureEdits?(e: FurnitureEdits, o?: { undoable?: true }): void;
   on<E extends keyof ViewerEvents>(event: E, fn: (payload: ViewerEvents[E]) => void): () => void;
   /** Leaves nothing behind: DOM, listeners, timers, GPU memory, the WebGL context, window hooks. Idempotent. */
   dispose(): void;
@@ -595,8 +689,12 @@ export interface InternalEvents {
   replayPhase: { phase: ReplayPhase };
   /** Every furniture change; viewer.ts turns only 'typed' and 'reset' into the public heightschange. */
   furniture: { heights: HeightMap; source: 'typed' | 'reset' | 'api' | 'tick' };
-  /** Every change of the deleted boxes; viewer.ts turns only 'removed' and 'restored' into the public boxeschange. */
-  pieces: { pieceEdits: PieceEditMap; source: 'removed' | 'restored' | 'api' };
+  /**
+   * Every change of the deleted boxes; viewer.ts turns only 'removed' and 'restored' into the public boxeschange. Step BE:
+   * every furniture edit ('edited': an edit in the viewer or setFurnitureEdits with undoable; 'api': plain from the host),
+   * `edits` always sent by BE code; viewer.ts passes 'edited' on as well.
+   */
+  pieces: { pieceEdits: PieceEditMap; edits?: FurnitureEdits; source: 'removed' | 'restored' | 'api' | 'edited' };
   resize: { width: number; height: number };
 }
 
@@ -934,11 +1032,35 @@ export interface FurniturePieceView extends FurniturePiece {
   blocking: boolean;
   /** Present only on a deleted box (its visible and blocking are then false). */
   removed?: true;
+  /** Step BE (BE-6): staff's name; present only when set. The piece's own fields are the derived view's (BE-3.7). */
+  name?: string;
+  /** Step BE: present only on a box that is not in the drawing (added by hand in the app, or in 3ds Max). */
+  added?: 'app' | 'max';
+  /** Step BE: present only on a box with a place edit of its own. */
+  placed?: true;
+  /** Step BE: present only on a box that moved with its support: that support's id (BE-3.7 rule 2a). */
+  follows?: string;
 }
 export interface FurnitureKindView {
   /** count: the kind's live pieces (the deleted boxes are not counted). */
   key: string; label: string; colour: string; height: number; defaultHeight: number; count: number; visible: boolean; blocks: boolean;
+  /** Step BE: present only on a kind the model does not have (an addedKinds row). */
+  added?: true;
 }
+
+/**
+ * Step BE: FurnitureApi.setPlace's change (BE-2.6). A PiecePlace (drawing frame): every box given takes that place (the
+ * card's turn, sides and typed direction, one box). { dx, dy }: every box given moves by that much in the plan, metres,
+ * keeping its turn, size and floor (move mode's drag, one or several boxes; what stands on them follows).
+ */
+export type PlaceChange = PiecePlace | { dx: number; dy: number };
+/**
+ * Step BE: FurnitureApi.addBox's box (BE-2.5), drawing frame. `kind` defaults to the last kind used, else 'other'; `rot`
+ * to 0; `w` and `d` to 0.6 m; normalised as a PiecePlace (w >= d, the turn folded). The id is minted by the viewer.
+ */
+export interface NewBox { floor: FloorKey; x: number; y: number; kind?: string; rot?: number; w?: number; d?: number; name?: string }
+/** Step BE: one dashed outline FurnitureApi.preview draws (BE-9.2), drawing frame, as a box's place. */
+export interface BoxOutline { floor: FloorKey; x: number; y: number; rot: number; w: number; d: number }
 /** window.__host.furniture and Viewer.furniture; the prototype's API. */
 export interface FurnitureApi {
   pieces(): FurniturePieceView[];
@@ -969,6 +1091,40 @@ export interface FurnitureApi {
   /** Restores the box's group (its support when that is deleted, and every deleted piece on it); the ids restored. */
   restorePiece(id: string): string[];
   restoreAll(): void;
+  // ---- Step BE (docs/boxes/BE-DESIGN.md BE-6, BE-9). Optional in this contract only so that the scaffold's typecheck holds
+  // before the viewer has them (docs/contract-issues/BE0.md); the viewer of step BE has every one. The edits work in Orbit
+  // with editBoxes; each write that changes something is one undo step and one bus 'pieces' 'edited'.
+  /** Every furniture edit, canonical (each key absent when empty). */
+  edits?(): FurnitureEdits;
+  /** As Viewer.setFurnitureEdits (plain: bus 'pieces' 'api'; { undoable: true }: one undo step and 'edited'). */
+  setEdits?(e: FurnitureEdits, o?: { undoable?: true }): void;
+  /** Selects these boxes (live ones only, unknown ids ignored), in the order given; [] clears. The ids now selected. */
+  select?(ids: readonly string[]): string[];
+  /** The selected boxes, in the order picked. */
+  selected?(): string[];
+  /**
+   * Moves the boxes to the kind `key`: a model kind, an added kind, or a built-in kind the model does not use (it becomes
+   * an addedKinds row first). One undo step. The ids whose kind changed ([] when the key is unknown).
+   */
+  setKind?(ids: readonly string[], key: string): string[];
+  /**
+   * A new kind 'custom-<n>' with this label (1 - 40 characters) and colour ('#rrggbb', not '#ff2bd6'), its height, base and
+   * flags copied from the kind `like` (default: the first selected box's kind, else 'other' from the built-in table). Its
+   * key, or null when refused.
+   */
+  addKind?(label: string, colour: string, like?: string): string | null;
+  /** Renames ('' gives back the model's label) or recolours a model kind or an added kind; false when refused. */
+  editKind?(key: string, e: { label?: string; colour?: string }): boolean;
+  /** Names a box (0 - 60 characters after trimming; '' takes the name away); false when refused. */
+  setName?(id: string, name: string): boolean;
+  /** A new place for the boxes (PlaceChange); null: back to the drawing. One undo step. The ids whose place changed. */
+  setPlace?(ids: readonly string[], place: PlaceChange | null): string[];
+  /** Adds a box (one undo step); it is selected. Its id ('<floor>-<kind>-<n>', n above 900), or null when refused. */
+  addBox?(box: NewBox): string | null;
+  /** Move mode (BE-2.6) on or off; without an argument it switches. Whether it is on now. */
+  moveMode?(on?: boolean): boolean;
+  /** Dashed magenta outlines at these places (the From 3ds Max panel's 3ds Max places); null clears them. */
+  preview?(places: readonly BoxOutline[] | null): void;
 }
 export type InstallFurniture = (ctx: ViewerContext) => FurnitureApi | null;
 
@@ -977,8 +1133,34 @@ export type WholeMm = (v: number) => number;                                  //
 export type ParseTypedHeight = (s: string) => number | null;                  // /^\s*\d+(\.\d*)?\s*$/, whole, 10..5000
 export type FixedDecimals = (v: number, n: number) => string;                 // Python f'{v:.nf}' digits, never -0.000
 export type CsvField = (v: unknown) => string;                                // RFC 4180 quoting
-/** CSV text, CRLF, no BOM; the rows of the `removed` ids (the deleted boxes) are left out. */
-export type FurnitureCsv = (model: BuiltModel, heights: HeightMap, removed?: ReadonlySet<string>) => string;
+/**
+ * CSV text, CRLF, no BOM; the rows of the `removed` ids (the deleted boxes) are left out. Step BE (BE-5.1): with `edits`,
+ * the rows are the derived view's live boxes (kinds, names, places, followers and added boxes applied; `removed` then
+ * comes from edits.pieceEdits) and a trailing `name` column appears only when a live box has a name.
+ */
+export type FurnitureCsv = (model: BuiltModel, heights: HeightMap, removed?: ReadonlySet<string>, edits?: FurnitureEdits) => string;
+
+/**
+ * Step BE (BE-3.7): the derived view of a version's furniture, model + record, that every output reads (the viewer, both
+ * CSVs, the 3ds Max rewriter, the carry, the Send reader), so they agree box for box. One function in each language
+ * (furniture/effective.ts effectiveFurniture, Python furniture_edits.effective), tested against
+ * packages/viewer/test/fixtures/furniture/effective.cases.json (its header states the rules).
+ *   kinds:  the model's kinds in order with kindEdits applied, then addedKinds; `height` is the effective height (the saved
+ *           height, else the kind's own), `count` the live pieces of that kind; `added` only on an added kind.
+ *   pieces: the model's pieces with kind, name and place applied (x, y in the MODEL frame), followers moved with their
+ *           support, then the added boxes as pieces (block, layer, handle '', n 0, approach [], note 'added by hand' /
+ *           'added in 3ds Max'); `on` is the derived support (BE-3.7's rules 1 - 3); the removed set is closed; a moved or
+ *           following piece's approach is []. In the furniture list's order (floor in model order, kind in these kinds'
+ *           order, id).
+ */
+export interface EffectiveKind extends FurnitureKind { added?: true }
+export interface EffectivePiece extends FurniturePiece {
+  removed?: true; name?: string; added?: 'app' | 'max'; placed?: true; follows?: string; copyOf?: string;
+}
+export interface EffectiveFurniture { kinds: EffectiveKind[]; pieces: EffectivePiece[] }
+/** The record the derived view reads: the saved heights and every furniture edit (an overrides.json or a viewer's state). */
+export type FurnitureRecord = FurnitureEdits & { heights?: HeightMap | null };
+export type EffectiveFurnitureFn = (model: BuiltModel, record: FurnitureRecord | null | undefined) => EffectiveFurniture;
 export type UndersideMm = (piece: FurniturePiece, model: BuiltModel, heights: HeightMap) => number;
 export type StopsWalk = (k: { visible: boolean; blocks: boolean }, approach: string[], keepDoorways: boolean) => boolean;
 /** Stored under `<storageKeyPrefix><photoName>:<stamp>` (DESIGN.md 11.2; the prototypes' key had no stamp: 18.31). */

@@ -68,6 +68,9 @@ describe('Viewer.furniture after dispose (fix step, review finding "code" 12)', 
       pieceEdits: () => ({ 'L1-table-001': { removed: true } }), setPieceEdits: () => { calls.push('setPieceEdits'); },
       removePiece: id => { calls.push('removePiece'); return [id]; }, restorePiece: id => { calls.push('restorePiece'); return [id]; },
       restoreAll: () => { calls.push('restoreAll'); },
+      // step BE (docs/boxes/BE-DESIGN.md BE-6; the scaffold BE0): inert stubs of the new members
+      edits: () => ({}), setEdits: () => {}, select: () => [], selected: () => [], setKind: () => [], addKind: () => null,
+      editKind: () => false, setName: () => false, setPlace: () => [], addBox: () => null, moveMode: () => false, preview: () => {},
     };
     return { api, calls };
   };

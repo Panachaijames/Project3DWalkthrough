@@ -46,6 +46,9 @@ const fakeFurniture = (apply: () => void): FurnitureApi => ({
   pieces: () => [], kinds: () => [], setHeight: () => false, setVisible: () => false, setBlocks: () => false, setKeepDoorways: () => false,
   keepDoorways: () => true, reset: () => {}, csv: () => '', saveCsv: () => '', meshOf: () => null, apply, heights: () => ({}), setHeights: () => {},
   pieceEdits: () => ({}), setPieceEdits: () => {}, removePiece: () => [], restorePiece: () => [], restoreAll: () => {},
+  // step BE (docs/boxes/BE-DESIGN.md BE-6; the scaffold BE0): inert stubs of the new members
+  edits: () => ({}), setEdits: () => {}, select: () => [], selected: () => [], setKind: () => [], addKind: () => null,
+  editKind: () => false, setName: () => false, setPlace: () => [], addBox: () => null, moveMode: () => false, preview: () => {},
 });
 /** A position without -0 (toEqual tells -0 from 0). */
 const at0 = (o: Object3D) => o.position.toArray().map(v => v + 0);

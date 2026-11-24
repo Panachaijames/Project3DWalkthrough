@@ -15,6 +15,11 @@ edits (after the heights' checks: every key a piece of the model, else 422 inval
 (the first 20) and details.count; `removed: false` / {} dropped; closed: what stands on a removed piece goes with it;
 in the CSV order); a PUT without it keeps them. Every answer, and the 412's details when there are any, carries the
 LIVE map (piece_edits.live), never an id the model lacks. The route texts are frozen and still speak of heights only.
+
+Box editing and the 3ds Max round trip (step BE, 24 Nov 2026; docs/boxes/BE-DESIGN.md BE-7.2): `readMaxSend` reads a
+3ds Max "Send to walkthrough" file against the version and answers what it would change; it writes nothing (Apply goes
+through the PUT above). Its decorator is the scaffold BE0's (frozen from then on); its body answers 501 not_implemented
+until step BE2 writes it (max_send.py).
 """
 from __future__ import annotations
 
@@ -24,10 +29,10 @@ from fastapi import APIRouter, Depends, Request
 
 from .. import piece_edits, views
 from ..deps import get_store
-from ..errors import ApiError
-from ..models import HeightOverrides, HeightsUpdate
+from ..errors import ApiError, not_implemented
+from ..models import HeightOverrides, HeightsUpdate, MaxSendAnswer, MaxSendRequest
 from ..store.base import RevisionConflict, Store
-from .params import ProjectId, VersionNo, error
+from .params import ProjectId, VersionNo, error, error_or_validation
 
 router = APIRouter()
 
@@ -100,3 +105,30 @@ def put_furniture_heights(project_id: ProjectId, version: VersionNo, body: Heigh
     except RevisionConflict as exc:
         raise ApiError(412, 'revision_conflict', str(exc), views.conflict_details(exc.current, model)) from exc
     return views.overrides_of(saved, model)
+
+
+@router.post(
+    '/api/projects/{projectId}/versions/{version}/furniture-max-send',
+    operation_id='readMaxSend',
+    tags=['furniture'],
+    response_model=MaxSendAnswer,
+    responses={
+        404: error('project_not_found, version_not_found, no_furniture'),
+        422: error_or_validation("invalid_max_send (details.reason: not a Send file, a field missing or of the wrong "
+                                 'type, a number not finite) or max_send_refused (details.reason, details.version: '
+                                 'another project, another model prefix, units not metres, a version that does not '
+                                 'exist, a model that matches no version, a file of a later version, a scene moved as a '
+                                 "whole, a scene whose boxes are not the named version's)"),
+    },
+    summary='Read a 3ds Max Send to walkthrough file',
+    description="Reads a file written by the 3ds Max script's Send to walkthrough button against this version and its "
+                'saved furniture record, and answers what applying it would change: the rows (conflicts, changes, what '
+                'follows from them, kept, not applied), the heights per kind, notes and the whole record to save '
+                '(proposed). Nothing is written: Apply saves proposed through putFurnitureHeights with If-Match = '
+                'revision.',
+    response_description='What the file would change, worked against the saved record at revision.',
+)
+def read_max_send(project_id: ProjectId, version: VersionNo, body: MaxSendRequest,
+                  store: Store = Depends(get_store)) -> MaxSendAnswer:
+    # the body is step BE2's (walkthrough_api/max_send.py, BE-10.4); until then: 501 not_implemented
+    raise not_implemented('readMaxSend')

@@ -1,6 +1,170 @@
 {
   "components": {
     "schemas": {
+      "AddedBox": {
+        "additionalProperties": false,
+        "description": "A furniture box that is not in the drawing (step BE, BE-3.5), in the order added. Place fields as PiecePlace's\n(drawing frame).",
+        "properties": {
+          "by": {
+            "description": "Where it was added: 'app' (the staff app) or 'max' (a 3ds Max file).",
+            "enum": [
+              "app",
+              "max"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "copyOf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The id of the box it was copied from in 3ds Max.",
+            "title": "Copyof"
+          },
+          "d": {
+            "title": "D",
+            "type": "number"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The family of the box it was copied from in 3ds Max.",
+            "title": "Family"
+          },
+          "floor": {
+            "title": "Floor",
+            "type": "string"
+          },
+          "id": {
+            "description": "'<floor>-<kind at creation>-<n>', n above 900; kept when its kind changes.",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "A model kind or an added kind.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "maxKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "'<scene key>-<n>': the key 3ds Max holds for a box made or copied there.",
+            "title": "Maxkey"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Staff's name, as PieceEdit's.",
+            "title": "Name"
+          },
+          "rot": {
+            "title": "Rot",
+            "type": "number"
+          },
+          "w": {
+            "title": "W",
+            "type": "number"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "floor",
+          "kind",
+          "x",
+          "y",
+          "rot",
+          "w",
+          "d",
+          "by"
+        ],
+        "title": "AddedBox",
+        "type": "object"
+      },
+      "AddedKind": {
+        "additionalProperties": false,
+        "description": "A kind the model does not have (step BE, BE-3.4): the shape of the model's furniture kind without its count. key\n'custom-<n>' or a built-in kind the model does not use; height 10 - 5000 and base 0 - 5000 in whole mm.",
+        "properties": {
+          "base": {
+            "description": "Whole mm, 0 - 5000.",
+            "title": "Base",
+            "type": "integer"
+          },
+          "blocks": {
+            "title": "Blocks",
+            "type": "boolean"
+          },
+          "colour": {
+            "description": "#rrggbb, lower case.",
+            "title": "Colour",
+            "type": "string"
+          },
+          "height": {
+            "description": "Whole mm, 10 - 5000 (a typed height goes in heights like any other).",
+            "title": "Height",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "description": "1 - 40 characters.",
+            "title": "Label",
+            "type": "string"
+          },
+          "onTop": {
+            "title": "Ontop",
+            "type": "boolean"
+          },
+          "support": {
+            "title": "Support",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "colour",
+          "height",
+          "base",
+          "onTop",
+          "support",
+          "blocks"
+        ],
+        "title": "AddedKind",
+        "type": "object"
+      },
       "AddedOpening": {
         "additionalProperties": false,
         "description": "The door finder's second round (DR-3.2.6, question 2): a door or window staff added by hand, sheet m. The builder\nmoves a and b onto the centre line of the wall the segment crosses and cuts it there.",
@@ -1908,12 +2072,52 @@
       },
       "HeightOverrides": {
         "properties": {
+          "addedBoxes": {
+            "description": "Step BE: boxes that are not in the drawing, in the order added. Absent when none.",
+            "items": {
+              "$ref": "#/components/schemas/AddedBox"
+            },
+            "title": "Addedboxes",
+            "type": "array"
+          },
+          "addedKinds": {
+            "description": "Step BE: kinds the model does not have, in legend order after the model's. Absent when none.",
+            "items": {
+              "$ref": "#/components/schemas/AddedKind"
+            },
+            "title": "Addedkinds",
+            "type": "array"
+          },
           "heights": {
             "additionalProperties": {
               "type": "integer"
             },
             "description": "Furniture kind -> whole mm (10 - 5000), only kinds whose height differs from the model's.",
             "title": "Heights",
+            "type": "object"
+          },
+          "kindEdits": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/KindEdit"
+            },
+            "description": "Step BE: model kind -> its label and colour edit. Absent when none.",
+            "title": "Kindedits",
+            "type": "object"
+          },
+          "lastAdded": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Step BE: '<floor>-<kind>' (and 'custom') -> the highest number handed out; never lower. Absent when none.",
+            "title": "Lastadded",
+            "type": "object"
+          },
+          "maxScenes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MaxScene"
+            },
+            "description": "Step BE: scene key -> what that 3ds Max scene held when its Send was applied. Absent when none.",
+            "title": "Maxscenes",
             "type": "object"
           },
           "pieceEdits": {
@@ -1952,6 +2156,36 @@
       },
       "HeightsUpdate": {
         "properties": {
+          "addedBoxes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AddedBox"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step BE: boxes that are not in the drawing; replaces the saved ones when sent; left out, they stay.",
+            "title": "Addedboxes"
+          },
+          "addedKinds": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AddedKind"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step BE: kinds the model does not have; replaces the saved ones when sent; left out, they stay.",
+            "title": "Addedkinds"
+          },
           "heights": {
             "additionalProperties": {
               "type": "integer"
@@ -1959,6 +2193,51 @@
             "description": "Furniture kind -> whole mm (10 - 5000); replaces the saved map.",
             "title": "Heights",
             "type": "object"
+          },
+          "kindEdits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/KindEdit"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step BE: model kind -> its label and colour edit; replaces the saved ones when sent; left out, they stay.",
+            "title": "Kindedits"
+          },
+          "lastAdded": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step BE: the counter of added ids and custom kinds; the server keeps the maximum of the saved one, this one and every number in the record.",
+            "title": "Lastadded"
+          },
+          "maxScenes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/MaxScene"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step BE: the applied 3ds Max scenes; replaces the saved ones when sent; left out, they stay.",
+            "title": "Maxscenes"
           },
           "pieceEdits": {
             "anyOf": [
@@ -1980,6 +2259,38 @@
           "heights"
         ],
         "title": "HeightsUpdate",
+        "type": "object"
+      },
+      "KindEdit": {
+        "additionalProperties": false,
+        "description": "A model kind's edit (step BE, BE-3.3): its label (1 - 40 characters) and colour ('#rrggbb', lower case, never the\nselection colour #ff2bd6), each absent when it is the model's.",
+        "properties": {
+          "colour": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The kind's colour instead of the model's, #rrggbb.",
+            "title": "Colour"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The kind's label instead of the model's.",
+            "title": "Label"
+          }
+        },
+        "title": "KindEdit",
         "type": "object"
       },
       "LayerSuggestion": {
@@ -2034,6 +2345,509 @@
           "evidence"
         ],
         "title": "LayerSuggestion",
+        "type": "object"
+      },
+      "MaxScene": {
+        "additionalProperties": false,
+        "description": "One 3ds Max scene whose Send was applied in this version (step BE, BE-3.6): the base the next Send from that scene\nis compared with. boxes: id (or key, for a box the scene made) -> [x, y, rot, w, d, floor] (drawing frame).",
+        "properties": {
+          "boxes": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "description": "Id or key -> [x, y, rot, w, d, floor]: every box the scene had changed from its build or made.",
+            "title": "Boxes",
+            "type": "object"
+          },
+          "gone": {
+            "description": "The built boxes the scene had deleted.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Gone",
+            "type": "array"
+          },
+          "keys": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Each of the scene's keys -> the added box's id it became.",
+            "title": "Keys",
+            "type": "object"
+          },
+          "sent": {
+            "description": "ISO 8601 UTC: when the scene was sent.",
+            "title": "Sent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sent",
+          "boxes",
+          "gone",
+          "keys"
+        ],
+        "title": "MaxScene",
+        "type": "object"
+      },
+      "MaxSendAnswer": {
+        "description": "readMaxSend's answer (step BE, BE-7.2): what the file would change, worked against the saved record at `revision`.\nNothing is written: Apply goes through putFurnitureHeights.",
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/MaxSendCounts"
+          },
+          "heights": {
+            "items": {
+              "$ref": "#/components/schemas/MaxSendHeight"
+            },
+            "title": "Heights",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "proposed": {
+            "$ref": "#/components/schemas/MaxSendProposed"
+          },
+          "readAs": {
+            "$ref": "#/components/schemas/MaxSendReadAs"
+          },
+          "revision": {
+            "description": "The saved record's revision this answer was worked against.",
+            "title": "Revision",
+            "type": "integer"
+          },
+          "rows": {
+            "description": "In the furniture list's order, conflicts first.",
+            "items": {
+              "$ref": "#/components/schemas/MaxSendRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "sent": {
+            "$ref": "#/components/schemas/MaxSendSent"
+          }
+        },
+        "required": [
+          "revision",
+          "sent",
+          "readAs",
+          "counts",
+          "rows",
+          "heights",
+          "notes",
+          "proposed"
+        ],
+        "title": "MaxSendAnswer",
+        "type": "object"
+      },
+      "MaxSendCounts": {
+        "description": "The panel's summary line (step BE, BE-2.9): boxes per kind of change.",
+        "properties": {
+          "added": {
+            "description": "New boxes, copies included.",
+            "title": "Added",
+            "type": "integer"
+          },
+          "conflicts": {
+            "title": "Conflicts",
+            "type": "integer"
+          },
+          "copies": {
+            "description": "Of the added boxes, those copied from another box.",
+            "title": "Copies",
+            "type": "integer"
+          },
+          "deleted": {
+            "title": "Deleted",
+            "type": "integer"
+          },
+          "follows": {
+            "description": "Rows of what follows from the changes (supports).",
+            "title": "Follows",
+            "type": "integer"
+          },
+          "heights": {
+            "description": "Kinds whose 3ds Max height differs from the app.",
+            "title": "Heights",
+            "type": "integer"
+          },
+          "kept": {
+            "description": "Changed in the app since the scene's base, not in 3ds Max: kept.",
+            "title": "Kept",
+            "type": "integer"
+          },
+          "moved": {
+            "title": "Moved",
+            "type": "integer"
+          },
+          "notApplied": {
+            "title": "Notapplied",
+            "type": "integer"
+          },
+          "otherFloor": {
+            "description": "Boxes moved to another floor.",
+            "title": "Otherfloor",
+            "type": "integer"
+          },
+          "resized": {
+            "title": "Resized",
+            "type": "integer"
+          },
+          "turned": {
+            "title": "Turned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "moved",
+          "turned",
+          "resized",
+          "deleted",
+          "added",
+          "copies",
+          "otherFloor",
+          "conflicts",
+          "kept",
+          "follows",
+          "notApplied",
+          "heights"
+        ],
+        "title": "MaxSendCounts",
+        "type": "object"
+      },
+      "MaxSendHeight": {
+        "description": "A kind whose 3ds Max height differs from the app's (step BE, BE-10.4 step 10).",
+        "properties": {
+          "appMm": {
+            "title": "Appmm",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "maxMm": {
+            "title": "Maxmm",
+            "type": "integer"
+          },
+          "take": {
+            "description": "takeHeights names it: the proposed record takes 3ds Max's height.",
+            "title": "Take",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "maxMm",
+          "appMm",
+          "take"
+        ],
+        "title": "MaxSendHeight",
+        "type": "object"
+      },
+      "MaxSendProposed": {
+        "description": "The whole record to save when the file is applied (step BE, BE-7.2): every furniture edit, with lastAdded and the\nscene's new maxScenes entry, closed and normalised. Each key absent when empty; `heights` only when a 3ds Max height\nis taken (then the saved heights with the taken ones).",
+        "properties": {
+          "addedBoxes": {
+            "items": {
+              "$ref": "#/components/schemas/AddedBox"
+            },
+            "title": "Addedboxes",
+            "type": "array"
+          },
+          "addedKinds": {
+            "items": {
+              "$ref": "#/components/schemas/AddedKind"
+            },
+            "title": "Addedkinds",
+            "type": "array"
+          },
+          "heights": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heights"
+          },
+          "kindEdits": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/KindEdit"
+            },
+            "title": "Kindedits",
+            "type": "object"
+          },
+          "lastAdded": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Lastadded",
+            "type": "object"
+          },
+          "maxScenes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MaxScene"
+            },
+            "title": "Maxscenes",
+            "type": "object"
+          },
+          "pieceEdits": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PieceEdit"
+            },
+            "title": "Pieceedits",
+            "type": "object"
+          }
+        },
+        "title": "MaxSendProposed",
+        "type": "object"
+      },
+      "MaxSendReadAs": {
+        "description": "Which version of the project the file was read as, and why (step BE, BE-10.4 step 2).",
+        "properties": {
+          "identity": {
+            "description": "'point': the scene's hidden point named it; 'script': a scene built before the Send button, read by its script.",
+            "enum": [
+              "point",
+              "script"
+            ],
+            "title": "Identity",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "why": {
+            "description": "The reason in words, for the panel.",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "identity",
+          "why"
+        ],
+        "title": "MaxSendReadAs",
+        "type": "object"
+      },
+      "MaxSendRequest": {
+        "additionalProperties": false,
+        "description": "readMaxSend's body (step BE, BE-7.2): a 3ds Max \"Send to walkthrough\" file and staff's choices on the panel.",
+        "properties": {
+          "asVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The version a scene built before the Send button is read as, chosen by staff; left out, the reader chooses.",
+            "title": "Asversion"
+          },
+          "file": {
+            "additionalProperties": true,
+            "description": "The Send file as JSON (format walkthrough-max-send/1, at most 2 MiB in all).",
+            "title": "File",
+            "type": "object"
+          },
+          "keepApp": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conflict rows (by row key) that keep the app's value; the others take 3ds Max's.",
+            "title": "Keepapp"
+          },
+          "takeHeights": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kinds whose 3ds Max height is taken.",
+            "title": "Takeheights"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "MaxSendRequest",
+        "type": "object"
+      },
+      "MaxSendRow": {
+        "description": "One row of the panel (step BE, BE-7.2). Texts from the drawing or the file are untrusted (DOM text only).",
+        "properties": {
+          "detail": {
+            "description": "The row's text: 'moved 1.24 m', '1200 x 600 -> 1400 x 600', 'deleted with Table / desk L1-table-005', the reason a row is not applied ...",
+            "title": "Detail",
+            "type": "string"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "floorName": {
+            "title": "Floorname",
+            "type": "string"
+          },
+          "group": {
+            "enum": [
+              "conflict",
+              "change",
+              "follow",
+              "kept",
+              "not-applied"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The box's id in this version, when it has one.",
+            "title": "Id"
+          },
+          "keepApp": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "On a conflict row: whether it keeps the app's value.",
+            "title": "Keepapp"
+          },
+          "key": {
+            "description": "The row key: the box id, or the 3ds Max key of a box made there (keepApp names it).",
+            "title": "Key",
+            "type": "string"
+          },
+          "kindLabel": {
+            "title": "Kindlabel",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Staff's name for the box, when it has one.",
+            "title": "Name"
+          },
+          "newId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The id a new box gets when the file is applied.",
+            "title": "Newid"
+          },
+          "what": {
+            "description": "What changed, in words of the counts: 'moved', 'turned', 'resized', 'deleted', 'added', 'copied', 'floor', 'follows', 'kept', 'not-applied'.",
+            "items": {
+              "type": "string"
+            },
+            "title": "What",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "group",
+          "what",
+          "kindLabel",
+          "family",
+          "floorName",
+          "detail"
+        ],
+        "title": "MaxSendRow",
+        "type": "object"
+      },
+      "MaxSendSent": {
+        "description": "When and from where a 3ds Max file was sent (step BE).",
+        "properties": {
+          "at": {
+            "description": "When the file was written (as 3ds Max wrote it).",
+            "title": "At",
+            "type": "string"
+          },
+          "maxVersion": {
+            "description": "3ds Max's version.",
+            "title": "Maxversion",
+            "type": "string"
+          },
+          "scene": {
+            "description": "The scene's file name (maxFileName; empty for an unsaved scene).",
+            "title": "Scene",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "scene",
+          "maxVersion"
+        ],
+        "title": "MaxSendSent",
         "type": "object"
       },
       "NewBuildRequest": {
@@ -2169,6 +2983,31 @@
       "NotCarriedBox": {
         "description": "One deleted furniture box of the earlier version that did not carry over (fix of 17 Nov 2026, additive).",
         "properties": {
+          "candidate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step BE: the one box of this version of the same family within 1 m of the box's old place that no carried edit claims: staff can apply the edit to it. Absent otherwise.",
+            "title": "Candidate"
+          },
+          "edit": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step BE: the edit that did not carry over, as it was saved: the piece's entry (kind, name, place) or the whole added box. Absent for a deleted box.",
+            "title": "Edit"
+          },
           "family": {
             "description": "The furniture family (drawing text).",
             "title": "Family",
@@ -2200,6 +3039,27 @@
             "description": "Why it did not carry over, e.g. 'not found in the new drawing', 'its floor changed'.",
             "title": "Reason",
             "type": "string"
+          },
+          "what": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "kind",
+                    "name",
+                    "place",
+                    "added"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step BE: which of the box's edits did not carry over ('kind', 'name', 'place'; 'added' for a box added by hand); absent for a deleted box (as every row of before).",
+            "title": "What"
           }
         },
         "required": [
@@ -2425,6 +3285,41 @@
         "additionalProperties": false,
         "description": "One furniture piece's edit. Later steps add optional fields (re-kind, name, place); a field this server does not\nknow is refused (422), never silently dropped.",
         "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step BE: the box's kind instead of the model's (a model kind or an added kind); the id keeps its old kind part. Absent when unchanged.",
+            "title": "Kind"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step BE: staff's name for the box, 1 - 60 characters, no control characters (untrusted text). Absent when none.",
+            "title": "Name"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PiecePlace"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step BE: where the box stands instead of the model's place. Absent when it stands as drawn."
+          },
           "removed": {
             "anyOf": [
               {
@@ -2439,6 +3334,58 @@
           }
         },
         "title": "PieceEdit",
+        "type": "object"
+      },
+      "PiecePlace": {
+        "additionalProperties": false,
+        "description": "Where a furniture box stands instead of the model's place (step BE, docs/boxes/BE-DESIGN.md BE-3.2): drawing frame\n(model + offset, as the CSV's x_m / y_m), metres to the mm; rot in degrees to 0.01, in [0, 180) ([0, 90) when\nw - d < 1 mm); w >= d, each 0.01 - 30 m; floor only when it differs from the piece's own floor.",
+        "properties": {
+          "d": {
+            "description": "Short side, metres (0.01 - 30).",
+            "title": "D",
+            "type": "number"
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A floor key, only when it differs from the piece's own floor; absent otherwise.",
+            "title": "Floor"
+          },
+          "rot": {
+            "description": "Degrees from +x to the long side, [0, 180); [0, 90) for a square box.",
+            "title": "Rot",
+            "type": "number"
+          },
+          "w": {
+            "description": "Long side, metres (0.01 - 30), w >= d.",
+            "title": "W",
+            "type": "number"
+          },
+          "x": {
+            "description": "Centre x, metres, drawing frame.",
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "description": "Centre y, metres, drawing frame.",
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "rot",
+          "w",
+          "d"
+        ],
+        "title": "PiecePlace",
         "type": "object"
       },
       "ProjectDetail": {
@@ -6422,6 +7369,91 @@
           }
         },
         "summary": "Save the furniture heights",
+        "tags": [
+          "furniture"
+        ]
+      }
+    },
+    "/api/projects/{projectId}/versions/{version}/furniture-max-send": {
+      "post": {
+        "description": "Reads a file written by the 3ds Max script's Send to walkthrough button against this version and its saved furniture record, and answers what applying it would change: the rows (conflicts, changes, what follows from them, kept, not applied), the heights per kind, notes and the whole record to save (proposed). Nothing is written: Apply saves proposed through putFurnitureHeights with If-Match = revision.",
+        "operationId": "readMaxSend",
+        "parameters": [
+          {
+            "description": "Project id (kebab-case slug).",
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "description": "Project id (kebab-case slug).",
+              "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+              "title": "Projectid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Version number, from 1.",
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "description": "Version number, from 1.",
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaxSendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaxSendAnswer"
+                }
+              }
+            },
+            "description": "What the file would change, worked against the saved record at revision."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "project_not_found, version_not_found, no_furniture"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "invalid_max_send (details.reason: not a Send file, a field missing or of the wrong type, a number not finite) or max_send_refused (details.reason, details.version: another project, another model prefix, units not metres, a version that does not exist, a model that matches no version, a file of a later version, a scene moved as a whole, a scene whose boxes are not the named version's) (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError)."
+          }
+        },
+        "summary": "Read a 3ds Max Send to walkthrough file",
         "tags": [
           "furniture"
         ]

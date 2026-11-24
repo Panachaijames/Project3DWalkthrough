@@ -17,12 +17,15 @@
 // getPieceEdits / setPieceEdits (no event), the FurnitureApi's pieceEdits / setPieceEdits / removePiece / restorePiece /
 // restoreAll (`boxeschange` for the last three, sources 'removed' / 'restored'), and a control for mock runs:
 // [data-wt=fake-remove-box] deletes the first box not deleted yet (and what stands on it), as a click and Delete would.
+// Step BE (docs/boxes/BE-DESIGN.md BE-6): the scaffold BE0's stubs of getFurnitureEdits / setFurnitureEdits and of the new
+// FurnitureApi members (the deleted boxes only; the other writes change nothing); the staff-app step BE3 completes them.
 import type {
   AddressOptions,
   BuiltModel,
   CreateViewer,
   FloorKey,
   FurnitureApi,
+  FurnitureEdits,
   FurnitureKindView,
   FurniturePieceView,
   HeightMap,
@@ -275,6 +278,8 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
     ? Object.entries(e).filter(([id, x]) => listedIds.has(id) && isObject(x) && x.removed === true).map(([id]) => id) : []);
   const removed = closeIds(removedIdsOf(project.pieceEdits));
   const pieceEdits = (): PieceEditMap => Object.fromEntries(listed.filter(p => removed.has(p.id)).map(p => [p.id, { removed: true as const }]));
+  /** Step BE (BE0's stub): the furniture edits the fake keeps, the deleted boxes only (each key absent when empty). */
+  const furnitureEditsNow = (): FurnitureEdits => (removed.size ? { pieceEdits: pieceEdits() } : {});
   const inOrder = (ids: Set<string>) => listed.filter(p => ids.has(p.id)).map(p => p.id);
   let showRemoved = () => undefined as void;          // the legend's line, once it exists
   const inputs = new Map<string, HTMLInputElement>();
@@ -497,6 +502,20 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
     removePiece: id => removePieces(id),
     restorePiece: id => restoreGroup(id),
     restoreAll: () => restoreEvery(),
+    // step BE (docs/boxes/BE-DESIGN.md BE-6; the scaffold BE0): stubs only. edits / setEdits carry the deleted boxes as
+    // above; the other writes change nothing; the staff-app step BE3 completes the fake.
+    edits: () => furnitureEditsNow(),
+    setEdits: e => setEdits(e?.pieceEdits ?? {}),
+    select: () => [],
+    selected: () => [],
+    setKind: () => [],
+    addKind: () => null,
+    editKind: () => false,
+    setName: () => false,
+    setPlace: () => [],
+    addBox: () => null,
+    moveMode: () => false,
+    preview: () => undefined,
   } : null;
 
   let resolveReady!: () => void;
@@ -533,6 +552,8 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
     },
     getPieceEdits: () => pieceEdits(),                              // step BX: the deleted boxes (see the furniture literal)
     setPieceEdits: e => setEdits(e ?? {}),
+    getFurnitureEdits: () => furnitureEditsNow(),                   // step BE (BE0's stubs): the deleted boxes only
+    setFurnitureEdits: e => setEdits(e?.pieceEdits ?? {}),
     on: (event, fn) => {
       let set = listeners.get(event);
       if (!set) { set = new Set(); listeners.set(event, set); }

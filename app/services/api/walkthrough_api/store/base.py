@@ -19,6 +19,9 @@ are handed out as paths: the job runner and the worker meet only through a run f
 
 Step BX (deleting one furniture box, 16 Nov 2026; docs/contract-issues/BX.md), authorised and additive: the record field
 HeightOverridesFile.piece_edits, write_overrides' `piece_edits` and `download_bytes`.
+
+Step BE (box editing and the 3ds Max round trip, 24 Nov 2026; docs/contract-issues/BE0.md), authorised and additive: the
+record fields kind_edits, added_kinds, added_boxes, last_added, max_scenes and write_overrides' `edits`.
 """
 from __future__ import annotations
 
@@ -219,12 +222,24 @@ class HeightOverridesFile(Record):
     all, so a heights-only file is byte for byte as before (the format stays walkthrough-overrides/1). The file level takes
     any JSON value as an edit: readers keep only what piece_edits.live accepts (a model id, `removed` exactly true), so an
     odd, hand-edited or newer step's file never makes this record fail. Code from before the step cannot read a file
-    holding the key (extra='forbid'): see docs/contract-issues/BX.md."""
+    holding the key (extra='forbid'): see docs/contract-issues/BX.md.
 
-    OPTIONAL: ClassVar[tuple[str, ...]] = ('pieceEdits',)
+    Step BE (24 Nov 2026, docs/boxes/BE-DESIGN.md BE-3; authorised, additive; the scaffold BE0): five sibling keys after
+    `pieceEdits`, `kindEdits`, `addedKinds`, `addedBoxes`, `lastAdded`, `maxScenes`, each absent when empty, so a file
+    without them keeps its bytes. As for `pieceEdits`, the file level takes any JSON value inside them (an object or a
+    list as the key needs); readers keep what furniture_edits accepts. Code from before step BE cannot read a file holding
+    them (extra='forbid'): see docs/contract-issues/BE0.md."""
+
+    OPTIONAL: ClassVar[tuple[str, ...]] = ('pieceEdits', 'kindEdits', 'addedKinds', 'addedBoxes', 'lastAdded', 'maxScenes')
     format: Literal['walkthrough-overrides/1'] = OVERRIDES_FORMAT
     heights: dict[str, int]
     piece_edits: dict[str, Any] | None = None
+    # step BE (BE-3.3 - 3.6), in this order in the file
+    kind_edits: dict[str, Any] | None = None
+    added_kinds: list[Any] | None = None
+    added_boxes: list[Any] | None = None
+    last_added: dict[str, Any] | None = None
+    max_scenes: dict[str, Any] | None = None
     revision: int
     updated_at: str
 
@@ -373,9 +388,13 @@ class Store(Protocol):
     def read_overrides(self, project_id: str, n: int) -> HeightOverridesFile | None: ...
     # revision + 1, atomic; with if_revision, RevisionConflict unless the saved heights are at that revision now (If-Match).
     # piece_edits (step BX): None keeps the saved edits; a map replaces them (empty: none, the key absent)
+    # edits (step BE, BE-6): None keeps the five keys of step BE as saved; a mapping of JSON names (kindEdits, addedKinds,
+    # addedBoxes, lastAdded, maxScenes) replaces all five (a key missing or empty: absent); entries written by hand, never
+    # with nulls. LocalStore takes it in step BE2.
     def write_overrides(self, project_id: str, n: int, heights: dict[str, int],
                         if_revision: int | None = None,
-                        piece_edits: Mapping[str, Any] | None = None) -> HeightOverridesFile: ...
+                        piece_edits: Mapping[str, Any] | None = None,
+                        edits: Mapping[str, Any] | None = None) -> HeightOverridesFile: ...
     # the raw text of a store file (meta.json when n is None), for the offline payload; None when missing_ok and absent
     def read_file_bytes(self, project_id: str, n: int | None, name: StoreFileName, missing_ok: bool = False) -> bytes | None: ...
     # an asset's bytes (the offline payload's plan pictures): a URL-backed store reads its object, so offline.py needs no

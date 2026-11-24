@@ -1,0 +1,56 @@
+{
+  "format": "walkthrough-max-oracle/1",
+  "case": "kinds-renamed",
+  "about": "Lines of the vendored generator (furniture_max.fragments) for this case's derived kinds and live pieces, the pieces under the generator's own ids (`ids`: piece id -> generator id). Made by tools/boxes/make-max-oracle.py from fixtures/boxes/max-cases.json; do not edit.",
+  "ids": {
+    "L1-computer-001": "L1-computer-001",
+    "L1-computer-002": "L1-computer-002",
+    "L1-plant-001": "L1-plant-001",
+    "L1-seat-001": "L1-seat-001",
+    "L1-seat-002": "L1-seat-002",
+    "L1-table-001": "L1-table-001",
+    "L1-table-002": "L1-table-002",
+    "L2-phone-001": "L2-phone-001",
+    "L2-sofa-001": "L2-sofa-001",
+    "L2-cabinet-001": "L2-cabinet-001"
+  },
+  "calls": [
+    "    TO_furnBox \"computer\" \"TO_L1_Furn_computer_001_Monitor 24\" 1 \"L1-computer-001\" \"L1-table-001\" \"table\" [12.2000,(-3.9000)] 0.5000 0.2000 1.000000000 0.000000000 #([11.9500,(-4.0000)],[12.4500,(-4.0000)],[12.4500,(-3.8000)],[11.9500,(-3.8000)]) \"Monitor 24\" \"MON24\" \"A-FURN\" \"1A1\"",
+    "    TO_furnBox \"computer\" \"TO_L1_Furn_computer_002_Monitor 24\" 1 \"L1-computer-002\" \"L1-table-002\" \"table\" [16.0000,(-3.8000)] 0.5000 0.2000 0.000000000 1.000000000 #([16.1000,(-4.0500)],[16.1000,(-3.5500)],[15.9000,(-3.5500)],[15.9000,(-4.0500)]) \"Monitor 24\" \"MON24\" \"A-FURN\" \"1A2\"",
+    "    TO_furnBox \"plant\" \"TO_L1_Furn_plant_001_Potted plant\" 1 \"L1-plant-001\" \"none\" \"none\" [14.0000,(-2.0000)] 0.4000 0.4000 1.000000000 0.000000000 #([13.8000,(-2.2000)],[14.2000,(-2.2000)],[14.2000,(-1.8000)],[13.8000,(-1.8000)]) \"Potted plant\" \"PLANT\" \"A-PLNT\" \"1A3\"",
+    "    TO_furnBox \"seat\" \"TO_L1_Furn_seat_001_Task chair\" 1 \"L1-seat-001\" \"none\" \"none\" [12.0000,(-4.8000)] 0.6000 0.5000 1.000000000 0.000000000 #([11.7000,(-5.0500)],[12.3000,(-5.0500)],[12.3000,(-4.5500)],[11.7000,(-4.5500)]) \"Task chair\" \"CHAIR\" \"A-FURN\" \"1A4\"",
+    "    TO_furnBox \"seat\" \"TO_L1_Furn_seat_002_Task chair\" 1 \"L1-seat-002\" \"none\" \"none\" [16.0000,(-4.8000)] 0.6000 0.5000 1.000000000 0.000000000 #([15.7000,(-5.0500)],[16.3000,(-5.0500)],[16.3000,(-4.5500)],[15.7000,(-4.5500)]) \"Task chair\" \"CHAIR\" \"A-FURN\" \"1A5\"",
+    "    TO_furnBox \"table\" \"TO_L1_Furn_table_001_Desk 1600\" 1 \"L1-table-001\" \"none\" \"none\" [12.0000,(-4.0000)] 1.6000 0.8000 1.000000000 0.000000000 #([11.2000,(-4.4000)],[12.8000,(-4.4000)],[12.8000,(-3.6000)],[11.2000,(-3.6000)]) \"Desk 1600\" \"DESK16\" \"A-FURN\" \"1A6\"",
+    "    TO_furnBox \"table\" \"TO_L1_Furn_table_002_Desk 1200\" 1 \"L1-table-002\" \"none\" \"none\" [16.0000,(-4.0000)] 1.2000 0.6000 0.000000000 1.000000000 #([16.3000,(-4.6000)],[16.3000,(-3.4000)],[15.7000,(-3.4000)],[15.7000,(-4.6000)]) \"Desk 1200\" \"DESK12\" \"A-FURN\" \"1A7\"",
+    "    TO_furnBox \"phone\" \"TO_L2_Furn_phone_001_Phone\" 2 \"L2-phone-001\" \"L2-cabinet-001\" \"cabinet\" [11.5000,(-0.9000)] 0.2000 0.1500 1.000000000 0.000000000 #([11.4000,(-0.9750)],[11.6000,(-0.9750)],[11.6000,(-0.8250)],[11.4000,(-0.8250)]) \"Phone\" \"PHONE\" \"A-EQPM\" \"2B1\"",
+    "    TO_furnBox \"sofa\" \"TO_L2_Furn_sofa_001_Sofa, 3 seat\" 2 \"L2-sofa-001\" \"none\" \"none\" [15.0000,0.0000] 2.0000 0.9000 1.000000000 0.000000000 #([14.0000,(-0.4500)],[16.0000,(-0.4500)],[16.0000,0.4500],[14.0000,0.4500]) \"Sofa, 3 seat\" \"SOFA3\" \"A-FURN\" \"2B2\"",
+    "    TO_furnBox \"cabinet\" \"TO_L2_Furn_cabinet_001_Credenza\" 2 \"L2-cabinet-001\" \"none\" \"none\" [11.0000,(-1.0000)] 2.0000 0.6000 1.000000000 0.000000000 #([10.0000,(-1.3000)],[12.0000,(-1.3000)],[12.0000,(-0.7000)],[10.0000,(-0.7000)]) \"Credenza\" \"CRED\" \"A-CASE\" \"2B3\""
+  ],
+  "arrays": {
+    "keys": "#(\"computer\",\"phone\",\"plant\",\"seat\",\"sofa\",\"table\",\"cabinet\")",
+    "layers": "#(\"Computer\",\"Phone\",\"Plant\",\"Seat\",\"Sofa\",\"Table\",\"Cabinet\")",
+    "bases": "#(0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000)",
+    "heights": "#(0.4500,0.1500,0.6000,0.4500,0.8000,0.7500,0.9000)",
+    "floors": "#(\"L1\",\"L2\")"
+  },
+  "materials": [
+    "    append TO_furnMats (standardMaterial name:\"TO Furn computer\" diffuse:(color 123 63 181))",
+    "    append TO_furnMats (standardMaterial name:\"TO Furn phone\" diffuse:(color 209 48 106))",
+    "    append TO_furnMats (standardMaterial name:\"TO Furn plant\" diffuse:(color 46 158 79))",
+    "    append TO_furnMats (standardMaterial name:\"TO Furn seat\" diffuse:(color 18 52 86))",
+    "    append TO_furnMats (standardMaterial name:\"TO Furn sofa\" diffuse:(color 255 179 71))",
+    "    append TO_furnMats (standardMaterial name:\"TO Furn table\" diffuse:(color 138 90 43))",
+    "    append TO_furnMats (standardMaterial name:\"TO Furn cabinet\" diffuse:(color 47 127 193))"
+  ],
+  "spinners": [
+    "        spinner fh1 \"Computer:\" across:2 range:[10, 5000, 450] type:#integer fieldwidth:40",
+    "        spinner fh2 \"Telephone:\" range:[10, 5000, 150] type:#integer fieldwidth:40",
+    "        spinner fh3 \"Plant:\" across:2 range:[10, 5000, 600] type:#integer fieldwidth:40",
+    "        spinner fh4 \"Guest chair:\" range:[10, 5000, 450] type:#integer fieldwidth:40",
+    "        spinner fh5 \"Sofa / armchair:\" across:2 range:[10, 5000, 800] type:#integer fieldwidth:40",
+    "        spinner fh6 \"Table / desk:\" range:[10, 5000, 750] type:#integer fieldwidth:40",
+    "        spinner fh7 \"Cabinet:\" range:[10, 5000, 900] type:#integer fieldwidth:40"
+  ],
+  "read": "#((fh1.value / 1000.0),(fh2.value / 1000.0),(fh3.value / 1000.0),(fh4.value / 1000.0),(fh5.value / 1000.0),(fh6.value / 1000.0),(fh7.value / 1000.0))",
+  "summary": "furniture boxes 10 (computer 2, phone 1, plant 1, seat 2, sofa 1, table 2, cabinet 1) | height spinners 7"
+}

@@ -1,0 +1,83 @@
+{
+  "format": "walkthrough-max-send-keys/1",
+  "about": [
+    "Every key the 3ds Max script's Send to walkthrough button writes into its file (walkthrough-max-send/1), and every user property it writes on objects, with what each holds (docs/boxes/BE-DESIGN.md BE-10.3). The scaffold BE0 wrote it with services/api/walkthrough_api/max_send_block.py; services/api/tests/test_be_max_send_block.py checks that the button's JSON templates hold exactly these keys and that it sets exactly these properties, and the Send reader (max_send.py, step BE2) needs nothing outside them (BEA-12).",
+    "Texts are written through one escaper: a quote and a backslash are escaped, a control character or any character outside plain ASCII is written as ?. Numbers are written with 5 decimals (3ds Max keeps transforms in single precision: a value is good to about 1e-7 of its size); a number that is not finite is written as null. Positions are in the scene's world, metres (the button refuses a scene whose System Units are not metres and writes nothing).",
+    "A row is known by its key when it has one, else by its id: a copy carries its original's __PX___furnId (3ds Max copies user properties), so its id alone does not say which box it is."
+  ],
+  "file": {
+    "format": "text: always walkthrough-max-send/1",
+    "sentAt": "text: when the file was written, yyyy-mm-ddThh:mm:ss on the computer's clock (no time zone); 3ds Max's own date text (localTime) when getLocalTime is missing",
+    "scene": "text: the scene's file name (maxFileName); empty for a scene never saved",
+    "maxVersion": "text: 3ds Max's release number, then its year when it says one (27000 2025)",
+    "units": "text: always meters (the button refuses any other System Units and writes nothing)",
+    "prefix": "text: the script's prefix (BB, HL, PS ...): the model's maxPrefix",
+    "script": "object (see script): the identity of the script that wrote the file, <PX>_wtInfo",
+    "point": "object (see point), or null only in a file not written by the button: the hidden point __PX___WALKTHROUGH as it is after this Send",
+    "datum": "[x, y, z] of the hidden datum __PX___ORIGIN_DWG, or null when the scene has none (then world = drawing frame)",
+    "levels": "array of level (see level): the level of every floor of the script, floor index order, as the Send used it",
+    "skipped": "array of skipped (see skipped): the Box objects not read (not on a furniture layer, no key, no id)",
+    "rows": "array of row (see row), in the scene's object order"
+  },
+  "script": {
+    "project": "text: the project id of the download that wrote this script",
+    "version": "whole number: its version",
+    "modelSha1": "text: 40 hex, the version's modelSha1",
+    "stamp": "text: 12 hex, the version's stamp"
+  },
+  "point": {
+    "project": "text, or null when the point's identity is missing or garbled: the project id of the download whose Build marked this scene (the script's own when this Send made the point)",
+    "version": "whole number, or null: that download's version",
+    "modelSha1": "text, or null: that version's modelSha1",
+    "stamp": "text, or null: that version's stamp",
+    "sceneKey": "text: this scene's key ('k' and hex digits; a new one at every Build and Furniture boxes only); every key the button gives is <sceneKey>-<n>",
+    "nextKey": "whole number: the n the next new key of this scene gets (after this Send's keys)",
+    "built": "array of text: the ids the last Build or Furniture boxes only made, in the order built; [] when this Send made the point",
+    "madeBySend": "true when this Send made the point: the scene was built before the Send button (identity 'script': no marks, no ids built)"
+  },
+  "level": {
+    "floor": "text: the floor key (the script's __PX___furnFloors)",
+    "index": "whole number: the floor index the boxes' __PX___floor counts with, from 1",
+    "level": "number: the level in metres: the most common level of the scene's objects that carry __PX___floor and __PX___base (__PX___furnSceneLevels), else the window's"
+  },
+  "skipped": {
+    "name": "text: the object's name",
+    "layer": "text: its layer's name"
+  },
+  "row": {
+    "id": "text, or null: the object's __PX___furnId as found (a copy carries its original's)",
+    "key": "text, or null: the object's __PX___wtKey after this Send's keys (<sceneKey>-<n>)",
+    "keyNew": "true when this Send gave the key (a copy, or a box made in 3ds Max); false on every later Send",
+    "copyOf": "text, or null: what the box was copied from, as recorded when it got its key (__PX___wtCopyOf): the key or the id its group was known by; null for a box made in 3ds Max and for a box that was never keyed",
+    "node": "whole number: the node's handle (o.inode.handle)",
+    "name": "text: the object's name now",
+    "builtName": "text, or null: its name when Build made it (__PX___wtName without its n: mark)",
+    "layer": "text: its layer's name now",
+    "cls": "text: the class of its base object (Box for a box; the class names of 3ds Max)",
+    "family": "text, or null: __PX___family as built (none when the piece had no family)",
+    "furnKind": "text, or null: __PX___furnKind as built",
+    "floorProp": "whole number, or null: __PX___floor before this Send",
+    "floorNow": "whole number, or null: __PX___floor after this Send (the highest level at or below the object's lowest point + 0.05 m; set with __PX___base when it differs or was missing)",
+    "built": "text, or null: the build mark __PX___wtBuilt: 15 numbers with spaces, the 12 of objectTransform row by row then the Box's width, length and height (none none none for an object that was not a Box)",
+    "tm": "[[r1x, r1y, r1z], [r2x, r2y, r2z], [r3x, r3y, r3z], [r4x, r4y, r4z]]: objectTransform now, the geometry's own frame in the world (rows 1 - 3 the object's X, Y, Z axes with their scale, row 4 its pivot: a Box's base middle as built)",
+    "wlh": "[width, length, height] of the Box base object, metres, or null when the base object is not a Box",
+    "bbox": "[[min x, y, z], [max x, y, z]]: the bounding box in the tm's frame, or null (a Box, or 3ds Max could not give it)",
+    "hidden": "true when the object is hidden"
+  },
+  "objectProperties": {
+    "__PX___wtBuilt": "set by Build on every box it makes: the build mark (see row.built)",
+    "__PX___wtName": "set by Build: n:<the box's name then>",
+    "__PX___wtKey": "set by Send on a copy or a box made in 3ds Max: <sceneKey>-<n>",
+    "__PX___wtKeyName": "set by Send with the key: n:<the box's name then>",
+    "__PX___wtCopyOf": "set by Send with the key: the key or id the copy's group was known by; none for a box made in 3ds Max",
+    "__PX___floor": "set by Send on a box now on another floor, or a box that had none: the floor index (a template property: Update levels and heights moves the box with that level)",
+    "__PX___base": "set by Send with __PX___floor: the pivot's height above that floor's level, metres"
+  },
+  "pointProperties": {
+    "__PX___wtIdentity": "<project> <version> <model sha1> <stamp>: one property of four words",
+    "__PX___wtSceneKey": "the scene's key",
+    "__PX___wtNextKey": "the n of the next key",
+    "__PX___wtBuilt_<k>": "the ids built, 40 to a property, with spaces, k from 1",
+    "__PX___wtBuiltParts": "how many __PX___wtBuilt_<k> properties there are"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format": "walkthrough-max-oracle/1",
+  "case": "all-deleted-plus-one",
+  "about": "Lines of the vendored generator (furniture_max.fragments) for this case's derived kinds and live pieces, the pieces under the generator's own ids (`ids`: piece id -> generator id). Made by tools/boxes/make-max-oracle.py from fixtures/boxes/max-cases.json; do not edit.",
+  "ids": {
+    "L1-sofa-901": "L1-sofa-001"
+  },
+  "calls": [
+    "    TO_furnBox \"sofa\" \"TO_L1_Furn_sofa_001\" 1 \"L1-sofa-001\" \"none\" \"none\" [14.0000,(-1.0000)] 1.8000 0.9000 1.000000000 0.000000000 #([13.1000,(-1.4500)],[14.9000,(-1.4500)],[14.9000,(-0.5500)],[13.1000,(-0.5500)]) \"none\" \"none\" \"none\" \"none\""
+  ],
+  "arrays": {
+    "keys": "#(\"sofa\")",
+    "layers": "#(\"Sofa\")",
+    "bases": "#(0.0000)",
+    "heights": "#(0.8000)",
+    "floors": "#(\"L1\",\"L2\")"
+  },
+  "materials": [
+    "    append TO_furnMats (standardMaterial name:\"TO Furn sofa\" diffuse:(color 255 179 71))"
+  ],
+  "spinners": [
+    "        spinner fh1 \"Sofa / armchair:\" range:[10, 5000, 800] type:#integer fieldwidth:40"
+  ],
+  "read": "#((fh1.value / 1000.0))",
+  "summary": "furniture boxes 1 (sofa 1) | height spinners 1"
+}
