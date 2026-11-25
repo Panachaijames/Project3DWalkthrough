@@ -2,6 +2,28 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError, apiUrl, conflictOf, isUnreachable, toApiError } from '@/api/client';
 import {
+  APPLY_MY_EDIT,
+  boxesEditedText,
+  boxesEditedTitle,
+  carriedEditsHead,
+  carryTickLabel,
+  isEditsNote,
+  isKeptRow,
+  MAX_SEND_OPEN,
+  MAX_SEND_REREAD,
+  maxSendAppliedText,
+  maxSendCountsText,
+  maxSendHeightText,
+  maxSendKeptText,
+  maxSendReadAsText,
+  maxSendSummaryText,
+  maxSendTime,
+  maxSendUndoneText,
+  MY_EDIT_APPLIED,
+  NOT_A_SEND_FILE,
+  notCarriedEditText,
+  notCarriedWhat,
+  previewEditsText,
   boxesDeletedText,
   carriedEditsLines,
   carriedEditsText,
@@ -167,5 +189,74 @@ describe('errors', () => {
     expect(apiUrl('/api/projects/x/thumbnail')).toBe('/api/projects/x/thumbnail');
     expect(apiUrl('https://example.test/a.png')).toBe('https://example.test/a.png');
     expect(apiUrl('data:image/png;base64,AA==')).toBe('data:image/png;base64,AA==');
+  });
+});
+
+// step BE (docs/boxes/BE-DESIGN.md BE-2.7, BE-2.9, BE-4, BE-8.2; BEA-9, BEA-19): the texts, word for word
+describe('step BE: box editing and the 3ds Max round trip', () => {
+  it('the app bar count of the edited boxes: "· 5 changed · 2 added", nothing at 0', () => {
+    expect(boxesEditedText(5, 2)).toBe('· 5 changed · 2 added');
+    expect(boxesEditedText(1, 0)).toBe('· 1 changed');
+    expect(boxesEditedText(0, 1234)).toBe('· 1,234 added');
+    expect(boxesEditedText(0, 0)).toBe('');
+    expect(boxesEditedTitle(1, 2)).toBe('In this version 1 furniture box of the drawing has a new kind, name or place, and 2 boxes were added (in the app or in 3ds Max): Ctrl+Z in the viewer undoes the edits of this visit');
+  });
+
+  it("the new version's note: each box with its edit, the head; BX's note (deleted boxes only) as before", () => {
+    const b = { kind: 'Chair / stool', family: 'HermanMiller', floor: 'Level 1', reason: 'not found in the new drawing' };
+    expect(notCarriedEditText({ ...b, what: ['place'], edit: { name: 'Mollie chair' } })).toBe('Chair / stool · Mollie chair · Level 1: its move did not carry (not found in the new drawing)');
+    expect(notCarriedEditText({ ...b, what: ['kind', 'name', 'place'] })).toBe('Chair / stool · HermanMiller · Level 1: its move, kind and name did not carry (not found in the new drawing)');
+    expect(notCarriedEditText({ ...b, family: '', what: ['added'] })).toBe('Chair / stool · Level 1: the box added here did not carry (not found in the new drawing)');
+    expect(notCarriedEditText(b)).toBe('Chair / stool · HermanMiller · Level 1: its deletion did not carry (not found in the new drawing)');
+    expect(notCarriedWhat(['name'])).toBe('its name');
+    expect(isEditsNote([b])).toBe(false);
+    expect(isEditsNote([b, { ...b, what: ['kind'] }])).toBe(true);
+    expect(carriedEditsHead(3, 2)).toBe('The edits of 3 boxes of v2 did not carry over');
+    expect(carriedEditsHead(1, 2)).toBe('The edits of 1 box of v2 did not carry over');
+    expect([APPLY_MY_EDIT, MY_EDIT_APPLIED]).toEqual(['Apply my edit to it', 'applied']);
+  });
+
+  it('a box added by hand that the new version kept with a note (what added and a newId: BE2.md 3.4) reads as kept, counted apart', () => {
+    const kept = { kind: 'Other furniture', family: '', floor: 'Level 2', what: ['added'], newId: 'L2-other-901', edit: { name: 'Bar stool' },
+      reason: "kept; its floor's level changed from 3.70 to 3.90 m: check it" };
+    expect(isKeptRow(kept)).toBe(true);
+    expect(notCarriedEditText(kept)).toBe("Other furniture · Bar stool · Level 2: the box added here is kept as L2-other-901 (its floor's level changed from 3.70 to 3.90 m: check it)");
+    const lost = { ...kept, newId: null, reason: 'no floor of its stack is left' };     // not kept: it did not carry
+    expect(isKeptRow(lost)).toBe(false);
+    expect(notCarriedEditText(lost)).toBe('Other furniture · Bar stool · Level 2: the box added here did not carry (no floor of its stack is left)');
+    expect(isKeptRow({ kind: 'Chair / stool', family: '', floor: 'Level 1', reason: 'x', newId: 'L1-seat-004' })).toBe(false);   // BX's row: a deleted box back
+    expect(carriedEditsHead(3, 2, 2)).toBe('The edits of 1 box of v2 did not carry over; 2 boxes added by hand are kept with a note');
+    expect(carriedEditsHead(2, 2, 2)).toBe('2 boxes added by hand in v2 are kept with a note');
+    expect(carriedEditsHead(1, 4, 1)).toBe('1 box added by hand in v4 is kept with a note');
+  });
+
+  it("the draft preview's line counts every edit; BX's sentence with deleted boxes only; the Save step's tick", () => {
+    expect(previewEditsText({ deleted: 3, changed: 5, added: 2 }, 2)).toBe('v2 has 3 deleted boxes, 5 changed, 2 added; they are carried where the same box stands in the same place, and boxes added by hand are kept.');
+    expect(previewEditsText({ deleted: 0, changed: 1, added: 0 }, 4)).toBe('v4 has 1 changed; they are carried where the same box stands in the same place.');
+    expect(previewEditsText({ deleted: 3, changed: 0, added: 0 }, 2)).toBe(previewDeletedBoxesText(3, 2));
+    expect(carryTickLabel(2)).toBe('Carry the furniture heights and edits of v2 (deleted, moved, renamed and added boxes) where the new drawing has the same box in the same place; boxes added by hand are kept');
+  });
+
+  it('From 3ds Max: the summary, the time as 3ds Max wrote it, the read-as line, a height row, the applied line and its Undo', () => {
+    const c = { moved: 12, turned: 3, resized: 2, deleted: 4, added: 5, copies: 2, otherFloor: 1, conflicts: 1, notApplied: 3, heights: 0 };
+    expect(maxSendSummaryText({ at: '2026-11-25T14:03:00', scene: 'bank_furn.max' }, 2, c))
+      .toBe('From 3ds Max, sent 25 Nov 14:03, scene bank_furn.max, read as v2: 12 moved · 3 turned · 2 resized · 4 deleted · 5 added (2 copies) · 1 to another floor · 1 conflict · 3 not applied');
+    expect(maxSendCountsText({ ...c, moved: 0, turned: 0, resized: 0, deleted: 0, added: 1, copies: 1, otherFloor: 0, conflicts: 2, notApplied: 0, heights: 1 }))
+      .toBe('1 added (1 copy) · 2 conflicts · 1 height differs');
+    expect(maxSendCountsText({ moved: 0, turned: 0, resized: 0, deleted: 0, added: 0, copies: 0, otherFloor: 0, conflicts: 0, notApplied: 0, heights: 0 })).toBe('no changes');
+    expect(maxSendSummaryText({ at: 'soon', scene: '' }, 3, { ...c, moved: 1, turned: 0, resized: 0, deleted: 0, added: 0, copies: 0, otherFloor: 0, conflicts: 0, notApplied: 0 }))
+      .toBe('From 3ds Max, sent soon, a scene not saved yet, read as v3: 1 moved');
+    expect(maxSendTime('2026-01-05T07:09:59')).toBe('5 Jan 07:09');
+    expect(maxSendReadAsText(2, "the scene's hidden point names v2")).toBe("Read as v2: the scene's hidden point names v2");
+    expect(maxSendHeightText({ label: 'Chair / stool', maxMm: 800, appMm: 820 })).toBe('Chair / stool: 800 mm in 3ds Max, 820 mm in the app');
+    expect(maxSendAppliedText('2026-11-25T14:03:00', 26)).toBe('Applied the 3ds Max file of 25 Nov 14:03: 26 changes');
+    expect(maxSendUndoneText('2026-11-25T14:03:00')).toBe('The 3ds Max file of 25 Nov 14:03 is undone');
+    expect(maxSendKeptText(3)).toBe('3 boxes changed since: kept');
+    expect([MAX_SEND_OPEN, NOT_A_SEND_FILE, MAX_SEND_REREAD]).toEqual(['From 3ds Max…', 'This is not a Send to walkthrough file', 'The furniture changed while this was open: read again']);
+  });
+
+  it('conflictOf reads the five keys of a 412 too, each only when not empty', () => {
+    const e = new ApiError(412, 'revision_conflict', 'x', { revision: 5, heights: {}, updatedAt: null, kindEdits: { seat: { label: 'Stool' } }, addedBoxes: [], lastAdded: { custom: 1 } });
+    expect(conflictOf(e)).toEqual({ revision: 5, heights: {}, pieceEdits: {}, kindEdits: { seat: { label: 'Stool' } }, lastAdded: { custom: 1 } });
   });
 });

@@ -12,6 +12,7 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from kit import BASE_URL, FIXTURES, PROTOTYPES, VERSION_IDS, VERSIONS, make_client, read_json
+from walkthrough_api import max_send_block
 from walkthrough_api import routes as routes_pkg
 from walkthrough_api.deps import get_store
 from walkthrough_api.routes import builds, downloads, furniture, offices, projects, uploads, versions
@@ -201,7 +202,15 @@ def test_assets(client: TestClient) -> None:
 @pytest.mark.parametrize('src', [s for s in SEED_TABLE if s.max_script], ids=lambda s: f'{s.project_id}-v{s.version}')
 def test_max_script(client: TestClient, src) -> None:
     r = client.get(f'{API}/{src.project_id}/versions/{src.version}/downloads/max-script')
-    assert r.status_code == 200 and r.content == (PROTOTYPES / src.folder / src.max_script).read_bytes()
+    stored = (PROTOTYPES / src.folder / src.max_script).read_bytes()
+    # step BE (docs/boxes/BE-DESIGN.md BE-5.2 B, BE-11.3; docs/contract-issues/BE2.md): a version with furniture gets
+    # the prototype file with the Send to walkthrough additions (every stored line kept, in order, plus the known
+    # additions: max_send_block); one without (the bank's v1) the prototype file as it is
+    d = client.get(f'{API}/{src.project_id}/versions/{src.version}').json()
+    if d['hasFurniture']:
+        prefix = read_json(FIXTURES / 'models' / (VERSIONS[src.project_id, src.version]['model'] + '.model.json'))['maxPrefix']
+        stored = max_send_block.add_send(stored, prefix, src.project_id, src.version, d['modelSha1'], d['stamp'])
+    assert r.status_code == 200 and r.content == stored
     assert r.headers['content-type'] == 'text/plain; charset=utf-8'
     # the attachment name carries the version (fix step: bank v1 and v2 both saved as Bangkok_Bank_Sampeng.ms before)
     name = src.max_script.removesuffix('.ms') + f'_v{src.version}.ms'

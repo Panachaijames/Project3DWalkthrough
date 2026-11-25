@@ -17,7 +17,7 @@ import { getProjectQueryKey, listBuildsQueryKey, listOfficesOptions, listProject
 import { saveBuild } from '@/api/generated/sdk.gen';
 import type { BuildOverlay } from '@/upload/contracts';
 import { rawQueryOptions } from '@/upload/raw';
-import { errorReason, formatDate, formatNumber } from '@/lib/format';
+import { carryTickLabel, errorReason, formatDate, formatNumber } from '@/lib/format';
 import { useBuildContext } from './context';
 import { OfficeSelect } from './OfficeSelect';
 import { RoomCounts } from './RoomsPanels';
@@ -110,7 +110,7 @@ export function SaveStep() {
       {latest >= 1 && (
         <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={carry} onCheckedChange={v => setCarry(v === true)} data-testid="carry-heights" />
-          {`Carry the furniture heights of v${latest}, and its deleted boxes where the new drawing has the same box in the same place`}
+          {carryTickLabel(latest)}
         </label>
       )}
       {office ? (

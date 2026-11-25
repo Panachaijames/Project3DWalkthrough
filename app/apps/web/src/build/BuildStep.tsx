@@ -4,6 +4,8 @@
 // a failed run shows its error and what to change.
 // The door finder's second round (docs/doors/DESIGN.md DR-3.1.4 - 3.1.5; O3): the rules line names the last build's door
 // finder; after door finder 2 failed, the run panel offers "Build with the first door finder".
+// Step BE (docs/boxes/BE-DESIGN.md BE-8.2): the draft preview's line counts every furniture edit of the version a save carries
+// from (deleted, changed, added); with deleted boxes only it is BX's sentence.
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { Viewer } from '@walkthrough/viewer';
 import { Box, Download, Hammer, X } from 'lucide-react';
@@ -17,7 +19,8 @@ import { cancelBuildRun, runBuild } from '@/api/generated/sdk.gen';
 import type { BuildDetail, BuildOverlay, BuildResultInfo, DrawingRead } from '@/upload/contracts';
 import { draftViewerOptions, toDraftViewerProject } from '@/upload/draftViewerProject';
 import { rawQueryOptions } from '@/upload/raw';
-import { errorReason, formatNumber, previewDeletedBoxesText } from '@/lib/format';
+import { errorReason, formatNumber, previewEditsText } from '@/lib/format';
+import { countEdits } from '@/lib/furnitureEdits';
 import { sourceToken, useBuildContext } from './context';
 import { PreBuildChecklist } from './PreBuildChecklist';
 import { RoomCounts } from './RoomsPanels';
@@ -51,14 +54,18 @@ export function ResultTable({ result }: { result: BuildResultInfo }) {
   );
 }
 
+/** The furniture edits a save of this draft carries from the project's latest version (BX 5.1; step BE: every edit). */
+export interface CarriedBoxes { from: number; count: number; changed: number; added: number }
+
 /**
  * The deleted boxes of the version a save of this draft carries from (the project's latest; DESIGN BX 5.1), while the
- * preview is open: { from, count }, or null when there are none (or no version yet, or it cannot be read).
+ * preview is open: { from, count }, or null when there are none (or no version yet, or it cannot be read). Step BE: also
+ * the changed (kind, name or place) and added boxes.
  */
-export function useCarriedBoxes(projectId: string, latest: number, enabled: boolean): { from: number; count: number } | null {
+export function useCarriedBoxes(projectId: string, latest: number, enabled: boolean): CarriedBoxes | null {
   const v = useQuery({ ...getVersionOptions({ path: { projectId, version: Math.max(latest, 1) } }), enabled: enabled && latest >= 1, retry: false });
-  const count = v.data ? Object.keys(v.data.overrides.pieceEdits ?? {}).length : 0;
-  return latest >= 1 && count > 0 ? { from: latest, count } : null;
+  const c = v.data ? countEdits(v.data.overrides) : { deleted: 0, changed: 0, added: 0 };
+  return latest >= 1 && c.deleted + c.changed + c.added > 0 ? { from: latest, count: c.deleted, changed: c.changed, added: c.added } : null;
 }
 
 /**
@@ -67,7 +74,7 @@ export function useCarriedBoxes(projectId: string, latest: number, enabled: bool
  * are applied on save (fix of 17 Nov 2026).
  */
 export function DraftPreview({ detail, onClose, carriedBoxes = null }: {
-  detail: BuildDetail; onClose: () => void; carriedBoxes?: { from: number; count: number } | null;
+  detail: BuildDetail; onClose: () => void; carriedBoxes?: CarriedBoxes | { from: number; count: number } | null;
 }) {
   const result = detail.result!;
   const model = useQuery(rawQueryOptions<unknown>(result.urls.model, result.runId));
@@ -95,7 +102,7 @@ export function DraftPreview({ detail, onClose, carriedBoxes = null }: {
       </div>
       {carriedBoxes && (
         <p className="absolute top-12 left-2 z-40 rounded-md bg-background/90 px-2 py-1 text-xs shadow" data-testid="preview-deleted-boxes">
-          {previewDeletedBoxesText(carriedBoxes.count, carriedBoxes.from)}
+          {previewEditsText({ deleted: carriedBoxes.count, changed: 'changed' in carriedBoxes ? carriedBoxes.changed : 0, added: 'added' in carriedBoxes ? carriedBoxes.added : 0 }, carriedBoxes.from)}
         </p>
       )}
       {built?.ok && !failure && (

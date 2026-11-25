@@ -29,9 +29,18 @@ export function readPayload(text: string | null | undefined): OfflinePayload {
 /**
  * The ViewerProject of a payload (DESIGN.md 16 "Entry"). The deleted boxes (overrides.json pieceEdits; docs/boxes/DESIGN.md
  * 4) are passed only when the file carries them: a file without them makes the project it always made, key for key.
+ * Step BE (docs/boxes/BE-DESIGN.md BE-5.3): kindEdits, addedKinds, addedBoxes and lastAdded likewise, each only when the
+ * file carries it (the viewer reads them leniently); maxScenes is not passed (the client's file never edits).
  */
 export function projectOf(p: OfflinePayload): ViewerProject {
-  const pieceEdits = p.overrides?.pieceEdits;
+  const o = p.overrides, pieceEdits = o?.pieceEdits;
+  const extra: Partial<ViewerProject> = {};
+  if (o) {
+    if (o.kindEdits !== undefined && o.kindEdits !== null) extra.kindEdits = o.kindEdits;
+    if (o.addedKinds !== undefined && o.addedKinds !== null) extra.addedKinds = o.addedKinds;
+    if (o.addedBoxes !== undefined && o.addedBoxes !== null) extra.addedBoxes = o.addedBoxes;
+    if (o.lastAdded !== undefined && o.lastAdded !== null) extra.lastAdded = o.lastAdded;
+  }
   return {
     model: p.model,
     presentation: p.version.presentation,
@@ -41,6 +50,7 @@ export function projectOf(p: OfflinePayload): ViewerProject {
     stamp: p.version.stamp,
     ids: { projectId: p.project.id, version: p.version.version },
     ...(pieceEdits !== undefined && pieceEdits !== null ? { pieceEdits } : {}),
+    ...extra,
   };
 }
 

@@ -2,11 +2,15 @@
 // Builder C, step BX (docs/boxes/DESIGN.md 2.2 - 2.4, 8.2): selecting a furniture box and deleting it on the shared test
 // context: the Orbit click, the Walk / Ghost aim at the crosshair, the marker, the card, the keys and their guards, the
 // hover label's extra line, and when the selection clears.
+// Step BE (docs/boxes/BE-DESIGN.md BE-2.2 - 2.6, BE-9.2, BE-9.3; the viewer step BE1), at the end: several boxes, the Alt
+// frame, the card's controls and support warnings, Move mode, Add box, the legend's rename and palette, the tip's name.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Color, Vector3, type Group, type LineSegments, type Material, type Mesh } from 'three';
+import { Color, Plane, Raycaster, Vector2, Vector3, type Group, type LineSegments, type Material, type Mesh } from 'three';
 import type { BuiltModel, FurnitureApi, ResolvedOptions } from '../../../src/contracts';
 import { installFurniture } from '../../../src/furniture/index';
 import { AIM_HOLD_MS, AIM_REACH, CLICK_SLOP, HOLD_MOVE, MARKER_COLOUR, MARKER_GROW } from '../../../src/furniture/select';
+import { NEW_KIND } from '../../../src/furniture/card';
+import { EDIT_HINT, MAGENTA_REFUSED } from '../../../src/furniture/legend';
 import { createPhotos } from '../../../src/modes/photo';
 import { fadeLate, recordLate, restoreLate, type LateLook } from '../../../src/replay/apply';
 import type { ReplayFloorRt } from '../../../src/replay/objects';
@@ -211,7 +215,8 @@ describe('the card', () => {
   it('kind, family, size and floor, the id, Delete box (Del) and ×; "from" for a raised box; no "side by side" line', () => {
     const { ctx, F } = mount(mini());
     click(ctx, top(ctx, F, 'L2-computer-001'));
-    expect([...card(ctx).children].map(c => c.getAttribute('data-wt'))).toEqual(['box-kind', 'box-family', 'box-size', 'box-id', 'box-buttons', 'box-close']);
+    expect([...card(ctx).children].map(c => c.getAttribute('data-wt'))).toEqual(['box-title', 'box-name', 'box-family', 'box-size', 'box-id', 'box-on', 'box-place', 'box-dims', 'box-buttons', 'box-close']);
+    expect([...card(ctx).querySelector('[data-wt=box-title]')!.children].map(c => c.getAttribute('data-wt'))).toEqual(['box-kind', 'box-kind-select']);
     expect(text(ctx, 'box-kind')).toBe('Computer / monitor');
     expect(text(ctx, 'box-family')).toBe('Enscape AssetDefinition - Computer 003');
     expect(text(ctx, 'box-size')).toBe('0.74 × 0.43 × 0.45 m · Level 2, from 0.75 m');
@@ -733,5 +738,431 @@ describe('the marker and photos', () => {
     } finally {
       if (had) Object.defineProperty(HTMLCanvasElement.prototype, 'toBlob', had); else delete (HTMLCanvasElement.prototype as { toBlob?: unknown }).toBlob;
     }
+  });
+});
+
+// =====================================================================================================================
+// Step BE (docs/boxes/BE-DESIGN.md BE-2.2 - 2.6, BE-9.2, BE-9.3; the viewer step BE1): several boxes, the Alt frame, the
+// card's controls and its support warnings, Move mode, Add box, the legend's rename and palette.
+// =====================================================================================================================
+interface PointerOpt { shiftKey?: boolean; altKey?: boolean }
+/** A press, a move to `to` (when given) and a release with these keys, then the click (as a browser sends them). */
+function drag(ctx: TestContext, from: readonly [number, number], to: readonly [number, number] | null, o: PointerOpt = {}): void {
+  const c = ctx.canvas, init = { pointerId: 1, pointerType: 'mouse', bubbles: true, ...o };
+  c.dispatchEvent(new PointerEvent('pointerdown', { ...init, clientX: from[0], clientY: from[1], button: 0, buttons: 1 }));
+  const end = to ?? from;
+  if (to) {
+    c.dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: (from[0] + to[0]) / 2, clientY: (from[1] + to[1]) / 2, buttons: 1 }));
+    c.dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: to[0], clientY: to[1], buttons: 1 }));
+  }
+  c.dispatchEvent(new PointerEvent('pointerup', { ...init, clientX: end[0], clientY: end[1], button: 0 }));
+  c.dispatchEvent(new MouseEvent('click', { clientX: end[0], clientY: end[1], button: 0, detail: 1, bubbles: true, ...o }));
+}
+const shiftClick = (ctx: TestContext, at: readonly [number, number]) => drag(ctx, at, null, { shiftKey: true });
+const btn = (ctx: TestContext, wt: string) => card(ctx).querySelector<HTMLButtonElement>(`[data-wt=${wt}]`);
+const field = (ctx: TestContext, wt: string) => card(ctx).querySelector<HTMLInputElement>(`[data-wt=${wt}]`)!;
+/** Types into a card field and sends its change (a browser sends change on Enter or when the field is left). */
+function typeIn(input: HTMLInputElement | HTMLSelectElement, value: string): void {
+  input.value = value;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+const more = (ctx: TestContext) => ctx.scene.getObjectByName('furniture-selection-more') as Group;
+const be = (F: FurnitureApi) => F as Required<FurnitureApi>;
+/** The plan point (three.js) where a screen point meets a horizontal plane at height y. */
+function onPlane(ctx: TestContext, at: readonly [number, number], y: number): Vector3 {
+  const ray = new Raycaster();
+  ray.setFromCamera(new Vector2(at[0] / 1400 * 2 - 1, -(at[1] / 880) * 2 + 1), ctx.camera);
+  return ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -y), new Vector3())!;
+}
+/** A screen point over an empty spot of a floor's plate (the first thing the ray meets is that plate), and the spot. */
+function plateSpot(ctx: TestContext, F: FurnitureApi, floor: string): { at: [number, number]; hit: Vector3 } {
+  const fl = ctx.floorByKey.get(floor)!, ray = new Raycaster();
+  const hides = ctx.floors.flatMap(f => [...f.colliders, ...f.walkables]).filter(m => m.visible !== false);
+  const boxes = F.pieces().map(p => F.meshOf(p.id)!).filter(m => m.visible);
+  for (let x = -4; x <= 6; x += 0.5) for (let y = -4; y <= 6; y += 0.5) {
+    const at = screen(ctx, x, fl.modelLevel, -y);
+    if (at[0] < 0 || at[0] > 1400 || at[1] < 0 || at[1] > 880) continue;
+    ray.setFromCamera(new Vector2(at[0] / 1400 * 2 - 1, -(at[1] / 880) * 2 + 1), ctx.camera);
+    const hit = ray.intersectObjects([...boxes, ...hides], false)[0];
+    if (hit && fl.walkables.includes(hit.object as Mesh)) return { at: [at[0], at[1]], hit: hit.point.clone() };
+  }
+  throw new Error(`no empty spot of ${floor}'s plate on the screen`);
+}
+
+describe('step BE: several boxes and the frame (BE-2.2; BEA-3)', () => {
+  it('Shift+click adds a box and takes it out; a marker per box; the card of several; Delete takes them all in one step', () => {
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, T2, EDGE));
+    shiftClick(ctx, top(ctx, F, 'L2-seat-001'));
+    expect(be(F).selected()).toEqual([T2, 'L2-seat-001']);
+    expect(marked(ctx, F)).toBe(T2);                                   // BX's marker: the first box
+    expect(more(ctx).visible).toBe(true);
+    const extra = more(ctx).children.filter(c => c.visible);
+    expect(extra.length).toBe(1);
+    const seat = F.meshOf('L2-seat-001')!.getWorldPosition(new Vector3()), at = new Vector3().setFromMatrixPosition((extra[0] as Group).matrix);
+    expect([at.x, at.z]).toEqual([expect.closeTo(seat.x, 6), expect.closeTo(seat.z, 6)]);
+    expect(text(ctx, 'box-many')).toBe('2 boxes · Table / desk 1, Chair / stool 1');
+    expect([...card(ctx).children].map(c => c.getAttribute('data-wt'))).toEqual(['box-many', 'box-title', 'box-place', 'box-buttons', 'box-close']);
+    expect(text(ctx, 'box-delete')).toBe('Delete 2 boxes (Del)');
+    shiftClick(ctx, [5, 5]);                                          // Shift+click on nothing changes nothing
+    expect(be(F).selected()).toEqual([T2, 'L2-seat-001']);
+    key('Delete');
+    expect(Object.keys(F.pieceEdits())).toEqual(['L2-computer-001', 'L2-seat-001', T2]);
+    expect(text(ctx, 'box-kind')).toBe('Deleted: 3 boxes');
+    key('KeyZ', { ctrlKey: true });                                    // one step back: both tops selected again
+    expect(F.pieceEdits()).toEqual({});
+    expect(be(F).selected()).toEqual([T2, 'L2-seat-001']);
+    shiftClick(ctx, top(ctx, F, T2, EDGE));                            // out again: the card of one
+    expect(be(F).selected()).toEqual(['L2-seat-001']);
+    expect(text(ctx, 'box-kind')).toBe('Chair / stool');
+    expect(more(ctx).visible).toBe(false);
+  });
+
+  it('Alt+drag draws a frame: the boxes whose centre is inside are selected, Alt+Shift adds; the controls are off meanwhile and the view does not turn', () => {
+    const { ctx, F } = mount(mini());
+    const a = top(ctx, F, T2), s = top(ctx, F, 'L2-seat-001');
+    const from = [Math.min(a[0], s[0]) - 40, Math.min(a[1], s[1]) - 40] as const, to = [Math.max(a[0], s[0]) + 40, Math.max(a[1], s[1]) + 40] as const;
+    const cam = ctx.camera.position.clone();
+    let enabledDuring: boolean | null = null;
+    ctx.canvas.addEventListener('pointermove', () => { enabledDuring ??= ctx.controls.enabled; });
+    drag(ctx, from, to, { altKey: true });
+    expect(enabledDuring).toBe(false);
+    expect(ctx.controls.enabled).toBe(true);
+    expect(ctx.camera.position.distanceTo(cam)).toBeLessThan(1e-9);
+    const got = be(F).selected();
+    expect(got).toEqual(expect.arrayContaining([T2, 'L2-seat-001', 'L2-computer-001']));
+    expect(got.every(id => id.startsWith('L2-'))).toBe(true);         // Level 1's boxes are under Level 2's plate: left out
+    expect(q<HTMLElement>(ctx, '[data-wt=box-frame]').style.display).toBe('none');
+    key('Escape');
+    click(ctx, top(ctx, F, 'L2-cabinet-001'));
+    drag(ctx, from, to, { altKey: true, shiftKey: true });             // added to the selection
+    expect(be(F).selected()[0]).toBe('L2-cabinet-001');
+    expect(be(F).selected().length).toBe(got.length + 1);
+    F.setVisible('seat', false);                                       // a hidden kind is not selected by a frame
+    key('Escape');
+    drag(ctx, from, to, { altKey: true });
+    expect(be(F).selected()).not.toContain('L2-seat-001');
+  });
+});
+
+describe('step BE: the card\'s controls (BE-2.2 - 2.6; BEA-4, BEA-6, BEA-19)', () => {
+  it('the kind select: the version\'s kinds, Other kinds, New kind…; a change re-kinds the box at once (one step)', () => {
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, 'L2-seat-001'));
+    const sel = card(ctx).querySelector<HTMLSelectElement>('[data-wt=box-kind-select]')!;
+    expect(sel.value).toBe('seat');
+    const opts = [...sel.querySelectorAll('option')].map(o => o.value);
+    expect(opts.slice(0, 10)).toEqual(mini().furnitureKinds!.map(k => k.key));
+    expect(opts).toContain('sofa');                                    // a built-in kind the version does not use
+    expect(sel.querySelector('optgroup')!.getAttribute('label')).toBe('Other kinds');
+    expect(opts.at(-1)).toBe(NEW_KIND);
+    typeIn(sel, 'sofa');
+    expect(F.pieces().find(p => p.id === 'L2-seat-001')!.kind).toBe('sofa');
+    expect(text(ctx, 'box-kind')).toBe('Sofa / armchair');
+    key('KeyZ', { ctrlKey: true });
+    expect(F.pieces().find(p => p.id === 'L2-seat-001')!.kind).toBe('seat');
+    expect(marked(ctx, F)).toBe('L2-seat-001');                         // still selected
+  });
+
+  it('a re-kind that changes what stands on what says so first: "Change it" applies, Cancel does not (BEA-19)', () => {
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, T2, EDGE));
+    typeIn(card(ctx).querySelector<HTMLSelectElement>('[data-wt=box-kind-select]')!, 'seat');
+    expect(text(ctx, 'box-support-text')).toBe('1 piece on it will stand on the floor');
+    expect(be(F).edits()).toEqual({});                                  // nothing yet
+    btn(ctx, 'box-support-cancel')!.click();
+    expect(text(ctx, 'box-support')).toBeNull();
+    expect(be(F).edits()).toEqual({});
+    typeIn(card(ctx).querySelector<HTMLSelectElement>('[data-wt=box-kind-select]')!, 'seat');
+    btn(ctx, 'box-support-ok')!.click();
+    expect(F.pieces().find(p => p.id === T2)!.kind).toBe('seat');
+    expect(F.pieces().find(p => p.id === 'L2-computer-001')).toMatchObject({ on: null, z0: 0 });
+    // a computer re-kinded into a kind that holds things stands on the floor: said first too
+    click(ctx, top(ctx, F, 'L2-computer-001'));
+    key('KeyZ', { ctrlKey: true });
+    click(ctx, top(ctx, F, 'L2-computer-001'));
+    typeIn(card(ctx).querySelector<HTMLSelectElement>('[data-wt=box-kind-select]')!, 'cabinet');
+    expect(text(ctx, 'box-support-text')).toBe('It will stand on the floor');
+    // the card says what it stands on, and what stays when it is deleted
+    btn(ctx, 'box-support-cancel')!.click();
+    expect(text(ctx, 'box-on')).toBe('Stands on Table / desk L2-table-001');
+  });
+
+  it('New kind…: a name and a colour make a custom kind for the boxes in one step; magenta and an empty name are refused', () => {
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, 'L2-seat-001'));
+    typeIn(card(ctx).querySelector<HTMLSelectElement>('[data-wt=box-kind-select]')!, NEW_KIND);
+    expect(card(ctx).querySelector('[data-wt=box-newkind]')).not.toBeNull();
+    field(ctx, 'box-newkind-colour').value = '#ff2bd6';
+    field(ctx, 'box-newkind-name').value = 'Manager chair';
+    btn(ctx, 'box-newkind-ok')!.click();
+    expect(text(ctx, 'box-newkind-note')).toContain('Magenta');
+    field(ctx, 'box-newkind-colour').value = '#16a085';
+    field(ctx, 'box-newkind-name').value = '   ';
+    btn(ctx, 'box-newkind-ok')!.click();
+    expect(text(ctx, 'box-newkind-note')).toContain('1 - 40');
+    field(ctx, 'box-newkind-name').value = 'Manager chair';
+    btn(ctx, 'box-newkind-ok')!.click();
+    expect(F.pieces().find(p => p.id === 'L2-seat-001')!.kind).toBe('custom-1');
+    expect(F.kinds().at(-1)).toMatchObject({ key: 'custom-1', label: 'Manager chair', colour: '#16a085', height: 450, added: true });
+    expect(text(ctx, 'box-kind')).toBe('Manager chair');
+    key('KeyZ', { ctrlKey: true });                                     // one step: the kind and the re-kind
+    expect(F.kinds().some(k => k.key === 'custom-1')).toBe(false);
+    expect(F.pieces().find(p => p.id === 'L2-seat-001')!.kind).toBe('seat');
+  });
+
+  it('the name: in its field (placeholder: the family), kept on change; a hostile name stays text; 61 characters refused; a Thai name says 3ds Max shows the family (BEA-4)', () => {
+    const HOSTILE = '" \\ <img src=x onerror=alert(1)> =cmd|\' /C calc\'!A0';
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, 'L2-seat-001'));
+    expect(field(ctx, 'box-name').placeholder).toBe(F.pieces().find(p => p.id === 'L2-seat-001')!.family);
+    typeIn(field(ctx, 'box-name'), HOSTILE);
+    expect(F.pieces().find(p => p.id === 'L2-seat-001')!.name).toBe(HOSTILE);
+    expect(field(ctx, 'box-name').value).toBe(HOSTILE);
+    expect(card(ctx).querySelectorAll('img').length).toBe(0);
+    typeIn(field(ctx, 'box-name'), 'x'.repeat(61));
+    expect(field(ctx, 'box-name').hasAttribute('data-bad')).toBe(true);
+    expect(F.pieces().find(p => p.id === 'L2-seat-001')!.name).toBe(HOSTILE);
+    typeIn(field(ctx, 'box-name'), 'เก้าอี้ผู้จัดการ');
+    expect(text(ctx, 'box-name-note')).toBe('3ds Max shows the family for names it cannot write');
+    typeIn(field(ctx, 'box-name'), 'Boss');
+    expect(text(ctx, 'box-name-note')).toBeNull();
+    key('Delete', {}, field(ctx, 'box-name'));                          // typing never deletes
+    expect(F.pieceEdits()).toEqual({});
+  });
+
+  it('turn −90° / +90° about the centre, a typed direction, the sides with the folding line, Back to the drawing (BEA-6)', () => {
+    const { ctx, F } = mount(mini());
+    const P = () => F.pieces().find(p => p.id === T2)!;
+    click(ctx, top(ctx, F, T2, EDGE));
+    const [x, y] = [P().x, P().y];
+    btn(ctx, 'box-turn-right')!.click();
+    expect([P().x, P().y, P().rot]).toEqual([x, y, 135]);
+    btn(ctx, 'box-turn-left')!.click();
+    btn(ctx, 'box-turn-left')!.click();
+    expect(P().rot).toBe(135);                                          // 45 - 90 folds to 135
+    typeIn(field(ctx, 'box-rot'), '10');
+    expect(P().rot).toBe(10);
+    typeIn(field(ctx, 'box-rot'), 'abc');
+    expect(field(ctx, 'box-rot').hasAttribute('data-bad')).toBe(true);
+    expect([field(ctx, 'box-long').value, field(ctx, 'box-short').value]).toEqual(['1400', '1000']);
+    field(ctx, 'box-long').value = '600';
+    field(ctx, 'box-long').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: field(ctx, 'box-short') }));
+    expect(P().w).toBe(1.4);                                            // from one side to the other: nothing kept yet
+    field(ctx, 'box-short').value = '1200';                             // the short side longer: shown the other way round
+    field(ctx, 'box-short').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect([P().w, P().d, P().rot]).toEqual([1.2, 0.6, 100]);
+    expect(text(ctx, 'box-fold')).toBe('Shown as 1200 × 600, turned 90°: the same box');
+    expect(text(ctx, 'box-size')).toBe('1.20 × 0.60 × 0.75 m · Level 2');
+    field(ctx, 'box-long').value = '5';                                 // 10 mm at least
+    field(ctx, 'box-long').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    expect(field(ctx, 'box-long').hasAttribute('data-bad')).toBe(true);
+    btn(ctx, 'box-back')!.click();
+    expect([P().x, P().y, P().rot, P().w, P().d]).toEqual([x, y, 45, 1.4, 1]);
+    expect(btn(ctx, 'box-back')).toBeNull();                            // nothing to go back from
+    expect(be(F).edits()).toEqual({});
+  });
+
+  it('Back to the drawing of a computer kept while its desk is deleted says so first: it would go with the desk (R6 kept places, R7)', () => {
+    const { ctx, F } = mount(mini());
+    const PC = 'L2-computer-001', pc = () => F.pieces().find(p => p.id === PC)!;
+    const drawn = { x: 3.1, y: 4, rot: 45, w: 0.74, d: 0.43 };          // its own model place, drawing frame (offset 1, 2)
+    // a 3ds Max file that deleted the desk and kept the computer where it is: its place is kept (else it would go too)
+    be(F).setEdits({ pieceEdits: { [T2]: { removed: true }, [PC]: { place: drawn } } });
+    expect(pc()).toMatchObject({ placed: true, on: null, x: 2.1, y: 2 });
+    expect(pc().removed).toBeUndefined();
+    expect(be(F).edits().pieceEdits).toEqual({ [PC]: { place: drawn }, [T2]: { removed: true } });
+    be(F).select([PC]);
+    btn(ctx, 'box-back')!.click();
+    expect(text(ctx, 'box-support-text')).toBe('It will be deleted with Table / desk L2-table-001, which is deleted');
+    btn(ctx, 'box-support-cancel')!.click();
+    expect(pc().removed).toBeUndefined();
+    expect(text(ctx, 'box-support-text')).toBeNull();
+    btn(ctx, 'box-back')!.click();
+    btn(ctx, 'box-support-ok')!.click();                                // one step: it goes with its desk
+    expect(pc().removed).toBe(true);
+    expect(be(F).edits().pieceEdits).toEqual({ [PC]: { removed: true }, [T2]: { removed: true } });   // BX's closed set
+    key('KeyZ', { ctrlKey: true });
+    expect(pc()).toMatchObject({ placed: true, on: null });
+    expect(pc().removed).toBeUndefined();
+    // with the desk standing, Back to the drawing is at once (nothing would be deleted): the computer is on its desk again
+    F.restorePiece(T2);
+    be(F).select([PC]);
+    btn(ctx, 'box-turn-right')!.click();
+    expect(pc().placed).toBe(true);
+    btn(ctx, 'box-back')!.click();
+    expect(text(ctx, 'box-support-text')).toBeNull();
+    expect(pc()).toMatchObject({ on: T2, x: 2.1, y: 2, rot: 45 });
+    expect(pc().placed).toBeUndefined();
+    expect(be(F).edits()).toEqual({});
+  });
+});
+
+describe('step BE: Move mode (BE-2.6; BEA-6)', () => {
+  it('M turns it on with a selection; a drag on a selected box moves it and what follows it (one step); a drag elsewhere turns the view; Esc ends it', () => {
+    const { ctx, F } = mount(mini());
+    key('KeyM');                                                        // nothing selected: no move mode
+    expect(be(F).moveMode(false)).toBe(false);
+    click(ctx, top(ctx, F, T2, EDGE));
+    key('KeyM');
+    expect(text(ctx, 'box-move')).toBe('Moving… (M)');
+    expect(btn(ctx, 'box-move')!.getAttribute('aria-pressed')).toBe('true');
+    const from = top(ctx, F, T2, EDGE), to = [from[0] + 60, from[1] + 30] as const;
+    const y = F.meshOf(T2)!.getWorldPosition(new Vector3()).y;
+    const a = onPlane(ctx, from, y), b = onPlane(ctx, to, y);
+    const before = F.pieces().find(p => p.id === T2)!, pc0 = F.pieces().find(p => p.id === 'L2-computer-001')!;
+    drag(ctx, from, to);
+    const after = F.pieces().find(p => p.id === T2)!;
+    expect(after.x - before.x).toBeCloseTo(b.x - a.x, 2);
+    expect(after.y - before.y).toBeCloseTo(-(b.z - a.z), 2);
+    expect(after.placed).toBe(true);
+    const pc = F.pieces().find(p => p.id === 'L2-computer-001')!;
+    expect(pc.follows).toBe(T2);
+    expect(pc.x - pc0.x).toBeCloseTo(after.x - before.x, 2);
+    expect(Object.keys(be(F).edits().pieceEdits!)).toEqual([T2]);     // one place; the follower has none
+    expect(marked(ctx, F)).toBe(T2);
+    expect(ctx.controls.enabled).toBe(true);
+    // a drag that starts on the sky turns the view: nothing moves
+    const now = be(F).edits();
+    drag(ctx, [5, 5], [80, 40]);
+    expect(be(F).edits()).toEqual(now);
+    ctx.camera.position.set(0, 40, 8); ctx.controls.target.set(0, 0, 0); ctx.camera.lookAt(0, 0, 0); ctx.camera.updateMatrixWorld();   // the view again
+    // below 4 px it was a click (on another box: it is selected)
+    drag(ctx, top(ctx, F, 'L2-seat-001'), null);
+    expect(marked(ctx, F)).toBe('L2-seat-001');
+    key('Escape');
+    expect(text(ctx, 'box-move')).toBe('Move (M)');
+    key('KeyZ', { ctrlKey: true });
+    expect(be(F).edits()).toEqual({});
+  });
+});
+
+describe('step BE: Add box (BE-2.5; BEA-5)', () => {
+  it('the button turns add mode on (the line names the kind; a crosshair); a click on a floor places a box there, selected; Shift keeps it on; Esc ends it', () => {
+    const { ctx, F } = mount(mini());
+    const add = q<HTMLButtonElement>(ctx, '[data-wt=furniture-add]');
+    expect(add.textContent).toBe('Add box');
+    add.click();
+    const hint = q<HTMLElement>(ctx, '[data-wt=box-add-hint]');
+    expect(hint.style.display).toBe('block');
+    expect(hint.textContent).toBe('Click a floor to place a Other furniture box · drag for its size · Shift+click to place more · Esc to stop');
+    expect(ctx.canvas.style.cursor).toBe('crosshair');
+    const spot = plateSpot(ctx, F, 'L2');
+    drag(ctx, spot.at, null);
+    const id = be(F).selected()[0]!;
+    expect(id).toBe('L2-other-901');
+    const p = F.pieces().find(x => x.id === id)!;
+    expect(p).toMatchObject({ added: 'app', w: 0.6, d: 0.6, rot: 0, floor: 'L2' });
+    expect(p.x).toBeCloseTo(spot.hit.x, 2);
+    expect(p.y).toBeCloseTo(-spot.hit.z, 2);
+    expect(hint.style.display).toBe('none');                            // one box
+    expect(text(ctx, 'box-kind')).toBe('Other furniture');
+    // Shift: more boxes; a press on a box selects it and adds nothing; Esc ends it
+    add.click();
+    drag(ctx, plateSpot(ctx, F, 'L2').at, null, { shiftKey: true });
+    expect(hint.style.display).toBe('block');
+    expect(F.pieces().filter(x => x.added).length).toBe(2);
+    drag(ctx, top(ctx, F, 'L2-seat-001'), null);
+    expect(be(F).selected()).toEqual(['L2-seat-001']);
+    expect(F.pieces().filter(x => x.added).length).toBe(2);
+    key('Escape');
+    expect(hint.style.display).toBe('none');
+    expect(ctx.canvas.style.cursor).toBe('');
+  });
+
+  it('a drag on a floor draws the box\'s size (the controls off meanwhile); the kind is the last one used', () => {
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, 'L2-seat-001'));
+    typeIn(card(ctx).querySelector<HTMLSelectElement>('[data-wt=box-kind-select]')!, 'cabinet');
+    q<HTMLButtonElement>(ctx, '[data-wt=furniture-add]').click();
+    expect(q(ctx, '[data-wt=box-add-hint]').textContent).toContain('a Cabinet / casework box');
+    const spot = plateSpot(ctx, F, 'L2'), to = [spot.at[0] + 40, spot.at[1] + 20] as const;
+    const a = onPlane(ctx, spot.at, spot.hit.y), b = onPlane(ctx, to, spot.hit.y);
+    drag(ctx, spot.at, to);
+    const p = F.pieces().find(x => x.added)!;
+    expect(p.id).toBe('L2-cabinet-901');
+    expect(Math.max(p.w, p.d)).toBeCloseTo(Math.max(Math.abs(b.x - a.x), Math.abs(b.z - a.z)), 2);
+    expect(Math.min(p.w, p.d)).toBeCloseTo(Math.max(0.1, Math.min(Math.abs(b.x - a.x), Math.abs(b.z - a.z))), 2);
+    expect(ctx.controls.enabled).toBe(true);
+  });
+});
+
+describe('step BE: the legend (BE-2.3, BE-9.3; BEA-2)', () => {
+  const rowOf = (ctx: TestContext, k: string) => q<HTMLElement>(ctx, `[data-wt=furniture-row][data-kind="${k}"]`);
+  const labelOf = (ctx: TestContext, k: string) => rowOf(ctx, k).querySelector<HTMLElement>('[data-wt=kind-label]')!;
+  it('a double-click on a kind\'s name renames it in place: Enter keeps, Escape cancels, leaving keeps, \'\' gives back the drawing\'s name', () => {
+    const { ctx, F } = mount(mini());
+    expect(labelOf(ctx, 'seat').title).toBe('Double-click to rename');
+    labelOf(ctx, 'seat').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    let input = labelOf(ctx, 'seat').querySelector<HTMLInputElement>('[data-wt=kind-rename]')!;
+    expect(input.value).toBe('Chair / stool');
+    input.value = 'Guest chair';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(labelOf(ctx, 'seat').textContent).toBe('Guest chair (4)');
+    expect(F.kinds().find(k => k.key === 'seat')!.label).toBe('Guest chair');
+    labelOf(ctx, 'seat').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    input = labelOf(ctx, 'seat').querySelector<HTMLInputElement>('[data-wt=kind-rename]')!;
+    input.value = 'Nope';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(labelOf(ctx, 'seat').textContent).toBe('Guest chair (4)');
+    labelOf(ctx, 'seat').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    input = labelOf(ctx, 'seat').querySelector<HTMLInputElement>('[data-wt=kind-rename]')!;
+    input.value = '';
+    input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    expect(labelOf(ctx, 'seat').textContent).toBe('Chair / stool (4)');
+    expect(be(F).edits()).toEqual({});
+    labelOf(ctx, 'seat').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    input = labelOf(ctx, 'seat').querySelector<HTMLInputElement>('[data-wt=kind-rename]')!;
+    input.value = '<b onclick="window.__pwned = 9">bold</b>';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(labelOf(ctx, 'seat').textContent).toBe('<b onclick="window.__pwned = 9">bold</b> (4)');
+    expect(rowOf(ctx, 'seat').querySelectorAll('b').length).toBe(0);
+  });
+
+  it('the swatch opens the palette: a swatch recolours (boxes and row), magenta is refused with a word, the colour picker too', () => {
+    const { ctx, F } = mount(mini());
+    const sw = () => rowOf(ctx, 'seat').querySelector<HTMLElement>('[data-wt=kind-swatch]')!;
+    expect(sw().title).toBe('Click to change the colour');
+    sw().click();
+    const pal = q<HTMLElement>(ctx, '[data-wt=kind-palette]');
+    expect(pal.style.display).toBe('block');
+    expect(pal.querySelectorAll('[data-wt=palette-swatch]').length).toBe(30);
+    expect([...pal.querySelectorAll('[data-wt=palette-swatch]')].some(b => b.getAttribute('data-colour') === MARKER_COLOUR)).toBe(false);
+    pal.querySelector<HTMLButtonElement>('[data-wt=palette-swatch][data-colour="#16a085"]')!.click();
+    expect(pal.style.display).toBe('none');
+    expect(F.kinds().find(k => k.key === 'seat')!.colour).toBe('#16a085');
+    expect(((F.meshOf('L1-seat-001')!.material as Material & { color: Color }).color.getHexString())).toBe('16a085');
+    sw().click();
+    const picker = pal.querySelector<HTMLInputElement>('[data-wt=palette-input]')!;
+    picker.value = '#ff2bd6';
+    picker.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(pal.querySelector('[data-wt=palette-note]')!.textContent).toBe(MAGENTA_REFUSED);
+    expect(F.kinds().find(k => k.key === 'seat')!.colour).toBe('#16a085');
+    picker.value = '#123456';
+    picker.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(F.kinds().find(k => k.key === 'seat')!.colour).toBe('#123456');
+  });
+
+  it('the hint names every way in; Add box sits just above the deleted boxes\' line; an added kind gets a row after the model\'s', () => {
+    const { ctx, F } = mount(mini());
+    expect(q(ctx, '[data-wt=furniture-edit-hint]').textContent).toBe(EDIT_HINT);
+    F.removePiece('L1-seat-001');
+    be(F).addKind('Locker', '#16a085');
+    const kids = [...q(ctx, '[data-wt=furniture]').children].map(c => c.getAttribute('data-wt'));
+    expect(kids.slice(-3)).toEqual(['furniture-add-line', 'furniture-removed', 'furniture-buttons']);
+    const rows = [...ctx.ui.root.querySelectorAll('[data-wt=furniture-row]')].map(r => r.getAttribute('data-kind'));
+    expect(rows.at(-1)).toBe('custom-1');
+    expect(kids.indexOf('furniture-add-line')).toBe(kids.lastIndexOf('furniture-row') + 1);
+  });
+
+  it('the hover tip shows a box\'s name first (text)', async () => {
+    const { ctx, F } = mount(mini());
+    be(F).setName(T2, '<i>Boss desk</i>');
+    ctx.canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: top(ctx, F, T2, EDGE)[0], clientY: top(ctx, F, T2, EDGE)[1], buttons: 0, pointerType: 'mouse', bubbles: true }));
+    await wait(80);
+    const tip = q<HTMLElement>(ctx, '[data-wt=furniture-tip]');
+    expect(tip.firstElementChild!.textContent).toBe('<i>Boss desk</i>');
+    expect(tip.querySelectorAll('i').length).toBe(0);
+    expect(tip.textContent!.startsWith('<i>Boss desk</i>Table / desk')).toBe(true);
   });
 });

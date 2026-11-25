@@ -10,9 +10,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
-import type { HeightMap, PieceEditMap } from '../../../../packages/viewer/src/contracts';
+import type { FurnitureEdits, HeightMap, PieceEditMap } from '../../../../packages/viewer/src/contracts';
 import type { ProjectSummary, VersionDetail } from '../../src/api/generated/types.gen';
-import { APP_DIR } from '../mock-api/fixtures';
+import { APP_DIR, FIXTURES_DIR } from '../mock-api/fixtures';
 import { startMockServer, type MockServer } from '../mock-api/server';
 
 export const SERVE = (process.env.WT_SERVE ?? 'api,web').split(',').map(s => s.trim()).filter(Boolean);
@@ -37,13 +37,24 @@ export function useApi(): void {
   });
 }
 
+/** The PUT body that takes every furniture edit out (step BE: each of the five new keys sent empty = none). */
+export const RESET_BODY = { heights: {}, pieceEdits: {}, kindEdits: {}, addedKinds: [], addedBoxes: [], lastAdded: {}, maxScenes: {} } as const;
+
+/** Step BE: a Send to walkthrough fixture file (fixtures/boxes/max-send/<name>), for setInputFiles on the From 3ds Max panel. */
+export const sendFixture = (name: string) => path.join(FIXTURES_DIR, 'boxes', 'max-send', name);
+
 export interface Backend {
   list(): Promise<ProjectSummary[]>;
   version(projectId: string, n: number): Promise<VersionDetail>;
   saved(projectId: string, n: number): Promise<HeightMap>;
   /** The saved deleted boxes of a version (step BX): piece id -> {removed: true}. */
   savedEdits(projectId: string, n: number): Promise<PieceEditMap>;
-  /** The saved heights back to the model's and every deleted box back (step BX: `{heights: {}, pieceEdits: {}}`). */
+  /** Step BE: the whole saved record of a version (pieceEdits and the five other keys, each as the API answers it). */
+  savedRecord(projectId: string, n: number): Promise<FurnitureEdits & { heights: HeightMap; revision: number }>;
+  /**
+   * The saved heights back to the model's and every furniture edit taken out (step BX: `{heights: {}, pieceEdits: {}}`; step BE,
+   * docs/boxes/BE-DESIGN.md BE-11.3: every new key sent empty, so no spec leaves names, places or added boxes behind).
+   */
   resetHeights(projectId: string, n: number): Promise<void>;
   /** The seeded copy of a version's download (real store), or the file the mock serves. */
   maxScriptFile(projectId: string, n: number, name: string): string;
@@ -61,9 +72,11 @@ export function backend(request: APIRequestContext): Backend {
     version: (id, n) => getJson<VersionDetail>(`/api/projects/${id}/versions/${n}`),
     saved: async (id, n) => (await getJson<{ heights: HeightMap }>(`/api/projects/${id}/versions/${n}/furniture-heights`)).heights,
     savedEdits: async (id, n) => (await getJson<{ pieceEdits?: PieceEditMap }>(`/api/projects/${id}/versions/${n}/furniture-heights`)).pieceEdits ?? {},
+    savedRecord: (id, n) => getJson<FurnitureEdits & { heights: HeightMap; revision: number }>(`/api/projects/${id}/versions/${n}/furniture-heights`),
     resetHeights: async (id, n) => {
-      // step BX: the deleted boxes too, so no spec leaves deletions behind for the byte-equal Max and CSV checks
-      const r = await request.put(`/api/projects/${id}/versions/${n}/furniture-heights`, { data: { heights: {}, pieceEdits: {} } });
+      // step BX: the deleted boxes too, so no spec leaves deletions behind for the byte-equal Max and CSV checks; step BE:
+      // every other furniture edit too (lastAdded never goes down: the server keeps its counter)
+      const r = await request.put(`/api/projects/${id}/versions/${n}/furniture-heights`, { data: RESET_BODY });
       expect(r.status(), `reset the heights of ${id} v${n}`).toBe(200);
     },
     maxScriptFile: (id, n, name) => {
@@ -108,10 +121,25 @@ export async function pickVersion(page: Page, n: number): Promise<void> {
 
 export interface Saved { name: string; file: string; bytes: Buffer }
 
-/** A file from the Downloads menu, saved under the test's output folder. */
+/**
+ * A file from the Downloads menu, saved under the test's output folder.
+ * Step BE4 (docs/contract-issues/BE4.md section 3.1): headless Edge loads its own downloads bubble now and then just after a
+ * download, and a menu opened at that moment closes again at once (the trigger left aria-expanded="false", no list): when
+ * the list does not show within 3 s the menu is opened again (at most three times; a list that did show is closed first).
+ */
 export async function download(page: Page, key: 'maxScript' | 'furnitureCsv' | 'offlineHtml', testInfo: TestInfo): Promise<Saved> {
-  await page.getByTestId('downloads-menu').click();
   const item = page.locator(`[data-testid=downloads-list] [data-download=${key}]`);
+  for (let tries = 1; ; tries++) {
+    await page.getByTestId('downloads-menu').click();
+    if (tries === 3) break;
+    try {
+      await item.waitFor({ state: 'visible', timeout: 3_000 });
+      break;
+    } catch {
+      if (await page.getByTestId('downloads-list').count()) await page.keyboard.press('Escape');
+      await expect(page.getByTestId('downloads-list')).toHaveCount(0);
+    }
+  }
   await expect(item).toBeVisible();
   const [d] = await Promise.all([page.waitForEvent('download'), item.click()]);
   const name = d.suggestedFilename();

@@ -223,3 +223,17 @@ describe('ViewerHost', () => {
     }
   });
 });
+
+describe('ViewerHost: step BE', () => {
+  it("passes the event's whole furniture record as the second argument; BX's event (no record) calls with the map alone", async () => {
+    const f = fakeCreate();
+    const changes = vi.fn();
+    const v = await render(<ViewerHost project={project('bebebebebebe')} options={OPTIONS} create={f.create} onPieceEditsChange={changes} />);
+    const edits = { pieceEdits: { 'L1-seat-001': { removed: true as const } }, kindEdits: { seat: { label: 'Stool' } } };
+    for (const fn of [...f.live()[0]!.boxHandlers]) fn({ pieceEdits: { 'L1-seat-001': { removed: true } }, edits, source: 'edited' });
+    expect(changes).toHaveBeenLastCalledWith({ 'L1-seat-001': { removed: true } }, edits);
+    f.live()[0]!.emitBoxes({});
+    expect(changes.mock.calls.at(-1)).toEqual([{}]);
+    await v.unmount();
+  });
+});

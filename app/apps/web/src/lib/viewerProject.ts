@@ -2,7 +2,9 @@
 // The page memoises the project on (projectId, version, stamp): a heights save that updates the cached version detail
 // must not re-create the viewer (it already shows those heights). Step BX (docs/boxes/DESIGN.md 2.1, 6.2): the project
 // carries the deleted furniture boxes (the unsent map of this browser, else the saved one), and only the version page's
-// options switch the viewer's box editing on.
+// options switch the viewer's box editing on. Step BE (docs/boxes/BE-DESIGN.md BE-8.2): the project carries every
+// furniture edit (pieceEdits with kinds, names and places; kindEdits, addedKinds, addedBoxes, lastAdded, maxScenes), the
+// unsent record of this browser, else the saved one, each key only when not empty.
 import {
   parseAddressOptions,
   parseBuiltModel,
@@ -16,9 +18,10 @@ import {
 } from '@walkthrough/viewer';
 import { apiUrl } from '../api/client';
 import type { AssetInfo, HeightOverrides, VersionDetail } from '../api/generated/types.gen';
+import { moreOf } from './furnitureEdits';
 import { editsOf } from './heightsOutbox';
 
-/** The deleted boxes a project starts from: the viewer's map (the outbox) or the API's (read leniently). */
+/** The piece edits a project starts from: the viewer's map (the outbox) or the API's (read leniently). */
 type StartEdits = PieceEditMap | HeightOverrides['pieceEdits'] | null;
 
 /** Plan-picture assets by floor -> their URLs (the viewer loads each as its floor's sheet; DESIGN.md 5.7). */
@@ -33,15 +36,18 @@ export function picturesByFloor(assets: readonly AssetInfo[]): Partial<Record<Fl
 /**
  * The ViewerProject of a version. Throws what the viewer's parsers throw (ModelError for a model that is not BuiltModel
  * v1): the page shows it instead of a viewer. `heights` / `pieceEdits`: typed or deleted earlier in this browser and
- * not saved yet (heightsOutbox.ts), else the version detail's saved ones; `pieceEdits` is set only when a box is deleted.
+ * not saved yet (heightsOutbox.ts), else the version detail's saved ones; `pieceEdits` is set only when a box has an edit.
+ * Step BE: `more`, the five other members of the furniture edits that go with an unsent `pieceEdits` (the outbox entry);
+ * without an unsent `pieceEdits` they are the version detail's saved ones. Each key is set only when not empty.
  */
 export function toViewerProject(
-  detail: VersionDetail, model: unknown, stages: unknown, heights?: HeightMap | null, pieceEdits?: StartEdits,
+  detail: VersionDetail, model: unknown, stages: unknown, heights?: HeightMap | null, pieceEdits?: StartEdits, more?: unknown,
 ): ViewerProject {
   const parsedModel = parseBuiltModel(model);
   const presentation = parsePresentation(detail.presentation);
   const parsedStages = detail.hasStages && stages != null ? parseReplayData(stages, parsedModel) : null;
   const edits = editsOf(pieceEdits ?? detail.overrides.pieceEdits);
+  const rest = moreOf(pieceEdits != null ? more : detail.overrides);   // the unsent record's, else the saved one's
   return {
     model: parsedModel,
     presentation,
@@ -49,6 +55,7 @@ export function toViewerProject(
     pictures: picturesByFloor(detail.assets),
     heights: { ...(heights ?? detail.overrides.heights) },   // heights typed earlier and not saved yet win (heightsOutbox.ts)
     ...(Object.keys(edits).length ? { pieceEdits: edits } : {}),
+    ...rest,
     stamp: detail.stamp,
     ids: { projectId: detail.projectId, version: detail.version },
   };
@@ -58,10 +65,10 @@ export type BuiltViewerProject = { ok: true; project: ViewerProject } | { ok: fa
 
 /** toViewerProject without throwing. */
 export function buildViewerProject(
-  detail: VersionDetail, model: unknown, stages: unknown, heights?: HeightMap | null, pieceEdits?: StartEdits,
+  detail: VersionDetail, model: unknown, stages: unknown, heights?: HeightMap | null, pieceEdits?: StartEdits, more?: unknown,
 ): BuiltViewerProject {
   try {
-    return { ok: true, project: toViewerProject(detail, model, stages, heights, pieceEdits) };
+    return { ok: true, project: toViewerProject(detail, model, stages, heights, pieceEdits, more) };
   } catch (error) {
     return { ok: false, error };
   }

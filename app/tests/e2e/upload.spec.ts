@@ -32,6 +32,7 @@ import {
   putBuildSettings, settingsSaved, uploadProfileScript, waitForReading, waitForResult,
 } from '../../apps/web/test/e2e/upload-kit';
 import { BUILD_FILES } from '../../apps/web/test/mock-api/builds';
+import { addSend } from '../../apps/web/test/mock-api/core';
 import { FIXTURES_DIR } from '../../apps/web/test/mock-api/fixtures';
 import { TARGET } from './lib/target';
 
@@ -209,18 +210,27 @@ test('A-7: the staff path from a new project to a saved version (the bank\'s two
   await viewerReady(page, 1);
   expect(await facts(page)).toMatchObject({ live: 1, canvases: 1 });
 
-  // the downloads: the CSV equals v2's; the Max script the upload profile's (the bank's in the mock)
+  // the downloads: the CSV equals v2's; the Max script the upload profile's (the bank's in the mock), with (step BE,
+  // docs/boxes/BE-DESIGN.md BE-5.2 B, BE-11.3; BE4 changed this on purpose) the Send to walkthrough additions for this
+  // version: every stored line kept, in order, plus the known additions (mock-api/core.ts addSend mirrors the API's)
   const csv = await download(page, 'furnitureCsv', testInfo);
   expect(csv.bytes.equals(readFileSync(path.join(FIXTURES_DIR, 'csv', 'bank-v2.csv')))).toBe(true);
   const ms = await download(page, 'maxScript', testInfo);
+  const v1 = await backend(request).version(projectId, 1);
+  const model = await request.get(`/api/projects/${projectId}/versions/1/model`);
+  const prefix = ((await model.json()) as { maxPrefix: string }).maxPrefix;
+  const withSend = (stored: Buffer): Buffer => {
+    const out = addSend(stored, prefix, projectId, 1, v1.modelSha1, v1.stamp);
+    expect(out, 'every anchor of the Send additions once in the stored script').not.toBeNull();
+    return out!;
+  };
   if (MOCK_API) {
-    expect(ms.bytes.equals(readFileSync(BUILD_FILES.maxScript))).toBe(true);
+    expect(ms.bytes.equals(withSend(readFileSync(BUILD_FILES.maxScript)))).toBe(true);
   } else {
-    const model = await request.get(`/api/projects/${projectId}/versions/1/model`);
     const modelFile = testInfo.outputPath('model.json');
     writeFileSync(modelFile, await model.body());
     const expected = uploadProfileScript(modelFile, last.sourceNames, formatDate(last.result!.finishedAt), testInfo.outputPath('.'));
-    expect(ms.bytes.equals(expected)).toBe(true);
+    expect(ms.bytes.equals(withSend(expected))).toBe(true);
   }
   expect(dialogs).toEqual([]);
 });

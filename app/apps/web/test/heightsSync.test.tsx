@@ -3,7 +3,7 @@
 // over (If-Match) and merges this tab's changes into heights saved elsewhere, and takes over heights saved elsewhere when
 // it has nothing unsaved.
 import { QueryClient } from '@tanstack/react-query';
-import type { HeightMap, PieceEditMap } from '@walkthrough/viewer';
+import type { FurnitureEdits, HeightMap, PieceEditMap } from '@walkthrough/viewer';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getFurnitureHeightsQueryKey } from '@/api/generated/@tanstack/react-query.gen';
@@ -533,5 +533,251 @@ describe('the outbox and the merge: the deleted boxes (step BX)', () => {
     seen.length = 0;
     expect(await sendUnsent(path, { heights: { seat: 300 }, base: { revision: 5, heights: {} }, at: '' }, put, qc)).toBe(true);
     expect(seen).toEqual([[{ ifRevision: 5 }, undefined]]);
+  });
+});
+
+// ------------------------------------------------------------------------------------------- step BE: every furniture edit
+// docs/boxes/BE-DESIGN.md BE-8.1 (BEA-8): the same core for kinds, names, places, added kinds and boxes: one dirty flag and
+// one debounce; BX's body while the tab's edits and the saved ones hold deleted boxes only, else the five keys too (empty =
+// none); one canonical form (an answer that means the same is not shown again: the viewer's undo stack stays); the 412
+// merge per entry with re-mint; the outbox; adopt and settled with the whole record.
+interface BeCall {
+  heights: HeightMap; init: SendInit; pieceEdits: PieceEditMap | undefined; more: unknown; args: number;
+  resolve(r?: Partial<HeightOverrides>): void; reject(e: unknown): void;
+}
+function bePut(start = 0) {
+  const calls: BeCall[] = [];
+  let revision = start;
+  const put = vi.fn((...a: [HeightMap, SendInit, PieceEditMap?, unknown?]) => new Promise<HeightOverrides>((resolve, reject) => {
+    const [heights, init, pieceEdits, more] = a;
+    calls.push({
+      heights, init, pieceEdits, more, args: a.length,
+      // by default the answer is what was sent (the five keys only when not empty, as the API answers)
+      resolve: r => resolve({
+        heights, pieceEdits: pieceEdits ?? {}, ...(more ? Object.fromEntries(Object.entries(more as Record<string, object>).filter(([, v]) => Object.keys(v).length)) : {}),
+        revision: ++revision, updatedAt: '2026-11-25T05:00:00Z', ...r,
+      }),
+      reject,
+    });
+  }));
+  return { put, calls };
+}
+const PLACE = { x: 5.612, y: -4.98, rot: 90, w: 0.62, d: 0.6 };
+const ADDED = { id: 'L1-seat-901', floor: 'L1', kind: 'seat', x: 7.1, y: -2, rot: 0, w: 0.6, d: 0.6, by: 'app' as const };
+const EMPTY_MORE = { kindEdits: {}, addedKinds: [], addedBoxes: [], lastAdded: {}, maxScenes: {} };
+const BAR = { key: 'custom-1', label: 'Bar', colour: '#000000', height: 1100, base: 0, onTop: false, support: false, blocks: true };
+
+describe('createHeightsSaver: every furniture edit (step BE)', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('a rename, a move, an added box and a typed height in the same 600 ms go in one PUT with every key (empty = none)', async () => {
+    const { put, calls } = bePut(3);
+    const s = createHeightsSaver({ put, base: { revision: 3, heights: {} } });
+    const edits: FurnitureEdits = { pieceEdits: { 'L1-seat-004': { place: PLACE } }, kindEdits: { computer: { label: 'Seat back' } }, addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } };
+    s.changeEdits({}, edits);
+    s.change({ seat: 300 });
+    vi.advanceTimersByTime(600);
+    expect(calls).toHaveLength(1);
+    expect([calls[0]!.args, calls[0]!.heights, calls[0]!.init, calls[0]!.pieceEdits]).toEqual([4, { seat: 300 }, { ifRevision: 3 }, { 'L1-seat-004': { place: PLACE } }]);
+    expect(calls[0]!.more).toEqual({ ...EMPTY_MORE, kindEdits: { computer: { label: 'Seat back' } }, addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } });
+    calls[0]!.resolve();
+    await flush();
+    expect(s.state).toEqual({ status: 'saved', reason: null });
+    expect(s.base).toMatchObject({ revision: 4, pieceEdits: { 'L1-seat-004': { place: PLACE } }, addedBoxes: [ADDED] });
+  });
+
+  it("BX's body while both records hold deleted boxes only; the five keys as soon as either holds more (so the server can clear them)", async () => {
+    const { put, calls } = bePut(1);
+    const s = createHeightsSaver({ put, base: { revision: 1, heights: {}, addedBoxes: [ADDED] } });
+    s.changeEdits({ a: R }, { pieceEdits: { a: R } });                 // the added box deleted, a box deleted: deletions only here ...
+    vi.advanceTimersByTime(600);
+    expect([calls[0]!.args, calls[0]!.more]).toEqual([4, EMPTY_MORE]);  // ... but the saved record had an added box: every key
+    calls[0]!.resolve();
+    await flush();
+    s.changeEdits({ a: R, b: R }, { pieceEdits: { a: R, b: R } });
+    vi.advanceTimersByTime(600);
+    expect([calls[1]!.args, calls[1]!.pieceEdits]).toEqual([3, { a: R, b: R }]);   // both deletion-only now: BX's body
+  });
+
+  it("a viewer event without the record (BX's) sets and clears removed only: names and places stay and are sent", async () => {
+    const { put, calls } = bePut(1);
+    const s = createHeightsSaver({ put, base: { revision: 1, heights: {}, pieceEdits: { a: { name: 'Mollie' } } } });
+    s.changeEdits({ b: R });
+    vi.advanceTimersByTime(600);
+    expect([calls[0]!.pieceEdits, calls[0]!.more]).toEqual([{ a: { name: 'Mollie' }, b: R }, EMPTY_MORE]);
+  });
+
+  it('an answer that means the same (another order, float noise) is not shown again; one that differs is (the server normalised it)', async () => {
+    const { put, calls } = bePut();
+    const remoteFurniture = vi.fn(), remoteEdits = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteFurniture: remoteFurniture, onRemoteEdits: remoteEdits });
+    s.changeEdits({}, { pieceEdits: { b: { name: 'x', place: PLACE } }, kindEdits: { seat: { colour: '#000000' } } });
+    vi.advanceTimersByTime(600);
+    calls[0]!.resolve({ kindEdits: { seat: { colour: '#000000' } }, pieceEdits: { b: { place: { ...PLACE, x: PLACE.x + 1e-9 }, name: 'x' } } });
+    await flush();
+    expect(remoteFurniture).not.toHaveBeenCalled();                     // the viewer's undo stack stays
+    s.changeEdits({}, { addedBoxes: [ADDED] });
+    vi.advanceTimersByTime(600);
+    calls[1]!.resolve({ addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } });   // the server raised the counter
+    await flush();
+    expect(remoteFurniture).toHaveBeenCalledWith({ addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } });
+    expect(remoteEdits).not.toHaveBeenCalled();                         // the piece edits did not change: BX's callback stays quiet
+  });
+
+  it('a 412 merges per entry, re-minting an added box made in both tabs; the merged record is shown and sent', async () => {
+    const { put, calls } = bePut(1);
+    const remoteFurniture = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteFurniture: remoteFurniture, base: { revision: 1, heights: {} } });
+    s.changeEdits({}, { addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 }, pieceEdits: { c: { kind: 'sofa' } } });
+    vi.advanceTimersByTime(600);
+    calls[0]!.reject(new ApiError(412, 'revision_conflict', 'changed elsewhere', {
+      revision: 2, heights: { table: 600 }, updatedAt: null, pieceEdits: { d: R }, addedBoxes: [{ ...ADDED, x: 3 }], lastAdded: { 'L1-seat': 901 },
+    }));
+    await flush();
+    const merged = { pieceEdits: { d: R, c: { kind: 'sofa' } }, addedBoxes: [{ ...ADDED, x: 3 }, { ...ADDED, id: 'L1-seat-902' }], lastAdded: { 'L1-seat': 902 } };
+    expect(remoteFurniture).toHaveBeenCalledWith(merged);
+    expect([calls[1]!.init, calls[1]!.heights, calls[1]!.pieceEdits, calls[1]!.more]).toEqual([
+      { ifRevision: 2 }, { table: 600 }, merged.pieceEdits, { ...EMPTY_MORE, addedBoxes: merged.addedBoxes, lastAdded: merged.lastAdded }]);
+  });
+
+  it('the outbox keeps the whole record while it is unsaved; the next visit starts from it and sends it', async () => {
+    const { put, calls } = bePut(2);
+    const kept: (UnsentEntry | null)[] = [];
+    const s = createHeightsSaver({ put, onUnsent: e => kept.push(e), base: { revision: 2, heights: {}, kindEdits: { seat: { label: 'Stool' } } } });
+    s.changeEdits({}, { kindEdits: { seat: { label: 'Stool' } }, addedBoxes: [ADDED] });
+    expect(kept.at(-1)).toMatchObject({ pieceEdits: {}, kindEdits: { seat: { label: 'Stool' } }, addedBoxes: [ADDED], base: { revision: 2, kindEdits: { seat: { label: 'Stool' } } } });
+    vi.advanceTimersByTime(600);
+    calls[0]!.reject(new Error('offline'));
+    await flush();
+    s.close();
+    const t = createHeightsSaver({ put, onUnsent: e => kept.push(e), unsent: kept.at(-1)!, base: { revision: 9, heights: {} } });
+    expect([calls[1]!.init, calls[1]!.more]).toEqual([{ ifRevision: 2 }, { ...EMPTY_MORE, kindEdits: { seat: { label: 'Stool' } }, addedBoxes: [ADDED] }]);
+    calls[1]!.resolve();
+    await flush();
+    expect(kept.at(-1)).toBeNull();
+    expect(t.state).toEqual({ status: 'saved', reason: null });
+  });
+
+  it('adopt takes over the whole record when idle; settled() gives it (each of the five keys only when not empty)', () => {
+    const { put } = bePut(1);
+    const remoteFurniture = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteFurniture: remoteFurniture, base: { revision: 1, heights: {} } });
+    s.adopt({ revision: 2, heights: { seat: 300 }, pieceEdits: {}, addedKinds: [BAR] });
+    expect(remoteFurniture).toHaveBeenCalledTimes(1);
+    expect(s.settled()).toEqual({ heights: { seat: 300 }, pieceEdits: {}, addedKinds: [BAR] });
+    s.adopt({ revision: 3, heights: { seat: 300 }, addedKinds: [BAR] });
+    expect(remoteFurniture).toHaveBeenCalledTimes(1);                   // the same record: nothing to show
+  });
+});
+
+describe('the outbox and sendUnsent: every furniture edit (step BE)', () => {
+  beforeEach(() => { localStorage.clear(); });
+  afterEach(() => { localStorage.clear(); });
+
+  it('an entry with the five keys reads back as written; a BX entry parses as before', () => {
+    const p = { projectId: 'bank-sampeng', version: 2 };
+    const entry: UnsentEntry = { heights: {}, pieceEdits: { a: { name: 'x' } }, addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 }, base: { revision: 3, heights: {}, addedKinds: [BAR] }, at: 'x' };
+    writeUnsent(p, entry);
+    expect(readUnsent(p)).toEqual(entry);
+    localStorage.setItem('walkthrough-unsaved-heights:bank-sampeng:2', '{"heights":{},"addedBoxes":[1],"base":{"revision":1,"heights":{}},"at":""}');
+    expect(readUnsent(p)).toEqual({ heights: {}, base: { revision: 1, heights: {} }, at: '' });   // no pieceEdits: heights only
+  });
+
+  it('an entry with the five keys goes with every key; a 412 merges per entry', async () => {
+    const qc = new QueryClient();
+    const path = { projectId: 'bank-sampeng', version: 2 };
+    const entry: UnsentEntry = { heights: {}, pieceEdits: {}, addedBoxes: [ADDED], base: { revision: 1, heights: {} }, at: '' };
+    const seen: [SendInit, PieceEditMap | undefined, unknown][] = [];
+    let first = true;
+    const put: PutHeights = async (_p, heights, init, pieceEdits, more) => {
+      seen.push([init, pieceEdits, more]);
+      if (first) { first = false; throw new ApiError(412, 'revision_conflict', 'x', { revision: 4, heights: {}, updatedAt: null, kindEdits: { seat: { label: 'Stool' } } }); }
+      return { heights, pieceEdits: pieceEdits ?? {}, ...(more as object), revision: 5, updatedAt: null };
+    };
+    expect(await sendUnsent(path, entry, put, qc)).toBe(true);
+    expect(seen).toEqual([
+      [{ ifRevision: 1 }, {}, { ...EMPTY_MORE, addedBoxes: [ADDED] }],
+      [{ ifRevision: 4 }, {}, { ...EMPTY_MORE, kindEdits: { seat: { label: 'Stool' } }, addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } }],
+    ]);
+  });
+});
+
+// BE2's note, decisions 2 and 4 (BE-2.5 against BE-7.1): the API refuses an added id or custom key at or below the saved
+// counter that the saved record does not hold (never handed out twice), which is what Ctrl+Z sends once the delete of a box
+// added by hand is saved; and it refuses a height of a kind the record does not have (a new kind Ctrl+Z took away).
+describe('createHeightsSaver: what the PUT would refuse is never sent (step BE)', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('Ctrl+Z after the delete of a box added by hand is saved: the box goes minted again, and the viewer is shown its new id', async () => {
+    const { put, calls } = bePut(1);
+    const remoteFurniture = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteFurniture: remoteFurniture, base: { revision: 1, heights: {}, addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } } });
+    s.changeEdits({}, { lastAdded: { 'L1-seat': 901 } });                       // the box deleted ...
+    vi.advanceTimersByTime(600);
+    calls[0]!.resolve();                                                        // ... and saved: the counter stays at 901
+    await flush();
+    expect(s.base).toEqual({ revision: 2, heights: {}, lastAdded: { 'L1-seat': 901 } });
+    s.changeEdits({}, { addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } });   // Ctrl+Z: the viewer brings it back, old id
+    vi.advanceTimersByTime(600);
+    const back = { addedBoxes: [{ ...ADDED, id: 'L1-seat-902' }], lastAdded: { 'L1-seat': 902 } };
+    expect([calls[1]!.init, calls[1]!.more]).toEqual([{ ifRevision: 2 }, { ...EMPTY_MORE, ...back }]);
+    expect(remoteFurniture.mock.calls).toEqual([[back]]);                       // the viewer takes the new id (a plain set)
+    calls[1]!.resolve();
+    await flush();
+    expect(remoteFurniture).toHaveBeenCalledTimes(1);                           // the answer means the same: nothing more
+    expect(s.state).toEqual({ status: 'saved', reason: null });
+    expect(s.settled()).toEqual({ heights: {}, pieceEdits: {}, ...back });
+  });
+
+  it('within the 600 ms (the delete not saved yet) the box keeps its id: the saved record still holds it', () => {
+    const { put, calls } = bePut(1);
+    const remoteFurniture = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteFurniture: remoteFurniture, base: { revision: 1, heights: {}, addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } } });
+    s.changeEdits({}, { lastAdded: { 'L1-seat': 901 } });
+    s.changeEdits({}, { addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } });
+    vi.advanceTimersByTime(600);
+    expect(calls[0]!.more).toEqual({ ...EMPTY_MORE, addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } });
+    expect(remoteFurniture).not.toHaveBeenCalled();
+  });
+
+  it('Ctrl+Z took away a new kind whose height was saved: its height leaves the PUT too', () => {
+    const { put, calls } = bePut(1);
+    const s = createHeightsSaver({ put, base: { revision: 1, heights: { seat: 300, 'custom-1': 1200 }, addedKinds: [BAR], lastAdded: { custom: 1 } } });
+    s.changeEdits({}, { lastAdded: { custom: 1 } });
+    vi.advanceTimersByTime(600);
+    expect([calls[0]!.heights, calls[0]!.more]).toEqual([{ seat: 300 }, { ...EMPTY_MORE, lastAdded: { custom: 1 } }]);
+  });
+
+  it('a built-in kind added from "Other kinds", its height typed, both undone before a save: the height is not sent', () => {
+    const { put, calls } = bePut(1);
+    const s = createHeightsSaver({ put, base: { revision: 1, heights: { seat: 300 } } });
+    const LAMP = { ...BAR, key: 'lamp', label: 'Lamp' };
+    s.changeEdits({}, { addedKinds: [LAMP], pieceEdits: { a: { kind: 'lamp' } } });
+    s.change({ seat: 300, lamp: 450 });
+    s.changeEdits({}, {});                                                      // Ctrl+Z: the re-kind and its kind gone
+    vi.advanceTimersByTime(600);
+    expect([calls[0]!.heights, calls[0]!.pieceEdits, calls[0]!.args]).toEqual([{ seat: 300 }, {}, 3]);   // BX's body
+  });
+});
+
+describe('sendUnsent: what the PUT would refuse is never sent (step BE)', () => {
+  beforeEach(() => { localStorage.clear(); });
+  afterEach(() => { localStorage.clear(); });
+
+  it('an entry holding a box brought back after its delete was saved, and the height of a kind it no longer has', async () => {
+    const qc = new QueryClient();
+    const entry: UnsentEntry = {
+      heights: { seat: 300, 'custom-1': 1100 }, pieceEdits: {}, addedBoxes: [ADDED],
+      base: { revision: 3, heights: {}, lastAdded: { 'L1-seat': 901, custom: 1 } }, at: '',
+    };
+    const seen: [HeightMap, unknown][] = [];
+    const put: PutHeights = async (_p, heights, _init, pieceEdits, more) => {
+      seen.push([heights, more]);
+      return { heights, pieceEdits: pieceEdits ?? {}, ...(more as object), revision: 4, updatedAt: null };
+    };
+    expect(await sendUnsent({ projectId: 'bank-sampeng', version: 2 }, entry, put, qc)).toBe(true);
+    expect(seen).toEqual([[{ seat: 300 }, { ...EMPTY_MORE, addedBoxes: [{ ...ADDED, id: 'L1-seat-902' }], lastAdded: { 'L1-seat': 902, custom: 1 } }]]);
   });
 });

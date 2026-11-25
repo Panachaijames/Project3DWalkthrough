@@ -53,6 +53,19 @@ describe('bridgeEvents', () => {
     expect(heights).not.toHaveBeenCalled();
     expect(mode).not.toHaveBeenCalled();
   });
+  it('step BE (BE-9.1): edited passes too, with a deep copy of every furniture edit; api never; an old event without edits has none', () => {
+    const { bus, boxes } = setup();
+    const edits = { pieceEdits: { 'L1-seat-001': { name: 'Boss', place: { x: 1, y: 2, rot: 0, w: 0.6, d: 0.5 } } }, kindEdits: { seat: { label: 'Guest' } } };
+    bus.emit('pieces', { pieceEdits: {}, edits, source: 'api' });
+    expect(boxes).not.toHaveBeenCalled();
+    bus.emit('pieces', { pieceEdits: {}, edits, source: 'edited' });
+    bus.emit('pieces', { pieceEdits: {}, source: 'removed' });
+    expect(boxes.mock.calls.map(c => c[0])).toEqual([{ pieceEdits: {}, edits, source: 'edited' }, { pieceEdits: {}, source: 'removed' }]);
+    const sent = boxes.mock.calls[0]![0].edits!;
+    expect(sent).not.toBe(edits);
+    expect(sent.pieceEdits!['L1-seat-001']!.place).not.toBe(edits.pieceEdits['L1-seat-001'].place);
+    expect('edits' in boxes.mock.calls[1]![0]).toBe(false);
+  });
 });
 
 describe('Viewer.furniture after dispose (fix step, review finding "code" 12)', () => {
@@ -97,5 +110,37 @@ describe('Viewer.furniture after dispose (fix step, review finding "code" 12)', 
     expect(F.pieceEdits()).toEqual({ 'L1-table-001': { removed: true } });
     expect(F.heights()).toEqual({ table: 600 });               // the reads answer the last state
     expect(guardFurniture(null, () => false)).toBeNull();
+  });
+  it('step BE: every new member passes through while the viewer lives; once disposed the writes answer [] / null / false and the reads the last state', () => {
+    let disposed = false;
+    const calls: string[] = [];
+    const api: FurnitureApi = {
+      ...fake().api,
+      edits: () => ({ kindEdits: { seat: { label: 'Guest' } } }),
+      setEdits: (_e, o) => { calls.push(`setEdits:${o?.undoable === true}`); },
+      select: ids => { calls.push('select'); return [...ids]; },
+      selected: () => ['L1-seat-001'],
+      setKind: ids => { calls.push('setKind'); return [...ids]; },
+      addKind: () => { calls.push('addKind'); return 'custom-1'; },
+      editKind: () => { calls.push('editKind'); return true; },
+      setName: () => { calls.push('setName'); return true; },
+      setPlace: ids => { calls.push('setPlace'); return [...ids]; },
+      addBox: () => { calls.push('addBox'); return 'L1-seat-901'; },
+      moveMode: () => { calls.push('moveMode'); return true; },
+      preview: () => { calls.push('preview'); },
+    };
+    const F = guardFurniture(api, () => disposed)!;
+    const outline = { floor: 'L1', x: 0, y: 0, rot: 0, w: 1, d: 1 };
+    const run = () => [F.select!(['a']), F.setKind!(['a'], 'seat'), F.addKind!('x', '#123456'), F.editKind!('seat', { label: 'x' }),
+      F.setName!('a', 'x'), F.setPlace!(['a'], { dx: 1, dy: 0 }), F.addBox!({ floor: 'L1', x: 0, y: 0 }), F.moveMode!(true)];
+    expect(run()).toEqual([['a'], ['a'], 'custom-1', true, true, ['a'], 'L1-seat-901', true]);
+    F.setEdits!({}, { undoable: true }); F.preview!([outline]);
+    expect(calls).toEqual(['select', 'setKind', 'addKind', 'editKind', 'setName', 'setPlace', 'addBox', 'moveMode', 'setEdits:true', 'preview']);
+    disposed = true;
+    calls.length = 0;
+    expect(run()).toEqual([[], [], null, false, false, [], null, false]);
+    F.setEdits!({}); F.preview!(null);
+    expect(calls).toEqual([]);
+    expect([F.edits!(), F.selected!()]).toEqual([{ kindEdits: { seat: { label: 'Guest' } } }, ['L1-seat-001']]);
   });
 });

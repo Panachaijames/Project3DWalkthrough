@@ -54,7 +54,7 @@ export function makeRestore(ctx: ViewerContext, st: FurnitureState, act: LegendA
       if (!p) continue;
       list.append(el('div', { wt: 'boxes-restore-row', attrs: { 'data-id': g.top } }, [
         el('span', { wt: 'boxes-restore-what' }, [
-          `${p.kind.label} · ${p.d.family} · ${p.fl.name || p.d.floor}${g.on.length ? ` (+${g.on.length} on it)` : ''} `,
+          `${p.kind.label} · ${p.e.name ? p.e.name + ' · ' : ''}${p.e.family} · ${p.fl.name || p.e.floor}${g.on.length ? ` (+${g.on.length} on it)` : ''} `,
           el('small', { text: g.top }),
         ]),
         el('button', { wt: 'box-restore', attrs: { type: 'button' }, text: 'Restore' }),

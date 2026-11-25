@@ -25,9 +25,24 @@
 // server's closure), onRemoteEdits shows it (viewer.setPieceEdits: no event back, no save loop). The state says
 // `editsUnsaved` while they are dirty (the Downloads menu's Max script waits only for those).
 //
+// Step BE (docs/boxes/BE-DESIGN.md BE-8.1), the same core for every furniture edit: the tab's edits are a FurnitureEdits
+// (pieceEdits with kinds, names and places, and kindEdits, addedKinds, addedBoxes, lastAdded, maxScenes), still one dirty
+// flag and one debounce, so a rename, a move and a typed height go in one PUT. While dirty the body is BX's
+// `{heights, pieceEdits}` when the tab's edits and the saved ones hold deleted boxes only (BX's pins), else
+// `{heights, pieceEdits, kindEdits, addedKinds, addedBoxes, lastAdded, maxScenes}`, every key sent (empty = none). The
+// answer is compared in one canonical form (lib/furnitureEdits.ts: keys sorted at every depth, numbers to 1e-6): an answer
+// that means what the tab sent is not shown again (onRemoteFurniture -> viewer.setFurnitureEdits would clear the viewer's
+// undo stack). A 412 merges per entry (mergeFurnitureEdits), an added id or custom kind key made in both tabs is minted
+// again here, its references (and the heights' keys) rewritten. A viewer event without `edits` (BX's) sets and clears
+// `removed` only (the server's body rule, BE-7.1). Before every PUT with edits, an added id or custom kind key the PUT
+// would refuse as handed out before (not in the saved record, at or below its counter: Ctrl+Z brought back a box added
+// by hand whose delete is saved already) is minted again and the viewer shown the record (remintRefused; the viewer's
+// undo stack is then cleared, as for any record changed from outside); and a height of an added kind the record no longer
+// has (Ctrl+Z took the kind away) leaves the tab's heights, as the PUT would refuse it (heightsFor).
+//
 // createHeightsSaver is the framework-free core (unit-tested with fake timers); useHeightsSaver wires it into React.
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import type { HeightMap, PieceEditMap } from '@walkthrough/viewer';
+import type { FurnitureEdits, HeightMap, PieceEditMap } from '@walkthrough/viewer';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   getFurnitureHeightsQueryKey,
@@ -39,7 +54,11 @@ import type { HeightOverrides, HeightsUpdate, VersionDetail } from '../api/gener
 import { conflictOf, isRetryable, isUnreachable } from '../api/client';
 import { errorReason } from './format';
 import {
-  allUnsent, baseOf, copyEdits, editsOf, mergeChanges, mergeEdits, readUnsent, sameEdits, sameHeights, savedBase, writeUnsent,
+  addedKindKeys, copyFurnitureEdits, deletionOnly, furnitureEditsOf, heightsFor, mergeFurnitureEdits, moreBody, moreOf,
+  remintRefused, sameFurnitureEdits, withRemoved, type MoreBody,
+} from './furnitureEdits';
+import {
+  allUnsent, baseOf, copyEdits, mergeChanges, readUnsent, recordOf, sameEdits, sameHeights, writeUnsent,
   type SavedBase, type UnsentEntry, type VersionKey,
 } from './heightsOutbox';
 
@@ -61,7 +80,10 @@ export interface SaverState {
   reason: string | null;
   /** Status 'error' because the API did not answer at all (the downloads cannot work either). */
   unreachable?: boolean;
-  /** The tab's deleted boxes are not saved yet (step BX): present only then. The 3ds Max script waits for them. */
+  /**
+   * The tab's furniture edits (step BX: deleted boxes; step BE: every edit of the boxes) are not saved yet: present only
+   * then. The downloads wait for them.
+   */
   editsUnsaved?: true;
 }
 export const SAVED_STATE: SaverState = { status: 'saved', reason: null };
@@ -73,12 +95,19 @@ export interface SendInit {
   ifRevision?: number;
 }
 
-/** What a 412, a refetch or an answer says is saved now (the deleted boxes read leniently). */
-type SavedNow = Pick<HeightOverrides, 'revision' | 'heights' | 'pieceEdits'>;
+/** What a 412, a refetch or an answer says is saved now (the furniture edits read leniently). */
+type SavedNow = Pick<HeightOverrides, 'revision' | 'heights' | 'pieceEdits' | 'kindEdits' | 'addedKinds' | 'addedBoxes' | 'lastAdded' | 'maxScenes'>;
+
+/** What the tab shows when nothing is unsaved (settled): the heights, the piece edits and the five other members. */
+export type SettledFurniture = { heights: HeightMap; pieceEdits: PieceEditMap } & Omit<FurnitureEdits, 'pieceEdits'>;
 
 export interface SaverDeps {
-  /** One PUT: `pieceEdits` is given only while the tab's deleted boxes are unsaved (else the body is `{heights}`). */
-  put(heights: HeightMap, init: SendInit, pieceEdits?: PieceEditMap): Promise<HeightOverrides>;
+  /**
+   * One PUT: `pieceEdits` is given only while the tab's furniture edits are unsaved (else the body is `{heights}`); step
+   * BE: `more` (the five other members, every one present) only when the tab's edits or the saved ones hold more than
+   * deleted boxes (else the body is BX's `{heights, pieceEdits}`).
+   */
+  put(heights: HeightMap, init: SendInit, pieceEdits?: PieceEditMap, more?: MoreBody): Promise<HeightOverrides>;
   /** The saved heights the page started from (the version detail's overrides). Default: none saved (revision 0). */
   base?: SavedBase;
   /** A map typed before and never saved (the outbox): it is the tab's map from the start and goes out at once. */
@@ -90,10 +119,16 @@ export interface SaverDeps {
   /** The tab's heights became these without the viewer typing them (a merge, heights saved elsewhere): show them. */
   onRemote?(heights: HeightMap): void;
   /**
-   * The tab's deleted boxes became these without the viewer changing them (a merge, edits saved elsewhere, the server's
-   * closure of what was sent): show them (viewer.setPieceEdits). Never after close().
+   * The tab's piece edits became these without the viewer changing them (a merge, edits saved elsewhere, the server's
+   * closure of what was sent): show them (viewer.setPieceEdits). Never after close(). Called only when the piece edits
+   * changed (step BE: onRemoteFurniture is told of every change).
    */
   onRemoteEdits?(pieceEdits: PieceEditMap): void;
+  /**
+   * Step BE: the tab's furniture edits became these without the viewer making them (a merge, edits saved elsewhere, the
+   * server's normalisation): show them (viewer.setFurnitureEdits, plain: no event back, no save loop). Never after close().
+   */
+  onRemoteFurniture?(edits: FurnitureEdits): void;
   /** The newest unsaved map and its base, or null once the API has it (the outbox). Also called after close(). */
   onUnsent?(entry: UnsentEntry | null): void;
   debounceMs?: number;
@@ -102,12 +137,16 @@ export interface SaverDeps {
 
 export interface HeightsSaverCore {
   readonly state: SaverState;
-  /** The saved revision and heights (and deleted boxes, when there are some) the tab's map is based on. */
+  /** The saved revision and heights (and furniture edits, each member when it has some) the tab's map is based on. */
   readonly base: SavedBase;
   /** A new map from the viewer: replaces any map not yet sent and (re)starts the debounce. */
   change(heights: HeightMap): void;
-  /** A new deleted-boxes map from the viewer (boxeschange): sent with the tab's heights after the same debounce. */
-  changeEdits(pieceEdits: PieceEditMap): void;
+  /**
+   * New furniture edits from the viewer (boxeschange): sent with the tab's heights after the same debounce. `edits` (step
+   * BE: the event's whole record) replaces the tab's edits; without it (BX's event) the map sets and clears `removed`
+   * only and every other edit stays.
+   */
+  changeEdits(pieceEdits: PieceEditMap, edits?: FurnitureEdits): void;
   /** Send the newest map now (after an error; also cuts a running debounce short). */
   retry(): void;
   /** A failed save that may go again by itself goes now (the window came back online or into focus). */
@@ -118,23 +157,28 @@ export interface HeightsSaverCore {
    */
   flush(init?: SendInit): void;
   /**
-   * The saved heights as the API has them now (a refetch). Taken over (onRemote, onRemoteEdits) when they were saved
-   * elsewhere and this tab has nothing unsaved; ignored otherwise (this tab's next save meets them through If-Match and
-   * merges).
+   * The saved heights as the API has them now (a refetch). Taken over (onRemote, onRemoteEdits, onRemoteFurniture) when
+   * they were saved elsewhere and this tab has nothing unsaved; ignored otherwise (this tab's next save meets them through
+   * If-Match and merges).
    */
   adopt(saved: SavedNow): void;
   /**
-   * The saved heights and deleted boxes this tab shows, when it has nothing unsaved (nothing pending, debouncing, in
-   * flight or failed, the deleted boxes not dirty); else null. A viewer re-created on the same version (Try again, an
-   * address change) starts from the page's memoised detail, which can be older (a takeover from another tab since): the
-   * page brings it to this (fix of 17 Nov 2026).
+   * The saved heights and furniture edits this tab shows, when it has nothing unsaved (nothing pending, debouncing, in
+   * flight or failed, the edits not dirty); else null. A viewer re-created on the same version (Try again, an address
+   * change) starts from the page's memoised detail, which can be older (a takeover from another tab since): the page
+   * brings it to this (fix of 17 Nov 2026). Step BE: the five other members beside pieceEdits, each when not empty; the
+   * From 3ds Max panel reads a file only while this is not null (BE-8.3).
    */
-  settled(): { heights: HeightMap; pieceEdits: PieceEditMap } | null;
+  settled(): SettledFurniture | null;
   /** No more state callbacks or retries; requests already started (and a newest map queued behind them) still go out. */
   close(): void;
 }
 
-const copyBase = (b: SavedBase): SavedBase => savedBase(b.revision, b.heights, b.pieceEdits);
+const copyBase = (b: SavedBase): SavedBase => baseOf(b);
+
+/** The edits an outbox entry carries while they are unsaved: pieceEdits always (the dirty mark), the five when not empty. */
+const entryEdits = (e: FurnitureEdits): Pick<UnsentEntry, 'pieceEdits' | 'kindEdits' | 'addedKinds' | 'addedBoxes' | 'lastAdded' | 'maxScenes'> =>
+  ({ pieceEdits: copyEdits(e.pieceEdits ?? {}), ...moreOf(e) });
 
 export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
   const debounceMs = deps.debounceMs ?? SAVE_DEBOUNCE_MS;
@@ -142,11 +186,17 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
   let base: SavedBase = deps.unsent ? copyBase(deps.unsent.base) : deps.base ? copyBase(deps.base) : { revision: 0, heights: {} };
   let pending: HeightMap | null = null;  // the newest map not sent yet (or the one whose save failed)
   let unsaved: HeightMap | null = null;  // the newest map the API does not have yet (sent, waiting, or failed)
-  // The tab's deleted boxes as the viewer shows them: the outbox's unsaved map, else the saved ones the page started from
-  // (the page gives the viewer the same: ProjectVersionPage). Dirty while they hold a change of this tab not saved yet.
-  let edits: PieceEditMap = copyEdits(deps.unsent?.pieceEdits ?? deps.base?.pieceEdits ?? base.pieceEdits ?? {});
-  let editsDirty = !!deps.unsent?.pieceEdits;
+  // The tab's furniture edits as the viewer shows them: the outbox's unsaved ones, else the saved ones the page started
+  // from (the page gives the viewer the same: ProjectVersionPage). Dirty while they hold a change of this tab not saved yet.
+  const unsentEdits = deps.unsent?.pieceEdits !== undefined;
+  let edits: FurnitureEdits = unsentEdits ? recordOf(deps.unsent) : recordOf(deps.base ?? base);
+  let editsDirty = unsentEdits;
   let editsSeq = 0;                                  // + 1 per changeEdits: a save clears the dirty flag only if none came since
+  // Every key this tab has known as an added kind (saved, sent, from the viewer or elsewhere): when the record no longer
+  // has the kind (Ctrl+Z took it away), its height leaves the tab's heights, as the PUT would refuse it (heightsFor).
+  const addedSeen = new Set<string>();
+  const seeAdded = (...records: unknown[]) => { for (const r of records) for (const k of addedKindKeys(r)) addedSeen.add(k); };
+  seeAdded(deps.base, deps.unsent, deps.unsent?.base, edits);
   let timer: ReturnType<typeof setTimeout> | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let retries = 0;
@@ -176,15 +226,51 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
   function keep() {
     deps.onUnsent?.(unsaved || editsDirty ? {
       heights: { ...(unsaved ?? base.heights) },
-      ...(editsDirty ? { pieceEdits: copyEdits(edits) } : {}),
+      ...(editsDirty ? entryEdits(edits) : {}),
       base: copyBase(base),
       at: new Date().toISOString(),
     } : null);
   }
 
-  /** The viewer is told only while this saver is the page's (after close the page shows another version, or none). */
-  function showEdits(map: PieceEditMap) {
-    if (!closed) deps.onRemoteEdits?.(copyEdits(map));
+  /**
+   * The viewer is told only while this saver is the page's (after close the page shows another version, or none): the
+   * whole record (onRemoteFurniture), and the piece edits when they changed (onRemoteEdits, BX's).
+   */
+  function showEdits(next: FurnitureEdits, prev: FurnitureEdits) {
+    if (closed) return;
+    deps.onRemoteFurniture?.(copyFurnitureEdits(next));
+    if (!sameEdits(next.pieceEdits ?? {}, prev.pieceEdits ?? {})) deps.onRemoteEdits?.(copyEdits(next.pieceEdits ?? {}));
+  }
+
+  /**
+   * The tab's heights without those of added kinds its record no longer has (BE2's note, decision 4: the PUT refuses a
+   * height of a kind that does not exist, 422 invalid_heights). The viewer's own map has none of them already.
+   */
+  function tidyHeights() {
+    if (!pending) return;
+    const kept = heightsFor(pending, editsDirty ? edits : recordOf(base), addedSeen);
+    if (sameHeights(kept, pending)) return;
+    if (unsaved === pending) unsaved = kept;
+    pending = kept;
+  }
+
+  /**
+   * Before a PUT with the tab's edits: an added box id or custom kind key the PUT would refuse as handed out before (not
+   * in the saved record, at or below its counter: Ctrl+Z brought back a box whose delete is saved already; BE2's note,
+   * decision 2) is minted again, and the viewer shown the record (and the heights, when a kind's key moved).
+   */
+  function remintNow() {
+    const f = remintRefused(base, edits, pending ?? {});
+    if (!Object.keys(f.renamed).length) return;
+    const prev = edits;
+    edits = f.edits;
+    seeAdded(edits);
+    showEdits(edits, prev);                          // the record first: a height reaches only a kind the viewer has
+    if (pending && !sameHeights(pending, f.heights)) {
+      if (unsaved === pending) unsaved = f.heights;
+      pending = f.heights;
+      if (!closed) deps.onRemote?.({ ...pending });
+    }
   }
 
   function stopTimer() {
@@ -208,8 +294,10 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
       return;
     }
     if (!pending) { emit(); return; }
+    if (editsDirty) remintNow();                     // ids the PUT would refuse as handed out before: minted again
+    tidyHeights();                                   // no height of an added kind the record no longer has
     const heights = pending;
-    const sentEdits = editsDirty ? copyEdits(edits) : undefined;   // only a change of this tab goes out (else `{heights}`)
+    const sentEdits = editsDirty ? copyFurnitureEdits(edits) : undefined;   // only a change of this tab goes out (else `{heights}`)
     const sentSeq = editsSeq;
     pending = null;
     failed = null;
@@ -219,7 +307,9 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
     let request: Promise<HeightOverrides>;
     try {
       const init2: SendInit = { ...init, ifRevision: base.revision };
-      request = sentEdits ? deps.put(heights, init2, sentEdits) : deps.put(heights, init2);
+      request = !sentEdits ? deps.put(heights, init2)
+        : deletionOnly(sentEdits) && deletionOnly(base) ? deps.put(heights, init2, sentEdits.pieceEdits ?? {})
+          : deps.put(heights, init2, sentEdits.pieceEdits ?? {}, moreBody(sentEdits));
     } catch (err) {
       request = Promise.reject(err);
     }
@@ -228,15 +318,17 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
       result => {
         inFlight = false;
         base = baseOf(result);
+        seeAdded(base);
         retries = 0;
         conflicts = 0;
         if (unsaved === heights) unsaved = null;     // a newer map (or a merge) is still unsaved otherwise
-        if (editsSeq === sentSeq) {                  // no newer deleted boxes from the viewer while this one was out
-          const saved = base.pieceEdits ?? {};
+        if (editsSeq === sentSeq) {                  // no newer edits from the viewer while this one was out
+          const saved = recordOf(base);
           const shown = edits;
           editsDirty = false;
-          edits = copyEdits(saved);
-          if (!sameEdits(saved, shown)) showEdits(saved);   // the server closed the map, or kept deletions made elsewhere
+          edits = copyFurnitureEdits(saved);
+          // the server closed or normalised what was sent, or kept edits made elsewhere: shown; the same: nothing
+          if (!sameFurnitureEdits(saved, shown)) showEdits(saved, shown);
         }
         deps.onSaved?.(result, heights);
         keep();
@@ -249,17 +341,22 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
         if (now && conflicts < MAX_CONFLICTS) {      // saved elsewhere since: this tab's changes over what is saved now
           conflicts++;
           const mine = pending ?? heights;
-          const merged = mergeChanges(base.heights, mine, now.heights);
-          // the deleted boxes: this tab's own changes over theirs while dirty (the merged map is sent), else theirs
-          const nextEdits = editsDirty ? mergeEdits(base.pieceEdits ?? {}, edits, now.pieceEdits) : now.pieceEdits;
-          const editsMoved = !sameEdits(nextEdits, edits);
-          edits = copyEdits(nextEdits);
-          base = savedBase(now.revision, now.heights, now.pieceEdits);
+          const theirs = recordOf(now);
+          // the furniture edits: this tab's own changes over theirs while dirty (the merged record is sent), else theirs
+          const m = editsDirty ? mergeFurnitureEdits(recordOf(base), edits, theirs, mine) : null;
+          const merged = mergeChanges(base.heights, m ? m.heights : mine, now.heights);
+          const nextEdits = m ? m.edits : theirs;
+          const prev = edits;
+          const editsMoved = !sameFurnitureEdits(nextEdits, edits);
+          edits = copyFurnitureEdits(nextEdits);
+          base = baseOf(now);
+          seeAdded(base, edits);
           pending = merged;
           unsaved = merged;
           stopTimer();
+          // the record first (step BE): the viewer takes a height only for a kind it has (a merged-in added kind)
+          if (editsMoved) showEdits(edits, prev);
           if (!closed) deps.onRemote?.({ ...merged });
-          if (editsMoved) showEdits(edits);
           keep();
           next();
           return;
@@ -302,12 +399,14 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
       unsaved = pending;
       changed();
     },
-    changeEdits(pieceEdits) {
-      edits = editsOf(pieceEdits);
+    changeEdits(pieceEdits, all) {
+      edits = all !== undefined ? furnitureEditsOf(all) : withRemoved(edits, pieceEdits);
+      seeAdded(edits);
       editsDirty = true;
       editsSeq++;
       if (!pending) pending = { ...(unsaved ?? base.heights) };   // the tab's latest heights go with them
       unsaved = pending;
+      tidyHeights();                                 // an added kind gone (Ctrl+Z): its height goes too
       changed();
     },
     retry() {
@@ -330,18 +429,21 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
       if (unsaved || pending || inFlight || timer !== null || editsDirty) return;
       const was = base.heights;
       base = baseOf(saved);
+      seeAdded(base);
       failed = null;
-      if (!sameHeights(was, base.heights) && !closed) deps.onRemote?.({ ...base.heights });
-      const theirs = base.pieceEdits ?? {};
-      if (!sameEdits(edits, theirs)) {
-        edits = copyEdits(theirs);
-        showEdits(theirs);
+      // the record first (step BE): the viewer takes a height only for a kind it has (an added kind saved elsewhere)
+      const theirs = recordOf(base);
+      if (!sameFurnitureEdits(edits, theirs)) {
+        const prev = edits;
+        edits = copyFurnitureEdits(theirs);
+        showEdits(edits, prev);
       }
+      if (!sameHeights(was, base.heights) && !closed) deps.onRemote?.({ ...base.heights });
       emit();
     },
     settled() {
       if (unsaved || pending || inFlight || timer !== null || failed !== null || editsDirty) return null;
-      return { heights: { ...base.heights }, pieceEdits: copyEdits(edits) };
+      return { heights: { ...base.heights }, pieceEdits: copyEdits(edits.pieceEdits ?? {}), ...moreOf(edits) };
     },
     close() {
       closed = true;
@@ -353,12 +455,15 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
 // ------------------------------------------------------------------------------------------------------------ React hook
 
 export type VersionPath = VersionKey;
-/** The PUT of one version: `pieceEdits` only while the tab's deleted boxes are unsaved (the body is then `{heights, pieceEdits}`). */
-export type PutHeights = (path: VersionPath, heights: HeightMap, init: SendInit, pieceEdits?: PieceEditMap) => Promise<HeightOverrides>;
+/**
+ * The PUT of one version: `pieceEdits` only while the tab's furniture edits are unsaved (the body is then
+ * `{heights, pieceEdits}`); step BE: with `more` the body is `{heights, pieceEdits, ...more}` (every one of the five keys).
+ */
+export type PutHeights = (path: VersionPath, heights: HeightMap, init: SendInit, pieceEdits?: PieceEditMap, more?: MoreBody) => Promise<HeightOverrides>;
 
-/** The PUT's body: `{heights}`, or `{heights, pieceEdits}` when the edits go too. */
-export const heightsBody = (heights: HeightMap, pieceEdits?: PieceEditMap): HeightsUpdate =>
-  (pieceEdits ? { heights, pieceEdits } : { heights });
+/** The PUT's body: `{heights}`, or `{heights, pieceEdits}` when the edits go too, or (step BE) with the five other keys. */
+export const heightsBody = (heights: HeightMap, pieceEdits?: PieceEditMap, more?: MoreBody): HeightsUpdate =>
+  (pieceEdits ? (more ? { heights, pieceEdits, ...more } : { heights, pieceEdits }) : { heights });
 
 /** Whether a body may go as a keepalive request (at most KEEPALIVE_MAX_BYTES of JSON, UTF-8). */
 export const keepaliveFits = (body: unknown): boolean => new TextEncoder().encode(JSON.stringify(body)).length <= KEEPALIVE_MAX_BYTES;
@@ -367,17 +472,24 @@ export const keepaliveFits = (body: unknown): boolean => new TextEncoder().encod
  * The generated client's PUT (DESIGN.md 10.2), with If-Match: "<revision>" when the core gives one. A keepalive asked for
  * with a body over KEEPALIVE_MAX_BYTES goes as an ordinary request (the browser would refuse it).
  */
-export const putHeights: PutHeights = async (path, heights, init, pieceEdits) => {
+export const putHeights: PutHeights = async (path, heights, init, pieceEdits, more) => {
   const headers = init.ifRevision !== undefined ? { 'If-Match': `"${init.ifRevision}"` } : undefined;
-  const body = heightsBody(heights, pieceEdits);
+  const body = heightsBody(heights, pieceEdits, more);
   const keepalive = init.keepalive && !keepaliveFits(body) ? undefined : init.keepalive;
   const { data } = await putFurnitureHeights({ path, body, throwOnError: true, keepalive, headers });
   return data;
 };
 
+/** One PUT of an unsaved record with the body the core would choose (BX's while both records hold deleted boxes only). */
+function putRecord(put: PutHeights, path: VersionPath, heights: HeightMap, init: SendInit, edits: FurnitureEdits, base: SavedBase) {
+  return deletionOnly(edits) && deletionOnly(base)
+    ? put(path, heights, init, edits.pieceEdits ?? {})
+    : put(path, heights, init, edits.pieceEdits ?? {}, moreBody(edits));
+}
+
 /**
  * After a save: the cached furniture heights and the version detail's overrides (the API's answer: the saved heights and
- * deleted boxes, so a viewer re-created from the cached detail starts from them); the project list is now stale.
+ * every furniture edit, so a viewer re-created from the cached detail starts from them); the project list is now stale.
  */
 export function updateHeightCaches(queryClient: QueryClient, path: VersionPath, result: HeightOverrides): void {
   queryClient.setQueryData<HeightOverrides>(getFurnitureHeightsQueryKey({ path }), result);
@@ -394,8 +506,8 @@ export interface HeightsSaver {
   state: SaverState;
   /** Give it the viewer's heightschange maps (stable identity). */
   change: (heights: HeightMap) => void;
-  /** Give it the viewer's boxeschange maps (stable identity). */
-  changeEdits: (pieceEdits: PieceEditMap) => void;
+  /** Give it the viewer's boxeschange maps and (step BE) the event's whole record (stable identity). */
+  changeEdits: (pieceEdits: PieceEditMap, edits?: FurnitureEdits) => void;
   /** Re-send the newest map (stable identity). */
   retry: () => void;
   /** Send a debounced map now, e.g. before a download that carries the saved heights (stable identity). */
@@ -403,7 +515,9 @@ export interface HeightsSaver {
   /** The saved heights as the API has them now (a refetch): see HeightsSaverCore.adopt (stable identity). */
   adopt: (saved: SavedNow) => void;
   /** What the tab shows when nothing is unsaved, else null: see HeightsSaverCore.settled (stable identity). */
-  settled: () => { heights: HeightMap; pieceEdits: PieceEditMap } | null;
+  settled: () => SettledFurniture | null;
+  /** Step BE: the saved revision the tab's state is based on (the From 3ds Max panel's check, BE-8.3; stable identity). */
+  revision: () => number;
 }
 
 export interface HeightsSaverOptions {
@@ -417,6 +531,8 @@ export interface HeightsSaverOptions {
   onRemote?: (heights: HeightMap) => void;
   /** The tab's deleted boxes changed without the viewer changing them: the page shows them (viewer.setPieceEdits). */
   onRemoteEdits?: (pieceEdits: PieceEditMap) => void;
+  /** Step BE: the tab's furniture edits changed without the viewer making them: the page shows them (viewer.setFurnitureEdits). */
+  onRemoteFurniture?: (edits: FurnitureEdits) => void;
 }
 
 /** The heights saver of one version. */
@@ -429,6 +545,7 @@ export function useHeightsSaver(projectId: string, version: number, opts: Height
   const retryDelaysMs = opts.retryDelaysMs ?? RETRY_DELAYS_MS;
   const remote = useEffectEvent((heights: HeightMap) => opts.onRemote?.(heights));
   const remoteEdits = useEffectEvent((pieceEdits: PieceEditMap) => opts.onRemoteEdits?.(pieceEdits));
+  const remoteFurniture = useEffectEvent((edits: FurnitureEdits) => opts.onRemoteFurniture?.(edits));
   const startBase = useEffectEvent((): SavedBase => (opts.base ? baseOf(opts.base) : { revision: 0, heights: {} }));
 
   useEffect(() => {
@@ -440,11 +557,13 @@ export function useHeightsSaver(projectId: string, version: number, opts: Height
       retryDelaysMs,
       base: startBase(),
       unsent: readUnsent(path),
-      put: (heights, init, pieceEdits) => (pieceEdits ? put(path, heights, init, pieceEdits) : put(path, heights, init)),
+      put: (heights, init, pieceEdits, more) => (!pieceEdits ? put(path, heights, init)
+        : more ? put(path, heights, init, pieceEdits, more) : put(path, heights, init, pieceEdits)),
       onSaved: result => updateHeightCaches(queryClient, path, result),
       onState: setState,
       onRemote: heights => remote(heights),
       onRemoteEdits: pieceEdits => remoteEdits(pieceEdits),
+      onRemoteFurniture: edits => remoteFurniture(edits),
       onUnsent: entry => writeUnsent(path, entry),
     });
     coreRef.current = core;
@@ -467,38 +586,53 @@ export function useHeightsSaver(projectId: string, version: number, opts: Height
   }, [projectId, version, queryClient, put, debounceMs, retryDelaysMs]);
 
   const change = useCallback((heights: HeightMap) => { coreRef.current?.change(heights); }, []);
-  const changeEdits = useCallback((pieceEdits: PieceEditMap) => { coreRef.current?.changeEdits(pieceEdits); }, []);
+  const changeEdits = useCallback((pieceEdits: PieceEditMap, edits?: FurnitureEdits) => { coreRef.current?.changeEdits(pieceEdits, edits); }, []);
   const retry = useCallback(() => { coreRef.current?.retry(); }, []);
   const flush = useCallback(() => { coreRef.current?.flush(); }, []);
   const adopt = useCallback((saved: SavedNow) => { coreRef.current?.adopt(saved); }, []);
   const settled = useCallback(() => coreRef.current?.settled() ?? null, []);
-  return { state, change, changeEdits, retry, flush, adopt, settled };
+  const revision = useCallback(() => coreRef.current?.base.revision ?? 0, []);
+  return { state, change, changeEdits, retry, flush, adopt, settled, revision };
 }
 
 // ------------------------------------------------------------------------------------------------------- other versions
 
 /**
  * Sends the unsaved map of a version that is not on screen (the outbox entry of a tab that left it, closed or reloaded
- * while the API did not answer), with If-Match and the same merge as the saver (the deleted boxes too, when the entry
+ * while the API did not answer), with If-Match and the same merge as the saver (the furniture edits too, when the entry
  * carries them). Resolves true once the API has it (the entry is then removed), false while it cannot (the entry stays
  * for the next try).
  */
 export async function sendUnsent(path: VersionKey, entry: UnsentEntry, put: PutHeights, queryClient: QueryClient): Promise<boolean> {
-  let base = entry.base, heights = entry.heights, edits = entry.pieceEdits;
+  let base = entry.base, heights = entry.heights;
+  let edits = entry.pieceEdits !== undefined ? recordOf(entry) : undefined;
+  const known = new Set([...addedKindKeys(entry), ...addedKindKeys(entry.base)]);
   for (let i = 0; i < MAX_CONFLICTS; i++) {
     try {
       const init: SendInit = { ifRevision: base.revision };
-      const result = await (edits ? put(path, heights, init, edits) : put(path, heights, init));
+      if (edits) {                                        // as the saver: ids the PUT would refuse as handed out before
+        const f = remintRefused(base, edits, heights);
+        edits = f.edits;
+        heights = f.heights;
+      }
+      heights = heightsFor(heights, edits ?? recordOf(base), known);   // no height of an added kind the record lacks
+      const result = await (edits ? putRecord(put, path, heights, init, edits, base) : put(path, heights, init));
       if (!isClaimed(path)) writeUnsent(path, null);      // a saver that opened meanwhile keeps its own entry
       updateHeightCaches(queryClient, path, result);
       return true;
     } catch (err) {
       const now = conflictOf(err);
       if (!now) return false;
-      heights = mergeChanges(base.heights, heights, now.heights);
-      if (edits) edits = mergeEdits(base.pieceEdits ?? {}, edits, now.pieceEdits);
-      base = savedBase(now.revision, now.heights, now.pieceEdits);
-      if (!isClaimed(path)) writeUnsent(path, { heights, ...(edits ? { pieceEdits: edits } : {}), base, at: new Date().toISOString() });
+      let mine = heights;
+      if (edits) {
+        const m = mergeFurnitureEdits(recordOf(base), edits, recordOf(now), heights);
+        edits = m.edits;
+        mine = m.heights;
+      }
+      heights = mergeChanges(base.heights, mine, now.heights);
+      base = baseOf(now);
+      for (const k of [...addedKindKeys(base), ...addedKindKeys(edits)]) known.add(k);
+      if (!isClaimed(path)) writeUnsent(path, { heights, ...(edits ? entryEdits(edits) : {}), base, at: new Date().toISOString() });
     }
   }
   return false;

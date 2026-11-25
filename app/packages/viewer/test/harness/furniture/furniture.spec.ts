@@ -583,3 +583,48 @@ test.describe('deleting a furniture box (?edit=1)', () => {
     });
   }
 });
+
+// Step BE (docs/boxes/BE-DESIGN.md BEA-16; the viewer step BE1): the staff legend gains the Add box line and a row per
+// added kind; at 1366 x 768 the panel must still fit as above.
+test.describe('editing the boxes (?edit=1, step BE)', () => {
+  for (const model of ['bank-v2', 'suite', 'house', 'hotel']) {
+    test(`${model}: at 1366 x 768 the panel fits with the Add box line, two added kinds and the deleted boxes' line (BEA-16)`, async ({ page }) => {
+      await page.setViewportSize({ width: 1366, height: 768 });
+      await open(page, `model=${model}&edit=1`);
+      const added = await page.evaluate(() => {
+        const F = (window.__furn as FurnHarness).F!;
+        const a = F.addKind!('Locker', '#16a085'), b = F.addKind!('Manager chair', '#2c3e50');
+        F.removePiece(F.pieces()[0]!.id);
+        return [a, b];
+      });
+      expect(added).toEqual(['custom-1', 'custom-2']);
+      await sleep(300);
+      const m = await page.evaluate(() => {
+        const p = document.querySelector<HTMLElement>('[data-wt=panel]')!, r = p.getBoundingClientRect(), cs = getComputedStyle(p);
+        const inP = (e: Element) => { const b = e.getBoundingClientRect(), q = p.getBoundingClientRect(); return b.height > 0 && b.top >= q.top - 0.5 && b.bottom <= q.bottom + 0.5 && b.left >= q.left - 0.5 && b.right <= q.right + 0.5; };
+        const one = (wt: string) => document.querySelector<HTMLElement>(`[data-wt=${wt}]`)!;
+        const out: Record<string, unknown> = { onScreen: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth,
+          scrolls: p.scrollHeight > p.clientHeight + 1, overflowY: cs.overflowY, wide: p.scrollWidth > p.clientWidth + 1,
+          hintGap: Math.round((one('hint').getBoundingClientRect().top - r.bottom) * 10) / 10 };
+        p.scrollTop = 0; out.titleVisible = inP(one('heading'));
+        p.scrollTop = p.scrollHeight;
+        const add = one('furniture-add');
+        out.endReachable = inP(add) && inP(one('furniture-removed')) && inP(one('furniture-save')) && inP(one('furniture-reset'));
+        const ab = add.getBoundingClientRect(), top = document.elementFromPoint(ab.left + ab.width / 2, ab.top + ab.height / 2);
+        out.addOnTop = !!top && add.contains(top);
+        out.addedRows = [...document.querySelectorAll('[data-wt=furniture-row][data-added] [data-wt=kind-label]')].map(e => e.textContent);
+        one('furniture').scrollIntoView({ block: 'start' });
+        out.hintReachable = inP(one('furniture-edit-hint'));
+        const cut = (e: HTMLElement) => { const t = document.createRange(); t.selectNodeContents(e); return t.getBoundingClientRect().width > e.getBoundingClientRect().width + 0.5; };
+        out.cut = [...document.querySelectorAll<HTMLElement>('[data-wt=kind-label]')].filter(cut).map(e => e.textContent);
+        p.scrollTop = 0;
+        return out;
+      });
+      test.info().annotations.push({ type: `${model} 1366x768 BE edit`, description: JSON.stringify(m) });
+      expect(m).toMatchObject({ onScreen: true, wide: false, titleVisible: true, endReachable: true, addOnTop: true, hintReachable: true, cut: [],
+        addedRows: ['Locker (0)', 'Manager chair (0)'] });
+      expect(!m.scrolls || /auto|scroll/.test(String(m.overflowY))).toBe(true);
+      expect(m.hintGap as number).toBeGreaterThanOrEqual(4);
+    });
+  }
+});

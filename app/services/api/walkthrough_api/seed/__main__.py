@@ -2,8 +2,8 @@
 
 Rebuilds the store's seed-table versions from the prototype folders, which it only reads. Without --force an existing
 version is left alone; --force rebuilds every version folder but keeps each overrides.json (the saved furniture heights
-and deleted boxes; when a version's model changed, its deleted boxes are re-mapped to the new model's pieces) unless
---reset-overrides. Every model, replay file and presentation is checked first: on any issue the seed stops with exit code
+and furniture edits: deleted, re-kinded, named, moved and added boxes; when a version's model changed, its edits are
+re-mapped to the new model's pieces) unless --reset-overrides. Every model, replay file and presentation is checked first: on any issue the seed stops with exit code
 1 and changes nothing. `npm run seed` runs it with --prototypes .. --data data --force.
 """
 from __future__ import annotations
@@ -21,10 +21,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument('--prototypes', required=True, type=Path, help='the project folder holding bank_test/, cad_test/ ...')
     ap.add_argument('--data', required=True, type=Path, help='the store to (re)build (app/data)')
     ap.add_argument('--force', action='store_true',
-                    help='rebuild versions that exist (saved heights and deleted boxes are kept; deleted boxes are '
+                    help='rebuild versions that exist (saved heights and furniture edits are kept; the edits are '
                          're-mapped when a model changed)')
     ap.add_argument('--reset-overrides', action='store_true',
-                    help='drop the saved furniture heights and deleted boxes too')
+                    help='drop the saved furniture heights and furniture edits too')
     a = ap.parse_args(argv)
     try:
         result = seed(a.prototypes.resolve(), a.data.resolve(), force=a.force, reset_overrides=a.reset_overrides)

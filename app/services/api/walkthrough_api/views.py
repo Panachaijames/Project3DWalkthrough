@@ -11,12 +11,12 @@ from urllib.parse import quote
 
 from fastapi.responses import FileResponse, RedirectResponse, Response
 
-from . import furniture_csv, offline, piece_edits
+from . import furniture_csv, furniture_edits, offline, piece_edits
 from .errors import ApiError
 from .jsonio import JsonError, loads_strict, read_bytes, sha1_hex
-from .models import (AssetInfo, CarriedEdits, DownloadInfo, FloorInfo, HeightOverrides, NotCarriedBox, PieceEdit,
-                     ProjectDetail, ProjectSummary, VersionCounts, VersionDetail, VersionDownloads, VersionSummary,
-                     VersionUrls)
+from .models import (AddedBox, AddedKind, AssetInfo, CarriedEdits, DownloadInfo, FloorInfo, HeightOverrides, KindEdit,
+                     MaxScene, NotCarriedBox, PieceEdit, ProjectDetail, ProjectSummary, VersionCounts, VersionDetail,
+                     VersionDownloads, VersionSummary, VersionUrls)
 from .store.base import BlobRef, HeightOverridesFile, NotFound, ProjectMeta, Store, StoreError, VersionMeta
 
 MIN_MM, MAX_MM = 10, 5000          # a furniture height: whole mm, 10 - 5000 (DESIGN.md 13)
@@ -98,22 +98,58 @@ def live_edits(o: HeightOverridesFile | None, model: ModelSource | None) -> dict
     return piece_edits.live(m, o.piece_edits)
 
 
+def record_json(o: HeightOverridesFile | None) -> dict[str, Any]:
+    """The stored record's members under their JSON names, as stored (step BE): heights and the six furniture keys
+    (None when absent)."""
+    if o is None:
+        return {'heights': {}}
+    return {'heights': dict(o.heights), 'pieceEdits': o.piece_edits, 'kindEdits': o.kind_edits,
+            'addedKinds': o.added_kinds, 'addedBoxes': o.added_boxes, 'lastAdded': o.last_added,
+            'maxScenes': o.max_scenes}
+
+
+def live_record(o: HeightOverridesFile | None, model: ModelSource | None) -> dict[str, Any]:
+    """The saved record as every reader takes it (step BE, furniture_edits.live: read leniently, normalised, closed and
+    ordered; all six furniture keys, empty when none) with the heights as saved. The model (or a function giving it) is
+    read only when the file has a furniture member."""
+    raw = record_json(o)
+    if not any(raw.get(k) for k in furniture_edits.RECORD_KEYS):
+        return {'heights': raw['heights'], **furniture_edits.empty_record()}
+    m = model() if callable(model) else model
+    if m is None:
+        raise ValueError('live_record: saved furniture edits are read against the model, and none was given')
+    return {'heights': raw['heights'], **furniture_edits.live(m, raw)}
+
+
 def overrides_of(o: HeightOverridesFile | None, model: ModelSource | None = None) -> HeightOverrides:
     """The saved heights and (step BX) the live piece edits: `pieceEdits` is {} when none, never an id the model lacks
-    (a 412 merge in the staff app would copy it into its next PUT, which would then fail every retry)."""
+    (a 412 merge in the staff app would copy it into its next PUT, which would then fail every retry). Step BE: the
+    whole live record (furniture_edits.live): entries with kind, name and place, and the five keys, each left out of the
+    answer when empty (never a null)."""
     if o is None:
         return HeightOverrides(heights={}, piece_edits={}, revision=0, updated_at=None)
-    edits = {pid: PieceEdit(removed=True) for pid in live_edits(o, model)}
-    return HeightOverrides(heights=dict(o.heights), piece_edits=edits, revision=o.revision, updated_at=o.updated_at)
+    rec = live_record(o, model)
+    return HeightOverrides(
+        heights=dict(o.heights),
+        piece_edits={pid: PieceEdit.model_validate(e) for pid, e in rec['pieceEdits'].items()},
+        kind_edits={k: KindEdit.model_validate(e) for k, e in rec['kindEdits'].items()},
+        added_kinds=[AddedKind.model_validate(a) for a in rec['addedKinds']],
+        added_boxes=[AddedBox.model_validate(b) for b in rec['addedBoxes']],
+        last_added=dict(rec['lastAdded']),
+        max_scenes={k: MaxScene.model_validate(s) for k, s in rec['maxScenes'].items()},
+        revision=o.revision, updated_at=o.updated_at)
 
 
 def conflict_details(o: HeightOverridesFile | None, model: ModelSource) -> dict[str, Any]:
     """412 revision_conflict's details: what is saved now, {revision, heights, updatedAt}, plus `pieceEdits` (the live
-    map) only when it is not empty (step BX; a store without edits answers exactly as before)."""
-    now = overrides_of(o, model)
-    details: dict[str, Any] = {'revision': now.revision, 'heights': now.heights, 'updatedAt': now.updated_at}
-    if now.piece_edits:
-        details['pieceEdits'] = {pid: {'removed': True} for pid in now.piece_edits}
+    map) only when it is not empty (step BX; a store without edits answers exactly as before). Step BE: the whole live
+    record, each of the five keys only when it is not empty, built by hand (never a null)."""
+    rec = live_record(o, model)
+    details: dict[str, Any] = {'revision': o.revision if o else 0, 'heights': dict(o.heights) if o else {},
+                               'updatedAt': o.updated_at if o else None}
+    for key in furniture_edits.RECORD_KEYS:
+        if rec.get(key):
+            details[key] = rec[key]
     return details
 
 
@@ -128,9 +164,11 @@ def carried_edits_of(store: Store, v: VersionMeta) -> CarriedEdits | None:
         return None
     if note is None:
         return None
+    # step BE (BE-4): which edits did not carry (`what`), the edit as saved and the box "Apply my edit to it" would take
     return CarriedEdits(from_=note.from_version, not_carried=note.count,
                         boxes=[NotCarriedBox(kind=b['kind'], family=b['family'], floor=b['floor'], reason=b['reason'],
-                                             new_id=b.get('newId')) for b in note.boxes])
+                                             new_id=b.get('newId'), what=b.get('what'), edit=b.get('edit'),
+                                             candidate=b.get('candidate')) for b in note.boxes])
 
 
 def max_script_file_name(v: VersionMeta) -> str | None:
@@ -216,10 +254,13 @@ def no_furniture(v: VersionMeta) -> ApiError:
     return ApiError(404, 'no_furniture', f'{v.project_id} v{v.version} has no furniture')
 
 
-def canonical_heights(model: Mapping[str, Any], heights: Mapping[str, int]) -> dict[str, int]:
+def canonical_heights(model: Mapping[str, Any], heights: Mapping[str, int],
+                      kinds_list: list[Mapping[str, Any]] | None = None) -> dict[str, int]:
     """PUT semantics (DESIGN.md 10.2): every key a kind of the model, every value a whole mm 10 - 5000, else 422
-    invalid_heights; values equal to the model's height are dropped; the kinds in the model's order."""
-    kinds = {k['key']: k for k in model.get('furnitureKinds') or []}
+    invalid_heights; values equal to the model's height are dropped; the kinds in the model's order. Step BE (BE-7.1):
+    with `kinds_list` (the derived kinds, furniture_edits.derived_kinds: the model's, then the added ones, each with its
+    own height) the keys of added kinds are taken too, and their order follows."""
+    kinds = {k['key']: k for k in (kinds_list if kinds_list is not None else model.get('furnitureKinds') or [])}
     unknown = sorted(k for k in heights if k not in kinds)
     out_of_range = sorted(k for k, mm in heights.items() if k in kinds and not MIN_MM <= mm <= MAX_MM)
     if unknown or out_of_range:

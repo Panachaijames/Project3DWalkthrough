@@ -16,20 +16,33 @@ edits (after the heights' checks: every key a piece of the model, else 422 inval
 in the CSV order); a PUT without it keeps them. Every answer, and the 412's details when there are any, carries the
 LIVE map (piece_edits.live), never an id the model lacks. The route texts are frozen and still speak of heights only.
 
-Box editing and the 3ds Max round trip (step BE, 24 Nov 2026; docs/boxes/BE-DESIGN.md BE-7.2): `readMaxSend` reads a
-3ds Max "Send to walkthrough" file against the version and answers what it would change; it writes nothing (Apply goes
-through the PUT above). Its decorator is the scaffold BE0's (frozen from then on); its body answers 501 not_implemented
-until step BE2 writes it (max_send.py).
+Box editing and the 3ds Max round trip (step BE, 24 Nov 2026; docs/boxes/BE-DESIGN.md BE-7, docs/contract-issues/BE2.md):
+the same PUT carries the whole furniture record: pieceEdits entries gain kind, name and place, and five keys join it
+(kindEdits, addedKinds, addedBoxes, lastAdded, maxScenes). A key sent replaces the saved one, a key left out keeps it;
+the body rule: pieceEdits sent with none of the five (an older tab, or a tab whose edits are deletions only) sets and
+clears `removed` only and keeps every other field and key. Checks: the heights first (422 invalid_heights; the keys of
+added kinds are kinds too), BX's ids (422 invalid_piece_edits), then furniture_edits.canonical (422
+invalid_furniture_edits, details {problems: the first 20, count}): kinds that exist, added kinds' keys and colours,
+added ids `<floor>-<kind>-<n>` with n above 900, never one handed out before, floors, finite numbers, sizes, texts,
+limits; then everything normalised, closed and ordered, and lastAdded the maximum of the saved one, the one sent and
+every number in the record. A stale If-Match is answered 412 before those checks (the tab's 412 merge mends what another
+save changed; the store checks the revision again under its lock). Every answer and the 412's details carry the live
+record (furniture_edits.live), each new key only when it is not empty.
+
+`readMaxSend` reads a 3ds Max "Send to walkthrough" file against the version and answers what it would change; it writes
+nothing (Apply goes through the PUT above with If-Match = the answer's revision). Its decorator is the scaffold BE0's;
+its body is max_send.read (BE-10.4).
 """
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 
-from .. import piece_edits, views
+from .. import furniture_edits, max_send, piece_edits, views
 from ..deps import get_store
-from ..errors import ApiError, not_implemented
+from ..errors import ApiError
 from ..models import HeightOverrides, HeightsUpdate, MaxSendAnswer, MaxSendRequest
 from ..store.base import RevisionConflict, Store
 from .params import ProjectId, VersionNo, error, error_or_validation
@@ -96,15 +109,56 @@ def put_furniture_heights(project_id: ProjectId, version: VersionNo, body: Heigh
     if not views.has_furniture(v):
         raise views.no_furniture(v)
     model = views.model_of(store, v)
-    heights = views.canonical_heights(model, body.heights)                          # 422 invalid_heights
-    # sent: checked, closed and ordered (422 invalid_piece_edits); left out (None): the saved edits stay
-    edits = piece_edits.canonical(model, body.piece_edits) if body.piece_edits is not None else None
-    expected = if_match_revision(request)
+    sent = sent_record(body)
+    touched = any(sent.get(k) is not None for k in furniture_edits.RECORD_KEYS)
+    expected = if_match_revision(request)                                            # a malformed If-Match: 412
+    old = store.read_overrides(project_id, version)
+    if expected is not None and (old.revision if old is not None else 0) != expected:
+        # a stale If-Match is answered 412 before the record's checks (step BE; BE3's request, docs/contract-issues/
+        # BE2.md): the tab's 412 merge mends what another save changed (an id minted in both tabs, an added kind taken
+        # away), which a 422 against the newer record would not; the store checks the revision again under its lock
+        stale = RevisionConflict(expected, old)
+        raise ApiError(412, 'revision_conflict', str(stale), views.conflict_details(old, model))
+    # the record to check: what was sent over the saved record as every reader takes it (an odd saved entry is
+    # dropped there, so a save that does not touch it never fails on it), with the body rule
+    kept = views.live_record(old, model) if old is not None else furniture_edits.empty_record()
+    record = furniture_edits.merge_body(sent, kept)
+    kinds = furniture_edits.derived_kinds(model, record)
+    heights = views.canonical_heights(model, body.heights, kinds)                    # 422 invalid_heights
+    pieces = five = None                                                             # left out: the saved record stays
+    if touched:
+        if body.piece_edits is not None:
+            piece_edits.canonical(model, body.piece_edits)                           # 422 invalid_piece_edits (BX's ids)
+        rec = furniture_edits.canonical(model, record, views.record_json(old))      # 422 invalid_furniture_edits
+        pieces = rec['pieceEdits']
+        five = {k: rec[k] for k in furniture_edits.NEW_KEYS}
     try:
-        saved = store.write_overrides(project_id, version, heights, if_revision=expected, piece_edits=edits)
+        saved = store.write_overrides(project_id, version, heights, if_revision=expected, piece_edits=pieces,
+                                      edits=five)
     except RevisionConflict as exc:
         raise ApiError(412, 'revision_conflict', str(exc), views.conflict_details(exc.current, model)) from exc
     return views.overrides_of(saved, model)
+
+
+def sent_record(body: HeightsUpdate) -> dict[str, Any]:
+    """The furniture members a PUT sent, under their JSON names, as plain values (None: left out, keep the saved)."""
+    out: dict[str, Any] = {}
+    for key, attr in (('pieceEdits', 'piece_edits'), ('kindEdits', 'kind_edits'), ('addedKinds', 'added_kinds'),
+                      ('addedBoxes', 'added_boxes'), ('lastAdded', 'last_added'), ('maxScenes', 'max_scenes')):
+        value = getattr(body, attr)
+        out[key] = None if value is None else _plain(value)
+    return out
+
+
+def _plain(v: Any) -> Any:
+    """A request member as plain JSON values (pydantic models dumped by their JSON names, None members left out)."""
+    if hasattr(v, 'model_dump'):
+        return {k: _plain(x) for k, x in v.model_dump(by_alias=True, exclude_none=True).items()}
+    if isinstance(v, dict):
+        return {k: _plain(x) for k, x in v.items()}
+    if isinstance(v, list | tuple):
+        return [_plain(x) for x in v]
+    return v
 
 
 @router.post(
@@ -130,5 +184,7 @@ def put_furniture_heights(project_id: ProjectId, version: VersionNo, body: Heigh
 )
 def read_max_send(project_id: ProjectId, version: VersionNo, body: MaxSendRequest,
                   store: Store = Depends(get_store)) -> MaxSendAnswer:
-    # the body is step BE2's (walkthrough_api/max_send.py, BE-10.4); until then: 501 not_implemented
-    raise not_implemented('readMaxSend')
+    v = store.get_version(project_id, version)
+    if not views.has_furniture(v):
+        raise views.no_furniture(v)
+    return max_send.answer(store, v, body)

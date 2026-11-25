@@ -10,8 +10,8 @@
 // Any throw after step 1 tears down whatever exists (root, context, listeners, timers, stylesheet, window hooks) and is
 // rethrown; testFailAt (with testHook) throws at the start of a named step for the leak checks.
 import type {
-  CreateViewer, EventBus, FloorKey, FurnitureApi, HeightMap, InternalEvents, PieceEditMap, ToggleName, Viewer, ViewerEvents,
-  ViewerOptions, ViewMode,
+  CreateViewer, EventBus, FloorKey, FurnitureApi, FurnitureEdits, HeightMap, InternalEvents, PieceEditMap, ToggleName, Viewer,
+  ViewerEvents, ViewerOptions, ViewMode,
 } from './contracts';
 import { applyCameraStart, createContext, type CoreContext } from './core/context';
 import { buildScene } from './core/build';
@@ -112,8 +112,9 @@ export const createViewer: CreateViewer = (container, project, options) => {
  * The public events made by viewer.ts from the bus, each with one emitter (DESIGN.md 11.5): modechange only when the mode or
  * the floor differs from the last one emitted (the modes emit bus 'mode' from every HUD update, as the prototype's onChange,
  * so also on each lens change); heightschange only for what the legend did (typed, reset), never for setHeights (api) or
- * the doorways tick (tick); boxeschange only for what was deleted or restored in the viewer (removed, restored), never for
- * setPieceEdits (api), so a host that saves on the event and sets what was saved cannot loop (docs/boxes/DESIGN.md 2.8).
+ * the doorways tick (tick); boxeschange only for what was deleted, restored or edited in the viewer (removed, restored,
+ * edited: docs/boxes/BE-DESIGN.md BE-9.1), never for setPieceEdits or a plain setFurnitureEdits (api), so a host that saves
+ * on the event and sets what was saved cannot loop (docs/boxes/DESIGN.md 2.8).
  */
 export function bridgeEvents(bus: EventBus<InternalEvents>, events: EventBus<ViewerEvents>): void {
   let lastMode: { mode: ViewMode; floor: FloorKey } | null = null;
@@ -125,20 +126,27 @@ export function bridgeEvents(bus: EventBus<InternalEvents>, events: EventBus<Vie
   bus.on('furniture', ({ heights, source }) => {
     if (source === 'typed' || source === 'reset') events.emit('heightschange', { heights: { ...heights }, source });
   });
-  bus.on('pieces', ({ pieceEdits, source }) => {
-    if (source === 'removed' || source === 'restored') events.emit('boxeschange', { pieceEdits: copyEdits(pieceEdits), source });
+  // step BE (BE-9.1): 'edited' too (an edit made in the viewer, an undo of one, setFurnitureEdits with undoable), with every
+  // furniture edit in `edits` (a deep copy); never 'api'
+  bus.on('pieces', ({ pieceEdits, edits, source }) => {
+    if (source === 'removed' || source === 'restored' || source === 'edited') {
+      events.emit('boxeschange', { pieceEdits: copyEdits(pieceEdits), ...(edits ? { edits: deepCopy(edits) } : {}), source });
+    }
   });
 }
 
 /** A copy of an edits map, one level down (the host may keep it). */
 const copyEdits = (e: PieceEditMap): PieceEditMap => Object.fromEntries(Object.entries(e).map(([id, edit]) => [id, { ...edit }]));
+/** A deep copy of a record (JSON only). */
+const deepCopy = <T>(e: T): T => JSON.parse(JSON.stringify(e)) as T;
 
 /**
  * Viewer.furniture: the furniture module's API, inert once the viewer is disposed, like every other handle method (fix
  * step, review finding "code" 12: a host holding a disposed handle, a StrictMode remount or a version switch, could still
  * type heights and write them to the version's localStorage key). After dispose the writes do nothing and say so (false),
  * meshOf is null; the reads answer the last state. The same for the deleted boxes (docs/boxes/DESIGN.md 8.2): removePiece
- * and restorePiece answer [], restoreAll and setPieceEdits do nothing, pieceEdits answers the last state.
+ * and restorePiece answer [], restoreAll and setPieceEdits do nothing, pieceEdits answers the last state. Step BE: every
+ * new member passed through, inert after dispose as the others (edits and selected answer the last state).
  */
 export function guardFurniture(api: FurnitureApi | null, isDisposed: () => boolean): FurnitureApi | null {
   if (!api) return null;
@@ -163,6 +171,19 @@ export function guardFurniture(api: FurnitureApi | null, isDisposed: () => boole
     removePiece: id => (live() ? api.removePiece(id) : []),
     restorePiece: id => (live() ? api.restorePiece(id) : []),
     restoreAll: () => { if (live()) api.restoreAll(); },
+    // step BE (BE-6, BE-9): the reads answer the last state, the writes do nothing and say so ([] / null / false)
+    edits: () => api.edits?.() ?? {},
+    setEdits: (e, o) => { if (live()) api.setEdits?.(e, o); },
+    select: ids => (live() ? api.select?.(ids) ?? [] : []),
+    selected: () => api.selected?.() ?? [],
+    setKind: (ids, key) => (live() ? api.setKind?.(ids, key) ?? [] : []),
+    addKind: (label, colour, like) => (live() ? api.addKind?.(label, colour, like) ?? null : null),
+    editKind: (key, e) => live() && (api.editKind?.(key, e) ?? false),
+    setName: (id, name) => live() && (api.setName?.(id, name) ?? false),
+    setPlace: (ids, place) => (live() ? api.setPlace?.(ids, place) ?? [] : []),
+    addBox: box => (live() ? api.addBox?.(box) ?? null : null),
+    moveMode: on => live() && (api.moveMode?.(on) ?? false),
+    preview: places => { if (live()) api.preview?.(places); },
   };
 }
 
@@ -197,6 +218,10 @@ function makeViewer(c: CoreContext): Viewer {
     setHeights(heights: HeightMap) { if (!disposed && c.furniture) c.furniture.setHeights(heights ?? {}); },
     getPieceEdits(): PieceEditMap { return c.furniture ? copyEdits(c.furniture.pieceEdits()) : {}; },
     setPieceEdits(e: PieceEditMap) { if (!disposed && c.furniture) c.furniture.setPieceEdits(e ?? {}); },
+    // step BE (BE-6, BE-9.1): every furniture edit, and edits from the host (plain: no event; undoable: one undo step and a
+    // boxeschange 'edited')
+    getFurnitureEdits(): FurnitureEdits { return c.furniture?.edits ? deepCopy(c.furniture.edits()) : {}; },
+    setFurnitureEdits(e: FurnitureEdits, o?: { undoable?: true }) { if (!disposed && c.furniture?.setEdits) c.furniture.setEdits(e ?? {}, o); },
     on<E extends keyof ViewerEvents>(event: E, fn: (payload: ViewerEvents[E]) => void) {
       return disposed ? () => {} : c.events.on(event, fn);
     },

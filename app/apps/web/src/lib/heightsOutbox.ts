@@ -16,21 +16,32 @@
 // it is heights-only and its replay sends `{heights}`, which can never erase deletions saved elsewhere. `base.pieceEdits`
 // is the saved edits the entry was made over (for the per-id merge), present only when not empty. Old entries (without
 // these fields) parse as they always did.
+//
+// Step BE (docs/boxes/BE-DESIGN.md BE-8.1): the tab's edits are every furniture edit (FurnitureEdits: pieceEdits entries
+// with kind, name and place too, and the five members kindEdits, addedKinds, addedBoxes, lastAdded, maxScenes). An
+// entry still says "unsaved edits" by carrying `pieceEdits` (`{}` when the tab has none); the five members go beside it,
+// each only when not empty, and only then. The base carries the five as saved, each only when not empty. A BX entry
+// (deleted boxes only) parses as before and is sent BX-style (the server's body rule keeps the rest, BE-7.1). Every edits
+// map is read leniently (lib/furnitureEdits.ts).
 import type { HeightMap, PieceEditMap } from '@walkthrough/viewer';
 import type { HeightOverrides } from '../api/generated/types.gen';
+import { canonicalText, furnitureEditsOf, moreOf, pieceEditOf, pieceEditsOf, type MoreEdits } from './furnitureEdits';
 
 export const UNSENT_PREFIX = 'walkthrough-unsaved-heights:';
 
 export interface VersionKey { projectId: string; version: number }
-export interface SavedBase {
+export interface SavedBase extends MoreEdits {
   revision: number;
   heights: HeightMap;
-  /** The saved deleted boxes (step BX); present only when there are some. */
+  /** The saved piece edits (step BX: the deleted boxes; step BE: kinds, names, places too); present only when there are some. */
   pieceEdits?: PieceEditMap;
 }
-export interface UnsentEntry {
+export interface UnsentEntry extends MoreEdits {
   heights: HeightMap;
-  /** The tab's deleted boxes, present only while they are unsaved (an empty map then means "every box restored"). */
+  /**
+   * The tab's piece edits, present only while the tab's edits are unsaved (an empty map then means "every box restored",
+   * or "no piece edit left"); step BE: the five other members beside it, each only when not empty.
+   */
   pieceEdits?: PieceEditMap;
   base: SavedBase;
   at: string;
@@ -52,21 +63,25 @@ function heightsOf(v: unknown): HeightMap | null {
 }
 
 /**
- * An edits map read leniently (the API's answer, a 412's details, storage, the viewer's event): only an entry whose value
- * is an object with `removed` exactly true counts, as `{removed: true}`; anything else is dropped. Not an object: {}.
+ * An edits map read leniently (the API's answer, a 412's details, storage, the viewer's event): an entry counts when it is
+ * an object with `removed` exactly true, or (step BE) a kind, a name or a place of the right types; odd members are
+ * dropped, an entry with nothing left too. Not an object: {}.
  */
 export function editsOf(v: unknown): PieceEditMap {
-  const out: PieceEditMap = {};
-  if (!isRecord(v)) return out;
-  for (const [id, e] of Object.entries(v)) if (isRecord(e) && e.removed === true) out[id] = { removed: true };
-  return out;
+  return pieceEditsOf(v);
 }
 
 const hasEdits = (e: PieceEditMap | undefined): e is PieceEditMap => !!e && Object.keys(e).length > 0;
 
-/** A SavedBase with `pieceEdits` only when not empty (so a base without deletions is `{revision, heights}` exactly). */
-export function savedBase(revision: number, heights: HeightMap, pieceEdits?: PieceEditMap): SavedBase {
-  return hasEdits(pieceEdits) ? { revision, heights: { ...heights }, pieceEdits: copyEdits(pieceEdits) } : { revision, heights: { ...heights } };
+/**
+ * A SavedBase with `pieceEdits` only when not empty (so a base without edits is `{revision, heights}` exactly); step BE:
+ * the five other members of `more` (any record: read leniently), each only when not empty.
+ */
+export function savedBase(revision: number, heights: HeightMap, pieceEdits?: PieceEditMap, more?: unknown): SavedBase {
+  const rest = moreOf(more);
+  return hasEdits(pieceEdits)
+    ? { revision, heights: { ...heights }, pieceEdits: copyEdits(pieceEdits), ...rest }
+    : { revision, heights: { ...heights }, ...rest };
 }
 
 export function parseUnsent(raw: string | null): UnsentEntry | null {
@@ -76,9 +91,10 @@ export function parseUnsent(raw: string | null): UnsentEntry | null {
     if (!isRecord(v) || !isRecord(v.base)) return null;
     const heights = heightsOf(v.heights), baseHeights = heightsOf(v.base.heights), revision = v.base.revision;
     if (!heights || !baseHeights || typeof revision !== 'number' || !Number.isInteger(revision) || revision < 0) return null;
-    const entry: UnsentEntry = { heights, base: savedBase(revision, baseHeights, editsOf(v.base.pieceEdits)), at: typeof v.at === 'string' ? v.at : '' };
+    const base = savedBase(revision, baseHeights, editsOf(v.base.pieceEdits), v.base);
+    const entry: UnsentEntry = { heights, base, at: typeof v.at === 'string' ? v.at : '' };
     // present = the tab's edits were unsaved (an empty map too: "every box restored"); absent = a heights-only entry
-    return isRecord(v.pieceEdits) ? { heights, pieceEdits: editsOf(v.pieceEdits), base: entry.base, at: entry.at } : entry;
+    return isRecord(v.pieceEdits) ? { heights, pieceEdits: editsOf(v.pieceEdits), ...moreOf(v), base, at: entry.at } : entry;
   } catch {
     return null;
   }
@@ -113,9 +129,15 @@ export function allUnsent(): { path: VersionKey; entry: UnsentEntry }[] {
   return out;
 }
 
-/** The saved state an API answer (or a refetch, a 412's details) stands for: `pieceEdits` read leniently, kept when not empty. */
+/**
+ * The saved state an API answer (or a refetch, a 412's details) stands for: `pieceEdits` and (step BE) the five other
+ * members read leniently, each kept when not empty.
+ */
 export const baseOf = (o: Pick<HeightOverrides, 'revision' | 'heights'> & { pieceEdits?: unknown }): SavedBase =>
-  savedBase(o.revision, o.heights, editsOf(o.pieceEdits));
+  savedBase(o.revision, o.heights, editsOf(o.pieceEdits), o);
+
+/** The furniture edits a SavedBase, an UnsentEntry or an answer holds (step BE): every edit member, read leniently. */
+export const recordOf = furnitureEditsOf;
 
 /**
  * This tab's changes, applied over heights saved elsewhere: every kind whose height in `mine` differs from `base` (the saved
@@ -135,17 +157,16 @@ export function sameHeights(a: HeightMap, b: HeightMap): boolean {
   return ka.length === kb.length && ka.every(k => a[k] === b[k]);
 }
 
-/** One piece's edit as comparable text ('' = no edit); today only `removed`, later steps add members. */
+/** One piece's edit as comparable text ('' = no edit): the canonical form (keys sorted at every depth; step BE). */
 function editText(e: PieceEdit | undefined): string {
-  if (!e) return '';
-  const keys = Object.keys(e).sort() as (keyof PieceEdit)[];
-  return JSON.stringify(keys.map(k => [k, e[k]]));
+  return e ? canonicalText(e) : '';
 }
 type PieceEdit = PieceEditMap[string];
 
-export const copyEdits = (e: PieceEditMap): PieceEditMap => Object.fromEntries(Object.entries(e).map(([id, x]) => [id, { ...x }]));
+/** A deep copy of an edits map (step BE: a place is an object of its own). */
+export const copyEdits = (e: PieceEditMap): PieceEditMap => pieceEditsOf(e);
 
-/** The same edits, whatever the order of the ids. */
+/** The same edits, whatever the order of the ids or of the members (step BE: compared deep). */
 export function sameEdits(a: PieceEditMap, b: PieceEditMap): boolean {
   const ka = Object.keys(a), kb = Object.keys(b);
   return ka.length === kb.length && ka.every(id => Object.prototype.hasOwnProperty.call(b, id) && editText(a[id]) === editText(b[id]));
@@ -155,14 +176,15 @@ export function sameEdits(a: PieceEditMap, b: PieceEditMap): boolean {
  * This tab's deleted boxes, applied over edits saved elsewhere (a per-id three-way merge, as mergeChanges for the heights):
  * every id whose edit in `mine` differs from `base` (the saved edits the tab worked on) takes `mine`'s (absent = restored);
  * every other id keeps `theirs`. A set union would undo this tab's restores. The result may be open (a support restored
- * here, a piece on it deleted there): the viewer and the API close it.
+ * here, a piece on it deleted there): the viewer and the API close it. Step BE: the whole record merges through
+ * lib/furnitureEdits.ts mergeFurnitureEdits, which does this for pieceEdits.
  */
 export function mergeEdits(base: PieceEditMap, mine: PieceEditMap, theirs: PieceEditMap): PieceEditMap {
   const out: PieceEditMap = copyEdits(theirs);
   const has = (m: PieceEditMap, id: string) => Object.prototype.hasOwnProperty.call(m, id);
   for (const id of new Set([...Object.keys(base), ...Object.keys(mine)])) {
     if (editText(base[id]) === editText(mine[id])) continue;
-    if (has(mine, id)) out[id] = { ...mine[id] }; else delete out[id];
+    if (has(mine, id)) out[id] = pieceEditOf(mine[id]) ?? { ...mine[id] }; else delete out[id];
   }
   return out;
 }

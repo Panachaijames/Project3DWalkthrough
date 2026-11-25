@@ -606,9 +606,20 @@ describe('step BX (docs/boxes/DESIGN.md 2.1, 8.2): without editBoxes and without
     expect(plain.legend).not.toMatch(/furniture-edit-hint|furniture-removed|data-empty/);
     expect(plain.rootKids.filter(k => /^box|^boxes/.test(k))).toEqual([]);
     expect(plain.sceneKids).not.toContain('furniture-selection');
-    // the staff app's version page (editBoxes) with nothing deleted: only the edit hint is added to the legend
+    // the staff app's version page (editBoxes) with nothing deleted: the edit hint, and since step BE (BE-9.3) the Add box
+    // line and each row's rename and recolour cues (data-editable, the label's and the swatch's titles) are added; nothing else
     const staff = look({ editBoxes: true });
-    expect(staff.legend.replace(/<div data-wt="furniture-edit-hint">[^<]*<\/div>/, '')).toBe(plain.legend);
+    const strip = (html: string) => html
+      .replace(/<div data-wt="furniture-edit-hint">[^<]*<\/div>/, '')
+      .replace(/<div data-wt="furniture-add-line"><button[^>]*>Add box<\/button><\/div>/, '')
+      .replace(/ data-editable=""/g, '')
+      .replace(/(<span data-wt="kind-label") title="[^"]*"/g, '$1')
+      .replace(/(<i data-wt="kind-swatch"[^>]*?) title="[^"]*"/g, '$1');
+    expect(strip(staff.legend)).toBe(strip(plain.legend));
+    expect(staff.legend).toContain('<span data-wt="kind-label" title="Double-click to rename">');
+    expect(staff.legend).toContain('title="Click to change the colour"');
+    expect(plain.legend).not.toMatch(/furniture-add|Double-click|Click to change|data-editable/);
+    expect(plain.legend).toContain('<span data-wt="kind-label" title="Table / desk">');
     expect([staff.kinds, staff.pieces, staff.csv, staff.late, staff.colliders]).toEqual([plain.kinds, plain.pieces, plain.csv, plain.late, plain.colliders]);
   });
 });

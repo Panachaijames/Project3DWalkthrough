@@ -331,7 +331,7 @@ describe('the project page', () => {
     expect(app.mock.saved('bank-sampeng', 2).heights).toEqual({ seat: 300 });
   });
 
-  it('opening the Downloads menu sends a waiting save at once; the CSV and the offline file wait for it', async () => {
+  it('opening the Downloads menu sends a waiting save at once; the three files wait for it (step BE: the Max script too)', async () => {
     let release!: () => void;
     const gate = new Promise<void>(r => { release = r; });
     let putAt = 0;
@@ -353,15 +353,16 @@ describe('the project page', () => {
     await waitFor(() => putAt > 0);
     // sent by the menu, not by the 600 ms debounce (checked when this machine opened the menu well inside the debounce)
     if (openedAt - t0 < 300) expect(putAt - t0).toBeLessThan(550);
-    for (const key of ['furnitureCsv', 'offlineHtml']) {
+    // step BE (BE-11.3, changed on purpose): the 3ds Max script carries the saved heights now, so it waits too
+    for (const key of ['maxScript', 'furnitureCsv', 'offlineHtml']) {
       expect(item(key)?.hasAttribute('data-waiting'), key).toBe(true);
       expect(item(key)?.getAttribute('href'), key).toBeNull();
     }
-    expect(item('maxScript')?.getAttribute('href')).toBe('/api/projects/bank-sampeng/versions/2/downloads/max-script');
     release();
     await waitFor(() => text(app.body.querySelector('[data-testid=heights-status-text]')) === 'Furniture saved');
     await waitFor(() => item('furnitureCsv')?.getAttribute('href') === '/api/projects/bank-sampeng/versions/2/downloads/furniture-csv');
     expect(item('offlineHtml')?.getAttribute('href')).toBe('/api/projects/bank-sampeng/versions/2/downloads/offline-html');
+    expect(item('maxScript')?.getAttribute('href')).toBe('/api/projects/bank-sampeng/versions/2/downloads/max-script');
     expect(app.mock.saved('bank-sampeng', 2).heights).toEqual({ table: 600 });
     expect(app.mock.requests.filter(r => r.method === 'PUT').length).toBe(1);
   });
@@ -666,5 +667,185 @@ describe('step BX: the deleted furniture boxes on the version page', () => {
     expect(area().classList.contains('top-12')).toBe(true);
     expect(area().style.top).toBe('');
     expect(fakeViewerLog.filter(r => r.event === 'create').length).toBe(2);   // closing the note re-creates nothing
+  });
+});
+
+// ------------------------------------------------------------------------------------------- step BE: every furniture edit
+// docs/boxes/BE-DESIGN.md BE-8.2, BE-4 (BEA-9, BEA-19): the viewer starts from the saved record (or this browser's unsent
+// one); its edits go to the saver with the whole record (one PUT, every key when there is more than deleted boxes); the app
+// bar counts '· 1 changed · 1 added' beside the deleted boxes; a record taken over from elsewhere reaches the viewer through
+// setFurnitureEdits; the carried-edits note names each box whose edits did not carry, with "Apply my edit to it".
+describe('step BE: every furniture edit on the version page', () => {
+  const R = { removed: true } as const;
+  const PLACE = { x: 5.612, y: -4.98, rot: 90, w: 0.62, d: 0.6 };
+  const statusText = () => text(document.body.querySelector('[data-testid=heights-status-text]'));
+  const edited = () => document.body.querySelector('[data-testid=boxes-edited]');
+  const puts = (mock: MockApi) => mock.requests.filter(r => r.method === 'PUT').map(r => JSON.parse(r.body ?? '') as Record<string, unknown>);
+  const viewer = () => window.__fakeViewer!.viewers.at(-1)!;
+  const EMPTY_MORE = { kindEdits: {}, addedKinds: [], addedBoxes: [], lastAdded: {}, maxScenes: {} };
+  beforeEach(() => { localStorage.clear(); });
+  afterEach(() => { localStorage.clear(); });
+
+  it('an edit and an added box in the viewer: one PUT each with every key, saved; the app bar counts them; Ctrl+Z undoes and saves', async () => {
+    const app = await openApp('/projects/bank-sampeng/v/2');
+    await waitFor(() => fakeViewerLog.filter(r => r.event === 'create').length === 2);
+    expect(edited()).toBeNull();
+    await click(app.body.querySelector('[data-wt=fake-edit-box]'));    // the first box (an ATM) named and moved: one step
+    expect(text(edited())).toBe('· 1 changed');
+    await waitFor(() => puts(app.mock).length === 1 && statusText() === 'Furniture saved');
+    const first = puts(app.mock)[0]!;
+    expect(Object.keys(first).sort()).toEqual(['addedBoxes', 'addedKinds', 'heights', 'kindEdits', 'lastAdded', 'maxScenes', 'pieceEdits']);
+    expect(first.pieceEdits).toEqual({ 'L1-atm-001': { name: 'Named (fake)', place: { x: 6.584, y: -5.119, rot: 0, w: 1.068, d: 0.76 } } });
+    expect(app.mock.saved('bank-sampeng', 2).pieceEdits).toEqual(first.pieceEdits);
+    await click(app.body.querySelector('[data-wt=fake-add-box]'));
+    expect(text(edited())).toBe('· 1 changed · 1 added');
+    expect(edited()!.getAttribute('title')).toBe('In this version 1 furniture box of the drawing has a new kind, name or place, and 1 box was added (in the app or in 3ds Max): Ctrl+Z in the viewer undoes the edits of this visit');
+    await waitFor(() => puts(app.mock).length === 2 && statusText() === 'Furniture saved');
+    expect(app.mock.saved('bank-sampeng', 2)).toMatchObject({ addedBoxes: [{ id: 'L1-other-901', kind: 'other', by: 'app' }], lastAdded: { 'L1-other': 901 } });
+    // the fake viewer's Ctrl+Z (the real one's keys): the added box goes, saved
+    await act(async () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', ctrlKey: true, bubbles: true })); });
+    expect(text(edited())).toBe('· 1 changed');
+    await waitFor(() => puts(app.mock).length === 3 && statusText() === 'Furniture saved');
+    expect(puts(app.mock)[2]).toMatchObject({ addedBoxes: [], addedKinds: [] });
+    expect(app.mock.saved('bank-sampeng', 2)).not.toHaveProperty('addedBoxes');
+    expect(app.mock.saved('bank-sampeng', 2).lastAdded).toEqual({ 'L1-other': 901 });   // the counter never goes down
+    expect(fakeViewerLog.filter(r => r.event === 'create').length).toBe(2);            // a save never re-creates the viewer
+  });
+
+  it('the saved record is where the viewer starts, counted at once; a delete then goes with every key (the saved record holds more)', async () => {
+    const mock = createMockApi();
+    mock.setSaved('bank-sampeng', 2, { 'custom-1': 1100 }, { 'L1-seat-004': { kind: 'custom-1', name: 'Mollie', place: PLACE } }, {
+      kindEdits: { computer: { label: 'Seat back' } },
+      addedKinds: [{ key: 'custom-1', label: "Manager's chair", colour: '#16a085', height: 1000, base: 0, onTop: false, support: false, blocks: true }],
+    });
+    const app = await openApp('/projects/bank-sampeng/v/2', { mock });
+    await waitFor(() => fakeViewerLog.filter(r => r.event === 'create').length === 2);
+    const rec = fakeViewerLog.at(-1)!;
+    expect(rec.edits).toMatchObject({ pieceEdits: { 'L1-seat-004': { kind: 'custom-1', name: 'Mollie' } }, kindEdits: { computer: { label: 'Seat back' } }, addedKinds: [{ key: 'custom-1' }] });
+    expect(rec.pieceEdits).toEqual({ 'L1-seat-004': { kind: 'custom-1', name: 'Mollie', place: PLACE } });
+    expect(rec.heights).toEqual({ 'custom-1': 1100 });
+    await waitFor(() => text(edited()) === '· 1 changed');
+    expect(app.body.querySelector('[data-testid=boxes-deleted]')).toBeNull();
+    await act(async () => { viewer().furniture!.removePiece('L1-atm-001'); });
+    expect(text(app.body.querySelector('[data-testid=boxes-deleted]'))).toBe('· 1 box deleted');
+    await waitFor(() => puts(app.mock).length === 1 && statusText() === 'Furniture saved');
+    expect(puts(app.mock)[0]).toMatchObject({ pieceEdits: { 'L1-atm-001': R, 'L1-seat-004': { kind: 'custom-1' } }, kindEdits: { computer: { label: 'Seat back' } } });
+    expect(app.mock.saved('bank-sampeng', 2).kindEdits).toEqual({ computer: { label: 'Seat back' } });
+  });
+
+  it("edits saved elsewhere are taken over while the tab is idle (setFurnitureEdits: nothing sent back); a viewer made again starts from the saver's", async () => {
+    const app = await openApp('/projects/bank-sampeng/v/2');
+    await waitFor(() => fakeViewerLog.filter(r => r.event === 'create').length === 2);
+    await waitFor(() => app.mock.requests.some(r => r.method === 'GET' && r.path.endsWith('/versions/2/furniture-heights')));
+    app.mock.setSaved('bank-sampeng', 2, {}, { 'L1-seat-004': { name: 'From the other tab' } }, { kindEdits: { seat: { label: 'Stool' } } });
+    await act(async () => {
+      await app.queryClient.invalidateQueries({ queryKey: getFurnitureHeightsQueryKey({ path: { projectId: 'bank-sampeng', version: 2 } }) });
+    });
+    await waitFor(() => viewer().getFurnitureEdits!().kindEdits?.seat?.label === 'Stool');
+    expect(text(edited())).toBe('· 1 changed');
+    await settle(700);
+    expect(puts(app.mock)).toEqual([]);
+    expect(viewer().undo()).toBe(false);                               // a record from elsewhere is not an undo step
+    await act(async () => { await app.router.navigate('/projects/bank-sampeng/v/2?floor=L1'); });
+    await waitFor(() => fakeViewerLog.filter(r => r.event === 'create').length === 3);
+    expect(fakeViewerLog.at(-1)!.edits).toBeNull();                    // made from the detail as it was read at first ...
+    expect(viewer().getFurnitureEdits!()).toEqual({ pieceEdits: { 'L1-seat-004': { name: 'From the other tab' } }, kindEdits: { seat: { label: 'Stool' } } });   // ... then brought to the saver's
+  });
+
+  it('a kind added elsewhere with its height is taken over with that height (the record first, then the heights), also by a viewer made again', async () => {
+    const app = await openApp('/projects/bank-sampeng/v/2');
+    await waitFor(() => fakeViewerLog.filter(r => r.event === 'create').length === 2);
+    await waitFor(() => app.mock.requests.some(r => r.method === 'GET' && r.path.endsWith('/versions/2/furniture-heights')));
+    const bar = { key: 'custom-1', label: 'Bar', colour: '#16a085', height: 1000, base: 0, onTop: false, support: false, blocks: true };
+    app.mock.setSaved('bank-sampeng', 2, { 'custom-1': 1200 }, { 'L1-seat-004': { kind: 'custom-1' } }, { addedKinds: [bar], lastAdded: { custom: 1 } });
+    await act(async () => {
+      await app.queryClient.invalidateQueries({ queryKey: getFurnitureHeightsQueryKey({ path: { projectId: 'bank-sampeng', version: 2 } }) });
+    });
+    await waitFor(() => viewer().getFurnitureEdits!().addedKinds?.[0]?.key === 'custom-1');
+    expect(viewer().getHeights()).toEqual({ 'custom-1': 1200 });       // a height set before its kind exists would be lost
+    await settle(700);
+    expect(puts(app.mock)).toEqual([]);
+    await act(async () => { await app.router.navigate('/projects/bank-sampeng/v/2?floor=L1'); });
+    await waitFor(() => fakeViewerLog.filter(r => r.event === 'create').length === 3);
+    expect(fakeViewerLog.at(-1)!.edits).toBeNull();                    // made from the detail as it was read at first ...
+    await waitFor(() => viewer().getFurnitureEdits!().addedKinds?.[0]?.key === 'custom-1');
+    expect(viewer().getHeights()).toEqual({ 'custom-1': 1200 });       // ... then brought to the saver's, the height too
+  });
+
+  it("an unsent record of this browser is the viewer's start and is sent at once", async () => {
+    const mock = createMockApi();
+    localStorage.setItem('walkthrough-unsaved-heights:bank-sampeng:2', JSON.stringify({
+      heights: {}, pieceEdits: { 'L1-seat-004': { name: 'Typed offline' } }, kindEdits: { seat: { label: 'Stool' } }, base: { revision: 0, heights: {} }, at: '',
+    }));
+    const app = await openApp('/projects/bank-sampeng/v/2', { mock });
+    await waitFor(() => fakeViewerLog.filter(r => r.event === 'create').length === 2);
+    expect(fakeViewerLog.at(-1)!.edits).toEqual({ pieceEdits: { 'L1-seat-004': { name: 'Typed offline' } }, kindEdits: { seat: { label: 'Stool' } } });
+    // (StrictMode mounts the saver twice: each sends the entry it found, the mock keeps the same record)
+    await waitFor(() => puts(app.mock).length >= 1 && statusText() === 'Furniture saved' && localStorage.getItem('walkthrough-unsaved-heights:bank-sampeng:2') === null);
+    expect(puts(app.mock)[0]).toEqual({ heights: {}, pieceEdits: { 'L1-seat-004': { name: 'Typed offline' } }, ...EMPTY_MORE, kindEdits: { seat: { label: 'Stool' } } });
+    expect(app.mock.saved('bank-sampeng', 2)).toMatchObject({ pieceEdits: { 'L1-seat-004': { name: 'Typed offline' } }, kindEdits: { seat: { label: 'Stool' } } });
+  });
+
+  it('a new version whose earlier edits did not all carry: each box named with its edit; "Apply my edit to it" makes it an ordinary edit, saved, undoable', async () => {
+    const mock = createMockApi();
+    const detail = {
+      ...mock.version('bank-sampeng', 2)!,
+      carriedEdits: {
+        from: 1, notCarried: 3, boxes: [
+          { kind: 'Chair / stool', family: 'HermanMiller', floor: 'Level 1', reason: 'not found in the new drawing', what: ['place', 'name'], edit: { name: 'Mollie chair', place: PLACE }, candidate: 'L1-seat-004' },
+          { kind: 'Other furniture', family: '', floor: 'Level 2', reason: 'its floor changed', what: ['added'], edit: { id: 'L2-other-901', floor: 'L2', kind: 'other', x: 1, y: 2, rot: 0, w: 0.6, d: 0.6, by: 'app' } },
+          { kind: 'Table / desk', family: '<b>Desk</b>', floor: 'Level 1', reason: 'not found in the new drawing' },
+        ],
+      },
+    };
+    const app = await openApp('/projects/bank-sampeng/v/2', {
+      mock,
+      fetch: { intercept: (m, p) => (m === 'GET' && p === '/api/projects/bank-sampeng/versions/2' ? new Response(JSON.stringify(detail), { status: 200, headers: { 'content-type': 'application/json' } }) : undefined) },
+    });
+    const note = await waitFor(() => app.body.querySelector('[data-testid=carried-edits-note]'));
+    expect([...note.querySelectorAll('[data-testid=carried-edits-line]')].map(l => text(l))).toEqual([
+      'The edits of 3 boxes of v1 did not carry over:',
+      'Chair / stool · Mollie chair · Level 1: its move and name did not carry (not found in the new drawing)',
+      'Other furniture · Level 2: the box added here did not carry (its floor changed)',
+      'Table / desk · <b>Desk</b> · Level 1: its deletion did not carry (not found in the new drawing)',
+    ]);
+    expect(note.querySelector('b')).toBeNull();
+    expect((note as HTMLElement).style.height).toBe('104px');          // 4 lines of 24 px and 8 px
+    const buttons = [...note.querySelectorAll<HTMLElement>('[data-testid=carried-edits-apply]')];
+    expect(buttons.map(b => [text(b), b.getAttribute('data-candidate')])).toEqual([['Apply my edit to it', 'L1-seat-004']]);   // only the row with a candidate
+    await waitFor(() => fakeViewerLog.filter(r => r.event === 'create').length === 2);
+    await click(buttons[0]);
+    expect(viewer().getFurnitureEdits!().pieceEdits).toEqual({ 'L1-seat-004': { name: 'Mollie chair', place: PLACE } });
+    expect(text(note.querySelector('[data-testid=carried-edits-applied]'))).toBe('applied');
+    expect(note.querySelector('[data-testid=carried-edits-apply]')).toBeNull();
+    await waitFor(() => puts(mock).length === 1 && statusText() === 'Furniture saved');
+    expect(mock.saved('bank-sampeng', 2).pieceEdits).toEqual({ 'L1-seat-004': { name: 'Mollie chair', place: PLACE } });
+    expect(viewer().undo()).toBe(true);                                // an ordinary edit: Ctrl+Z takes it back
+    expect(viewer().getFurnitureEdits!()).toEqual({});
+  });
+
+  it('a box added by hand that the new version kept (with a note) reads as kept, is counted apart and offers no "Apply my edit to it"', async () => {
+    const mock = createMockApi();
+    const detail = {
+      ...mock.version('bank-sampeng', 2)!,
+      carriedEdits: {
+        from: 1, notCarried: 2, boxes: [
+          { kind: 'Chair / stool', family: 'HermanMiller', floor: 'Level 1', reason: 'not found in the new drawing', what: ['name'], edit: { name: 'Mollie chair' }, candidate: 'L1-seat-004' },
+          { kind: 'Other furniture', family: '', floor: 'Level 2', reason: "kept; its floor's level changed from 3.70 to 3.90 m: check it", what: ['added'], newId: 'L2-other-901',
+            candidate: 'L1-seat-005', edit: { id: 'L2-other-901', floor: 'L2', kind: 'other', x: 1, y: 2, rot: 0, w: 0.6, d: 0.6, by: 'app' } },
+        ],
+      },
+    };
+    const app = await openApp('/projects/bank-sampeng/v/2', {
+      mock,
+      fetch: { intercept: (m, p) => (m === 'GET' && p === '/api/projects/bank-sampeng/versions/2' ? new Response(JSON.stringify(detail), { status: 200, headers: { 'content-type': 'application/json' } }) : undefined) },
+    });
+    const note = await waitFor(() => app.body.querySelector('[data-testid=carried-edits-note]'));
+    expect([...note.querySelectorAll('[data-testid=carried-edits-line]')].map(l => text(l))).toEqual([
+      'The edits of 1 box of v1 did not carry over; 1 box added by hand is kept with a note:',
+      'Chair / stool · Mollie chair · Level 1: its name did not carry (not found in the new drawing)',
+      "Other furniture · Level 2: the box added here is kept as L2-other-901 (its floor's level changed from 3.70 to 3.90 m: check it)",
+    ]);
+    expect([...note.querySelectorAll('[data-testid=carried-edits-apply]')].map(b => b.getAttribute('data-candidate'))).toEqual(['L1-seat-004']);
   });
 });

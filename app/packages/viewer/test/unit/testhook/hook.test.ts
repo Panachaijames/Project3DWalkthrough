@@ -136,6 +136,20 @@ describe('the offline entry: reading the payload', async () => {
     const odd = { ...payload, overrides: { ...payload.overrides!, pieceEdits: { x: 'yes' } } } as unknown as OfflinePayload;
     expect(projectOf(odd).pieceEdits).toEqual({ x: 'yes' });
   });
+  it('step BE (BE-5.3): kindEdits, addedKinds, addedBoxes and lastAdded only when the file carries them; maxScenes never', () => {
+    expect(Object.keys(projectOf(payload)).sort()).toEqual(['heights', 'ids', 'model', 'pictures', 'presentation', 'stages', 'stamp']);
+    const be = {
+      kindEdits: { seat: { label: 'Guest chair' } },
+      addedKinds: [{ key: 'custom-1', label: 'Locker', colour: '#16a085', height: 1800, base: 0, onTop: false, support: false, blocks: true }],
+      addedBoxes: [{ id: 'L1-seat-901', floor: 'L1', kind: 'seat', x: 1, y: 2, rot: 0, w: 0.6, d: 0.6, by: 'app' as const }],
+      lastAdded: { 'L1-seat': 901 },
+      maxScenes: { k1: { sent: '2026-11-25T07:01:00Z', boxes: {}, gone: [], keys: {} } },
+    };
+    const p = projectOf(readPayload(JSON.stringify({ ...payload, overrides: { ...payload.overrides!, ...be } })));
+    expect([p.kindEdits, p.addedKinds, p.addedBoxes, p.lastAdded]).toEqual([be.kindEdits, be.addedKinds, be.addedBoxes, be.lastAdded]);
+    expect('maxScenes' in p).toBe(false);
+    expect('kindEdits' in projectOf({ ...payload, overrides: { ...payload.overrides!, kindEdits: null } as unknown as OfflinePayload['overrides'] })).toBe(false);
+  });
   it('says plainly what is wrong with a missing or broken payload', () => {
     expect(() => readPayload(null)).toThrow('could not be read');
     expect(() => readPayload('not json')).toThrow('could not be read');

@@ -7,13 +7,21 @@ Max script, when any piece is removed, is the stored script without their furnBo
 their Max objects as line 3 (piece_edits.filter_max_script; the prefix is the version's model.maxPrefix), sent from
 bytes; with nothing removed both are exactly as before (the script the same FileResponse). The offline file needs no
 change: it embeds overrides.json as stored. The frozen route texts ("byte for byte as seeded") under-describe this.
+
+Box editing and the 3ds Max round trip (step BE, docs/boxes/BE-DESIGN.md BE-5, BE-7.3; docs/contract-issues/BE2.md):
+the 3ds Max script of a version with furniture always carries B, the Send to walkthrough additions
+(max_send_block.add_send: constant for the version), then A, the saved record's edits (max_edits.rewrite: deleted boxes
+as BX filters them, rewritten and added box lines, added kinds, colours, captions, the saved heights as the spinners'
+start values); a stored script whose anchors are not there exactly once is 500 store_error. A version without furniture
+(the bank's v1) gets the stored file as before. The CSV is the derived view's list (furniture_csv.record_csv_bytes: the
+exact old path while the record holds nothing beyond deletions). The offline file: unchanged.
 """
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 
-from .. import furniture_csv, offline, piece_edits, views
+from .. import furniture_csv, max_edits, max_send_block, offline, views
 from ..deps import get_settings, get_store
 from ..errors import ApiError
 from ..settings import Settings
@@ -44,17 +52,22 @@ def download_max_script(project_id: ProjectId, version: VersionNo, store: Store 
     attachment = views.max_script_file_name(v)
     if not name or not attachment:
         raise ApiError(404, 'no_max_script', f'{project_id} v{version} has no 3ds Max script')
-    saved = store.read_overrides(project_id, version)
-    model = views.model_of(store, v) if saved is not None and saved.piece_edits else None
-    removed = views.live_edits(saved, model)
-    if model is None or not removed:
-        # the stored file, byte for byte; its attachment name carries the version (Bangkok_Bank_Sampeng_v2.ms)
+    if not views.has_furniture(v):
+        # no furniture boxes (the bank's v1): the stored file, byte for byte; its attachment name carries the version
         return views.attachment_blob(store.download(project_id, version, name), attachment, views.MAX_SCRIPT_MEDIA)
-    # deleted boxes (step BX): filtered, never regenerated; the prefix is the model's (never project-settings.json's)
+    # step BE: B, the Send additions, then A, the saved edits; transformed, never regenerated; the prefix is the
+    # model's (never project-settings.json's)
+    model = views.model_of(store, v)
     prefix = model.get('maxPrefix')
     if not isinstance(prefix, str) or not prefix:
         raise StoreError(f'the 3ds Max script does not match its model: {project_id} v{version} has no maxPrefix')
-    data = piece_edits.filter_max_script(store.download_bytes(project_id, version, name), prefix, removed)
+    try:
+        data = max_send_block.add_send(store.download_bytes(project_id, version, name), prefix, project_id, version,
+                                       v.model_sha1, v.stamp)
+    except ValueError as exc:                                   # ScriptMismatch, or an identity without its pattern
+        raise StoreError(f'the 3ds Max script does not match its model: {exc}') from exc
+    record = views.live_record(store.read_overrides(project_id, version), model)
+    data = max_edits.rewrite(data, model, record)
     return views.attachment_bytes(data, attachment, views.MAX_SCRIPT_MEDIA)
 
 
@@ -78,8 +91,8 @@ def download_furniture_csv(project_id: ProjectId, version: VersionNo, store: Sto
         raise views.no_furniture(v)
     model = views.model_of(store, v)
     saved = store.read_overrides(project_id, version)
-    removed = views.live_edits(saved, model)                     # step BX: the deleted boxes' rows are left out
-    data = furniture_csv.csv_bytes(model, saved.heights if saved else None, removed=set(removed) or None)
+    # step BE: the derived view's list (deleted boxes left out, every edit applied); nothing beyond deletions: as before
+    data = furniture_csv.record_csv_bytes(model, views.record_json(saved))
     return views.attachment_bytes(data, furniture_csv.file_name(model), views.CSV_MEDIA)
 
 

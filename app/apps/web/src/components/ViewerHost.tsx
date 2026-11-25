@@ -13,9 +13,12 @@
 // place: on unmount it disposes the live viewer there, and the effect's cleanup then finds it disposed (dispose() is
 // idempotent). The ref is written only inside effects.
 // Step BX (docs/boxes/DESIGN.md 6.2): the viewer's boxeschange (a furniture box deleted or restored in it) goes to
-// onPieceEditsChange, from a second listener of the same effect, the same way.
+// onPieceEditsChange, from a second listener of the same effect, the same way. Step BE (docs/boxes/BE-DESIGN.md BE-8.2):
+// the event's whole record `edits` goes with it as the second argument (an event without it, BX's, calls with the map
+// alone), so the saver takes every furniture edit.
 import {
-  createViewer, type CreateViewer, type HeightMap, type PieceEditMap, type Viewer, type ViewerOptions, type ViewerProject,
+  createViewer, type CreateViewer, type FurnitureEdits, type HeightMap, type PieceEditMap, type Viewer, type ViewerOptions,
+  type ViewerProject,
 } from '@walkthrough/viewer';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 
@@ -26,8 +29,11 @@ export interface ViewerHostProps {
   options?: ViewerOptions;
   /** The viewer's heightschange (typed or reset in the legend): the kinds whose height differs from the model's. */
   onHeightsChange?: (heights: HeightMap) => void;
-  /** The viewer's boxeschange (a box deleted or restored in it): the whole map of deleted boxes. */
-  onPieceEditsChange?: (pieceEdits: PieceEditMap) => void;
+  /**
+   * The viewer's boxeschange (a box deleted, restored or, step BE, edited in it): the whole map of deleted boxes, and the
+   * event's whole furniture record when it carries one (step BE; absent on BX's event).
+   */
+  onPieceEditsChange?: (pieceEdits: PieceEditMap, edits?: FurnitureEdits) => void;
   /** createViewer threw (the viewer has already cleaned up after itself). */
   onError?: (err: unknown) => void;
   /** A viewer was made (also after a failed attempt, e.g. StrictMode's second mount): the page clears its error. */
@@ -41,7 +47,9 @@ export function ViewerHost({ project, options, onHeightsChange, onPieceEditsChan
   /** The viewer the effect made and has not disposed yet (written only in effects). */
   const live = useRef<Viewer | null>(null);
   const heightsChanged = useEffectEvent((heights: HeightMap) => onHeightsChange?.(heights));
-  const piecesChanged = useEffectEvent((pieceEdits: PieceEditMap) => onPieceEditsChange?.(pieceEdits));
+  const piecesChanged = useEffectEvent((pieceEdits: PieceEditMap, edits?: FurnitureEdits) => {
+    if (edits) onPieceEditsChange?.(pieceEdits, edits); else onPieceEditsChange?.(pieceEdits);
+  });
   const failed = useEffectEvent((err: unknown) => onError?.(err));
   const created = useEffectEvent((viewer: Viewer) => onCreated?.(viewer));
   useEffect(() => {
@@ -54,7 +62,7 @@ export function ViewerHost({ project, options, onHeightsChange, onPieceEditsChan
     }
     live.current = viewer;
     const off = viewer.on('heightschange', e => heightsChanged(e.heights));
-    const offBoxes = viewer.on('boxeschange', e => piecesChanged(e.pieceEdits));
+    const offBoxes = viewer.on('boxeschange', e => piecesChanged(e.pieceEdits, e.edits));
     created(viewer);
     return () => {
       off();

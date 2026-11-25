@@ -19,7 +19,8 @@
 //   * Two tabs: a delete in one and a height typed in the other are both saved, and the other tab shows the deletion; the
 //     first tab's next delete keeps the other's height.
 // The mock arm (the fake viewer, VITE_FAKE_VIEWER=1, over the mock API or the real one): the fake remove control saves
-// {heights, pieceEdits}; the 3ds Max script waits while that save is refused, and stays a link while only a height is.
+// {heights, pieceEdits}; the 3ds Max script waits while that save is refused, and (step BE, BE4: it carries the saved
+// heights now) while only a height is.
 // Every test starts and ends with the shared reset (web-kit resetHeights: {heights: {}, pieceEdits: {}}), so no deletion is
 // left for web.spec.ts's byte-equal Max and CSV checks.
 //
@@ -557,7 +558,9 @@ test.describe('the fake viewer', () => {
     expect(await be.saved(P, N)).toEqual({ seat: 300 });
   });
 
-  test('the 3ds Max script waits while a delete is refused, and stays a link while only a height is', async ({ page, request }) => {
+  // Step BE (docs/boxes/BE-DESIGN.md BE-8.2; docs/contract-issues/BE3.md section 4, BE4.md): the 3ds Max script carries the
+  // saved heights now (its spinners start at them), so a refused height makes it wait too; it stayed a link before.
+  test('the 3ds Max script waits while a delete is refused, and (step BE) while only a height is, each with its reason', async ({ page, request }) => {
     const be = backend(request);
     await page.goto(PAGE);
     await viewerReady(page, 2);
@@ -572,16 +575,17 @@ test.describe('the fake viewer', () => {
     const status = page.getByTestId('heights-status-text');
     const list = page.getByTestId('downloads-list');
     const NOT_SAVED = 'Not saved: overrides.json could not be written (test)';
-    // a height alone refused: the CSV and the offline file wait, the Max script stays a link (it carries no heights)
+    // a height alone refused: the CSV, the offline file and (step BE: it carries the saved heights) the Max script wait
     await typeHeight(page, 'seat', 300);
     await expect(status).toHaveText(NOT_SAVED);
     await page.getByTestId('downloads-menu').click();
     await expect(list.locator('[data-download=furnitureCsv]')).toHaveAttribute('data-disabled', '');
-    await expect(list.locator('[data-download=maxScript]')).not.toHaveAttribute('data-disabled', '');
-    await expect(list.locator('[data-download=maxScript]')).toHaveAttribute('href', /\/downloads\/max-script$/);
+    await expect(list.locator('[data-download=maxScript]')).toHaveAttribute('data-disabled', '');
+    await expect(list.locator('[data-download=maxScript]')).toHaveAttribute('title',
+      'The furniture changes on screen are not saved (overrides.json could not be written (test)): the file would not carry them');
     await page.keyboard.press('Escape');
     await expect(list).toHaveCount(0);
-    // a delete refused too: now the Max script waits, with its own reason
+    // a delete refused too: the Max script waits with the deleted boxes' reason
     await page.locator('[data-wt=fake-remove-box]').click();
     await expect(status).toHaveText('Saving…');
     await expect(status).toHaveText(NOT_SAVED);

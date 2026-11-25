@@ -407,3 +407,51 @@ describe('useHeightsSaver and putHeights: the deleted boxes (step BX)', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------------------------------- step BE: every furniture edit
+describe('useHeightsSaver and putHeights: every furniture edit (step BE)', () => {
+  const PLACE = { x: 5.612, y: -4.98, rot: 90, w: 0.62, d: 0.6 };
+  const ADDED = { id: 'L1-seat-901', floor: 'L1', kind: 'seat', x: 7.1, y: -2, rot: 0, w: 0.6, d: 0.6, by: 'app' as const };
+  beforeEach(() => { localStorage.clear(); });
+  afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); });
+
+  it('putHeights: with the five keys the body is {heights, pieceEdits, kindEdits, addedKinds, addedBoxes, lastAdded, maxScenes}', async () => {
+    const seen: unknown[] = [];
+    vi.stubGlobal('fetch', async (req: Request) => {
+      seen.push(JSON.parse(await req.text()));
+      return new Response(JSON.stringify({ heights: {}, pieceEdits: {}, revision: 1, updatedAt: null }), { headers: { 'content-type': 'application/json' } });
+    });
+    const more = { kindEdits: { seat: { label: 'Stool' } }, addedKinds: [], addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 }, maxScenes: {} };
+    await putHeights({ projectId: 'bank-sampeng', version: 2 }, { seat: 300 }, { ifRevision: 1 }, { 'L1-seat-004': { place: PLACE } }, more);
+    expect(seen[0]).toEqual({ heights: { seat: 300 }, pieceEdits: { 'L1-seat-004': { place: PLACE } }, ...more });
+    expect(heightsBody({}, {}, more)).toEqual({ heights: {}, pieceEdits: {}, ...more });
+  });
+
+  it('the hook gives the whole record to the PUT, the answer to the caches, the merged record to onRemoteFurniture; revision() follows the saves', async () => {
+    const qc = new QueryClient();
+    const path = { projectId: 'bank-sampeng', version: 2 };
+    qc.setQueryData<VersionDetail>(getVersionQueryKey({ path }), { overrides: { heights: {}, pieceEdits: {}, revision: 0, updatedAt: null } } as VersionDetail);
+    const calls: { pieceEdits?: PieceEditMap; more?: unknown }[] = [];
+    const remoteFurniture = vi.fn();
+    const put: PutHeights = async (_p, heights, _init, pieceEdits, more) => {
+      calls.push({ pieceEdits, more });
+      return { heights, pieceEdits: pieceEdits ?? {}, addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 }, revision: 4, updatedAt: null };
+    };
+    let saver!: HeightsSaver;
+    function Probe() {
+      const s = useHeightsSaver('bank-sampeng', 2, { put, debounceMs: 10, onRemoteFurniture: remoteFurniture });
+      saver = s;
+      return <span data-status={s.state.status} />;
+    }
+    const v = await render(<QueryClientProvider client={qc}><Probe /></QueryClientProvider>);
+    expect(saver.revision()).toBe(0);
+    await act(async () => { saver.changeEdits({}, { addedBoxes: [ADDED] }); });
+    await waitFor(() => v.host.querySelector('span')!.getAttribute('data-status') === 'saved' && calls.length === 1);
+    expect(calls[0]!.more).toEqual({ kindEdits: {}, addedKinds: [], addedBoxes: [ADDED], lastAdded: {}, maxScenes: {} });
+    expect(remoteFurniture).toHaveBeenCalledWith({ addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } });   // the server's counter
+    expect(saver.revision()).toBe(4);
+    expect(saver.settled()).toEqual({ heights: {}, pieceEdits: {}, addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } });
+    expect(qc.getQueryData<VersionDetail>(getVersionQueryKey({ path }))?.overrides).toMatchObject({ addedBoxes: [ADDED], revision: 4 });
+    await v.unmount();
+  });
+});

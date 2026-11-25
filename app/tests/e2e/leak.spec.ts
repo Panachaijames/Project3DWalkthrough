@@ -244,3 +244,108 @@ test('a viewer that edits the boxes: a box selected, deleted from its card and t
   expect(warnings).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+// Step BE (docs/boxes/BE-DESIGN.md BEA-17; BE4): the editing viewer goes with nothing left behind after the new edits too:
+// boxes selected by an Alt frame (a real Alt+drag: the frame's element, the controls switched off and on), a box added
+// (the shared box kit, the add-mode outline), a re-kind on the card (the card's select and question), outlines drawn
+// (FurnitureApi.preview: its geometry and material), a kind's palette open, Move mode on and add mode on when it goes:
+// gpu 0 / 0, no registration, no element, no hook. The box added and the outlines go through the test hook, the frame, the
+// re-kind and the palette are real input.
+test('a viewer that edits the boxes (step BE): boxes framed with Alt, one added, a re-kind on the card, outlines, the palette, Move and add modes on, then unmounted, leaves nothing behind', async ({ page }) => {
+  test.setTimeout(300_000);
+  const containerId = onHarness ? 'app' : 'wtv-app';
+  const warnings: string[] = [];
+  const errors: string[] = [];
+  page.on('console', m => {
+    if (m.type() === 'warning' && /\[viewer\] dispose left/.test(m.text())) warnings.push(m.text());
+    if (m.type() === 'error' && !/WebGL|favicon/.test(m.text()) && !/favicon\.ico$/.test(m.location().url)) errors.push(m.text());
+  });
+  page.on('pageerror', e => errors.push(`[exception] ${e.message}`));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(installProbe, containerId);
+  if (onHarness) {
+    await page.goto('/core/viewer.html?project=bank-v2&build=0&nodownload=1&nomount=1');
+    await page.waitForFunction(() => window.__core?.status === 'loaded' || window.__core?.status === 'error');
+    expect(await page.evaluate(() => window.__core!.error ?? null)).toBeNull();
+  } else {
+    await page.goto(bankV2('?test=1&build=0&nodownload=1'));
+    await page.waitForFunction(() => !!window.__wtvMount?.viewer);
+    await page.evaluate(() => window.__wtvMount!.viewer!.ready);
+    await page.evaluate(() => window.__wtvMount!.unmount());
+  }
+  const baseline = await state(page, containerId);
+  for (let i = 0; i < 2; i++) {
+    expect(await page.evaluate(async () => {
+      const failed = window.__wtvMount!.mount({ editBoxes: true });
+      if (failed === null) await window.__wtvMount!.viewer!.ready;
+      return failed;
+    }), `mount ${i + 1}`).toBeNull();
+    // Level 1 alone, the camera high above its furniture; a frame drawn with Alt over the canvas right of the side panel
+    const frame = await page.evaluate(async () => {
+      const h = window.__host!, F = h.furniture!, T = window.__walkthrough!.THREE;
+      window.__walkthrough!.viewer.showFloors('L1');
+      const ps = F.pieces().filter(p => p.floor === 'L1');
+      const xs = ps.map(p => p.x), ys = ps.map(p => p.y);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      for (let k = 0; k < 6; k++) {
+        h.controls.target.set(cx, 0, -cy);
+        h.camera.position.set(cx, 24, -cy + 2);
+        h.controls.update();
+        h.camera.updateMatrixWorld();
+        await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      }
+      const cv = document.querySelector('[data-wt=root] canvas')!, r = cv.getBoundingClientRect();
+      const inside = ps.filter(p => {
+        const v = new T.Vector3(p.x, 0.3, -p.y).project(h.camera);
+        const x = r.left + (v.x + 1) / 2 * r.width, y = r.top + (1 - v.y) / 2 * r.height;
+        return x > r.left + 440 && x < r.right - 360 && y > r.top + 100 && y < r.bottom - 120;
+      }).length;
+      const from: [number, number] = [r.left + 440, r.top + 100], to: [number, number] = [r.right - 360, r.bottom - 120];
+      return { from, to, inside, onCanvas: document.elementFromPoint(from[0], from[1]) === cv };
+    });
+    expect(frame.onCanvas, 'the frame starts on the canvas').toBe(true);
+    expect(frame.inside, 'boxes of Level 1 inside the frame').toBeGreaterThan(0);
+    await page.keyboard.down('Alt');
+    await page.mouse.move(frame.from[0], frame.from[1]);
+    await page.mouse.down();
+    await page.mouse.move((frame.from[0] + frame.to[0]) / 2, (frame.from[1] + frame.to[1]) / 2, { steps: 4 });
+    await expect(page.locator('[data-wt=box-frame]')).toBeVisible();
+    await page.mouse.move(frame.to[0], frame.to[1], { steps: 4 });
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    await expect.poll(() => page.evaluate(() => window.__host!.furniture!.selected!().length)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.__host!.controls.enabled)).toBe(true);
+    // a box added (selected with its card), then its kind changed on the card (a question first when what stands on it
+    // changes), the 3ds Max outlines, a kind's palette open, Move mode on, add mode on
+    const added = await page.evaluate(() => {
+      const F = window.__host!.furniture!, off = window.__host!.model.offset ?? [0, 0];
+      const s = F.pieces().find(p => p.floor === 'L1' && p.kind === 'seat')!;
+      return F.addBox!({ floor: 'L1', x: s.x + off[0] + 1, y: s.y + off[1], kind: 'seat' });
+    });
+    expect(added).toMatch(/^L1-seat-9\d\d$/);
+    const card = page.locator('[data-wt=box-card]');
+    await expect(card.locator('[data-wt=box-id]')).toHaveText(added!);
+    await card.locator('[data-wt=box-kind-select]').selectOption('table');
+    if (await card.locator('[data-wt=box-support-ok]').isVisible()) await card.locator('[data-wt=box-support-ok]').click();
+    await expect(card.locator('[data-wt=box-kind]')).toHaveText('Table / desk');
+    await page.evaluate(() => {
+      const F = window.__host!.furniture!, off = window.__host!.model.offset ?? [0, 0];
+      F.preview!(F.pieces().filter(p => p.floor === 'L1').slice(0, 12).map(p => ({ floor: p.floor, x: p.x + off[0] + 0.3, y: p.y + off[1], rot: p.rot, w: p.w, d: p.d })));
+    });
+    await page.locator('[data-wt=furniture-row][data-kind="seat"] [data-wt=kind-swatch]').click();
+    await expect(page.locator('[data-wt=kind-palette]')).toBeVisible();
+    expect(await page.evaluate(() => window.__host!.furniture!.moveMode!(true))).toBe(true);
+    await page.locator('[data-wt=furniture-add]').click();
+    await expect(page.locator('[data-wt=box-add-hint]')).toBeVisible();
+    expect(await page.evaluate(() => Object.keys(window.__walkthrough!.viewer.getFurnitureEdits!()).sort())).toEqual(expect.arrayContaining(['addedBoxes', 'lastAdded']));
+    const gone = await page.evaluate(() => {
+      const w = window.__walkthrough!;
+      window.__wtvMount!.unmount();
+      return { gpu: w.gpu(), live: w.live() };
+    });
+    expect(gone, `unmount ${i + 1}`).toMatchObject({ gpu: { geometries: 0, textures: 0 }, live: 0 });
+    expect(await state(page, containerId), `after unmount ${i + 1}`).toEqual(baseline);
+  }
+  expect(warnings).toEqual([]);
+  expect(errors).toEqual([]);
+});

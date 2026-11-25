@@ -24,7 +24,7 @@ from test_offline import BUILT_TEMPLATE, compare_with_node, missing, parse_page
 from test_seed import copy_prototype_files
 from test_u5_builds import bank_for, save_settings, start
 from upkit import FakeJobRunner
-from walkthrough_api import piece_edits
+from walkthrough_api import max_send_block, piece_edits
 from walkthrough_api.jsonio import dumps_compact, dumps_pretty, loads_strict
 from walkthrough_api.seed.build import SeedError, seed
 from walkthrough_api.store.base import NewProject, StoreError, VersionDraft
@@ -91,6 +91,15 @@ def max_calls(script: bytes, prefix: str) -> list[tuple[int, str, str]]:
             parts = line.decode('utf-8').split('"')
             out.append((i, parts[3], parts[5]))
     return out
+
+
+def with_send(script: bytes, data: Path, project_id: str, n: int) -> bytes:
+    """Step BE (docs/boxes/BE-DESIGN.md BE-5.2 B, BE-11.3; docs/contract-issues/BE2.md): every 3ds Max download of a
+    version with furniture is the stored script with the Send to walkthrough additions, constant for the version: every
+    stored line kept, in order, plus the known additions (max_send_block, tested in test_be_max_send_block.py)."""
+    v = read_json(vdir(data, project_id, n) / 'version.json')
+    return max_send_block.add_send(script, model_of(data, project_id, n)['maxPrefix'], project_id, n, v['modelSha1'],
+                                   v['stamp'])
 
 
 def add_piece(model: dict, src: str, new_id: str, **change: Any) -> dict:
@@ -165,11 +174,17 @@ def test_invalid_piece_edits(client: TestClient) -> None:
     err(client.put(HEIGHTS, json={'heights': {'spaceship': 600}, 'pieceEdits': {'zz': REMOVED}}), 422, 'invalid_heights')
     # a malformed edit is FastAPI's own 422 (HTTPValidationError): a value that is not exactly a boolean, an unknown field
     # (a later step's client: refused, never silently dropped), a value that is not an object
-    for bad in ({'L1-table-001': {'removed': 'yes'}}, {'L1-table-001': {'removed': 1}}, {'L1-table-001': {'kind': 'seat'}},
-                {'L1-table-001': {'removed': True, 'kind': 'seat'}}, {'L1-table-001': True}, {'L1-table-001': None}, [],
+    # (step BE, docs/contract-issues/BE2.md: `kind` is a field of PieceEdit now, so the unknown field is `colour`)
+    for bad in ({'L1-table-001': {'removed': 'yes'}}, {'L1-table-001': {'removed': 1}}, {'L1-table-001': {'colour': 'red'}},
+                {'L1-table-001': {'removed': True, 'colour': 'red'}}, {'L1-table-001': True}, {'L1-table-001': None}, [],
                 'all'):
         r = client.put(HEIGHTS, json={'heights': {}, 'pieceEdits': bad})
         assert r.status_code == 422 and 'detail' in r.json(), bad
+    # step BE: in a body of step BE (one of the five new keys sent; a body with pieceEdits alone sets and clears `removed`
+    # only, BE-7.1) a kind that is not a kind of the version is refused, as the record's own fault
+    e = err(client.put(HEIGHTS, json={'heights': {}, 'pieceEdits': {'L1-table-001': {'kind': 'spaceship'}},
+                                      'kindEdits': {}}), 422, 'invalid_furniture_edits')
+    assert e['details']['count'] == 1 and 'spaceship' in e['details']['problems'][0]
     assert client.get(HEIGHTS).json()['revision'] == 0                       # nothing was saved
 
 
@@ -191,7 +206,8 @@ def test_an_odd_file_is_read_leniently_everywhere(client: TestClient, data_copy:
     model = model_of(data_copy, 'bank-sampeng', 2)
     path = vdir(data_copy, 'bank-sampeng', 2) / 'overrides.json'
     path.write_bytes(dumps_pretty({'format': 'walkthrough-overrides/1', 'heights': {}, 'pieceEdits': {
-        'L1-table-001': {'removed': True, 'kind': 'seat'},          # a later step's field beside it: the edit counts
+        # a later step's field beside it: the edit counts (step BE: `kind` is a field now, so the later one is `colour`)
+        'L1-table-001': {'removed': True, 'colour': 'red'},
         'L9-ghost-001': {'removed': True},                          # no such piece
         'L2-seat-003': {'removed': 'yes'}, 'L2-seat-004': 7, 'L2-seat-005': None, 'L2-seat-006': {'removed': False}},
         'revision': 5, 'updatedAt': '2026-11-16T09:12:03Z'}))
@@ -213,7 +229,7 @@ def test_an_odd_file_is_read_leniently_everywhere(client: TestClient, data_copy:
         path.write_bytes(dumps_pretty({'format': 'walkthrough-overrides/1', 'heights': {}, 'pieceEdits': value,
                                        'revision': 9, 'updatedAt': '2026-11-16T09:12:04Z'}))
         assert client.get(HEIGHTS).json()['pieceEdits'] == {}
-        assert client.get(MAX).content == stored
+        assert client.get(MAX).content == with_send(stored, data_copy, 'bank-sampeng', 2)    # step BE: B always
 
 
 # ---------------------------------------------------------------------------------------------------- the CSV
@@ -284,25 +300,38 @@ def test_every_model_piece_has_exactly_one_max_line(seeded: Path) -> None:
     assert {'BB', 'PS', 'HL'} <= set(prefixes)
 
 
-def test_max_script_without_deletions_is_the_stored_file(client: TestClient) -> None:
+def test_max_script_without_deletions_is_the_stored_file(client: TestClient, data_copy: Path) -> None:
+    """Changed on purpose by step BE (docs/boxes/BE-DESIGN.md BE-11.3; docs/contract-issues/BE2.md): the download of a
+    version with furniture is the stored file with the Send additions (B, constant: no FileResponse any more, so no etag
+    or last-modified), and a heights-only save changes it on purpose: the spinners start at the saved heights."""
     stored = (PROTOTYPES / 'bank_test' / 'Bangkok_Bank_Sampeng.ms').read_bytes()
-    keys = ('content-type', 'content-disposition', 'content-length', 'etag', 'last-modified')
+    base = with_send(stored, data_copy, 'bank-sampeng', 2)
+    keys = ('content-type', 'content-disposition', 'content-length')
 
     def get() -> dict:
         r = client.get(MAX)
-        assert r.status_code == 200 and r.content == stored
-        return {k: r.headers[k] for k in keys}                                 # a FileResponse: etag and last-modified
+        assert r.status_code == 200 and r.content == base
+        return {k: r.headers[k] for k in keys}
     first = get()
-    assert client.put(HEIGHTS, json={'heights': {'table': 600}}).status_code == 200     # heights only: the same file
-    assert get() == first
+    assert client.put(HEIGHTS, json={'heights': {'table': 600}}).status_code == 200     # heights only: the spinner
+    ms = client.get(MAX).content
+    spinner = next(x for x in base.split(b'\r\n') if x.startswith(b'        spinner fh') and b'"Table / desk:"' in x)
+    assert ms.split(b'\r\n')[2] == b'-- Walkthrough furniture edits: the window starts at 1 height saved in the app.'
+    assert ms.split(b'\r\n')[:2] + ms.split(b'\r\n')[3:] == base.replace(spinner, spinner.replace(b', 750]', b', 600]')
+                                                                          ).split(b'\r\n')
     assert client.put(HEIGHTS, json={'heights': {}, 'pieceEdits': edits('L2-seat-003')}).status_code == 200
-    assert client.get(MAX).content != stored
+    assert client.get(MAX).content != base
     assert client.put(HEIGHTS, json={'heights': {}, 'pieceEdits': {}}).status_code == 200  # Restore all
     assert get() == first
 
 
 def test_max_script_with_deletions(client: TestClient, data_copy: Path) -> None:
-    stored = (vdir(data_copy, 'bank-sampeng', 2) / 'downloads' / 'Bangkok_Bank_Sampeng.ms').read_bytes()
+    # step BE (BE-11.3, docs/contract-issues/BE2.md): the filter works on the stored script with the Send additions, and
+    # the saved table height is the spinner's start value; the rest is BX's pin as it was
+    plain = (vdir(data_copy, 'bank-sampeng', 2) / 'downloads' / 'Bangkok_Bank_Sampeng.ms').read_bytes()
+    stored = with_send(plain, data_copy, 'bank-sampeng', 2)
+    spinner = next(x for x in stored.split(b'\r\n') if x.startswith(b'        spinner fh') and b'"Table / desk:"' in x)
+    stored = stored.replace(spinner, spinner.replace(b', 750]', b', 600]'))
     before = client.get(MAX)
     r = client.put(HEIGHTS, json={'heights': {'table': 600}, 'pieceEdits': edits('L1-table-001', 'L2-seat-003')})
     removed = list(r.json()['pieceEdits'])
@@ -351,7 +380,8 @@ def test_every_box_deleted(client: TestClient, data_copy: Path) -> None:
     assert csv == golden_minus(golden, ids) == golden.split(b'\r\n')[0] + b'\r\n' and csv.startswith(BOM)
     stored = (vdir(data_copy, 'hotel-lobby', 1) / 'downloads' / 'Hotel_Lobby.ms').read_bytes()
     ms = client.get(f'{url}/downloads/max-script').content
-    assert b'fn HL_furnAll =\r\n(\r\n)\r\n' in ms and not max_calls(ms, 'HL')                  # an empty body
+    # an empty body but for step BE's mark line (BE-5.2 B.2; BE-11.3, docs/contract-issues/BE2.md)
+    assert b'fn HL_furnAll =\r\n(\r\n    HL_wtMarkAll()\r\n)\r\n' in ms and not max_calls(ms, 'HL')
     names = [name for _, name, _ in max_calls(stored, 'HL')]
     assert ms.split(b'\r\n')[2].decode() == ('-- 159 furniture boxes deleted in the walkthrough app are left out: '
                                              + ', '.join(names[:30]) + ', and 129 more')

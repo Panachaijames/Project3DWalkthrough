@@ -107,3 +107,21 @@ describe('step BX: the deleted boxes in the project', () => {
     expect(toViewerProject(odd, model, null).pieceEdits).toEqual({ c: R });
   });
 });
+
+describe('step BE: every furniture edit in the project', () => {
+  const R = { removed: true } as const;
+  const ADDED = { id: 'L1-seat-901', floor: 'L1', kind: 'seat', x: 7.1, y: -2, rot: 0, w: 0.6, d: 0.6, by: 'app' as const };
+  it('the saved record (each key only when not empty); an unsent record wins as a whole', () => {
+    const m = createMockApi();
+    const model = readJson(m.source('bank-sampeng', 2)!.model);
+    m.setSaved('bank-sampeng', 2, {}, { 'L1-seat-004': { name: 'Mollie' } }, { kindEdits: { seat: { label: 'Stool' } }, addedBoxes: [ADDED] });
+    const detail = m.version('bank-sampeng', 2)!;
+    const p = toViewerProject(detail, model, null);
+    expect([p.pieceEdits, p.kindEdits, p.addedBoxes, p.lastAdded]).toEqual([{ 'L1-seat-004': { name: 'Mollie' } }, { seat: { label: 'Stool' } }, [ADDED], { 'L1-seat': 901 }]);
+    expect(p).not.toHaveProperty('addedKinds');
+    expect(p).not.toHaveProperty('maxScenes');
+    // the unsent record of this browser: its piece edits and its five keys (a key it lacks is none, not the saved one)
+    const u = toViewerProject(detail, model, null, null, { a: R }, { addedKinds: [] });
+    expect([u.pieceEdits, u.kindEdits, u.addedBoxes]).toEqual([{ a: R }, undefined, undefined]);
+  });
+});

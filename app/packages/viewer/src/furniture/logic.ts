@@ -3,9 +3,10 @@
 // the contract (furniture/README.md); for hand-made and older files it does what furniture_boxes.js did (DESIGN.md 5.6):
 // a piece whose kind or floor is unknown is left out, a piece whose `on` names no piece stands on its kind's base.
 import type {
-  BuiltModel, CsvField, FixedDecimals, FurnitureCsv, FurnitureKind, FurniturePiece, HeightMap, ParseTypedHeight, StopsWalk,
-  UndersideMm, WholeMm,
+  BuiltModel, CsvField, EffectiveFurniture, FixedDecimals, FurnitureCsv, FurnitureKind, FurniturePiece, HeightMap, ParseTypedHeight,
+  StopsWalk, UndersideMm, WholeMm,
 } from '../contracts';
+import { effectiveFurniture } from './effective';
 
 /** The height box takes 10 - 5000 whole mm (furniture/README.md; the Max spinner has the same range). */
 export const MIN_H = 10;
@@ -126,8 +127,13 @@ const csvText = (v: unknown): unknown => {
  * columns never change. `removed` (docs/boxes/DESIGN.md 4): the rows of those ids, the deleted boxes, are left out; the
  * supports' lookup stays the whole list, and the closure (closeRemoved) means no other row changes. None or an empty set:
  * the text is byte for byte as without it.
+ * Step BE (docs/boxes/BE-DESIGN.md BE-5.1): with `edits`, the rows are the derived view's live boxes (effective.ts, with
+ * `heights` as the record's saved heights; `removed` then comes from edits.pieceEdits and the argument is not read), and a
+ * trailing `name` column appears only when a live box has a name (effectiveCsv). Edits holding deletions only give the
+ * text of the `removed` form byte for byte.
  */
-export const furnitureCsv: FurnitureCsv = (model, heights, removed) => {
+export const furnitureCsv: FurnitureCsv = (model, heights, removed, edits) => {
+  if (edits !== undefined) return effectiveCsv(model, effectiveFurniture(model, { ...edits, heights }));
   const data = furnitureData(model), off = model.offset ?? [0, 0];
   const height = heightFn(data, heights), base = baseFn(data);
   const lines = csvOrder(model, data).filter(d => !removed?.has(d.id)).map(d => {
@@ -140,6 +146,30 @@ export const furnitureCsv: FurnitureCsv = (model, heights, removed) => {
   });
   return [CSV_COLUMNS.join(','), ...lines].join('\r\n') + '\r\n';
 };
+
+/**
+ * The family list of a derived view (BE-5.1; rule R10 of test/fixtures/furniture/effective.cases.json, the API's
+ * furniture_csv with edits): one row per live piece in the view's order; the 18 columns, and a trailing `name` column only
+ * when some live piece has a name ('' for the others); kind_label the derived label; height_mm the derived height;
+ * base_mm the support's kind base + its height when `on` is set, else the kind's base; x_m, y_m the drawing frame; merged
+ * = n; the text columns (name too) pass the formula guard, then RFC 4180 quoting; CRLF after every row.
+ */
+export function effectiveCsv(model: BuiltModel, view: EffectiveFurniture): string {
+  const off = model.offset ?? [0, 0];
+  const by = new Map(view.kinds.map(k => [k.key, k])), ids = new Map(view.pieces.map(p => [p.id, p]));
+  const live = view.pieces.filter(p => !p.removed), named = live.some(p => !!p.name);
+  const header = named ? [...CSV_COLUMNS, 'name'] : [...CSV_COLUMNS];
+  const lines = live.map(p => {
+    const k = by.get(p.kind)!, s = p.on ? ids.get(p.on) : undefined, sk = s ? by.get(s.kind) : undefined;
+    const base = sk ? sk.base + wholeMm(sk.height) : k.base;
+    const row: unknown[] = [csvText(p.id), csvText(p.floor), csvText(p.kind), csvText(k.label), csvText(p.family), csvText(p.block),
+      csvText(p.layer), csvText(p.handle), fixedDecimals(p.x + off[0], 3), fixedDecimals(p.y + off[1], 3), wholeMm(p.w * 1000),
+      wholeMm(p.d * 1000), wholeMm(k.height), wholeMm(base), fixedDecimals(p.rot, 1), csvText(p.on ?? ''), p.n === undefined ? 1 : p.n, csvText(p.note ?? '')];
+    if (named) row.push(csvText(p.name ?? ''));
+    return row.map(csvField).join(',');
+  });
+  return [header.join(','), ...lines].join('\r\n') + '\r\n';
+}
 
 /** The CSV file name: `<photoName>_furniture_list.csv`, anything but word characters, '.' and '-' as '-'. */
 export function csvFileName(photoName: string): string {

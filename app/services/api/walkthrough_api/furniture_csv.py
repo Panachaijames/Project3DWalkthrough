@@ -17,6 +17,13 @@ field of the four seeded projects starts that way: their CSVs are byte for byte 
 Deleted boxes (step BX, docs/boxes/DESIGN.md 4): `removed` (the live removed ids, piece_edits.live) leaves those rows
 out; the support lookup still sees every piece, and the removed set is closed (what stands on a removed piece is
 removed too), so every other row's base_mm and on_top_of are unchanged. None or empty: the exact old path.
+
+Box editing (step BE, docs/boxes/BE-DESIGN.md BE-5.1): `derived_csv_text` writes the list from the derived view
+(furniture_edits.effective: re-kinded, renamed, moved, following and added boxes), one row per live box in the list's
+order, byte for byte the viewer's furnitureCsv on every case of effective.cases.json (rule R10); a trailing `name`
+column only when a live box has a name (the formula guard covers it), so a list without names keeps its 18 columns.
+`record_csv_bytes` is the download: a record holding nothing beyond deletions takes the exact old path above, so its
+bytes are today's (the goldens).
 """
 from __future__ import annotations
 
@@ -96,3 +103,54 @@ def csv_bytes(model: Mapping[str, Any], heights: Mapping[str, float] | None = No
 def file_name(model: Mapping[str, Any]) -> str:
     """`<photoName>_furniture_list.csv` (DESIGN.md 13)."""
     return f'{model["photoName"]}_furniture_list.csv'
+
+
+# ---------------------------------------------------------------------------------------------------- step BE (BE-5.1)
+NAME_COLUMN = 'name'
+
+
+def derived_csv_text(model: Mapping[str, Any], view: Mapping[str, Any]) -> str:
+    """The list of a derived view (furniture_edits.effective; rule R10 of effective.cases.json), no BOM: one row per live
+    piece in the view's order; kind_label, height_mm and base_mm from the derived kinds (base_mm = the support's kind's
+    base + its height when the piece stands on one); x_m, y_m in the drawing frame; an added box has empty block, layer
+    and dxf_handle, merged 0 and its note ('added by hand', 'added in 3ds Max (copy of <id>)'); the trailing `name`
+    column only when some live piece has a name ('' for the others)."""
+    off = model.get('offset') or [0, 0]
+    by = {k['key']: k for k in view['kinds']}
+    ids = {p['id']: p for p in view['pieces']}
+    rows = [p for p in view['pieces'] if not p.get('removed')]
+    named = any(p.get('name') for p in rows)
+    cols = (*CSV_COLUMNS, NAME_COLUMN) if named else CSV_COLUMNS
+    text_at = tuple(c in TEXT_COLUMNS or c == NAME_COLUMN for c in cols)
+    lines = [','.join(cols)]
+    for p in rows:
+        k = by[p['kind']]
+        if p['on']:
+            s = by[ids[p['on']]['kind']]
+            base = s['base'] + whole(s['height'])
+        else:
+            base = k['base']
+        row = [p['id'], p['floor'], p['kind'], k['label'], p['family'], p['block'], p['layer'], p['handle'],
+               fixed(p['x'] + off[0], 3), fixed(p['y'] + off[1], 3), whole(p['w'] * 1000), whole(p['d'] * 1000),
+               whole(k['height']), whole(base), fixed(p['rot'], 1), p['on'] or '', p['n'], p['note'] or '']
+        if named:
+            row.append(p.get('name') or '')
+        lines.append(','.join(field(guard(v) if text else v) for v, text in zip(row, text_at, strict=True)))
+    return '\r\n'.join(lines) + '\r\n'
+
+
+def record_csv_bytes(model: Mapping[str, Any], record: Mapping[str, Any] | None) -> bytes:
+    """The download with the saved record (heights and furniture edits, as stored: read through furniture_edits.live).
+    Nothing beyond deletions: the exact old path (csv_bytes with the removed ids), so the bytes are today's; else the
+    derived view's list. A model without furniture: ValueError."""
+    from . import furniture_edits                                   # noqa: PLC0415 (furniture_edits imports the API's errors)
+    if not model.get('furniture'):
+        raise ValueError('the model has no furniture')
+    rec = record or {}
+    heights = rec.get('heights') if isinstance(rec.get('heights'), Mapping) else None
+    live = furniture_edits.live(model, rec)
+    if furniture_edits.deletions_only(live):
+        removed = {pid for pid, e in live['pieceEdits'].items() if e.get('removed') is True}
+        return csv_bytes(model, heights or None, removed=removed or None)
+    view = furniture_edits.effective(model, {**live, 'heights': heights or {}})
+    return BOM + derived_csv_text(model, view).encode('utf-8')

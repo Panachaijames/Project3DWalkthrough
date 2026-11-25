@@ -349,9 +349,30 @@ def carry_into(old_model: Mapping[str, Any], old_edits: Any, new_model: Mapping[
     return result.edits(new_model), carried_record(from_version, result)
 
 
+#: Step BE (docs/boxes/BE-DESIGN.md BE-4): the carry's own reasons. A box's kind that the new version does not have; an
+#: added box whose floor's stack is gone; and the added boxes that ARE kept but should be checked ("kept: ..."): its
+#: floor's level changed, the drawing moved on its floor, a drawn box of its kind stands in its place.
+WHY_KIND_GONE = 'kind gone'
+WHY_NO_FLOOR = 'no floor of its stack'
+WHY_KEPT_DRAWING_MOVED = 'kept: the drawing moved'
+_WHY_KEPT_LEVEL = re.compile(r'kept: level (-?[0-9]+\.[0-9]+) -> (-?[0-9]+\.[0-9]+)')
+_WHY_KEPT_NEAR = re.compile(r'kept: near (\S+)')
+
+
+def why_kept_level(old: float, new: float) -> str:
+    return f'kept: level {old:.3f} -> {new:.3f}'
+
+
+def why_kept_near(pid: str) -> str:
+    return f'kept: near {pid}'
+
+
 def reason_text(why: Any) -> str:
     """The staff app's words for a not-carried row's `why` ('not found in the new drawing', 'its floor changed', ...);
-    an unknown `why` (a later step's) is shown as it is, a missing one as 'not found in the new drawing'."""
+    an unknown `why` (a later step's) is shown as it is, a missing one as 'not found in the new drawing'. Step BE's
+    reasons too: 'its kind is gone', 'no floor of its stack is left', and for an added box that was kept but should be
+    checked: 'kept; its floor's level changed from 3.70 to 3.90 m: check it', 'kept; the drawing moved there: check its
+    place', 'kept; L1-seat-004 of the new drawing stands in its place: check it'."""
     if why == WHY_NO_MATCH or not isinstance(why, str) or not why:
         return 'not found in the new drawing'
     if why == WHY_FLOOR_CHANGED:
@@ -362,16 +383,30 @@ def reason_text(why: Any) -> str:
         return f'{m.group(1)} boxes in the new drawing stand in its place'
     if m := _WHY_OLD_MATCHES.fullmatch(why):
         return f'its box in the new drawing matches {m.group(1)} old boxes'
+    if why == WHY_KIND_GONE:
+        return 'its kind is gone'
+    if why == WHY_NO_FLOOR:
+        return 'no floor of its stack is left'
+    if why == WHY_KEPT_DRAWING_MOVED:
+        return 'kept; the drawing moved there: check its place'
+    if m := _WHY_KEPT_LEVEL.fullmatch(why):
+        return f"kept; its floor's level changed from {float(m.group(1)):.2f} to {float(m.group(2)):.2f} m: check it"
+    if m := _WHY_KEPT_NEAR.fullmatch(why):
+        return f'kept; {m.group(1)} of the new drawing stands in its place: check it'
     return why
+
+
+#: NotCarriedBox.what's words (step BE): the edits of a row that did not carry ('added': an added box)
+WHAT_WORDS = ('kind', 'name', 'place', 'added')
 
 
 class Note(NamedTuple):
     """The version detail's `carriedEdits`: `boxes` one {kind, family, floor, reason[, newId]} per row (the record's
-    order: the old CSV order)."""
+    order: the old CSV order); step BE's rows also [what, edit, candidate] when the record has them."""
 
     from_version: int
     count: int
-    boxes: list[dict[str, str]]
+    boxes: list[dict[str, Any]]
 
 
 def _text(v: Any, fallback: str = '?') -> str:
@@ -387,14 +422,23 @@ def carried_note(record: Any) -> Note | None:
     src, rows = record.get('from'), record.get('notCarried')
     if not isinstance(src, int) or isinstance(src, bool) or src < 1 or not isinstance(rows, list) or not rows:
         return None
-    boxes: list[dict[str, str]] = []
+    boxes: list[dict[str, Any]] = []
     for r in rows:
         if not isinstance(r, Mapping):
             continue
-        box = {'kind': _text(r.get('kindLabel'), _text(r.get('kind'))), 'family': _text(r.get('family'), ''),
-               'floor': _text(r.get('floorName'), _text(r.get('floor'))), 'reason': reason_text(r.get('why'))}
+        box: dict[str, Any] = {'kind': _text(r.get('kindLabel'), _text(r.get('kind'))), 'family': _text(r.get('family'), ''),
+                               'floor': _text(r.get('floorName'), _text(r.get('floor'))), 'reason': reason_text(r.get('why'))}
         if isinstance(r.get('newId'), str) and r['newId']:
             box['newId'] = r['newId']
+        # step BE (BE-4): which edits did not carry, the edit as saved, the box "Apply my edit to it" would take; read
+        # leniently (an odd member is left out)
+        what = r.get('what')
+        if isinstance(what, list) and what and all(w in WHAT_WORDS for w in what):
+            box['what'] = list(what)
+            if isinstance(r.get('edit'), Mapping):
+                box['edit'] = dict(r['edit'])
+        if isinstance(r.get('candidate'), str) and r['candidate']:
+            box['candidate'] = r['candidate']
         boxes.append(box)
     return Note(src, len(rows), boxes)
 

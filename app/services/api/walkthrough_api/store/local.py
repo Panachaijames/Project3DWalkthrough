@@ -342,24 +342,34 @@ class LocalStore(DraftFiles):
 
     def write_overrides(self, project_id: str, n: int, heights: dict[str, int],
                         if_revision: int | None = None,
-                        piece_edits: Mapping[str, Any] | None = None) -> HeightOverridesFile:
+                        piece_edits: Mapping[str, Any] | None = None,
+                        edits: Mapping[str, Any] | None = None) -> HeightOverridesFile:
         """Replaces the saved map (revision + 1, atomic); the project's updatedAt follows a later save. With `if_revision`
         (the request's If-Match), RevisionConflict unless the saved heights are at that revision now (0: none saved).
 
         `piece_edits` (step BX, docs/boxes/DESIGN.md 3.1): None keeps the saved edits as they are; a map replaces them,
-        each entry that removes its piece written by hand as {"removed": true} (so a later optional field is never written
-        as null) and any other dropped. An empty map is no `pieceEdits` key at all. The caller (the PUT) has already
-        checked, closed and ordered the map against the model; the store does not know the model."""
+        each entry written by hand (so an optional field is never written as null): `removed` only when exactly true and,
+        since step BE (docs/boxes/BE-DESIGN.md BE-3), `kind`, `name` and `place` (x, y, rot, w, d and `floor` only when
+        given); an entry with nothing left is dropped. An empty map is no `pieceEdits` key at all.
+
+        `edits` (step BE): None keeps the five keys kindEdits, addedKinds, addedBoxes, lastAdded, maxScenes as they are
+        saved; a mapping of those JSON names replaces all five (a key missing or empty: absent). The caller (the PUT, the
+        carry) has already checked, closed and ordered the record against the model (furniture_edits.canonical / live);
+        the store does not know the model."""
         with self.exclusive():
             old = self.read_overrides(project_id, n)
             if if_revision is not None and (old.revision if old else 0) != if_revision:
                 raise RevisionConflict(if_revision, old)
             if piece_edits is None:
-                edits = dict(old.piece_edits) if old is not None and old.piece_edits else None
+                pieces = dict(old.piece_edits) if old is not None and old.piece_edits else None
             else:
-                edits = {str(pid): {'removed': True} for pid, edit in piece_edits.items() if _removes(edit)} or None
+                pieces = {str(pid): entry for pid, edit in piece_edits.items() if (entry := piece_entry(edit))} or None
+            if edits is None:
+                five = {f: getattr(old, f) for f in _FIVE.values()} if old is not None else {}
+            else:
+                five = {f: (json_copy(edits.get(k)) or None) for k, f in _FIVE.items()}
             record = HeightOverridesFile(format=OVERRIDES_FORMAT, heights={k: int(v) for k, v in heights.items()},
-                                         piece_edits=edits, revision=(old.revision if old else 0) + 1,
+                                         piece_edits=pieces, **five, revision=(old.revision if old else 0) + 1,
                                          updated_at=iso_utc())
             path = self.version_dir(project_id, n) / 'overrides.json'
             atomic_write_bytes(path, dumps_pretty(record.to_json()))
@@ -478,7 +488,12 @@ class LocalStore(DraftFiles):
         Step BX (docs/boxes/DESIGN.md 5.1): with `carry_overrides_from`, the old version's deleted boxes carry too, by
         fingerprint and one-to-one, never by bare id (piece_edits.carry); overrides.json (revision 1) is written when the
         carried heights or the carried edits are not empty, and source/carried-edits.json whenever the old version had
-        edits (the name is reserved: a draft's own source file of that name is refused)."""
+        edits (the name is reserved: a draft's own source file of that name is refused).
+
+        Step BE (docs/boxes/BE-DESIGN.md BE-4): the carry runs whenever the old record holds any edit (pieceEdits,
+        kindEdits, addedKinds or addedBoxes; furniture_edits.carry): kinds, names and places of the same boxes, the boxes
+        added by hand (kept on their floor), the kinds they use, the counter; overrides.json is written when the heights
+        or any carried part is not empty."""
         from .. import piece_edits                                    # noqa: PLC0415 (it imports the API's errors)
         from ..checks import validate_presentation, validate_replay   # noqa: PLC0415 (checks imports the seed's helpers)
         from ..seed.build import ms_stamp, version_record             # noqa: PLC0415
@@ -541,15 +556,20 @@ class LocalStore(DraftFiles):
                 if draft.carry_overrides_from is not None:
                     old = self.read_overrides(project_id, draft.carry_overrides_from)
                     carried = carry_heights(old.heights if old else {}, model)
-                    edits: dict[str, Any] = {}
-                    if old is not None and old.piece_edits:
-                        found = self.carry_piece_edits(project_id, draft.carry_overrides_from, old.piece_edits, model)
+                    parts: dict[str, Any] = {}
+                    # step BE (BE-4): the carry runs whenever the old record holds any edit (deleted, re-kinded, named,
+                    # moved or added boxes, kinds), not only deletions
+                    if old is not None and any(getattr(old, f) for f in _EDIT_FIELDS):
+                        found = self.carry_furniture_edits(project_id, draft.carry_overrides_from, old, model)
                         if found is not None:
-                            edits, record_of_carry = found
+                            parts, record_of_carry = found
                             self._place(dumps_pretty(record_of_carry), staging / 'source' / piece_edits.CARRIED_FILE)
-                    if carried or edits:
+                    heights = {**carried, **(parts.get('heights') or {})}
+                    # written when a height or an edit carried (the counter alone is no edit: BX writes no file then)
+                    if heights or any(parts.get(k) for k in ('pieceEdits', 'kindEdits', 'addedKinds', 'addedBoxes')):
                         (staging / 'overrides.json').write_bytes(dumps_pretty(HeightOverridesFile(
-                            format=OVERRIDES_FORMAT, heights=carried, piece_edits=edits or None, revision=1,
+                            format=OVERRIDES_FORMAT, heights=heights, piece_edits=parts.get('pieceEdits') or None,
+                            **{f: (json_copy(parts.get(k)) or None) for k, f in _FIVE.items()}, revision=1,
                             updated_at=now).to_json()))
                 self.commit_version(project_id, n, staging, keep=())
             except BaseException:
@@ -566,16 +586,31 @@ class LocalStore(DraftFiles):
         checked against its modelSha1, as every route checks it (a model changed on disk: StoreError)."""
         from .. import piece_edits                                    # noqa: PLC0415 (it imports the API's errors)
 
+        return piece_edits.carry_into(self.stored_model(project_id, n), saved, new_model, n)
+
+    def carry_furniture_edits(self, project_id: str, n: int, saved: HeightOverridesFile,
+                              new_model: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        """Version n's saved furniture record carried into `new_model` (step BE, docs/boxes/BE-DESIGN.md BE-4;
+        furniture_edits.carry): (the new record's parts with the heights its carried added kinds bring, the
+        carried-edits.json record), or None when version n's record holds no live edit. BX's result exactly for a record
+        of deletions only."""
+        from .. import furniture_edits                                # noqa: PLC0415 (it imports the API's errors)
+
+        record = {'pieceEdits': saved.piece_edits, **{k: getattr(saved, f) for k, f in _FIVE.items()}}
+        return furniture_edits.carry(self.stored_model(project_id, n), record, new_model, n, saved.heights)
+
+    def stored_model(self, project_id: str, n: int) -> Any:
+        """Version n's model.json, parsed strictly and checked against its modelSha1 (a model changed on disk:
+        StoreError)."""
         version = self.get_version(project_id, n)
         path = self.version_dir(project_id, n) / 'model.json'
         raw = self.read_json_bytes(project_id, n, 'model.json')
         if sha1_hex(raw) != version.model_sha1:
             raise StoreError(f'{self.rel(path)} does not match the modelSha1 of its version.json (changed on disk?)')
         try:
-            old_model = loads_strict(raw)
+            return loads_strict(raw)
         except JsonError as exc:
             raise StoreError(f'{self.rel(path)} is not strict JSON: {exc}') from exc
-        return piece_edits.carry_into(old_model, saved, new_model, n)
 
     # ------------------------------------------------------------------------------------------------ deleting (DEL.md)
     def delete_version(self, project_id: str, n: int,
@@ -683,3 +718,48 @@ def _removes(edit: Any) -> bool:
     if isinstance(edit, Mapping):
         return edit.get('removed') is True
     return getattr(edit, 'removed', None) is True
+
+
+#: step BE's five record keys: JSON name -> HeightOverridesFile attribute
+_FIVE = {'kindEdits': 'kind_edits', 'addedKinds': 'added_kinds', 'addedBoxes': 'added_boxes', 'lastAdded': 'last_added',
+         'maxScenes': 'max_scenes'}
+#: the record fields that are edits: the carry runs when any of them is not empty (BE-4's gate)
+_EDIT_FIELDS = ('piece_edits', 'kind_edits', 'added_kinds', 'added_boxes')
+_PLACE = ('x', 'y', 'rot', 'w', 'd')
+
+
+def _member(edit: Any, name: str) -> Any:
+    return edit.get(name) if isinstance(edit, Mapping) else getattr(edit, name, None)
+
+
+def piece_entry(edit: Any) -> dict[str, Any] | None:
+    """One pieceEdits entry as written (a JSON object or the API's PieceEdit; step BX, extended by step BE): `removed`
+    only when exactly true, `kind` and `name` when texts, `place` {x, y, rot, w, d[, floor]} when it has its five numbers;
+    never a null. None when nothing is left."""
+    out: dict[str, Any] = {}
+    if _removes(edit):
+        out['removed'] = True
+    for name in ('kind', 'name'):
+        v = _member(edit, name)
+        if isinstance(v, str) and v:
+            out[name] = v
+    pl = _member(edit, 'place')
+    if pl is not None:
+        nums = {k: _member(pl, k) for k in _PLACE}
+        if all(isinstance(v, int | float) and not isinstance(v, bool) for v in nums.values()):
+            place = {k: float(v) for k, v in nums.items()}
+            floor = _member(pl, 'floor')
+            if isinstance(floor, str) and floor:
+                place['floor'] = floor
+            out['place'] = place
+    return out or None
+
+
+def json_copy(v: Any) -> Any:
+    """A plain JSON copy (dicts, lists, texts, numbers, booleans) of a record member, so a caller's later change cannot
+    reach the stored record."""
+    if isinstance(v, Mapping):
+        return {str(k): json_copy(x) for k, x in v.items()}
+    if isinstance(v, list | tuple):
+        return [json_copy(x) for x in v]
+    return v

@@ -7,6 +7,8 @@
 //   pointer + 14 / 18 px, kept inside the root (all screen maths root-relative). The pick itself is pick.ts's.
 //   With editBoxes (docs/boxes/DESIGN.md 2.2, 2.3): a last line "Click to select", the pointer cursor while the pointer
 //   rests on a box that a click would select, and no label while the box card is open. Without it, exactly as before.
+//   Step BE (BE-2.4, BE-9.3): a box's name (staff's) comes first, in bold, above its kind; the label reads the derived
+//   piece (its size, floor and support now); in add mode (add.ts) the cursor is a crosshair off the boxes.
 import type { ViewerContext } from '../contracts';
 import { clear, el } from '../ui/dom';
 import type { Picker } from './pick';
@@ -22,7 +24,7 @@ export function installHover(ctx: ViewerContext, st: FurnitureState, pick: Picke
   ctx.ui.root.append(tip);
   let pending: { x: number; y: number } | null = null, timer = 0;
   const mode = () => ctx.modes.mode;
-  const cursor = (on: boolean) => { if (st.editBoxes) ctx.canvas.style.cursor = on ? 'pointer' : ''; };
+  const cursor = (on: boolean) => { if (st.editBoxes) ctx.canvas.style.cursor = on ? 'pointer' : st.select?.adding() ? 'crosshair' : ''; };
   const hide = () => { pending = null; tip.style.display = 'none'; cursor(false); };
 
   function hover() {
@@ -34,9 +36,10 @@ export function installHover(ctx: ViewerContext, st: FurnitureState, pick: Picke
     const selectable = !!p && !!st.select?.selectable();
     cursor(selectable);
     if (!p || st.select?.cardOpen()) { tip.style.display = 'none'; return; }
-    const d = p.d, h = p.kind.height / 1000, z0 = p.z0mm / 1000;
+    const d = p.e, h = p.kind.height / 1000, z0 = p.z0mm / 1000;
     const kept = st.keepDoorways() && p.kind.blocks && p.approach.length > 0;   // it would stop you, but the doorway it stands in front of is kept clear
     clear(tip);
+    if (d.name) tip.append(el('b', { wt: 'furniture-tip-name', text: d.name }), el('br'));   // staff's name first (untrusted: text)
     tip.append(
       el('b', { text: p.kind.label }), el('br'), d.family, el('br'),
       el('span', { text: `${d.w.toFixed(2)} × ${d.d.toFixed(2)} × ${h.toFixed(2)} m${z0 > 0 ? ', from ' + z0.toFixed(2) + ' m' : ''} · ${p.fl.name || d.floor}` }),

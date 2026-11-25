@@ -17,6 +17,11 @@ model), the kept `pieceEdits` are re-mapped by piece_edits.carry (fingerprint, o
 (revision + 1) and source/carried-edits.json is written, in the commit phase under the store's lock, before any folder is
 swapped; one log line per version. With the model unchanged the file is kept as it is (and an earlier carried-edits.json
 with it). --reset-overrides drops the edits with the heights.
+
+Box editing (step BE, docs/boxes/BE-DESIGN.md BE-4): the re-map runs for any furniture edit (kinds, names, places, added
+boxes and kinds, not only deletions) through furniture_edits.carry, and rebuilds the whole record (the heights as they
+were but for those of added kinds that did not carry; maxScenes is never carried); a record of deletions only gives BX's
+result and log line exactly.
 """
 from __future__ import annotations
 
@@ -29,7 +34,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from .. import builtmodel, piece_edits
+from .. import builtmodel, furniture_edits, piece_edits
 from ..checks import validate_presentation, validate_replay
 from ..jsonio import JsonError, dumps_compact, dumps_pretty, iso_utc, loads_strict, media_type_of, sha1_hex
 from ..store.base import (OVERRIDES_FORMAT, PROJECT_FORMAT, VERSION_FORMAT, HeightOverridesFile, ProjectMeta,
@@ -294,25 +299,44 @@ def remap_piece_edits(store: LocalStore, b: Built) -> str | None:
         old = HeightOverridesFile.model_validate(loads_strict(kept.read_bytes()))
     except (OSError, ValueError, ValidationError):
         return None                                            # none saved, or a broken file: kept as it is (as before)
-    if not old.piece_edits:
+    # step BE (docs/boxes/BE-DESIGN.md BE-4): any furniture edit, not only deletions, is re-mapped
+    if not any(getattr(old, f) for f in ('piece_edits', 'kind_edits', 'added_kinds', 'added_boxes')):
         return None
     try:
         old_model = loads_strict((target / 'model.json').read_bytes())
     except (OSError, JsonError) as exc:
-        raise SeedError(f'{name}: its model changed and it has deleted furniture boxes, but its old model.json cannot be '
-                        f'read to re-map them ({exc}); nothing was changed (--reset-overrides drops them)') from exc
-    found = piece_edits.carry_into(old_model, old.piece_edits, b.model, b.source.version)
-    edits, record = found if found is not None else ({}, None)
+        raise SeedError(f'{name}: its model changed and it has furniture edits (deleted, moved or added boxes), but its '
+                        f'old model.json cannot be read to re-map them ({exc}); nothing was changed (--reset-overrides '
+                        f'drops them)') from exc
+    saved = {'pieceEdits': old.piece_edits, 'kindEdits': old.kind_edits, 'addedKinds': old.added_kinds,
+             'addedBoxes': old.added_boxes, 'lastAdded': old.last_added, 'maxScenes': old.max_scenes}
+    found = furniture_edits.carry(old_model, saved, b.model, b.source.version, old.heights)
+    parts, record = found if found is not None else (furniture_edits.empty_record(), None)
+    # the heights as they were, but for the saved height of an added kind that did not carry (no carried box uses it):
+    # it goes with its kind, as in a new version's carry (BE-4), since the PUT refuses a height of a kind the version
+    # does not have (a tab handed it could never save again). A record of deletions only has no added kind: as before.
+    gone = {a.get('key') for a in old.added_kinds or [] if isinstance(a, dict)} - \
+        {k['key'] for k in furniture_edits.derived_kinds(b.model, parts)}
+    heights = {k: v for k, v in old.heights.items() if k not in gone}
+    # the whole record rebuilt: those heights, every carried part (maxScenes is never carried: a changed model needs a
+    # new build of the scene), revision + 1
     (b.staging / 'overrides.json').write_bytes(dumps_pretty(HeightOverridesFile(
-        format=OVERRIDES_FORMAT, heights=dict(old.heights), piece_edits=edits or None, revision=old.revision + 1,
-        updated_at=iso_utc()).to_json()))
+        format=OVERRIDES_FORMAT, heights=heights, piece_edits=parts['pieceEdits'] or None,
+        kind_edits=parts['kindEdits'] or None, added_kinds=parts['addedKinds'] or None,
+        added_boxes=parts['addedBoxes'] or None, last_added=parts['lastAdded'] or None,
+        revision=old.revision + 1, updated_at=iso_utc()).to_json()))
     if record is None:
         return f'{name}: the model changed; its saved piece edits named no deleted box of the old model: dropped'
     (b.staging / 'source').mkdir(exist_ok=True)
     (b.staging / 'source' / piece_edits.CARRIED_FILE).write_bytes(dumps_pretty(record))
     tops, cascaded, missed = len(record['carried']), len(record['cascaded']), len(record['notCarried'])
-    return (f'{name}: the model changed: deleted furniture boxes re-mapped, {tops} carried, {cascaded} with them, '
-            f'{missed} not carried (source/{piece_edits.CARRIED_FILE})')
+    if furniture_edits.deletions_only(furniture_edits.live(old_model, saved)):
+        return (f'{name}: the model changed: deleted furniture boxes re-mapped, {tops} carried, {cascaded} with them, '
+                f'{missed} not carried (source/{piece_edits.CARRIED_FILE})')
+    edited = sum(1 for e in parts['pieceEdits'].values() if set(e) - {'removed'})
+    return (f'{name}: the model changed: furniture edits re-mapped, {tops} deletions carried, {cascaded} with them, '
+            f'{edited} boxes keep their kind, name or place, {len(parts["addedBoxes"])} added boxes kept, {missed} not '
+            f'carried (source/{piece_edits.CARRIED_FILE})')
 
 
 def seed(protos: Path, data: Path, *, force: bool = False, reset_overrides: bool = False,

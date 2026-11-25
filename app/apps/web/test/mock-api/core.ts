@@ -18,6 +18,14 @@
 // `pieceEdits` ({} when none). The downloads leave them out: the CSV is its golden without their rows, the Max script the
 // stored file without their furnBox lines and with the API's line-3 comment (piece_edits.filter_max_script), the offline
 // stand-in's overrides carry them (absent when none, as the store's file).
+// Step BE (docs/boxes/BE-DESIGN.md BE-3, BE-7; the staff-app step BE3): every furniture edit is kept with the heights
+// (mock-api/edits.ts: the PUT's shape, its checks, 422 invalid_furniture_edits, the body rule of an older tab, the
+// normalised record; every answer carries pieceEdits and the five other keys when not empty; heights of added kinds are
+// taken); the 3ds Max download is the stored script with the Send to walkthrough additions B (BE-5.2 B, mirrored from
+// services/api/walkthrough_api/max_send_block.py, whose MAXScript template it reads) and then BX's filter for deleted
+// boxes; with any other edit (or a saved height, which the API's script carries in its spinners) the CSV and the 3ds Max
+// script have no golden here (500 mock_no_golden: the API's max_edits.py and the derived view are BE2's); the offline
+// stand-in carries the whole record; POST .../furniture-max-send answers with mock-api/maxSend.ts's simple reader.
 import type {
   AssetInfo,
   HeightOverrides,
@@ -28,14 +36,22 @@ import type {
   VersionDetail,
   VersionSummary,
 } from '../../src/api/generated/types.gen';
-import type { BuiltModel, HeightMap, PieceEditMap } from '../../../../packages/viewer/src/contracts';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { BuiltModel, FurnitureEdits, HeightMap, PieceEditMap } from '../../../../packages/viewer/src/contracts';
 import { createUploadMock, type UploadMock } from './builds';
-import { MOCK_VERSIONS, readBytes, readJson, sha1, type MockVersionSource } from './fixtures';
+import { beyondDeletions, checkPut, kindKeys, MORE_KEYS, shapeProblem, type MockRecord } from './edits';
+import { APP_DIR, MOCK_VERSIONS, readBytes, readJson, sha1, type MockVersionSource } from './fixtures';
+import { readMaxSendMock } from './maxSend';
 import { error, file, json, JSON_TYPE, noContent, type MockRequest, type MockResponse } from './http';
 
 export type { MockRequest, MockResponse } from './http';
 
-interface SavedHeights { heights: HeightMap; pieceEdits: PieceEditMap; revision: number; updatedAt: string | null }
+interface SavedHeights {
+  heights: HeightMap; pieceEdits: PieceEditMap; revision: number; updatedAt: string | null;
+  /** Step BE: the five other members of the record (each absent when empty). */
+  more: Omit<MockRecord, 'pieceEdits'>;
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -88,6 +104,44 @@ export function filterMaxScript(script: Buffer, prefix: string, removed: readonl
   return Buffer.from(kept.join('\n'), 'latin1');
 }
 
+/**
+ * The Send to walkthrough additions B (BE-5.2 B): the stored script with the API's four insertions, from the MAXScript
+ * template of services/api/walkthrough_api/max_send_block.py (read once; SEND_BLOCK, the anchors and the lines are the same
+ * as there); null when an anchor is not there exactly once (the API answers 500 store_error then).
+ */
+export function addSend(script: Buffer, prefix: string, project: string, version: number, modelSha1: string, stamp: string): Buffer | null {
+  const t = sendTemplate();
+  const text = script.toString('latin1');
+  if (!text.endsWith('\r\n')) return null;
+  const lines = text.slice(0, -2).split('\r\n');
+  const one = (line: string) => { const at = lines.flatMap((x, i) => (x === line ? [i] : [])); return at.length === 1 ? at[0]! : -1; };
+  if (lines.some(x => x.startsWith(`fn ${prefix}_wtSend`) || x.startsWith(`global ${prefix}_wtInfo`))) return null;
+  const fnAt = one(`fn ${prefix}_furnAll =`);
+  if (fnAt < 0 || lines[fnAt + 1] !== '(') return null;
+  const closeAt = lines.findIndex((x, i) => i > fnAt + 1 && x === ')');
+  const fapAt = one(t.fap);
+  const dialogAt = one(`createDialog ${prefix}_UI`);
+  if (closeAt < 0 || fapAt < 0 || dialogAt < 1 || lines[dialogAt - 1] !== ')' || !(fnAt < closeAt && closeAt < fapAt && fapAt < dialogAt - 1)) return null;
+  const info = `#("${project}", ${version}, "${modelSha1}", "${stamp}")`;
+  const block = t.block.replaceAll('__WTINFO__', info).replaceAll('__PX__', prefix).split('\n');
+  const out = [...lines.slice(0, fnAt), ...block, ...lines.slice(fnAt, closeAt), t.mark.replaceAll('__PX__', prefix), ...lines.slice(closeAt, fapAt + 1),
+    t.button, ...lines.slice(fapAt + 1, dialogAt - 1), t.handler.replaceAll('__PX__', prefix), ...lines.slice(dialogAt - 1)];
+  return Buffer.from(out.join('\r\n') + '\r\n', 'latin1');
+}
+
+let templateCache: { block: string; mark: string; button: string; handler: string; fap: string } | null = null;
+/** max_send_block.py's SEND_BLOCK and its four lines, read from the API's source (Python raw strings, read as they are). */
+function sendTemplate() {
+  if (templateCache) return templateCache;
+  const py = readFileSync(path.join(APP_DIR, 'services', 'api', 'walkthrough_api', 'max_send_block.py'), 'utf8').replace(/\r\n/g, '\n');
+  const block = /\nSEND_BLOCK = r'''([\s\S]*?)'''\n/.exec(py)?.[1];
+  const line = (name: string) => new RegExp(`\\n${name} = '([^'\\n]*)'\\n`).exec(py)?.[1];
+  const [mark, button, handler, fap] = [line('MARK_LINE'), line('BUTTON_LINE'), line('HANDLER_LINE'), line('FAP_LINE')];
+  if (!block || !mark || !button || !handler || !fap) throw new Error('mock API: max_send_block.py has no SEND_BLOCK or anchor lines');
+  templateCache = { block, mark, button, handler, fap };
+  return templateCache;
+}
+
 /** The CSV without the rows of the removed ids (the golden minus rows: the other rows do not change, BX 4). */
 export function csvWithout(csv: Buffer, removed: readonly string[]): Buffer {
   if (!removed.length) return csv;
@@ -102,8 +156,12 @@ export interface MockApi {
   readonly requests: MockRequest[];
   /** The saved heights (and deleted boxes) of a version (a copy). */
   saved(projectId: string, version: number): HeightOverrides;
-  /** Sets the saved heights directly (as if saved earlier); with `pieceEdits`, the deleted boxes too (closed, ordered). */
-  setSaved(projectId: string, version: number, heights: HeightMap, pieceEdits?: PieceEditMap): void;
+  /**
+   * Sets the saved heights directly (as if saved earlier); with `pieceEdits`, the deleted boxes too (closed, ordered);
+   * step BE: with `more`, the five other members (normalised as a PUT would; `pieceEdits` may then hold kinds, names
+   * and places too).
+   */
+  setSaved(projectId: string, version: number, heights: HeightMap, pieceEdits?: PieceEditMap, more?: Omit<FurnitureEdits, 'pieceEdits'>): void;
   /** Projects as the list returns them (newest first). */
   list(): ProjectSummary[];
   project(projectId: string): ProjectDetail | null;
@@ -147,10 +205,19 @@ export function createMockApi(): MockApi {
   const allVersions = () => everyVersion().filter(v => !deletedVersions.has(keyOf(v.projectId, v.version)));
   const source = (id: string, n: number) => allVersions().find(v => v.projectId === id && v.version === n) ?? null;
   const versionsOf = (id: string) => allVersions().filter(v => v.projectId === id).sort((a, b) => a.version - b.version);
-  const savedOf = (id: string, n: number): SavedHeights => saved.get(keyOf(id, n)) ?? { heights: {}, pieceEdits: {}, revision: 0, updatedAt: null };
+  const savedOf = (id: string, n: number): SavedHeights => saved.get(keyOf(id, n)) ?? { heights: {}, pieceEdits: {}, more: {}, revision: 0, updatedAt: null };
+  const recordOf = (sv: SavedHeights): MockRecord => ({ ...(Object.keys(sv.pieceEdits).length ? { pieceEdits: sv.pieceEdits } : {}), ...sv.more });
   const overridesOf = (id: string, n: number): HeightOverrides => {
     const s = savedOf(id, n);
-    return { heights: { ...s.heights }, pieceEdits: JSON.parse(JSON.stringify(s.pieceEdits)) as PieceEditMap, revision: s.revision, updatedAt: s.updatedAt };
+    return {
+      heights: { ...s.heights }, pieceEdits: JSON.parse(JSON.stringify(s.pieceEdits)) as PieceEditMap,
+      ...(JSON.parse(JSON.stringify(s.more)) as Omit<MockRecord, 'pieceEdits'>), revision: s.revision, updatedAt: s.updatedAt,
+    };
+  };
+  /** Stores a checked record (the pieceEdits map always there, {} when none; the five each when not empty). */
+  const store = (id: string, n: number, heights: HeightMap, r: MockRecord, revision: number, updatedAt: string | null) => {
+    const { pieceEdits = {}, ...more } = r;
+    saved.set(keyOf(id, n), { heights, pieceEdits, more, revision, updatedAt });
   };
 
   function versionSummary(s: MockVersionSource): VersionSummary {
@@ -253,20 +320,13 @@ export function createMockApi(): MockApi {
     if (!heights || typeof heights !== 'object' || Array.isArray(heights)) {
       return json(422, { detail: [{ loc: ['body', 'heights'], msg: 'Field required', type: 'missing' }] });
     }
-    // step BX: the deleted boxes, as the request model reads them (left out or null: the saved ones stay)
-    const rawEdits = (parsed as { pieceEdits?: unknown }).pieceEdits;
-    if (rawEdits !== undefined && rawEdits !== null) {
-      if (!isObj(rawEdits)) return json(422, { detail: [{ loc: ['body', 'pieceEdits'], msg: 'Input should be a valid dictionary', type: 'dict_type' }] });
-      for (const [id, e] of Object.entries(rawEdits)) {
-        if (!isObj(e)) return json(422, { detail: [{ loc: ['body', 'pieceEdits', id], msg: 'Input should be a valid dictionary or instance of PieceEdit', type: 'model_type' }] });
-        const extra = Object.keys(e).find(k => k !== 'removed');
-        if (extra) return json(422, { detail: [{ loc: ['body', 'pieceEdits', id, extra], msg: 'Extra inputs are not permitted', type: 'extra_forbidden' }] });
-        if (e.removed !== undefined && e.removed !== null && typeof e.removed !== 'boolean') {
-          return json(422, { detail: [{ loc: ['body', 'pieceEdits', id, 'removed'], msg: 'Input should be a valid boolean', type: 'bool_type' }] });
-        }
-      }
-    }
-    const kinds = new Map((m.furnitureKinds ?? []).map(k => [k.key, Math.floor(k.height + 0.5)]));
+    // step BX / BE: the furniture edits, as the request model reads them (left out or null: the saved ones stay)
+    const shape = shapeProblem(parsed as Record<string, unknown>);
+    if (shape) return json(422, { detail: [shape] });
+    const prev = savedOf(s.projectId, s.version);
+    const checked = checkPut(m, recordOf(prev), parsed as Record<string, unknown>);
+    // heights: kinds of the model, or (step BE) of the record's added kinds
+    const kinds = kindKeys(m, checked.record);
     const unknownKinds: string[] = [];
     const outOfRange: string[] = [];
     const out: HeightMap = {};
@@ -279,29 +339,41 @@ export function createMockApi(): MockApi {
       return error(422, 'invalid_heights', 'Every key must be a furniture kind of the model and every value a whole number of mm, 10 - 5000.',
         { unknownKinds, outOfRange });
     }
-    const prev = savedOf(s.projectId, s.version);
-    let pieceEdits = prev.pieceEdits;
-    if (isObj(rawEdits)) {
-      const ids = new Set((m.furniture ?? []).map(p => p.id));
-      const unknown = Object.keys(rawEdits).filter(id => !ids.has(id)).sort();
-      if (unknown.length) {
-        const shown = unknown.slice(0, 20);
-        return error(422, 'invalid_piece_edits', `not a furniture piece of the model: ${shown.join(', ')}${unknown.length > 20 ? ` and ${unknown.length - 20} more` : ''}`,
-          { unknownIds: shown, count: unknown.length });
-      }
-      pieceEdits = closedEdits(m, Object.entries(rawEdits).filter(([, e]) => isObj(e) && e.removed === true).map(([id]) => id));
+    if (checked.unknownIds.length) {
+      const shown = checked.unknownIds.slice(0, 20);
+      return error(422, 'invalid_piece_edits', `not a furniture piece of the model: ${shown.join(', ')}${checked.unknownIds.length > 20 ? ` and ${checked.unknownIds.length - 20} more` : ''}`,
+        { unknownIds: shown, count: checked.unknownIds.length });
+    }
+    if (checked.problems.length) {
+      return error(422, 'invalid_furniture_edits', `The furniture edits are not valid: ${checked.problems[0]}${checked.problems.length > 1 ? ` and ${checked.problems.length - 1} more` : ''}`,
+        { problems: checked.problems.slice(0, 20), count: checked.problems.length });
     }
     const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-    saved.set(keyOf(s.projectId, s.version), { heights: out, pieceEdits, revision: prev.revision + 1, updatedAt: now });
+    store(s.projectId, s.version, out, checked.record, prev.revision + 1, now);
     updated.set(s.projectId, now);
     return json(200, overridesOf(s.projectId, s.version));
+  }
+
+  /** POST .../furniture-max-send (step BE): the mock's simple reader over the version's saved record. */
+  function maxSend(s: MockVersionSource, body: string | null | undefined): MockResponse {
+    const m = modelOf(s);
+    if (!(m.furniture ?? []).length) return error(404, 'no_furniture', 'This version has no furniture.');
+    let parsed: unknown;
+    try { parsed = JSON.parse(body ?? ''); } catch { return json(422, { detail: [{ loc: ['body'], msg: 'JSON decode error', type: 'json_invalid' }] }); }
+    const sv = savedOf(s.projectId, s.version);
+    const sendVersion = (v: MockVersionSource) => ({ version: v.version, model: modelOf(v), modelSha1: sha1(readBytes(v.model)) });
+    return readMaxSendMock({
+      projectId: s.projectId, page: sendVersion(s), versions: versionsOf(s.projectId).map(sendVersion), record: recordOf(sv),
+      heights: { ...sv.heights }, revision: sv.revision, body: parsed,
+    });
   }
 
   function csv(s: MockVersionSource): MockResponse {
     const m = modelOf(s);
     if (!s.csv || !(m.furniture ?? []).length) return error(404, 'no_furniture', 'This version has no furniture.');
-    const sv = savedOf(s.projectId, s.version), h = sv.heights, removed = Object.keys(sv.pieceEdits);
+    const sv = savedOf(s.projectId, s.version), h = sv.heights, removed = Object.keys(sv.pieceEdits).filter(id => sv.pieceEdits[id]!.removed);
     const name = `${m.photoName}_furniture_list.csv`;
+    if (beyondDeletions(recordOf(sv))) return error(500, 'mock_no_golden', 'The mock API has no CSV golden for kinds, names, places or added boxes (the API\'s derived view).');
     const same = (a: HeightMap, b: HeightMap) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => b[k] === v);
     if (!Object.keys(h).length) return file(csvWithout(readBytes(s.csv.plain), removed), 'text/csv; charset=utf-8', name);
     if (same(h, s.csv.typedHeights)) return file(csvWithout(readBytes(s.csv.typed), removed), 'text/csv; charset=utf-8', name);
@@ -311,9 +383,19 @@ export function createMockApi(): MockApi {
   function maxScript(s: MockVersionSource): MockResponse {
     if (!s.maxScript) return error(404, 'no_max_script', `Version ${s.version} has no 3ds Max script.`);
     const name = maxScriptName(s.maxScript.name, s.version);
-    const removed = Object.keys(savedOf(s.projectId, s.version).pieceEdits);
-    if (!removed.length) return file(readBytes(s.maxScript.file), 'text/plain; charset=utf-8', name);
-    const filtered = filterMaxScript(readBytes(s.maxScript.file), modelOf(s).maxPrefix, removed);
+    const m = modelOf(s);
+    const stored = readBytes(s.maxScript.file);
+    if (!(m.furniture ?? []).length) return file(stored, 'text/plain; charset=utf-8', name);   // no furniture: as stored
+    // step BE: B, the Send to walkthrough additions, always; then BX's filter (the mock rewrites nothing else: A is the API's)
+    const sv = savedOf(s.projectId, s.version);
+    if (beyondDeletions(recordOf(sv)) || Object.keys(sv.heights).length) {
+      return error(500, 'mock_no_golden', 'The mock API rewrites the 3ds Max script for deleted boxes only (saved heights and the other edits are the API\'s max_edits.py).');
+    }
+    const withSend = addSend(stored, m.maxPrefix, s.projectId, s.version, sha1(readBytes(s.model)), stampOf(s));
+    if (!withSend) return error(500, 'store_error', 'the 3ds Max script does not match its model');
+    const removed = Object.keys(sv.pieceEdits).filter(id => sv.pieceEdits[id]!.removed);
+    if (!removed.length) return file(withSend, 'text/plain; charset=utf-8', name);
+    const filtered = filterMaxScript(withSend, m.maxPrefix, removed);
     if (!filtered) return error(500, 'store_error', 'the 3ds Max script does not match its model');
     return file(filtered, 'text/plain; charset=utf-8', name);
   }
@@ -334,7 +416,7 @@ export function createMockApi(): MockApi {
     };
     const sv = savedOf(s.projectId, s.version);
     const overrides = sv.revision
-      ? { format: 'walkthrough-overrides/1', heights: sv.heights, ...(Object.keys(sv.pieceEdits).length ? { pieceEdits: sv.pieceEdits } : {}), revision: sv.revision, updatedAt: sv.updatedAt }
+      ? { format: 'walkthrough-overrides/1', heights: sv.heights, ...(Object.keys(sv.pieceEdits).length ? { pieceEdits: sv.pieceEdits } : {}), ...sv.more, revision: sv.revision, updatedAt: sv.updatedAt }
       : null;
     const pictures = Object.fromEntries(s.pictures.map(pic => [pic.floor, `data:image/png;base64,${readBytes(pic.file).toString('base64')}`]));
     const payload = `{"format":"walkthrough-offline/1","project":${JSON.stringify(meta)},"version":${JSON.stringify(version)},"model":${readBytes(s.model).toString('utf8')},`
@@ -402,8 +484,9 @@ export function createMockApi(): MockApi {
     if (upload) return upload;
     const [, a, id, b, n, c, d] = parts;
     const heightsRoute = parts.length === 6 && b === 'versions' && c === 'furniture-heights';
+    const sendRoute = parts.length === 6 && b === 'versions' && c === 'furniture-max-send';
     const deleteRoute = a === 'projects' && (parts.length === 3 || (parts.length === 5 && b === 'versions'));
-    if (method !== 'GET' && !(method === 'PUT' && heightsRoute) && !(method === 'DELETE' && deleteRoute)) {
+    if (method !== 'GET' && !(method === 'PUT' && heightsRoute) && !(method === 'POST' && sendRoute) && !(method === 'DELETE' && deleteRoute)) {
       return error(405, 'method_not_allowed', `${method} is not allowed here.`);
     }
     if (a === 'health' && parts.length === 2) return json(200, { status: 'ok', apiVersion: 'mock', projects: projectIds().length });
@@ -450,6 +533,7 @@ export function createMockApi(): MockApi {
       if (!(modelOf(s).furniture ?? []).length) return error(404, 'no_furniture', 'This version has no furniture.');
       return method === 'PUT' ? putHeights(s, req.body) : json(200, overridesOf(id, ver));
     }
+    if (sendRoute) return method === 'POST' ? maxSend(s, req.body) : error(405, 'method_not_allowed', `${method} is not allowed here.`);
     return error(404, 'not_found', `No route ${req.path}.`);
   }
 
@@ -457,11 +541,17 @@ export function createMockApi(): MockApi {
     handle,
     requests,
     saved: (id, n) => overridesOf(id, n),
-    setSaved: (id, n, heights, pieceEdits) => {
+    setSaved: (id, n, heights, pieceEdits, more) => {
       const prev = savedOf(id, n);
       const s = source(id, n);
+      if (more && s) {                                 // step BE: the whole record, normalised as a PUT would (a throw: a test's mistake)
+        const r = checkPut(modelOf(s), {}, { pieceEdits: pieceEdits ?? {}, ...Object.fromEntries(MORE_KEYS.map(k => [k, more[k] ?? (k === 'addedKinds' || k === 'addedBoxes' ? [] : {})])) });
+        if (r.problems.length || r.unknownIds.length) throw new Error(`mock setSaved: ${[...r.problems, ...r.unknownIds].join('; ')}`);
+        store(id, n, { ...heights }, r.record, prev.revision + 1, new Date().toISOString());
+        return;
+      }
       const edits = pieceEdits && s ? closedEdits(modelOf(s), Object.keys(pieceEdits).filter(k => pieceEdits[k]?.removed === true)) : prev.pieceEdits;
-      saved.set(keyOf(id, n), { heights: { ...heights }, pieceEdits: edits, revision: prev.revision + 1, updatedAt: new Date().toISOString() });
+      saved.set(keyOf(id, n), { heights: { ...heights }, pieceEdits: edits, more: prev.more, revision: prev.revision + 1, updatedAt: new Date().toISOString() });
     },
     list,
     project,

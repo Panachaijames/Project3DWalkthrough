@@ -44,6 +44,15 @@ const key = (code: string, init: KeyboardEventInit = {}) => document.body.dispat
 const undo = () => key('KeyZ', { ctrlKey: true });
 const shown = (e: HTMLElement | null) => !!e && e.style.display !== 'none' && e.isConnected;
 const TABLE = ['L1-table-001', 'L1-computer-001', 'L1-printer-001'];
+/**
+ * BX's members of a 'pieces' or boxeschange event. Step BE (docs/boxes/BE-DESIGN.md BE-6) adds `edits` (every furniture edit)
+ * to both, always sent: BX's exact comparisons read these two members, and bxEvent checks that `edits` holds the same deletions.
+ */
+const bxEvent = (e: { pieceEdits: PieceEditMap; edits?: unknown; source: string }) => {
+  const live = (e.edits as { pieceEdits?: PieceEditMap } | undefined)?.pieceEdits ?? {};
+  expect(Object.keys(live).filter(id => live[id]!.removed === true)).toEqual(Object.keys(e.pieceEdits));
+  return { pieceEdits: e.pieceEdits, source: e.source };
+};
 
 describe('removePiece, restorePiece, restoreAll', () => {
   it('a delete takes the box and what stands on it; the edits map is closed and in the furniture list\'s order', () => {
@@ -87,11 +96,11 @@ describe('removePiece, restorePiece, restoreAll', () => {
     expect(Object.keys(before).length).toBe(5);
     F.restoreAll();
     expect(F.pieceEdits()).toEqual({});
-    expect(pieces.at(-1)).toEqual({ pieceEdits: {}, source: 'restored' });
+    expect(bxEvent(pieces.at(-1)!)).toEqual({ pieceEdits: {}, source: 'restored' });
     undo();
     expect(F.pieceEdits()).toEqual(before);
     expect(Object.keys(F.pieceEdits())).toEqual(Object.keys(before));
-    expect(pieces.at(-1)).toEqual({ pieceEdits: before, source: 'removed' });
+    expect(bxEvent(pieces.at(-1)!)).toEqual({ pieceEdits: before, source: 'removed' });
   });
 
   it('the undo stack lasts the visit: each step undoes exactly its own delete or restore, newest first', () => {
@@ -289,7 +298,7 @@ describe('the API reads', () => {
     expect(boxes.length).toBe(1);
     F.setPieceEdits({ 'L1-table-001': R, 'L9-nothing-001': R, 'L1-seat-003': {}, 'L1-tv-001': 'x' as unknown as { removed: true } });
     expect(F.pieceEdits()).toEqual({ 'L1-computer-001': R, 'L1-printer-001': R, 'L1-table-001': R });     // the seat is back: not in the map
-    expect(pieces.at(-1)).toEqual({ pieceEdits: F.pieceEdits(), source: 'api' });
+    expect(bxEvent(pieces.at(-1)!)).toEqual({ pieceEdits: F.pieceEdits(), source: 'api' });
     expect(boxes.length).toBe(1);                                      // nothing public
     undo();                                                            // the seat's delete is no longer on the stack
     expect(pieces.at(-1)!.source).toBe('api');
@@ -308,7 +317,7 @@ describe('the API reads', () => {
     F.removePiece('L1-seat-001');
     undo();
     F.setPieceEdits({ 'L1-seat-001': R });
-    expect(boxes).toEqual([
+    expect(boxes.map(bxEvent)).toEqual([
       { pieceEdits: { 'L1-computer-001': R, 'L1-printer-001': R, 'L1-table-001': R }, source: 'removed' },
       { pieceEdits: {}, source: 'restored' },
       { pieceEdits: { 'L1-seat-001': R }, source: 'removed' },
@@ -343,7 +352,7 @@ describe('the API reads', () => {
 describe('the legend', () => {
   it('the staff app: live counts in the labels; an emptied kind keeps its row, "(0)" and data-empty; the edit hint under the note', () => {
     const { ctx, F } = staff();
-    expect(q(ctx, '[data-wt=furniture-edit-hint]').textContent).toBe('Orbit: click a box to delete it · Walk: aim at it and press Delete');
+    expect(q(ctx, '[data-wt=furniture-edit-hint]').textContent).toBe('Click a box to edit it · Shift+click: add · Alt+drag: frame · Double-click a kind to rename · Walk: aim, Delete');
     const kids = [...q(ctx, '[data-wt=furniture]').children];
     expect(kids.indexOf(q(ctx, '[data-wt=furniture-edit-hint]'))).toBe(kids.indexOf(q(ctx, '[data-wt=furniture-note]')) + 1);
     expect(q(ctx, '[data-wt=furniture-note]').textContent).toBe('Type a height in mm for each kind. Walk: boxes stop you; Ghost passes through.');
@@ -479,7 +488,7 @@ describe('the line of the deleted boxes and the Restore list', () => {
     q<HTMLButtonElement>(ctx, '[data-wt=boxes-restore-undo]').click();
     expect(F.pieceEdits()).toEqual(before);
     expect(line(ctx).firstElementChild!.textContent).toBe('5 boxes deleted · ');
-    expect(boxes.slice(-2)).toEqual([{ pieceEdits: {}, source: 'restored' }, { pieceEdits: before, source: 'removed' }]);
+    expect(boxes.slice(-2).map(bxEvent)).toEqual([{ pieceEdits: {}, source: 'restored' }, { pieceEdits: before, source: 'removed' }]);
     // again, and then a delete: the line is the count again; a setPieceEdits clears it too
     F.restoreAll();
     expect(line(ctx).firstElementChild!.textContent).toBe('All 5 boxes are back · ');

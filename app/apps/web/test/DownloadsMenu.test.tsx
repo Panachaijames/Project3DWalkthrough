@@ -75,34 +75,35 @@ describe('DownloadsMenu', () => {
     await m.v.unmount();
   });
 
-  it('while heights are saving the CSV and the offline file wait (disabled); the Max script does not', async () => {
+  // step BE (docs/boxes/BE-DESIGN.md BE-11.3, changed on purpose): the 3ds Max script carries the saved heights now (its
+  // spinners start at them), so it waits for a heights save as the CSV and the offline file do (was: "the Max script does not")
+  it('while heights are saving the three files wait (disabled; step BE: the Max script too)', async () => {
     const detail = mock.version('hotel-lobby', 1)!;
     const m = await openMenu({ downloads: detail.downloads, heights: { status: 'saving', reason: null } });
-    for (const key of ['furnitureCsv', 'offlineHtml']) {
+    for (const key of ['maxScript', 'furnitureCsv', 'offlineHtml']) {
       const e = item(key)!;
       expect(e.getAttribute('href'), key).toBeNull();
       expect(e.getAttribute('aria-disabled'), key).toBe('true');
       expect(e.hasAttribute('data-waiting'), key).toBe(true);
       expect(e.getAttribute('title'), key).toBe(HEIGHTS_PENDING_TITLE);
     }
-    expect(item('maxScript')!.getAttribute('href')).toBe(detail.downloads.maxScript!.url);
     // saved: the links come back while the menu stays open
     await m.rerender({ downloads: detail.downloads, heights: { status: 'saved', reason: null } });
+    expect(item('maxScript')!.getAttribute('href')).toBe(detail.downloads.maxScript!.url);
     expect(item('furnitureCsv')!.getAttribute('href')).toBe(detail.downloads.furnitureCsv!.url);
     expect(item('offlineHtml')!.getAttribute('href')).toBe(detail.downloads.offlineHtml.url);
     expect(item('offlineHtml')!.hasAttribute('data-waiting')).toBe(false);
     await m.v.unmount();
   });
-  it('while the heights on screen are not saved (a failed save), the CSV and the offline file say so, disabled (fix step)', async () => {
+  it('while the heights on screen are not saved (a failed save), the three files say so, disabled (fix step; step BE: the Max script too)', async () => {
     const detail = mock.version('hotel-lobby', 1)!;
     const m = await openMenu({ downloads: detail.downloads, heights: { status: 'error', reason: 'the store is busy' } });
-    for (const key of ['furnitureCsv', 'offlineHtml']) {
+    for (const key of ['maxScript', 'furnitureCsv', 'offlineHtml']) {
       const e = item(key)!;
       expect(e.getAttribute('href'), key).toBeNull();
       expect(e.getAttribute('aria-disabled'), key).toBe('true');
       expect(e.getAttribute('title'), key).toBe(heightsNotSavedTitle('the store is busy'));
     }
-    expect(item('maxScript')!.getAttribute('href')).toBe(detail.downloads.maxScript!.url);
     await m.v.unmount();
   });
 

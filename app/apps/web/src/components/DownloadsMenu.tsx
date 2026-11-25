@@ -10,6 +10,10 @@
 // Step BX (docs/boxes/DESIGN.md 4): the three files leave the deleted furniture boxes out. The CSV and the offline file
 // wait for any unsaved furniture change (heights or deleted boxes) as before; the 3ds Max script, which carries no saved
 // heights, waits only while deleted boxes are unsaved (the saver's editsUnsaved), each with its own tooltip.
+// Step BE (docs/boxes/BE-DESIGN.md BE-5.2, BE-8.2): the 3ds Max script carries the saved heights (its spinners start at
+// them) and every furniture edit now, so it waits for any unsaved furniture change as the CSV and the offline file do:
+// with BX's tooltips while furniture edits are unsaved, with the heights' tooltips otherwise (BE-11.3 changes the pins
+// DownloadsMenu.test.tsx:78-89, 103, 105 and pages.test.tsx:360 on purpose).
 import { Download, FileCode, FileSpreadsheet, FileText } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -30,9 +34,9 @@ const ICONS: Record<DownloadKey, ReactNode> = {
   offlineHtml: <FileText aria-hidden="true" />,
 };
 
-/** The downloads made with the saved furniture heights (and deleted boxes). */
-const WITH_HEIGHTS: ReadonlySet<DownloadKey> = new Set<DownloadKey>(['furnitureCsv', 'offlineHtml']);
-/** The download that carries no saved heights but leaves the saved deleted boxes out (step BX): it waits for those only. */
+/** The downloads made with the saved furniture heights and edits (step BE: the 3ds Max script too). */
+const WITH_HEIGHTS: ReadonlySet<DownloadKey> = new Set<DownloadKey>(['maxScript', 'furnitureCsv', 'offlineHtml']);
+/** The download whose tooltip names the unsaved furniture edits when there are some (step BX's own texts). */
 const WITH_EDITS: ReadonlySet<DownloadKey> = new Set<DownloadKey>(['maxScript']);
 
 /** Does the API answer? (The health route; any answer but "none" counts.) */
@@ -48,8 +52,8 @@ export async function apiAnswers(): Promise<boolean> {
 export interface DownloadsMenuProps {
   downloads: VersionDownloads;
   /**
-   * The heights saver's state (null: the version has no furniture). Saving or failed: the CSV and the offline file wait;
-   * with editsUnsaved (deleted boxes not saved yet) the Max script waits too.
+   * The heights saver's state (null: the version has no furniture). Saving or failed: the three files wait (step BE: the
+   * Max script carries the saved heights too); with editsUnsaved the Max script's tooltip names the furniture edits.
    */
   heights?: SaverState | null;
   /** The menu opened (the page sends a debounced heights save now). */
@@ -65,7 +69,7 @@ export function DownloadsMenu({ downloads, heights = null, onOpen, probe = apiAn
     : heights?.status === 'error' ? heightsNotSavedTitle(heights.reason ?? 'unknown error') : null;
   const editsTitle = !heights?.editsUnsaved ? null
     : heights.status === 'error' ? editsNotSavedTitle(heights.reason ?? 'unknown error') : EDITS_PENDING_TITLE;
-  const titleOf = (key: DownloadKey) => (WITH_HEIGHTS.has(key) ? waitTitle : WITH_EDITS.has(key) ? editsTitle : null);
+  const titleOf = (key: DownloadKey) => (WITH_EDITS.has(key) && editsTitle !== null ? editsTitle : WITH_HEIGHTS.has(key) ? waitTitle : null);
   return (
     <DropdownMenu
       modal={false}

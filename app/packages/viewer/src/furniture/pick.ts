@@ -6,6 +6,8 @@
 //   coverOf (review of 17 Nov): the shown floor above a box, in its stack, whose plates or walls hide it from above (a ray
 //   straight down onto the middle of its top, against what pick counts as hiding). In Both floors a Level 1 box restored
 //   from the list stands under Level 2's plate: select.ts then treats it as not shown (no marker drawn through the plate).
+//   Step BE: hitAt (the first thing under a point: a box, a floor plate with the point hit, or a wall: Add box's click),
+//   screenOf (a world point on the root: the Alt frame) and rayAt (the pointer's ray: move.ts, add.ts).
 import { Raycaster, Vector2, Vector3, type Material, type Mesh, type Object3D } from 'three';
 import type {} from 'three-mesh-bvh';
 import type { FloorRecord, ViewerContext } from '../contracts';
@@ -25,7 +27,18 @@ export interface Picker {
    * middle of the box's top, or null. The box's own visibility is not read (a box of a hidden kind is still under it).
    */
   coverOf(p: ItemState): FloorRecord | null;
+  /**
+   * Step BE (BE-2.5): the first thing under a client point among the showing boxes and what hides them: a box, a floor
+   * plate (its floor and the world point hit), a wall, or null (nothing).
+   */
+  hitAt(clientX: number, clientY: number): Hit | null;
+  /** Step BE (BE-9.2): where a world point is on the root (root-relative px), or null behind the camera. */
+  screenOf(world: Vector3): { x: number; y: number } | null;
+  /** The ray through a client point (world), for move.ts and add.ts. */
+  rayAt(clientX: number, clientY: number): Raycaster | null;
 }
+
+export type Hit = { box: ItemState } | { plate: FloorRecord; point: Vector3 } | { wall: true };
 
 /** Drawn now: the object and every parent are visible. */
 export const showing = (obj: Object3D | null): boolean => { for (let n = obj; n; n = n.parent) if (!n.visible) return false; return true; };
@@ -73,10 +86,39 @@ export function makePicker(ctx: ViewerContext, st: FurnitureState): Picker {
     if (!r.width || !r.height) return null;
     return atNdc((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1, Infinity);
   }
+  const free = new Raycaster();
+  /** The ray through a client point, or null when the canvas has no size. */
+  function rayAt(clientX: number, clientY: number): Raycaster | null {
+    const at = rootPoint(clientX, clientY), r = ctx.rectOf(ctx.canvas);
+    if (!r.width || !r.height) return null;
+    ctx.camera.updateMatrixWorld();
+    free.far = Infinity;
+    free.setFromCamera(ndc.set((at.x - r.left) / r.width * 2 - 1, -(at.y - r.top) / r.height * 2 + 1), ctx.camera);
+    return free;
+  }
+  function hitAt(clientX: number, clientY: number): Hit | null {
+    const ray = rayAt(clientX, clientY);
+    if (!ray) return null;
+    const hit = ray.intersectObjects([...st.items.map(p => p.mesh).filter(showing), ...hidesOn(ctx.floors)], false)[0];
+    if (!hit) return null;
+    const box = pieceOf(hit.object);
+    if (box) return { box };
+    const plate = ctx.floors.find(f => f.walkables.includes(hit.object as Mesh));
+    return plate ? { plate, point: hit.point.clone() } : { wall: true };
+  }
+  const v = new Vector3();
+  function screenOf(world: Vector3): { x: number; y: number } | null {
+    ctx.camera.updateMatrixWorld();
+    v.copy(world).applyMatrix4(ctx.camera.matrixWorldInverse);
+    if (v.z >= 0) return null;                                       // behind the camera
+    v.copy(world).project(ctx.camera);
+    const r = ctx.rectOf(ctx.canvas);
+    return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+  }
   return {
     rootPoint, atRoot,
     atClient: (clientX, clientY) => { const at = rootPoint(clientX, clientY); return atRoot(at.x, at.y); },
     atCentre: reach => atNdc(0, 0, reach),
-    coverOf,
+    coverOf, hitAt, screenOf, rayAt,
   };
 }

@@ -3,7 +3,8 @@
 // created 2, live 1, one canvas; the version picker switching the bank between v1 and v2 and disposing the old viewer);
 // heights typed in the viewer saved (PUT seen, `Furniture saved`: step BX, it was `Heights saved`), kept over a reload, in
 // the CSV and the offline downloads;
-// the Max script byte-equal to the seeded file; the offline download opening from disk; failures and Not found; and
+// the Max script the seeded file with the Send to walkthrough additions (step BE; it was byte-equal to the seeded file);
+// the offline download opening from disk; failures and Not found; and
 // (@app-only) the viewer's computed styles under the app's Tailwind.
 //
 // The same file runs at integration (the real API and viewer) and for builder F alone (the mock API and the fake viewer):
@@ -47,11 +48,20 @@ import {
   useApi,
   viewerReady,
 } from '../../apps/web/test/e2e/web-kit';
+import { addSend } from '../../apps/web/test/mock-api/core';
 import { FIXTURES_DIR } from '../../apps/web/test/mock-api/fixtures';
 import { APP_ONLY, TARGET } from './lib/target';
 
 /** The typed golden's heights (fixtures/csv/bank-v2-typed.csv). */
 const TYPED: HeightMap = { table: 600, seat: 300, cabinet: 1000 };
+
+/** Step BE (BE-11.3's replacement check): every line of the stored script is in the download, in the same order. */
+function storedLinesKept(stored: Buffer, got: Buffer): boolean {
+  const want = stored.toString('latin1').split('\r\n'), have = got.toString('latin1').split('\r\n');
+  let i = 0;
+  for (const line of have) if (i < want.length && line === want[i]) i++;
+  return i === want.length && have.length > want.length;
+}
 
 test.skip(TARGET === 'prototype', 'the web specs run against the staff app (E2E_TARGET=app)');
 useApi();
@@ -151,7 +161,7 @@ test('the version picker switches the bank between v2 and v1 and disposes the ol
   expect(await facts(page)).toEqual({ created: 5, live: 1, canvases: 1, roots: 1 });
 });
 
-test('downloads: the Max script is byte-equal to the seeded file; no CSV for a version without furniture', async ({ page, request }, testInfo) => {
+test('downloads: the Max script is the seeded file with the Send to walkthrough additions; no CSV for a version without furniture', async ({ page, request }, testInfo) => {
   const be = backend(request);
   const v2 = await be.version('bank-sampeng', 2);
   await page.goto('/projects/bank-sampeng/v/2');
@@ -159,7 +169,16 @@ test('downloads: the Max script is byte-equal to the seeded file; no CSV for a v
   const ms = await download(page, 'maxScript', testInfo);
   expect(ms.name).toBe('Bangkok_Bank_Sampeng_v2.ms');                      // the version in the name (fix step)
   expect(ms.name).toBe(v2.downloads.maxScript!.fileName);
-  expect(ms.bytes.equals(readFileSync(be.maxScriptFile('bank-sampeng', 2, 'Bangkok_Bank_Sampeng.ms')))).toBe(true);   // the stored file
+  // step BE (docs/boxes/BE-DESIGN.md BE-5.2 B, BE-11.3; BE4 changed this on purpose: it was the stored file byte for byte):
+  // the stored file with B, the Send to walkthrough additions for this version, constant (no revision in them): every
+  // stored line kept, in order, plus the known additions (mock-api/core.ts addSend mirrors max_send_block.add_send)
+  const stored = readFileSync(be.maxScriptFile('bank-sampeng', 2, 'Bangkok_Bank_Sampeng.ms'));
+  const prefix = ((await (await request.get('/api/projects/bank-sampeng/versions/2/model')).json()) as { maxPrefix: string }).maxPrefix;
+  const withSend = addSend(stored, prefix, 'bank-sampeng', 2, v2.modelSha1, v2.stamp);
+  expect(withSend, 'every anchor of the Send additions once in the stored file').not.toBeNull();
+  expect(ms.bytes.equals(withSend!)).toBe(true);
+  expect(storedLinesKept(stored, ms.bytes)).toBe(true);
+  expect(ms.bytes.toString('latin1')).toContain(`${prefix}_wtInfo = #("bank-sampeng", 2, "${v2.modelSha1}", "${v2.stamp}")`);
   // the menu: the version detail's URLs, word-for-word texts
   await page.getByTestId('downloads-menu').click();
   const list = page.getByTestId('downloads-list');
@@ -445,7 +464,9 @@ test('an API that does not answer (the proxy\'s empty 502): said so, downloads o
   await be.resetHeights('bank-sampeng', 2);
 });
 
-test('while a save was refused, the CSV and the offline file wait (they would carry other heights); the Max script does not', async ({ page, request }) => {
+// Step BE (docs/boxes/BE-DESIGN.md BE-8.2, BE-11.3; BE4 changed this on purpose): the 3ds Max script carries the saved
+// heights too now (its spinners start at them), so it waits with the CSV and the offline file; it was a link before.
+test('while a save was refused, the CSV, the offline file and the Max script wait (they would carry other heights); a link again once saved', async ({ page, request }) => {
   const be = backend(request);
   await be.resetHeights('bank-sampeng', 2);
   await page.goto('/projects/bank-sampeng/v/2');
@@ -462,16 +483,18 @@ test('while a save was refused, the CSV and the offline file wait (they would ca
   await expect(statusText(page)).toHaveText('Not saved: overrides.json could not be written (test)');
   await page.getByTestId('downloads-menu').click();
   const list = page.getByTestId('downloads-list');
-  for (const key of ['furnitureCsv', 'offlineHtml']) {
+  for (const key of ['furnitureCsv', 'offlineHtml', 'maxScript']) {
     await expect(list.locator(`[data-download=${key}]`)).toHaveAttribute('data-disabled', '');
     await expect(list.locator(`[data-download=${key}]`)).toHaveAttribute('title', /The furniture changes on screen are not saved \(overrides\.json could not be written \(test\)\)/);
   }
-  await expect(list.locator('[data-download=maxScript]')).not.toHaveAttribute('data-disabled', '');
   await page.keyboard.press('Escape');
   refusing = false;
   await page.getByTestId('heights-retry').click();
   await expect(statusText(page)).toHaveText('Furniture saved');
   expect(await be.saved('bank-sampeng', 2)).toEqual({ table: 600 });
+  await page.getByTestId('downloads-menu').click();
+  for (const key of ['furnitureCsv', 'offlineHtml', 'maxScript']) await expect(list.locator(`[data-download=${key}]`)).not.toHaveAttribute('data-disabled', '');
+  await page.keyboard.press('Escape');
   await be.resetHeights('bank-sampeng', 2);
 });
 
