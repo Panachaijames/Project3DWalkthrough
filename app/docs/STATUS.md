@@ -1,6 +1,85 @@
-# Where the application stands (19 Nov 2026)
+# Where the application stands (25 Nov 2026)
 
-**Newest (17-19 Nov): the door finder's second round is done** and merged into `main` on this laptop: new versions use
+**Newest (24-25 Nov): box editing and the 3ds Max round trip** are built on the branch `box-edit` and checked once; the
+review comes next. Everything is in the section just below. **Restart the app first** (Ctrl+C, then `npm run dev`).
+
+## Added on 25 Nov: box editing and the 3ds Max round trip
+
+**Restart the app first**: in the PowerShell window where it runs, press **Ctrl+C**, then type `npm run dev` again and
+reload the page. (Your app serves this laptop's working copy, which is on the branch `box-edit`: the new work is there,
+not yet merged into `main`.)
+
+**What staff can now do** on a version's page, in **Orbit** (the client's offline file shows the edits but has no edit
+controls):
+
+* **Rename a kind or change its colour** in the furniture legend: double-click the kind's name, type, Enter (an empty
+  name gives the drawing's name back); click its colour square for 30 colours or your own.
+* **Pick several boxes**: click one, **Shift+click** more, or hold **Alt** and drag a frame. The card then says "7 boxes
+  · Chair / stool 5, Table / desk 2" and offers **Move (M)** and **Delete 7 boxes**.
+* **Move boxes to another kind** with the card's kind list, or make a **New kind…** (name and colour) and move them into
+  it in one step. The hotel's seat backs drawn as "Computer / monitor" become one rename.
+* **Name a box** on its card. The name shows on the card and in the tip, in the furniture list and in the 3ds Max
+  object's name (a Thai name keeps the family there; the card says so).
+* **Add a box** where the drawing has none: **Add box** under the legend, then click a floor (600 × 600 mm) or drag its
+  size; then its kind, sides and turn on the card. **Shift** keeps adding; **Esc** stops.
+* **Move and turn** any box: **Move (M)** on the card (or the M key), then drag the box on its floor; **Turn −90°**,
+  **+90°** or type the direction; type its long and short sides in mm; **Back to the drawing** undoes its move. What
+  stands on a table moves with it.
+* **Ctrl+Z** undoes the last edit of the visit, whatever it was (a whole 3ds Max file included). Delete stays as before.
+* **Saved with the version** like the heights; the top bar reads "Furniture saved · 3 boxes deleted · 5 changed · 2
+  added". The **furniture list (CSV)**, the **3ds Max script** and the **client's offline file** follow every edit; the
+  3ds Max script now starts at the saved heights, and its third line says what was edited.
+* **A new version of the drawing keeps the edits** where the same box stands in the same place; boxes added by hand are
+  kept; a box the new drawing also moved is named on the new version's page with a button **Apply my edit to it**.
+* **From 3ds Max…** (in the top bar, beside Downloads): pick the file the 3D team's new button **Send to walkthrough...**
+  wrote. A panel beside the viewer lists what changed (moved, turned, resized, deleted, added, copied, heights per kind,
+  conflicts with the app's own edits), outlines each box, and **Apply** saves it in the same version; the line that
+  follows has **Undo**.
+
+**Try it** (about 15 minutes, on the bank: **Bangkok Bank, Sampeng Branch**, version 2, or your TEST_BANK):
+
+1. Restart (above) and open the version. Choose **Orbit**.
+2. In the legend, double-click **Chair / stool**, type `Seat`, press Enter; click its colour square and pick a colour.
+3. Click a chair, **Shift+click** two more; in the card's kind list choose **New kind…**, name it `Visitor chair`, pick
+   a colour and press **Make**: the three chairs move to it in one step.
+4. Click a desk and type a name on its card.
+5. **Add box**, then click on the floor.
+6. Click a box, press **M**, drag it a little; press **+90°**.
+7. Press **Ctrl+Z** a few times: each edit goes back in turn.
+8. **Downloads**: the furniture list has the new kind's name, a `name` column and the added box; the 3ds Max script's
+   third line lists the edits.
+
+**For the 3D team** (before the 3ds Max part can be called done): the bank's test script is in
+`app/docs/boxes/for-3d-team/` (handed to you on 24 Nov for them). What to try, in plain words for 3ds Max users:
+`app/docs/boxes/FOR_3D_TEAM.md` (about an hour in 3ds Max 2025; please send them this final version too). They send back
+the files the button writes. Nothing of the button has run in 3ds Max yet; their files become the app's tests.
+
+**What is left:**
+
+1. **The review** (four reviewers, then the fixes), as for the earlier rounds.
+2. **The 3D team's run** and the fixes it calls for (a short last step).
+3. **Merging into `main`**, with your OK.
+
+What is not built, and what is not proven yet: `app/docs/boxes/BE-GAPS.md`.
+
+**Your three questions of 24 Nov** were answered as recommended, since you asked for speed: about 122 hours recorded
+in the plan; a 3ds Max file is saved in the same version, with Undo (not as a new version); moving, turning and sizing
+boxes the drawing has is built too. Any of them can still be changed.
+
+**One caution until it is merged:** once you have saved edits beyond deleted boxes and heights (a name, a move, an
+added box, a kind renamed), do not go back to the older app on `main`: it cannot open some of them and would drop others
+when it saves.
+
+**Checked once for the whole milestone (25 Nov):** unit 1498, the builder's 1211 (with its costliest runs), the API's
+870 (also with the real builder), every acceptance step, the eight old versions walk as on 9 Nov, the whole browser suite
+(429) and the viewer harness (86), all passing, but the one check that waits for the 3D team's files. Versions you have
+already saved do not change. One test was corrected on the way (it counted the page's listeners and did not know the new
+editing tools), and two browser checks that failed for reasons outside this work passed when run again. Details:
+`app/docs/contract-issues/BEI.md`.
+
+## Before 25 Nov
+
+**17-19 Nov: the door finder's second round is done** and merged into `main` on this laptop: new versions use
 door finder 2, which reads the 3D team's Revit suite far better (15 of 16 doorways instead of 7), with new Check-step
 cards, adding a door by hand, and the other items under *Added on 18 Nov* below. **Restart the app first** (Ctrl+C, then
 `npm run dev`). The text below that section is the 12 Nov milestone's, kept for the record.

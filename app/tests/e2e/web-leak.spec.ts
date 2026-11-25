@@ -223,7 +223,12 @@ test('10 version switches on one page keep one viewer and one context, and leave
   // furniture/select.ts) adds two window listeners where a version has boxes (keydown: Delete, Ctrl+Z, Escape;
   // pointerdown, capture: arms Delete). The bank's version 2 has 185 boxes, version 1 none (no furniture module there):
   // version 1 is expected with exactly those two fewer, version 2 as opened.
-  const BOX_SELECT = ['window keydown', 'window pointerdown capture'];
+  // Step BE (box editing; fixed by BEI on 25 Nov, docs/contract-issues/BEI.md): three more modules of the same viewer,
+  // there only where a version has boxes, each add window pointermove, pointerup and pointercancel for their drags
+  // (furniture/add.ts: Add box; frame.ts: the Alt frame; move.ts: Move mode), all disposed with the viewer: version 1 has
+  // those nine fewer too.
+  const BOX_DRAG = ['window pointermove', 'window pointerup', 'window pointercancel'];
+  const BOX_SELECT = ['window keydown', 'window pointerdown capture', ...BOX_DRAG, ...BOX_DRAG, ...BOX_DRAG];
   const without = (regs: string[], drop: string[]) => {
     const out = [...regs];
     for (const d of drop) { const at = out.indexOf(d); if (at >= 0) out.splice(at, 1); }
