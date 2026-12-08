@@ -267,10 +267,13 @@ def test_a_stale_if_match_is_412_before_the_checks(client: TestClient) -> None:
     assert 'addedBoxes' not in e['details'] and not nulls(e['details'])
     # a height of a kind the other tab took away: 412 too
     err(client.put(HEIGHTS, json={'heights': {'custom-9': 600}}, headers={'If-Match': '"1"'}), 412, 'revision_conflict')
-    # at the current revision the record is checked: the number was handed out before (422), the height unknown (422)
-    err(client.put(HEIGHTS, json=stale, headers={'If-Match': '"2"'}), 422, 'invalid_furniture_edits')
+    # at the current revision the record is checked: the height unknown (422)
     err(client.put(HEIGHTS, json={'heights': {'custom-9': 600}}, headers={'If-Match': '"2"'}), 422, 'invalid_heights')
     assert client.get(HEIGHTS).json()['revision'] == 2                            # nothing more was saved
+    # the number handed out before: refused without If-Match; with the current one it is taken back (a tab that had
+    # the box: Ctrl+Z after a saved delete; the review BER's decision on BE-GAPS 4 item 1, BE1's way)
+    err(client.put(HEIGHTS, json=stale), 422, 'invalid_furniture_edits')
+    assert client.put(HEIGHTS, json=stale, headers={'If-Match': '"2"'}).status_code == 200
 
 
 def test_an_odd_record_is_read_leniently(client: TestClient, data_copy: Path) -> None:

@@ -49,6 +49,21 @@ def check_template(template: str) -> None:
             raise OfflineTemplateError(f'the offline template has {n} {marker} markers (exactly 1 expected)')
 
 
+#: A word every viewer bundle of step BE (24 Nov 2026) holds: its offline entry passes the record's added boxes on. A
+#: template that holds the viewer (`furnitureKinds`) but not this word was built before step BE (or BX): it would hand a
+#: client a file without the deleted, renamed, moved or added boxes (the review BER, R4-2: the owner's dist/ template of
+#: 12 Nov).
+VIEWER_OF_BOX_EDITING = 'addedBoxes'
+
+
+def check_viewer(template: str) -> None:
+    """The template's viewer can show the furniture record (step BE), else OfflineTemplateError. A template without the
+    viewer's code (the tests' hand-made one) is not judged."""
+    if 'furnitureKinds' in template and VIEWER_OF_BOX_EDITING not in template:
+        raise OfflineTemplateError('the offline template was built before box editing (it would leave out the deleted, '
+                                   'renamed, moved and added boxes)')
+
+
 def assemble(template: str, stamp: str, payload: str) -> str:
     """Markers checked once each, the stamp put in first, then split on the data marker: piece0 + payload + piece1."""
     check_template(template)

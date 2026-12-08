@@ -129,7 +129,9 @@ def put_furniture_heights(project_id: ProjectId, version: VersionNo, body: Heigh
     if touched:
         if body.piece_edits is not None:
             piece_edits.canonical(model, body.piece_edits)                           # 422 invalid_piece_edits (BX's ids)
-        rec = furniture_edits.canonical(model, record, views.record_json(old))      # 422 invalid_furniture_edits
+        # 422 invalid_furniture_edits; with a current If-Match an added id or custom key the saved record once held is
+        # taken back under its own number (the review BER, BE-GAPS 4 item 1: Ctrl+Z after a saved delete)
+        rec = furniture_edits.canonical(model, record, views.record_json(old), reuse=expected is not None)
         pieces = rec['pieceEdits']
         five = {k: rec[k] for k in furniture_edits.NEW_KEYS}
     try:

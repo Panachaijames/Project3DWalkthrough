@@ -50,7 +50,7 @@ import {
 } from '@/lib/format';
 import { applyEditTo, countEdits, furnitureEditsOf, sameFurnitureEdits } from '@/lib/furnitureEdits';
 import { readUnsent, sameEdits, sameHeights } from '@/lib/heightsOutbox';
-import { changeCount, inverse, proposedEdits, proposedHeights } from '@/lib/maxSend';
+import { changeCount, fileState, inverse, proposedEdits, proposedHeights, swapHeights } from '@/lib/maxSend';
 import { checkProjectId, checkVersion, fetchOrCached, loadOr404 } from '@/lib/routeData';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { useHeightsSaver } from '@/lib/useHeightsSaver';
@@ -208,7 +208,9 @@ export function ProjectVersionPage() {
   const onPieceEditsChange = (pieceEdits: PieceEditMap, edits?: FurnitureEdits) => {
     if (edits) saver.changeEdits(pieceEdits, edits); else saver.changeEdits(pieceEdits);
     const v = viewerRef.current;
-    countBoxes(edits ?? (v && !v.disposed ? viewerEdits(v) : { pieceEdits }));
+    const now = edits ?? (v && !v.disposed ? viewerEdits(v) : { pieceEdits });
+    countBoxes(now);
+    followApplied(now);
   };
 
   // Heights saved elsewhere (another tab, another person) while this tab has nothing unsaved: taken over on focus, and
@@ -274,6 +276,23 @@ export function ProjectVersionPage() {
     setApplied(x => (x && x.key !== projectKey ? null : x));
     setMyEdits(m => (m.key && m.key !== projectKey ? { key: '', done: [] } : m));
   }, [projectKey]);
+  /**
+   * The line follows the viewer's own steps (the review BER, R2-4 and R4-7): Ctrl+Z of the Apply puts the heights the file
+   * took back too and the line reads undone (its Undo gone); Ctrl+Z of the line's own Undo brings the file back, its
+   * heights and the line with it. The page's own Apply and Undo say what they did themselves (`ownStep`).
+   */
+  const ownStep = useRef(false);
+  const followApplied = (now: FurnitureEdits) => {
+    const a = appliedNow, v = getViewer();
+    if (!a || !v || ownStep.current) return;
+    const state = fileState(a.before, a.after, now);
+    const undone = state === 'undone' && !a.undone, again = state === 'applied' && !!a.undone;
+    if (!undone && !again) return;
+    const ph = a.heights.after;
+    const h = ph ? (undone ? swapHeights(a.heights.before, ph, v.getHeights()) : swapHeights(ph, a.heights.before, v.getHeights())) : null;
+    if (h) { v.setHeights(h); saver.change(v.getHeights()); }
+    setApplied({ ...a, undone: undone ? { kept: 0 } : null });
+  };
   /** One undoable step of the viewer's furniture edits, and the saver told at once (also when the viewer sends no event). */
   const setUndoable = (v: Viewer, next: FurnitureEdits): FurnitureEdits => {
     const before = viewerEdits(v);
@@ -287,7 +306,9 @@ export function ProjectVersionPage() {
     const v = getViewer();
     if (!v?.setFurnitureEdits) return;
     const before = viewerEdits(v), beforeHeights = v.getHeights();
-    const after = setUndoable(v, proposedEdits(answer));
+    ownStep.current = true;
+    let after: FurnitureEdits;
+    try { after = setUndoable(v, proposedEdits(answer)); } finally { ownStep.current = false; }
     const ph = proposedHeights(answer);
     if (ph && !sameHeights(ph, beforeHeights)) { v.setHeights(ph); saver.change(v.getHeights()); }
     saver.flush();
@@ -301,7 +322,8 @@ export function ProjectVersionPage() {
     if (!appliedNow || appliedNow.undone || !v?.setFurnitureEdits) return;
     const inv = inverse(appliedNow.before, appliedNow.after, viewerEdits(v),
       appliedNow.heights.after ? { before: appliedNow.heights.before, proposed: appliedNow.heights.after, now: v.getHeights() } : null);
-    setUndoable(v, inv.edits);
+    ownStep.current = true;
+    try { setUndoable(v, inv.edits); } finally { ownStep.current = false; }
     if (inv.heights) { v.setHeights(inv.heights); saver.change(v.getHeights()); }
     saver.flush();
     setApplied({ ...appliedNow, undone: { kept: inv.kept } });

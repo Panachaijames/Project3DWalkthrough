@@ -1166,3 +1166,123 @@ describe('step BE: the legend (BE-2.3, BE-9.3; BEA-2)', () => {
     expect(tip.textContent!.startsWith('<i>Boss desk</i>Table / desk')).toBe(true);
   });
 });
+
+// =====================================================================================================================
+// The review BER (docs/contract-issues/BER.md): the viewer's findings, each as its reviewer found it.
+// =====================================================================================================================
+describe('the review BER', () => {
+  const rowOf = (ctx: TestContext, k: string) => q<HTMLElement>(ctx, `[data-wt=furniture-row][data-kind="${k}"]`);
+  it('R2-1: a record from elsewhere that gives a selected added box\'s number to another box drops it from the selection', () => {
+    const { ctx, F } = mount(mini());
+    const id = be(F).addBox({ floor: 'L2', x: 5, y: 5 })!;              // selected with its card, as Add box leaves it
+    expect(be(F).selected()).toEqual([id]);
+    expect(open(card(ctx))).toBe(true);
+    const mine = be(F).edits().addedBoxes![0]!;
+    // the 412 merge: this tab's box minted again, the other tab's box under the old number (a plain set, as the page)
+    be(F).setEdits({ ...be(F).edits(), addedBoxes: [{ ...mine, x: -3, y: 8 }, { ...mine, id: 'L2-other-902' }], lastAdded: { 'L2-other': 902 } });
+    expect(be(F).selected()).toEqual([]);
+    expect(open(card(ctx))).toBe(false);
+    key('Delete');                                                      // nothing selected: the other tab's box stays
+    expect(be(F).edits().addedBoxes!.map(b => b.id)).toEqual(['L2-other-901', 'L2-other-902']);
+  });
+
+  it('R2-2: the host\'s select from Walk goes to Orbit first, so the card\'s controls act on the box it shows', async () => {
+    const { ctx, F } = mount(mini());
+    ctx.modes.setMode = m => setMode(ctx, m as 'orbit' | 'walk' | 'ghost');
+    setMode(ctx, 'walk');
+    lookDownAt(ctx, F, 'L2-seat-001', 2);                                // the crosshair on another box
+    expect(be(F).select([T2])).toEqual([T2]);
+    expect(ctx.modes.mode).toBe('orbit');
+    await wait(250);                                                     // no aim in Orbit: the selection stays
+    expect(be(F).selected()).toEqual([T2]);
+    expect(text(ctx, 'box-id')).toBe(T2);
+    typeIn(field(ctx, 'box-name'), 'Reception desk');
+    expect(F.pieces().find(p => p.id === T2)!.name).toBe('Reception desk');
+    expect(F.pieces().find(p => p.id === 'L2-seat-001')!.name).toBeUndefined();
+    ctx.modes.state.locked = true;                                       // the replay runs: nothing
+    expect(be(F).select(['L2-seat-001'])).toEqual([]);
+  });
+
+  it('R2-3: Add box after the kind it used last went away places a box of the default kind, and says so', () => {
+    const { ctx, F } = mount(mini());
+    const k = be(F).addKind('Locker', '#16a085')!;
+    be(F).setKind(['L2-seat-001'], k);
+    key('KeyZ', { ctrlKey: true });
+    key('KeyZ', { ctrlKey: true });
+    expect(F.kinds().some(x => x.key === k)).toBe(false);
+    q<HTMLButtonElement>(ctx, '[data-wt=furniture-add]').click();
+    expect(q(ctx, '[data-wt=box-add-hint]').textContent).toBe('Click a floor to place a Other furniture box · drag for its size · Shift+click to place more · Esc to stop');
+    const id = be(F).addBox({ floor: 'L2', x: 5, y: 5 });
+    expect(id).toBe('L2-other-901');
+    expect(F.pieces().find(p => p.id === id)!.kind).toBe('other');
+  });
+
+  it('R2-6: a record from elsewhere that leaves the card as it is keeps what is typed there; the legend keeps a rename', () => {
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, 'L2-seat-001'));
+    const name = field(ctx, 'box-name');
+    name.focus();
+    name.value = 'Reception ch';
+    be(F).setEdits(be(F).edits());                                       // the same record (a save adopted)
+    be(F).setEdits({ pieceEdits: { 'L1-seat-002': { name: 'Other tab' } } });   // another box changed elsewhere
+    expect(field(ctx, 'box-name')).toBe(name);
+    expect(name.value).toBe('Reception ch');
+    expect(document.activeElement).toBe(name);
+    // a kind's name being typed in the legend
+    rowOf(ctx, 'seat').querySelector('[data-wt=kind-label]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    const input = rowOf(ctx, 'seat').querySelector<HTMLInputElement>('[data-wt=kind-rename]')!;
+    input.value = 'Guest ch';
+    be(F).setEdits({ pieceEdits: { 'L1-seat-002': { name: 'Other tab again' } } });
+    expect(document.activeElement).toBe(input);
+    expect(F.kinds().find(x => x.key === 'seat')!.label).toBe('Chair / stool');   // nothing saved half-typed
+  });
+
+  it('R2-7: Move mode moves what stands on a desk with it during the drag, the desk\'s first move included', () => {
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, T2, EDGE));
+    key('KeyM');
+    const from = top(ctx, F, T2, EDGE), to = [from[0] + 60, from[1] + 30] as const;
+    const desk = F.meshOf(T2)!, pc = F.meshOf('L2-computer-001')!;
+    const d0 = desk.position.clone(), c0 = pc.position.clone();
+    const c = ctx.canvas, init = { pointerId: 1, pointerType: 'mouse', bubbles: true };
+    c.dispatchEvent(new PointerEvent('pointerdown', { ...init, clientX: from[0], clientY: from[1], button: 0, buttons: 1 }));
+    c.dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: to[0], clientY: to[1], buttons: 1 }));
+    const moved = desk.position.clone().sub(d0);
+    expect(moved.length()).toBeGreaterThan(0.1);
+    expect(pc.position.clone().sub(c0).distanceTo(moved)).toBeLessThan(1e-9);   // live, with the desk
+    c.dispatchEvent(new PointerEvent('pointerup', { ...init, clientX: to[0], clientY: to[1], button: 0 }));
+    expect(F.pieces().find(p => p.id === 'L2-computer-001')!.follows).toBe(T2);
+  });
+
+  it('R4-4: Enter in the name field keeps the name and gives the keys back: M then turns Move mode on', () => {
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, T2, EDGE));
+    const name = field(ctx, 'box-name');
+    name.focus();
+    name.value = 'Desk A';
+    name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(F.pieces().find(p => p.id === T2)!.name).toBe('Desk A');
+    expect(card(ctx).contains(document.activeElement)).toBe(false);
+    key('KeyM');
+    expect(text(ctx, 'box-move')).toBe('Moving… (M)');
+    expect(F.pieces().find(p => p.id === T2)!.name).toBe('Desk A');
+  });
+
+  it('R4-5: a click picks the box where the button went down (full precision), not at the click\'s whole pixels', () => {
+    const { ctx, F } = mount(mini());
+    const [x, y] = top(ctx, F, 'L2-seat-001');
+    const c = ctx.canvas;
+    c.dispatchEvent(new PointerEvent('pointerdown', { clientX: x + 0.4, clientY: y + 0.4, button: 0, buttons: 1, pointerType: 'mouse', bubbles: true }));
+    c.dispatchEvent(new PointerEvent('pointerup', { clientX: x + 0.4, clientY: y + 0.4, button: 0, pointerType: 'mouse', bubbles: true }));
+    c.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5, button: 0, detail: 1, bubbles: true }));   // (as cut)
+    expect(be(F).selected()).toEqual(['L2-seat-001']);
+  });
+
+  it('R4-8: a kind made with "New kind…" shows its height in the legend at once', () => {
+    const { ctx, F } = mount(mini());
+    const k = be(F).addKind('Probe kind', '#16a085')!;
+    const h = rowOf(ctx, k).querySelector<HTMLInputElement>('[data-wt=kind-height]')!;
+    expect(h.value).toBe(String(F.kinds().find(x => x.key === k)!.height));
+    expect(h.value).not.toBe('');
+  });
+});

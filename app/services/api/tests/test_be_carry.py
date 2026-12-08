@@ -110,9 +110,10 @@ def test_a_box_the_new_drawing_moved_is_named_with_a_candidate(tmp_path: Path, b
     assert row['why'] == 'no match' and row['what'] == ['kind'] and row['edit'] == {'kind': 'lamp'}
     assert row['candidate'] == 'L1-seat-011' and 'newId' not in row
     assert row['kindLabel'] == 'Lamp' and row['floorName'] == 'Level 1'   # the old version's derived label
-    # the lamp kind is used by no carried box now: dropped and listed
-    assert {k['key'] for k in o['addedKinds']} == {'custom-1'} and \
-        {'key': 'lamp', 'label': 'Lamp', 'why': 'unused'} in rec['kindsDropped']
+    # the lamp kind is used by no carried box, but the row's edit names it and the row has a candidate: carried, so
+    # "Apply my edit to it" can re-kind the box (the review BER, R1-8)
+    assert {k['key'] for k in o['addedKinds']} == {'custom-1', 'lamp'} and \
+        not any(d['key'] == 'lamp' for d in rec.get('kindsDropped', []))
     with make_client(store.root, template_file) as c:
         note = c.get(f'{P}/carry/versions/2').json()['carriedEdits']
         box = next(b for b in note['boxes'] if b.get('candidate'))

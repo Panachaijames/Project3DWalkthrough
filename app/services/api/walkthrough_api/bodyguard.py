@@ -4,6 +4,8 @@ large body into memory.
 * `PUT /api/uploads/<id>/parts/<n>`: needs Content-Length (else 411 length_required) not above the part size (else 413
   part_too_large), checked before a byte of the body is read.
 * `PUT /api/projects/<id>/builds/<id>/settings`: at most 8 MiB (else 413 body_too_large).
+* `POST /api/projects/<id>/versions/<n>/furniture-max-send` (readMaxSend, step BE): at most 8 MiB too (the review BER,
+  R3-8: a Send file's row is about 740 bytes, so 2 MiB held about 2,800 boxes).
 * any other POST or PUT: at most 2 MiB (else 413 body_too_large).
 A declared Content-Length over the limit is refused at once. A body with no Content-Length (chunked) is read up to the
 limit and refused the moment it passes it; under the limit it is handed on unchanged. Answers are ErrorResponse JSON.
@@ -29,6 +31,8 @@ DEFAULT_MAX = 2 * MIB
 
 _PART = re.compile(r'^/api/uploads/[^/]+/parts/[^/]+/?$')
 _SETTINGS = re.compile(r'^/api/projects/[^/]+/builds/[^/]+/settings/?$')
+_MAX_SEND = re.compile(r'^/api/projects/[^/]+/versions/[^/]+/furniture-max-send/?$')
+MAX_SEND_MAX = 8 * MIB
 
 
 def limit_for(method: str, path: str, part_bytes: int = PART_BYTES) -> tuple[int, str] | None:
@@ -37,6 +41,8 @@ def limit_for(method: str, path: str, part_bytes: int = PART_BYTES) -> tuple[int
         return part_bytes, 'part_too_large'
     if method == 'PUT' and _SETTINGS.match(path):
         return SETTINGS_MAX, 'body_too_large'
+    if method == 'POST' and _MAX_SEND.match(path):
+        return MAX_SEND_MAX, 'body_too_large'
     if method in ('POST', 'PUT', 'PATCH'):
         return DEFAULT_MAX, 'body_too_large'
     return None

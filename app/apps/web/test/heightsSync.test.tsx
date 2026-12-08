@@ -703,14 +703,15 @@ describe('the outbox and sendUnsent: every furniture edit (step BE)', () => {
   });
 });
 
-// BE2's note, decisions 2 and 4 (BE-2.5 against BE-7.1): the API refuses an added id or custom key at or below the saved
-// counter that the saved record does not hold (never handed out twice), which is what Ctrl+Z sends once the delete of a box
-// added by hand is saved; and it refuses a height of a kind the record does not have (a new kind Ctrl+Z took away).
+// BE2's note, decisions 2 and 4 (BE-2.5 against BE-7.1): the API refuses a height of a kind the record does not have (a
+// new kind Ctrl+Z took away). An added id or custom key at or below the saved counter that the saved record does not hold
+// (what Ctrl+Z sends once the delete of a box added by hand is saved) is taken back under a current If-Match since the
+// review BER (BE-GAPS 4 item 1, BE1's way): the box keeps its id and nothing is minted again here.
 describe('createHeightsSaver: what the PUT would refuse is never sent (step BE)', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
 
-  it('Ctrl+Z after the delete of a box added by hand is saved: the box goes minted again, and the viewer is shown its new id', async () => {
+  it('Ctrl+Z after the delete of a box added by hand is saved: the box goes back under its own id, the viewer is shown nothing (review R4-3)', async () => {
     const { put, calls } = bePut(1);
     const remoteFurniture = vi.fn();
     const s = createHeightsSaver({ put, onRemoteFurniture: remoteFurniture, base: { revision: 1, heights: {}, addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } } });
@@ -721,12 +722,12 @@ describe('createHeightsSaver: what the PUT would refuse is never sent (step BE)'
     expect(s.base).toEqual({ revision: 2, heights: {}, lastAdded: { 'L1-seat': 901 } });
     s.changeEdits({}, { addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } });   // Ctrl+Z: the viewer brings it back, old id
     vi.advanceTimersByTime(600);
-    const back = { addedBoxes: [{ ...ADDED, id: 'L1-seat-902' }], lastAdded: { 'L1-seat': 902 } };
-    expect([calls[1]!.init, calls[1]!.more]).toEqual([{ ifRevision: 2 }, { ...EMPTY_MORE, ...back }]);
-    expect(remoteFurniture.mock.calls).toEqual([[back]]);                       // the viewer takes the new id (a plain set)
+    const back = { addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 } };
+    expect([calls[1]!.init, calls[1]!.more]).toEqual([{ ifRevision: 2 }, { ...EMPTY_MORE, ...back }]);   // with If-Match
+    expect(remoteFurniture).not.toHaveBeenCalled();                             // nothing minted: the undo stack stays
     calls[1]!.resolve();
     await flush();
-    expect(remoteFurniture).toHaveBeenCalledTimes(1);                           // the answer means the same: nothing more
+    expect(remoteFurniture).not.toHaveBeenCalled();                             // the answer means the same: nothing
     expect(s.state).toEqual({ status: 'saved', reason: null });
     expect(s.settled()).toEqual({ heights: {}, pieceEdits: {}, ...back });
   });
@@ -778,6 +779,6 @@ describe('sendUnsent: what the PUT would refuse is never sent (step BE)', () => 
       return { heights, pieceEdits: pieceEdits ?? {}, ...(more as object), revision: 4, updatedAt: null };
     };
     expect(await sendUnsent({ projectId: 'bank-sampeng', version: 2 }, entry, put, qc)).toBe(true);
-    expect(seen).toEqual([[{ seat: 300 }, { ...EMPTY_MORE, addedBoxes: [{ ...ADDED, id: 'L1-seat-902' }], lastAdded: { 'L1-seat': 902, custom: 1 } }]]);
+    expect(seen).toEqual([[{ seat: 300 }, { ...EMPTY_MORE, addedBoxes: [ADDED] }]]);   // its own id, under If-Match (R4-3)
   });
 });

@@ -242,10 +242,15 @@ export const installFurniture: InstallFurniture = ctx => {
     const counters = maxCounters(prev.lastAdded, next.lastAdded);
     if (counters) next.lastAdded = counters; else delete next.lastAdded;
     const same = sameEdits(prev, next);
-    if (same && source !== 'api') return [];
+    // nothing changed: nothing happens, a plain set from the host included (a colleague's save adopted, an answer that
+    // means the same): the legend and the card are not drawn again, so text typed there stays (review R2-6); BX's
+    // setPieceEdits still clears the undo stack every time (`clear: 'always'`, as BX pins it)
+    if (same && (source !== 'api' || o.clear !== 'always')) return [];
     const nextView = same ? prevView : derive(model, next);
     edits = next;
     if (!same) applyView(nextView);
+    // the kind Add box uses went away (Ctrl+Z of "New kind…", a record from elsewhere): the default again (review R2-3)
+    if (!view.kinds.some(k => k.key === lastKind) && !builtinKind(lastKind)) lastKind = DEFAULT_ADD_KIND;
     let ids: string[];
     if (source === 'removed' || source === 'restored') {
       const d = removedDiff(prevView, nextView);
@@ -542,6 +547,7 @@ export const installFurniture: InstallFurniture = ctx => {
       if (!isObj(box) || typeof box.floor !== 'string' || !ctx.floorByKey.has(box.floor)) return null;
       const next = draft();
       if ((next.addedBoxes?.length ?? 0) >= MAX_ADDED_BOXES) return null;
+      if (box.kind === undefined && !view.kinds.some(k => k.key === lastKind) && !builtinKind(lastKind)) lastKind = DEFAULT_ADD_KIND;
       const kind = box.kind ?? lastKind;
       if (typeof kind !== 'string' || !ensureKind(next, kind)) return null;
       const n = normalisePlace(box.x, box.y, box.rot ?? 0, box.w ?? 0.6, box.d ?? 0.6);

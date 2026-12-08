@@ -211,7 +211,15 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
     if (sel.length === 1) showCard('piece', pieceLines(ctx, st, sel[0]!, cs));
     else if (sel.length > 1) showCard('many', manyLines(st, sel, cs));
     else if (shown === 'piece' || shown === 'many') hideCard();
+    drawnSig = cardSig();
   }
+  /**
+   * What the card of the selection shows (its boxes, their kinds, the kinds it offers, its own state): a change from
+   * elsewhere that leaves it the same does not draw the card again, so text being typed on it stays (review R2-6).
+   */
+  let drawnSig = '';
+  const cardSig = () => JSON.stringify([shown, sel.map(p => [p.e, p.kind.key, p.kind.label, p.kind.height, p.removed]),
+    st.legendKinds().map(k => [k.key, k.label]), cs.confirm?.text ?? null, cs.live, cs.newKind, cs.fold, moveApi?.on() ?? false]);
   function deletedCard(text: string, entry: UndoEntry | null): void {
     resetCardState();
     showCard('deleted', [
@@ -274,7 +282,10 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
   /** The selection keeps the boxes that still exist, live and showing (after a change from anywhere). */
   function prune(): void {
     const keep = sel.filter(p => st.itemOf.get(p.e.id) === p && !p.removed && showing(p.mesh));
-    if (keep.length === sel.length) { if (sel.length) { showMarkers(); if (shown === 'piece' || shown === 'many') drawSelection(); } return; }
+    if (keep.length === sel.length) {
+      if (sel.length) { showMarkers(); if ((shown === 'piece' || shown === 'many') && cardSig() !== drawnSig) drawSelection(); }
+      return;
+    }
     mark(keep);
     if (shown === 'piece' || shown === 'many') { resetCardState(); drawSelection(); }
     if (!sel.length) moveApi?.set(false);
@@ -294,6 +305,11 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
   }
   /** The host's select (FurnitureApi.select): live boxes; a box whose floor is hidden or covered shows its floor; framed. */
   function selectIds(ids: readonly string[], frame = false): string[] {
+    // the card is Orbit's (BE-2.1): from Walk or Ghost the host's select goes to Orbit first, as Add box does, so the card
+    // never stands beside the crosshair's aim, whose box its controls would edit (review R2-2); nothing while the
+    // replay runs or the Camera panel is open
+    if (!orbiting() && !modes().state.locked && !modes().state.camOpen && modes().mode !== 'orbit') modes().setMode('orbit');
+    if (!orbiting()) return [];
     const list = ids.map(id => st.itemOf.get(id)).filter((p): p is ItemState => !!p && !p.removed && p.kind.visible);
     if (frame && list.length) {
       const p = list[0]!;
@@ -317,7 +333,9 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
     if (e.button !== 0 || was?.touch || was?.moved || (e as PointerEvent).pointerType === 'touch' || !orbiting()) return;
     const framed = frameApi.tookClick(), placed = addApi?.tookClick() ?? false;
     if (e.altKey || framed || placed) return;                         // the Alt frame selects on its own; add mode placed a box
-    const p = pick.atClient(e.clientX, e.clientY);
+    // where the button went down, in full precision: the hover tip picks at the pointer's fractional position, and the
+    // click event's own position is cut to whole pixels, which can name the box beside the tip's (review R4-5)
+    const p = was ? pick.atClient(was.x, was.y) : pick.atClient(e.clientX, e.clientY);
     if (e.shiftKey) {                                                 // adds the box, or takes it out
       if (!p) return;
       select(sel.includes(p) ? sel.filter(q => q !== p) : [...sel, p]);
@@ -518,7 +536,14 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
     const t = e.target as HTMLElement | null, wt = t?.getAttribute('data-wt');
     if (!t || !wt) return;
     if (e.key === 'Enter') {
-      if (wt === 'box-name') { e.preventDefault(); commitName(); (t as HTMLInputElement).blur(); }
+      // the commit draws the card again and its new field takes the focus: blur whatever has it, so M, Delete and Ctrl+Z
+      // reach the viewer again (review R4-4)
+      if (wt === 'box-name') {
+        e.preventDefault();
+        commitName();
+        (t as HTMLInputElement).blur();
+        ((card.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null)?.blur?.();   // a shadow root's too
+      }
       else if (wt === 'box-rot') { e.preventDefault(); commitRot(); }
       else if (wt === 'box-long' || wt === 'box-short') { e.preventDefault(); commitDims(); }
       else if (wt === 'box-newkind-name') { e.preventDefault(); makeNewKind(); }
@@ -533,7 +558,19 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
   // ---------------------------------------------------------------- what a change shows
   st.onEdit((e: EditEvent) => {
     hideToast();
-    if (e.source === 'api') { showUndo(); prune(); return; }          // the stack may be gone: a card's Undo with it
+    if (e.source === 'api') {                                        // the stack may be gone: a card's Undo with it
+      showUndo();
+      // an added box whose row a record from elsewhere changed may be another box now (a 412 merge gives this tab's box
+      // a new number and the old one to the other tab's box): it leaves the selection, its card with it (review R2-1)
+      const changed = new Set(e.ids), keep = sel.filter(p => !(p.added && changed.has(p.e.id)));
+      if (keep.length !== sel.length) {
+        mark(keep);
+        resetCardState();
+        if (keep.length) drawSelection(); else { if (shown === 'piece' || shown === 'many') hideCard(); moveApi?.set(false); }
+      }
+      prune();
+      return;
+    }
     if (e.source === 'edited') { prune(); if (!sel.length && (shown === 'piece' || shown === 'many')) hideCard(); return; }
     if (e.source === 'restored') endHold();                          // Ctrl+Z in Walk: the box is back, aimed at again at once
     const first = e.items[0];

@@ -13,7 +13,10 @@
 //      the answer was worked against a revision newer than this tab's (saved in another tab), the page first takes it over
 //      (refresh: the saver adopts it when idle), then the answer is current; else the page applies it (one undoable step,
 //      one PUT) and the panel closes;
-//   5. Cancel changes nothing. A refused file shows the API's sentence; a file of a later version links to it.
+//   5. Cancel changes nothing. A refused file shows the API's sentence; a file of a later version links to it; a refusal
+//      of a scene read by its script's version (a scene built before the button) keeps the version select, so staff can
+//      answer it by choosing another version (the review BER, R2-5). The select offers this page's version and earlier
+//      ones with furniture (a later one is always refused).
 // Every text from the drawing, the record or the file (kind labels, names, families, the scene's name, the API's
 // sentences) is React text only.
 import type { Viewer } from '@walkthrough/viewer';
@@ -61,15 +64,19 @@ export interface MaxSendPanelProps {
   read?: ReadMaxSend;
 }
 
-type Problem = { message: string; later?: number };
+/** A refusal's words; `later`: the version a later-version file is from (a link); `choose`: the version a scene built
+ * before the button was read as (the version select stays, so another can be chosen). */
+type Problem = { message: string; later?: number; choose?: number };
 type Phase = 'pick' | 'waiting' | 'reading' | 'answer' | 'problem';
 
 /** A refusal's or a fault's words, and the version a later-version file is from. */
 function problemOf(err: unknown): Problem {
   if (err instanceof ApiError && err.code === 'max_send_refused') {
-    const d = err.details as { reason?: unknown; version?: unknown } | null;
-    const later = d?.reason === 'later-version' && typeof d.version === 'number' ? d.version : undefined;
-    return { message: err.message, ...(later !== undefined ? { later } : {}) };
+    const d = err.details as { reason?: unknown; version?: unknown; identity?: unknown } | null;
+    const script = d?.identity === 'script', version = typeof d?.version === 'number' ? d.version : undefined;
+    const later = d?.reason === 'later-version' && !script ? version : undefined;
+    const choose = script ? version : undefined;
+    return { message: err.message, ...(later !== undefined ? { later } : {}), ...(choose !== undefined ? { choose } : {}) };
   }
   return { message: errorReason(err) };
 }
@@ -196,7 +203,20 @@ export function MaxSendPanel({ projectId, version, versions, top, saverState, sa
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
 
   const sections = answer ? sectionsOf(answer.rows) : null;
-  const furnished = versions.filter(x => x.hasFurniture);
+  const furnished = versions.filter(x => x.hasFurniture && x.version <= version);
+  /** The read-as version select (a scene built before the button): beside the answer, or under a refusal it can answer. */
+  const versionSelect = (shown: number) => (
+    <select
+      className="h-7 rounded-md border px-1 text-xs"
+      aria-label="Read the file as version"
+      data-testid="max-send-version"
+      value={String(asVersion ?? shown)}
+      disabled={phase !== 'answer' && phase !== 'problem'}
+      onChange={e => { setAsVersion(Number(e.target.value)); again(); }}
+    >
+      {furnished.map(x => <option key={x.version} value={String(x.version)}>{`v${x.version}`}</option>)}
+    </select>
+  );
   const status = phase === 'waiting'
     ? (saverState.status === 'error' ? maxSendNotSaved(saverState.reason ?? 'unknown error') : MAX_SEND_WAITING)
     : phase === 'reading' ? MAX_SEND_READING : null;
@@ -285,6 +305,12 @@ export function MaxSendPanel({ projectId, version, versions, top, saverState, sa
             )}
           </p>
         )}
+        {problem?.choose !== undefined && file && furnished.length > 1 && (
+          <p className="flex items-center gap-2 text-xs text-muted-foreground" data-testid="max-send-read-as">
+            <span className="min-w-0 flex-1">Read the file as another version:</span>
+            {versionSelect(problem.choose)}
+          </p>
+        )}
       </div>
       {answer && sections && (
         <>
@@ -292,18 +318,7 @@ export function MaxSendPanel({ projectId, version, versions, top, saverState, sa
             <p data-testid="max-send-summary">{maxSendSummaryText(answer.sent, answer.readAs.version, answer.counts)}</p>
             <p className="flex items-center gap-2 text-xs text-muted-foreground" data-testid="max-send-read-as">
               <span className="min-w-0 flex-1">{maxSendReadAsText(answer.readAs.version, answer.readAs.why)}</span>
-              {answer.readAs.identity === 'script' && furnished.length > 1 && (
-                <select
-                  className="h-7 rounded-md border px-1 text-xs"
-                  aria-label="Read the file as version"
-                  data-testid="max-send-version"
-                  value={String(asVersion ?? answer.readAs.version)}
-                  disabled={phase !== 'answer'}
-                  onChange={e => { setAsVersion(Number(e.target.value)); again(); }}
-                >
-                  {furnished.map(x => <option key={x.version} value={String(x.version)}>{`v${x.version}`}</option>)}
-                </select>
-              )}
+              {answer.readAs.identity === 'script' && furnished.length > 1 && versionSelect(answer.readAs.version)}
             </p>
           </div>
           <ScrollArea className="min-h-0 flex-1">

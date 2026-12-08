@@ -1,13 +1,17 @@
 # Where the application stands (25 Nov 2026)
 
-**Newest (24-25 Nov): box editing and the 3ds Max round trip** are built on the branch `box-edit` and checked once; the
-review comes next. Everything is in the section just below. **Restart the app first** (Ctrl+C, then `npm run dev`).
+**Newest (24-25 Nov, reviewed 8 Dec): box editing and the 3ds Max round trip** are built on the branch `box-edit`,
+checked once and reviewed; the review's fixes are in. Everything is in the section just below. **Restart the app first,
+and build the client's offline template once** (Ctrl+C, `npm run build:offline:template`, then `npm run dev`).
 
 ## Added on 25 Nov: box editing and the 3ds Max round trip
 
-**Restart the app first**: in the PowerShell window where it runs, press **Ctrl+C**, then type `npm run dev` again and
-reload the page. (Your app serves this laptop's working copy, which is on the branch `box-edit`: the new work is there,
-not yet merged into `main`.)
+**Restart the app first**: in the PowerShell window where it runs, press **Ctrl+C**, then type
+`npm run build:offline:template` (once; about a second), then `npm run dev` again and reload the page. (Your app serves
+this laptop's working copy, which is on the branch `box-edit`: the new work is there, not yet merged into `main`.) The
+middle command matters: the client's offline file is made from a template in `dist/`, and yours is from 12 Nov, before
+boxes could be deleted or edited, so the offline files your app gave out since then showed none of those edits. Since the
+review, Downloads refuses the offline file with a sentence saying so until the template is built again.
 
 **What staff can now do** on a version's page, in **Orbit** (the client's offline file shows the edits but has no edit
 controls):
@@ -54,10 +58,27 @@ controls):
 `app/docs/boxes/FOR_3D_TEAM.md` (about an hour in 3ds Max 2025; please send them this final version too). They send back
 the files the button writes. Nothing of the button has run in 3ds Max yet; their files become the app's tests.
 
+**The review (8 Dec):** four reviewers read the data and the API, the viewer and the staff app, the 3ds Max script line by
+line, and walked the staff path in Edge (about 18 minutes for a staff member who knows the screens, 30 the first time).
+They found 34 problems, 10 of them serious (one found twice); 31 are fixed (24 as proposed, 7 another way), 1 was not
+needed (an old browser tab cannot outlive your restart: the app reloads it) and 2 are left. The serious ones, now fixed:
+a 3ds Max file could
+overwrite a box staff had changed on a table that 3ds Max moved, refuse to read a box deleted in the app, bring back a box
+deleted in the app as a new one, read an older version's file on the wrong floor or move another version's added box, or
+propose deleting every box when the scene held none of them; on the version page the card could stand on a box other than
+the one it shows; and the client's offline file left the edits out (the template, above). In the app you will notice:
+Ctrl+Z after deleting a box you added keeps its number and the rest of your undo steps; Enter in a box's name gives the
+keys back, so M and Delete work at once; Ctrl+Z of a 3ds Max file puts the heights it took back too. Each problem was
+first reproduced as a test, then fixed; the fixes were checked with every test of the files they touch (456 API tests,
+676 unit tests, the type check, 56 browser tests in Edge), not the whole suites. Details:
+`app/docs/contract-issues/BER.md`.
+
 **What is left:**
 
-1. **The review** (four reviewers, then the fixes), as for the earlier rounds.
-2. **The 3D team's run** and the fixes it calls for (a short last step).
+1. **The 3D team's run** and the fixes it calls for (a short last step, BEM), with the button's own small changes the
+   review lists for it (`app/docs/boxes/BE-GAPS.md` section 6).
+2. **One fault left for a next step:** "Turn +90°" on a desk that carries a computer can put the computer on the far side
+   of the desk (put it back with Move); a 3ds Max file is not affected.
 3. **Merging into `main`**, with your OK.
 
 What is not built, and what is not proven yet: `app/docs/boxes/BE-GAPS.md`.

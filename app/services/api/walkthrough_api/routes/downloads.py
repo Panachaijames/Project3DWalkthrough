@@ -120,7 +120,9 @@ def download_offline_html(project_id: ProjectId, version: VersionNo, store: Stor
                        f'the offline template {settings.display_path(settings.offline_template)} is not built: run npm run '
                        f'build:offline:template')
     try:
-        page = offline.offline_html(store, project_id, version, views.read_template(settings.offline_template))
+        template = views.read_template(settings.offline_template)
+        offline.check_viewer(template)                  # a template older than box editing: 503 (the review BER, R4-2)
+        page = offline.offline_html(store, project_id, version, template)
     except offline.OfflineTemplateError as exc:
         raise ApiError(503, 'offline_template_invalid', f'{exc}: rebuild it with npm run build:offline:template') from exc
     return views.attachment_bytes(page.encode('utf-8'), offline.file_name(project_id, version), views.HTML_MEDIA)

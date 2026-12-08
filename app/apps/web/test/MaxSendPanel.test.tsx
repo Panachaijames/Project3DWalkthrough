@@ -12,7 +12,9 @@ import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/api/client';
-import type { MaxSendAnswer } from '@/api/generated/types.gen';
+import { ApiError } from '@/api/client';
+import type { MaxSendAnswer, MaxSendRequest } from '@/api/generated/types.gen';
+import { MaxSendPanel, type ReadMaxSend } from '@/components/MaxSendPanel';
 import { createRoutes } from '@/router';
 import { fakeViewerLog, resetFakeViewer } from './fake-viewer';
 import { all, click, render, settle, stubWebGL, text, waitFor } from './helpers';
@@ -358,5 +360,83 @@ describe('From 3ds Max: the panel on its own', () => {
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ revision: 3 }));
     expect(onClose).toHaveBeenCalled();
     expect(read).toHaveBeenCalledTimes(1);
+  });
+});
+
+// The review BER (docs/contract-issues/BER.md): the staff app's findings on the panel and its line.
+describe('From 3ds Max: the review BER', () => {
+  it('R2-4, R4-7: Ctrl+Z of an Apply puts the heights it took back and the line reads undone; Ctrl+Z of the line\'s Undo brings both back', async () => {
+    const mock = createMockApi();
+    mock.setSaved('bank-sampeng', 2, { seat: 300 }, {}, {});           // the app's seats 300 mm; the file's boxes 450
+    const app = await openPage({ mock });
+    const applyWithHeight = async () => {
+      await openPanel();
+      await pick('moved.json');
+      await answered();
+      await click(q('[data-testid=max-send-take-height][data-kind=seat]'));
+      await waitFor(() => posts(mock).at(-1)?.takeHeights !== undefined);
+      await answered();
+      await click(q('[data-testid=max-send-apply]'));
+      await waitFor(() => statusText() === 'Furniture saved');
+    };
+    const h0 = viewer().getHeights();
+    await applyWithHeight();
+    const h1 = viewer().getHeights();
+    expect(h1).not.toEqual(h0);
+    expect(text(q('[data-testid=max-send-applied-text]'))).toBe('Applied the 3ds Max file of 25 Nov 09:02: 2 changes');
+    // Ctrl+Z in the viewer: the whole file, its heights included; the line says so and offers no Undo
+    await act(async () => { expect(viewer().undo()).toBe(true); });
+    expect(viewer().getFurnitureEdits!()).toEqual({});
+    expect(viewer().getHeights()).toEqual(h0);
+    expect(text(q('[data-testid=max-send-applied-text]'))).toBe('The 3ds Max file of 25 Nov 09:02 is undone');
+    expect(q('[data-testid=max-send-undo]')).toBeNull();
+    await waitFor(() => statusText() === 'Furniture saved' && JSON.stringify(mock.saved('bank-sampeng', 2).heights) === JSON.stringify(h0));
+    // again, then the line's own Undo, then Ctrl+Z of that Undo: the file, its heights and the line come back
+    await applyWithHeight();
+    await click(q('[data-testid=max-send-undo]'));
+    expect(viewer().getHeights()).toEqual(h0);
+    await act(async () => { expect(viewer().undo()).toBe(true); });
+    expect(viewer().getFurnitureEdits!().pieceEdits?.['L1-seat-004']?.place).toMatchObject({ x: -1.147, y: 1.668 });
+    expect(viewer().getHeights()).toEqual(h1);
+    expect(text(q('[data-testid=max-send-applied-text]'))).toBe('Applied the 3ds Max file of 25 Nov 09:02: 2 changes');
+    expect(q('[data-testid=max-send-undo]')).not.toBeNull();
+    expect(app.router.state.location.pathname).toBe(PAGE);
+  });
+
+  it('R2-5: a refusal a version choice can answer keeps the version select (this page\'s version and earlier ones); a choice reads the file again', async () => {
+    const calls: MaxSendRequest[] = [];
+    const answerFor = (n: number): MaxSendAnswer => ({
+      revision: 0, sent: { at: '2026-11-25T09:02:00', scene: 'bank_send_test.max', maxVersion: '27000 2025' },
+      readAs: { version: n, identity: 'script', why: `chosen on the panel: v${n}` },
+      counts: { moved: 0, turned: 0, resized: 0, deleted: 0, added: 0, copies: 0, otherFloor: 0, conflicts: 0, kept: 0, follows: 0, notApplied: 0, heights: 0 },
+      rows: [], heights: [], notes: [], proposed: {},
+    });
+    const read: ReadMaxSend = async (_path, body) => {
+      calls.push(body);
+      if (body.asVersion === undefined) {
+        throw new ApiError(422, 'max_send_refused', "This scene's boxes are not the boxes of v3: 10 % of them have another family. Choose another version or build the scene again from a new download.",
+          { reason: 'not-this-version', version: 3, identity: 'script' });
+      }
+      return answerFor(body.asVersion!);
+    };
+    const panel = (
+      <MaxSendPanel projectId="bank-sampeng" version={3} top={0} saverState={{ status: 'saved', reason: null }}
+        versions={[1, 2, 3, 4].map(version => ({ version, hasFurniture: version !== 1 }))}
+        saver={{ settled: () => ({ heights: {}, pieceEdits: {} }), revision: () => 0, flush: () => undefined }}
+        viewer={() => null} onApply={() => undefined} onClose={() => undefined} read={read} />
+    );
+    const router = createMemoryRouter([{ path: '/', element: panel }], { initialEntries: ['/'] });
+    opened.push(await render(<RouterProvider router={router} />));
+    await pick('no-marks.json');
+    await waitFor(() => q('[data-testid=max-send-panel]')?.getAttribute('data-phase') === 'problem');
+    expect(text(q('[data-testid=max-send-error]'))).toContain('Choose another version');
+    expect(q('[data-testid=max-send-open-version]')).toBeNull();
+    const select = q('[data-testid=max-send-version]') as HTMLSelectElement;
+    expect([...select.options].map(o => o.text)).toEqual(['v2', 'v3']);   // furnished, and no later than this page's
+    expect(select.value).toBe('3');
+    await act(async () => { select.value = '2'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+    await answered();
+    expect(calls.map(c => c.asVersion)).toEqual([undefined, 2]);
+    expect(text(q('[data-testid=max-send-read-as]'))).toContain('v2');
   });
 });

@@ -38,17 +38,23 @@ What the script does besides building:
   `BB_L2_Furn_Table` ...), empty ones too.
 * **At Send** it asks where to save the file (it suggests `bank-sampeng_v2_send_<date-time>.json` beside your scene).
   Before writing, it gives each **new box and each copy** a key (`BB_wtKey`), and a box you moved to **another floor**
-  its new `BB_floor` / `BB_base`. Nothing else in the scene changes. **Save the scene after a Send**, so that the next
-  Send knows those boxes.
+  its new `BB_floor` / `BB_base`. Nothing else in the scene changes, except in a scene built before the button: there
+  the first Send also makes the hidden point `BB_WALKTHROUGH` (its message may still say "Nothing in this scene was
+  changed"). **Save the scene after a Send**, so that the next Send knows those boxes (and that point).
+* **Keep the two hidden helpers** on layer `BB_Datums`: the point `BB_WALKTHROUGH` and the datum `BB_ORIGIN_DWG`. Do not
+  delete them, and take them along when you merge the boxes into another scene: without the point the app cannot tell
+  which boxes you deleted, and without the datum it has to work out where the drawing's origin is from the boxes.
 * **After 3ds Max was closed:** open the scene, run the script again (MAXScript > Run Script) and press Send. **Do not
   press Build** in a scene that is built.
 * Nothing the button does converts or collapses a box, or adds a modifier: the boxes stay live Box objects.
 
 **Rules for new boxes:** make a **Box** (Create > Standard Primitives > Box) **on a furniture layer** (set that layer
-current first, for example `BB_L1_Furn_Seat`): it becomes a box of that kind. A copy (Shift+drag, Edit > Clone) is read
+current first, for example `BB_L1_Furn_Seat`): it becomes a box of that kind. Put it at its floor's height (a box for
+Level 2 stands 3.70 m up): the app puts a new box on the floor it stands on, as the Send's own floor does. A copy (Shift+drag, Edit > Clone) is read
 as a copy of its original, with the original's kind. A Box on any other layer is not read; the message at the end names
 it. **Kinds and names are changed in the app, not in 3ds Max** (a box moved to another kind's layer stays its old kind
-and the app says so). Please keep the boxes as Box objects (no Editable Poly), as always.
+and the app says so). Please keep the boxes as Box objects (no Editable Poly), as always: a converted or collapsed box
+is read from its bounding box, and one whose turn was reset (Reset XForm) is not applied.
 
 The layers and the kinds they mean (the bank):
 
@@ -111,7 +117,8 @@ next step if you can. About an hour in all.
    **Furniture boxes only**, press Build. Then Send as `send-07-boxes-only.json`.
 8. **Timing.** The Listener prints one line per Send: `BB SEND TO WALKTHROUGH: 185 boxes in 1.2 s, 0 skipped, saved to
    ...`. If you can, also download the 3ds Max script of a bigger furnished version from the app (the suite or the
-   hotel), build it and time a Send there.
+   hotel), build it and time a Send there. A file holds about 0.7 KB per box; the app takes files up to 8 MB (about
+   11,000 boxes).
 9. **Odd cases**, if there is time: press Send and **Cancel** the save dialog (expected: "Nothing was written and
    nothing in this scene has been changed."); Send in a scene whose System Units are not metres (expected: a message,
    nothing written).

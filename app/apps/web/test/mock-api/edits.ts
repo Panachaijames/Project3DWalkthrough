@@ -120,7 +120,7 @@ export interface Checked {
  * The record a PUT asks for (the body rule applied over `saved`), checked and normalised against the model. The heights
  * are checked by the caller against `kindKeys(record)`.
  */
-export function checkPut(m: BuiltModel, saved: MockRecord, body: Record<string, unknown>): Checked {
+export function checkPut(m: BuiltModel, saved: MockRecord, body: Record<string, unknown>, reuse = false): Checked {
   const sentMore = MORE_KEYS.some(k => body[k] !== undefined && body[k] !== null);
   const raw: Record<string, unknown> = { ...saved };
   if (isObj(body.pieceEdits)) {
@@ -160,7 +160,7 @@ export function checkPut(m: BuiltModel, saved: MockRecord, body: Record<string, 
     if (modelKinds.has(k.key) || !(/^custom-\d+$/.test(k.key) || builtin.has(k.key))) { problems.push(`addedKinds ${k.key}: not custom-<n> or a built-in kind the model does not use`); continue; }
     if (addedKinds.some(x => x.key === k.key)) { problems.push(`addedKinds ${k.key}: twice`); continue; }
     const custom = /^custom-(\d+)$/.exec(k.key);
-    if (custom && !savedKinds.has(k.key) && Number(custom[1]) <= (saved.lastAdded?.custom ?? 0)) { problems.push(`addedKinds ${k.key}: the number was handed out before`); continue; }
+    if (!reuse && custom && !savedKinds.has(k.key) && Number(custom[1]) <= (saved.lastAdded?.custom ?? 0)) { problems.push(`addedKinds ${k.key}: the number was handed out before`); continue; }
     if (!/^#[0-9a-f]{6}$/.test(k.colour) || k.colour === MAGENTA) { problems.push(`addedKinds ${k.key}: colour ${k.colour}`); continue; }
     const label = text(k.label, 40, `addedKinds ${k.key} label`);
     if (!label) { if (!k.label.trim()) problems.push(`addedKinds ${k.key}: no label`); continue; }
@@ -224,7 +224,7 @@ export function checkPut(m: BuiltModel, saved: MockRecord, body: Record<string, 
     const idm = /^(.+)-(\d+)$/.exec(b.id);
     if (pieces.has(b.id) || addedBoxes.some(x => x.id === b.id)) { problems.push(`addedBoxes ${b.id}: the id is taken`); continue; }
     if (!idm || Number(idm[2]) <= 900) { problems.push(`addedBoxes ${b.id}: not <floor>-<kind>-<n> with n above 900`); continue; }
-    if (!savedIds.has(b.id) && Number(idm[2]) <= (saved.lastAdded?.[idm[1]!] ?? 0)) { problems.push(`addedBoxes ${b.id}: the number was handed out before`); continue; }
+    if (!reuse && !savedIds.has(b.id) && Number(idm[2]) <= (saved.lastAdded?.[idm[1]!] ?? 0)) { problems.push(`addedBoxes ${b.id}: the number was handed out before`); continue; }
     if (!floors.has(b.floor)) { problems.push(`addedBoxes ${b.id}: floor ${b.floor}`); continue; }
     if (!known.has(b.kind)) { problems.push(`addedBoxes ${b.id}: kind ${b.kind} is not a kind of the version`); continue; }
     if (![b.x, b.y, b.rot, b.w, b.d].every(isNum) || b.w < 0.01 || b.w > 30 || b.d < 0.01 || b.d > 30) { problems.push(`addedBoxes ${b.id}: place`); continue; }

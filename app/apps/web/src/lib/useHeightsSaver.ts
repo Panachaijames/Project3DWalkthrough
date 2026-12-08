@@ -34,11 +34,11 @@
 // that means what the tab sent is not shown again (onRemoteFurniture -> viewer.setFurnitureEdits would clear the viewer's
 // undo stack). A 412 merges per entry (mergeFurnitureEdits), an added id or custom kind key made in both tabs is minted
 // again here, its references (and the heights' keys) rewritten. A viewer event without `edits` (BX's) sets and clears
-// `removed` only (the server's body rule, BE-7.1). Before every PUT with edits, an added id or custom kind key the PUT
-// would refuse as handed out before (not in the saved record, at or below its counter: Ctrl+Z brought back a box added
-// by hand whose delete is saved already) is minted again and the viewer shown the record (remintRefused; the viewer's
-// undo stack is then cleared, as for any record changed from outside); and a height of an added kind the record no longer
-// has (Ctrl+Z took the kind away) leaves the tab's heights, as the PUT would refuse it (heightsFor).
+// `removed` only (the server's body rule, BE-7.1). A box Ctrl+Z brings back after its delete was saved goes back under
+// its own id: the API takes an id the saved record once held when the PUT's If-Match names the saved revision (the review
+// BER's decision on BE-GAPS 4 item 1, BE1's way; it was minted again here before, which cleared the viewer's undo stack);
+// and a height of an added kind the record no longer has (Ctrl+Z took the kind away) leaves the tab's heights, as the
+// PUT would refuse it (heightsFor).
 //
 // createHeightsSaver is the framework-free core (unit-tested with fake timers); useHeightsSaver wires it into React.
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -55,7 +55,7 @@ import { conflictOf, isRetryable, isUnreachable } from '../api/client';
 import { errorReason } from './format';
 import {
   addedKindKeys, copyFurnitureEdits, deletionOnly, furnitureEditsOf, heightsFor, mergeFurnitureEdits, moreBody, moreOf,
-  remintRefused, sameFurnitureEdits, withRemoved, type MoreBody,
+  sameFurnitureEdits, withRemoved, type MoreBody,
 } from './furnitureEdits';
 import {
   allUnsent, baseOf, copyEdits, mergeChanges, readUnsent, recordOf, sameEdits, sameHeights, writeUnsent,
@@ -254,25 +254,6 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
     pending = kept;
   }
 
-  /**
-   * Before a PUT with the tab's edits: an added box id or custom kind key the PUT would refuse as handed out before (not
-   * in the saved record, at or below its counter: Ctrl+Z brought back a box whose delete is saved already; BE2's note,
-   * decision 2) is minted again, and the viewer shown the record (and the heights, when a kind's key moved).
-   */
-  function remintNow() {
-    const f = remintRefused(base, edits, pending ?? {});
-    if (!Object.keys(f.renamed).length) return;
-    const prev = edits;
-    edits = f.edits;
-    seeAdded(edits);
-    showEdits(edits, prev);                          // the record first: a height reaches only a kind the viewer has
-    if (pending && !sameHeights(pending, f.heights)) {
-      if (unsaved === pending) unsaved = f.heights;
-      pending = f.heights;
-      if (!closed) deps.onRemote?.({ ...pending });
-    }
-  }
-
   function stopTimer() {
     if (timer !== null) { clearTimeout(timer); timer = null; }
   }
@@ -294,7 +275,6 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
       return;
     }
     if (!pending) { emit(); return; }
-    if (editsDirty) remintNow();                     // ids the PUT would refuse as handed out before: minted again
     tidyHeights();                                   // no height of an added kind the record no longer has
     const heights = pending;
     const sentEdits = editsDirty ? copyFurnitureEdits(edits) : undefined;   // only a change of this tab goes out (else `{heights}`)
@@ -610,11 +590,6 @@ export async function sendUnsent(path: VersionKey, entry: UnsentEntry, put: PutH
   for (let i = 0; i < MAX_CONFLICTS; i++) {
     try {
       const init: SendInit = { ifRevision: base.revision };
-      if (edits) {                                        // as the saver: ids the PUT would refuse as handed out before
-        const f = remintRefused(base, edits, heights);
-        edits = f.edits;
-        heights = f.heights;
-      }
       heights = heightsFor(heights, edits ?? recordOf(base), known);   // no height of an added kind the record lacks
       const result = await (edits ? putRecord(put, path, heights, init, edits, base) : put(path, heights, init));
       if (!isClaimed(path)) writeUnsent(path, null);      // a saver that opened meanwhile keeps its own entry

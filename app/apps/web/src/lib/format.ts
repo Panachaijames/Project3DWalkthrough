@@ -202,7 +202,7 @@ export const carryTickLabel = (n: number) =>
 export const MAX_SEND_OPEN = 'From 3ds Max…';
 export const MAX_SEND_OPEN_TITLE = 'Read a "Send to walkthrough" file written by the 3ds Max script, see what changed and apply it to this version';
 export const NOT_A_SEND_FILE = 'This is not a Send to walkthrough file';
-export const MAX_SEND_TOO_BIG = 'This is not a Send to walkthrough file (it is larger than 2 MiB)';
+export const MAX_SEND_TOO_BIG = 'This is not a Send to walkthrough file (it is larger than 8 MiB)';
 export const MAX_SEND_WAITING = 'Waiting for the furniture changes on screen to be saved…';
 export const MAX_SEND_READING = 'Reading the file…';
 export const MAX_SEND_REREAD = 'The furniture changed while this was open: read again';

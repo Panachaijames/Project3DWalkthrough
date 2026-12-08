@@ -917,12 +917,19 @@ def view_of_live(model: Mapping[str, Any], record: Any) -> dict[str, list[dict[s
     return effective(model, {**live(model, rec), 'heights': _mapping(rec.get('heights'))})
 
 
-def canonical(model: Mapping[str, Any], record: Mapping[str, Any], saved: Any = None) -> dict[str, Any]:
+def canonical(model: Mapping[str, Any], record: Mapping[str, Any], saved: Any = None, reuse: bool = False
+              ) -> dict[str, Any]:
     """The PUT's furniture edits (BE-7.1): checked strictly (422 invalid_furniture_edits, details {problems: the first
     20, count}), then normalised, closed and ordered; lastAdded = the maximum of the saved counter, the one sent and
     every number in the record. An added id or custom key at or below the saved counter for its prefix that is not
     already in the saved record is refused: an id is never handed out twice. `record` holds every key to save (merge_body
-    first); `saved` is what is saved now (any shape: read leniently)."""
+    first); `saved` is what is saved now (any shape: read leniently).
+
+    `reuse` (the review BER's decision on BE-GAPS 4 item 1, BE1's way): the record was made over the saved record as it
+    is now (a PUT whose If-Match names the saved revision, or the Send reader's proposal, applied with that If-Match), so
+    such an id or key can only be one the tab or the file had: a box Ctrl+Z brought back, or one a 3ds Max file brings
+    back. It is taken, under its own number (no model id, never twice in the record: the reader's checks). A stale tab
+    meets the 412 first, and its merge mints a new number."""
     reader = _Reader(model, 'strict')
     rd = reader.read(record)
     problems = list(reader.problems)
@@ -932,12 +939,12 @@ def canonical(model: Mapping[str, Any], record: Mapping[str, Any], saved: Any = 
     counter = before['lastAdded']
     for b in rd.added_boxes:
         pn = prefix_number(b['id'])
-        if b['id'] not in old_ids and pn and pn[1] <= counter.get(pn[0], 0):
+        if not reuse and b['id'] not in old_ids and pn and pn[1] <= counter.get(pn[0], 0):
             problems.append(f'addedBoxes ({b["id"]}): the number {pn[1]} was handed out before (lastAdded {pn[0]} = '
                             f'{counter[pn[0]]}): a new box takes a new number')
     for a in rd.added_kinds:
         m = CUSTOM.fullmatch(a['key'])
-        if m and a['key'] not in old_kinds and int(m.group(1)) <= counter.get('custom', 0):
+        if not reuse and m and a['key'] not in old_kinds and int(m.group(1)) <= counter.get('custom', 0):
             problems.append(f'addedKinds ({a["key"]}): the number {m.group(1)} was handed out before (lastAdded custom = '
                             f'{counter["custom"]}): a new kind takes a new number')
     if problems:
@@ -1135,6 +1142,7 @@ class _Carry:
         self.rowed: set[str] = set()                     # old ids with a row
         self.unmatched: set[int] = set()                 # rows whose box was not found (candidates are looked for)
         self.claimed: set[str] = set()                   # new ids that took a carried edit
+        self.added_ids: dict[str, str] = {}              # every added box carried: old id -> new id
 
     def kind_ok(self, key: str) -> bool:
         """The kind exists in the new version: a model kind, an added kind (carried when a carried box uses it), or a
@@ -1211,6 +1219,7 @@ class _Carry:
                 self.row(p, piece_edits.WHY_KIND_GONE if lost == ['kind'] else piece_edits.WHY_FLOOR_CHANGED, e, lost,
                          new_id=q['id'])
         boxes, added_map, shift = self.added_boxes()
+        self.candidates()                                  # before the kinds: a kind a candidate's edit names is used
         kind_edits, added_kinds, dropped, heights = self.kinds(pieces, boxes)
         last = dict(rec['lastAdded'])
         for k, v in numbers_in(self.new_model, boxes, added_kinds).items():
@@ -1231,7 +1240,6 @@ class _Carry:
             found = self.m.new_matches(p)
             if not any(q['id'] in new_dv.removed for q in found):
                 self.row(p, piece_edits.WHY_ON_A_DELETED_SUPPORT, found=found)
-        self.candidates()
         rank = {q['id']: i for i, q in enumerate(dv.out)}
         order = sorted(range(len(self.rows)), key=lambda i: (rank.get(self.rows[i]['id'], len(rank)), i))
         self.rows = [self.rows[i] for i in order]
@@ -1239,6 +1247,10 @@ class _Carry:
                                   'cascaded': cascaded, 'notCarried': self.rows}
         if added_map:
             record['added'] = added_map
+        if self.added_ids:
+            # every added box carried, old id -> new id (the same id included): a 3ds Max file of the old version names
+            # its added boxes by the old ids, and only these are the new version's (review R1-5)
+            record['addedIds'] = dict(self.added_ids)
         if dropped:
             record['kindsDropped'] = dropped
         if shift:
@@ -1261,9 +1273,11 @@ class _Carry:
             g = self.m.floors.get(r['floor'])
             if p is None or g is None:
                 continue
+            # a box the new drawing did not move (it matches an old piece by fingerprint) is that old piece, never the
+            # edited box moved: only a box the new drawing moved or added is a candidate (review R1-7)
             near = [q['id'] for q in self.m.new_by.get((g, p.get('family')), [])
                     if math.hypot(q['x'] + new_off[0] - p['x'] - old_off[0], q['y'] + new_off[1] - p['y'] - old_off[1])
-                    <= CANDIDATE_M + 1e-9 and q['id'] not in self.claimed]
+                    <= CANDIDATE_M + 1e-9 and q['id'] not in self.claimed and not self.m.old_matches(q)]
             if len(near) == 1:
                 wanted[i] = near[0]
         taken = list(wanted.values())
@@ -1309,6 +1323,7 @@ class _Carry:
                 new_id = f'{prefix}-{n}'
                 added_map[b['id']] = new_id
             taken.add(new_id)
+            self.added_ids[b['id']] = new_id
             out.append({**b, 'id': new_id, 'floor': g})
             note = None
             if b['floor'] in shift:
@@ -1335,6 +1350,10 @@ class _Carry:
         kind with its old label, colour, height and base; the saved heights of the carried added kinds."""
         rec = self.rec
         used = {e['kind'] for e in pieces.values() if 'kind' in e} | {b['kind'] for b in boxes}
+        # the kind a row's edit names when the row has a candidate: "Apply my edit to it" needs that kind in the new
+        # version (review R1-8)
+        used |= {r['edit']['kind'] for r in self.rows if r.get('candidate') and isinstance(r.get('edit'), Mapping)
+                 and isinstance(r['edit'].get('kind'), str) and self.kind_ok(r['edit']['kind'])}
         kind_edits: dict[str, Any] = {}
         dropped: list[dict[str, Any]] = []
         heights: dict[str, int] = {}

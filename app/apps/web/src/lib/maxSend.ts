@@ -8,6 +8,8 @@
 //   * changeCount      the changes an Apply makes, for the line under the app bar ("26 changes")
 //   * inverse          the Undo of an Apply: only what the file changed and still holds the file's value is put back (the
 //                      scene's maxScenes entry too); what changed since stays and is counted ("3 boxes changed since: kept")
+//   * fileState        whether the record on screen still holds an Apply (the line under the app bar follows Ctrl+Z:
+//                      the review BER, R2-4 and R4-7); swapHeights, the heights it took going back or coming again
 // Every text from the file or the record (kind labels, names, families, the scene's name) is untrusted: the panel puts it
 // in the DOM as React text only.
 import type { BoxOutline, FurnitureEdits, HeightMap } from '@walkthrough/viewer';
@@ -15,8 +17,8 @@ import type { MaxSendAnswer, MaxSendRow } from '../api/generated/types.gen';
 import { canonicalText, furnitureEditsOf, sameFurnitureEdits } from './furnitureEdits';
 import { MAX_SEND_TOO_BIG, NOT_A_SEND_FILE } from './format';
 
-/** The API's body guard (bodyguard.py): a Send file over 2 MiB is refused in the browser already. */
-export const MAX_SEND_BYTES = 2 * 1024 * 1024;
+/** The API's body guard for readMaxSend (bodyguard.py, 8 MiB since the review BER, R3-8): a larger file is refused here. */
+export const MAX_SEND_BYTES = 8 * 1024 * 1024;
 
 export type ReadSend = { ok: true; file: Record<string, unknown> } | { ok: false; error: string };
 
@@ -135,6 +137,38 @@ function undoList<T>(before: T[], proposed: T[], now: T[], key: (t: T) => string
   const out: T[] = now.filter(t => Object.prototype.hasOwnProperty.call(want, key(t))).map(t => want[key(t)] as T);
   for (const [k, t] of Object.entries(want)) if (!out.some(x => key(x) === k)) out.push(t);
   return out;
+}
+
+/** Every entry of the record (a box's edit or added row, a kind's edit or added row, a scene's entry) by its key. */
+function entriesOf(e: FurnitureEdits): Map<string, string> {
+  const out = new Map<string, string>();
+  const add = (member: string, rec: Record<string, unknown>) => { for (const [k, v] of Object.entries(rec)) out.set(`${member}\u0000${k}`, canonicalText(v)); };
+  add('pieceEdits', e.pieceEdits ?? {});
+  add('kindEdits', e.kindEdits ?? {});
+  add('addedKinds', Object.fromEntries((e.addedKinds ?? []).map(k => [k.key, k])));
+  add('addedBoxes', Object.fromEntries((e.addedBoxes ?? []).map(x => [x.id, x])));
+  add('maxScenes', e.maxScenes ?? {});
+  return out;
+}
+
+/**
+ * Where the record on screen stands against an Apply (`before` -> `proposed`), for the line under the app bar: 'undone'
+ * when every entry the file changed is as it was before (Ctrl+Z of the Apply), 'applied' when one holds the file's value
+ * (also after Ctrl+Z of the line's own Undo), else 'changed' (edited since); null when the file changed no entry (heights
+ * only: nothing to follow).
+ */
+export function fileState(before: FurnitureEdits, proposed: FurnitureEdits, now: FurnitureEdits): 'applied' | 'undone' | 'changed' | null {
+  const b = entriesOf(furnitureEditsOf(before)), p = entriesOf(furnitureEditsOf(proposed)), n = entriesOf(furnitureEditsOf(now));
+  const keys = [...new Set([...b.keys(), ...p.keys()])].filter(k => b.get(k) !== p.get(k));
+  if (!keys.length) return null;
+  if (keys.some(k => n.get(k) === p.get(k))) return 'applied';
+  return keys.every(k => n.get(k) === b.get(k)) ? 'undone' : 'changed';
+}
+
+/** The heights `now` with every kind that holds `from`'s value (where `from` and `to` differ) set to `to`'s; null: none. */
+export function swapHeights(to: HeightMap, from: HeightMap, now: HeightMap): HeightMap | null {
+  const out = undoMap(to, from, now);
+  return sameHeightMaps(out, now) ? null : out;
 }
 
 /**

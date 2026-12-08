@@ -332,7 +332,8 @@ describe('the host: plain and undoable sets (BE-6, BE-9.1)', () => {
     F.setEdits(F.edits());                                              // a save's answer that means the same
     F.setEdits({ ...F.edits(), lastAdded: { custom: 3 } });             // a counter is not an edit
     expect(boxes.length).toBe(1);
-    expect(pieces.slice(-2).map(e => e.source)).toEqual(['api', 'api']);
+    // the identical set changes nothing, not even the legend or the card (the review BER, R2-6); the raised counter is 'api'
+    expect(pieces.slice(-2).map(e => e.source)).toEqual(['edited', 'api']);
     undo();                                                             // the viewer's own undo: an event
     expect(F.edits()).toEqual({ lastAdded: { custom: 3 } });            // the stack survived
     expect(boxes.length).toBe(2);

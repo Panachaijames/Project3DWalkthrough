@@ -15,13 +15,13 @@ const scene = (boxes: Record<string, MaxScenePlace>, sent = '2026-11-25T09:02:00
 const row = (key: string, group: MaxSendRow['group']): MaxSendRow => ({ key, id: key, group, what: [], kindLabel: 'Chair / stool', family: 'f', floorName: 'Level 1', detail: '' });
 
 describe('the file read in the browser', () => {
-  it('JSON, an object, at most 2 MiB; else "This is not a Send to walkthrough file"', () => {
+  it('JSON, an object, at most 8 MiB (the API guard since the review BER, R3-8); else "This is not a Send to walkthrough file"', () => {
     expect(readSendText('{"format":"walkthrough-max-send/1"}', 40)).toEqual({ ok: true, file: { format: 'walkthrough-max-send/1' } });
     expect(readSendText('not json', 8)).toEqual({ ok: false, error: NOT_A_SEND_FILE });
     expect(readSendText('[1,2]', 5)).toEqual({ ok: false, error: NOT_A_SEND_FILE });
     expect(readSendText('null', 4)).toEqual({ ok: false, error: NOT_A_SEND_FILE });
     expect(readSendText('{}', MAX_SEND_BYTES + 1)).toEqual({ ok: false, error: MAX_SEND_TOO_BIG });
-    expect(MAX_SEND_BYTES).toBe(2 * 1024 * 1024);
+    expect(MAX_SEND_BYTES).toBe(8 * 1024 * 1024);
   });
 });
 

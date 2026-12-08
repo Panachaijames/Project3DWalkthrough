@@ -72,7 +72,10 @@ export function installMove(core: SelectCore): MoveApi {
     if (!start) return;
     ctx.controls.enabled = false;                                     // before the controls' own listener on the canvas
     const ids = sel.map(q => q.e.id), mine = new Set(ids);
-    const followers = st.items.filter(q => q.follows !== null && mine.has(q.follows) && !mine.has(q.e.id) && !q.removed);
+    // what follows a selected support (BE-3.7 rule 2a): a drawn piece with no place of its own on its drawn support,
+    // which follows it once it moves, a support with no place yet included (review R2-7)
+    const followers = st.items.filter(q => !q.removed && !mine.has(q.e.id) && (q.follows !== null ? mine.has(q.follows)
+      : !q.added && !q.e.placed && q.e.on !== null && mine.has(q.e.on) && q.d.on === q.e.on));
     const base = new Map<ItemState, Vector3>([...sel, ...followers].map(q => [q, q.mesh.position.clone()]));
     drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, plane, start, ids, base, dx: 0, dy: 0, liveAt: 0 };
     try { canvas.setPointerCapture?.(e.pointerId); } catch { /* a synthetic pointer */ }

@@ -142,12 +142,17 @@ export function makeLegend(ctx: ViewerContext, st: FurnitureState, act: LegendAc
       if (!staff) return;                                            // the client's rows are fixed when the file loads
       const want = st.legendKinds(), keys = new Set(want.map(k => k.key));
       for (const [key, r] of rows) if (!keys.has(key)) { r.el.remove(); rows.delete(key); if (renaming?.key === key) renaming = null; }
-      const anchor = addLine ?? buttons;
-      for (const k of want) {
-        const r = rows.get(k.key) ?? makeRow(k);
-        block.insertBefore(r.el, anchor);                             // in the kinds' order, just above Add box
-        api.showRow(k, true);
+      // in the kinds' order, just above Add box; a row already in its place is not moved (moving it would take the focus
+      // from a rename being typed in it: review R2-6); a row made here gets its height too (review R4-8)
+      let next: Element = addLine ?? buttons;
+      const made = new Set<string>();
+      for (const k of [...want].reverse()) {
+        let r = rows.get(k.key);
+        if (!r) { r = makeRow(k); made.add(k.key); }
+        if (r.el.parentElement !== block || r.el.nextElementSibling !== next) block.insertBefore(r.el, next);
+        next = r.el;
       }
+      for (const k of want) api.showRow(k, !made.has(k.key));
       if (palette.key && !keys.has(palette.key)) closePalette();
     },
   };

@@ -196,8 +196,10 @@ def test_conflicts_and_keep_app(client: TestClient) -> None:
                                                           'kindEdits': {}}).status_code == 200
     file = send_file('app-moved-max-deleted.json')
     a = read(client, file).json()
+    # the scene's own record of where it built the box went with the box: the app's move may predate the build (BER R1-9)
     assert rows(a) == [('L1-seat-004', 'L1-seat-004', None, 'conflict', ['deleted'],
-                        '3ds Max: deleted; the app: moved 1.12 m')]
+                        '3ds Max: deleted; the app: moved 1.12 m (the change in the app may be from before the scene '
+                        'was built)')]
     assert a['rows'][0]['keepApp'] is False and a['proposed']['pieceEdits'] == {'L1-seat-004': {'removed': True,
                                                                                                'place': seat4}}
     k = read(client, file, keepApp=['L1-seat-004']).json()
@@ -316,8 +318,10 @@ def test_a_scene_built_before_the_button_read_as_another_version(client: TestCli
     test equal: v2 stays); staff can choose with asVersion."""
     add_v3(data_copy, shifted=True)
     file = send_file('no-marks.json')
-    a = read(client, file, 3).json()
-    assert a['readAs']['identity'] == 'script' and a['readAs']['version'] == 2
+    # read as v2 (it fits better), none of its boxes is found in v3 (moved 10 cm): it would delete v3's every box, so it
+    # is refused, naming the version it was read as, which staff can change (the review BER, R3-1, R2-5)
+    e = read(client, file, 3).json()['error']
+    assert e['details'] == {'reason': 'no-boxes', 'version': 2, 'identity': 'script'} and 'read as v2' in e['message']
     b = read(client, file, 3, asVersion=3)
     assert b.status_code == 200 and b.json()['readAs'] == {'version': 3, 'identity': 'script',
                                                            'why': 'chosen on the panel: v3'}

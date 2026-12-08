@@ -311,7 +311,7 @@ export function createMockApi(): MockApi {
     return p ? { ...p, versions: versionsOf(id).map(versionSummary) } : null;
   };
 
-  function putHeights(s: MockVersionSource, body: string | null | undefined): MockResponse {
+  function putHeights(s: MockVersionSource, body: string | null | undefined, ifMatch?: string): MockResponse {
     const m = modelOf(s);
     if (!(m.furniture ?? []).length) return error(404, 'no_furniture', 'This version has no furniture.');
     let parsed: unknown;
@@ -324,7 +324,8 @@ export function createMockApi(): MockApi {
     const shape = shapeProblem(parsed as Record<string, unknown>);
     if (shape) return json(422, { detail: [shape] });
     const prev = savedOf(s.projectId, s.version);
-    const checked = checkPut(m, recordOf(prev), parsed as Record<string, unknown>);
+    // as the API since the review BER (R4-3): an If-Match naming the saved revision takes back an id the record once held
+    const checked = checkPut(m, recordOf(prev), parsed as Record<string, unknown>, ifMatch === `"${prev.revision}"`);
     // heights: kinds of the model, or (step BE) of the record's added kinds
     const kinds = kindKeys(m, checked.record);
     const unknownKinds: string[] = [];
@@ -531,7 +532,7 @@ export function createMockApi(): MockApi {
     }
     if (c === 'furniture-heights' && parts.length === 6) {
       if (!(modelOf(s).furniture ?? []).length) return error(404, 'no_furniture', 'This version has no furniture.');
-      return method === 'PUT' ? putHeights(s, req.body) : json(200, overridesOf(id, ver));
+      return method === 'PUT' ? putHeights(s, req.body, req.headers?.['if-match']) : json(200, overridesOf(id, ver));
     }
     if (sendRoute) return method === 'POST' ? maxSend(s, req.body) : error(405, 'method_not_allowed', `${method} is not allowed here.`);
     return error(404, 'not_found', `No route ${req.path}.`);

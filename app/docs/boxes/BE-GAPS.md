@@ -1,7 +1,8 @@
-# Box editing and the 3ds Max round trip: what is not built, and what is not proven (25 Nov 2026)
+# Box editing and the 3ds Max round trip: what is not built, and what is not proven (25 Nov 2026; review 8 Dec)
 
-Written by the integration step BEI (docs/boxes/BE-DESIGN.md BE-12) after the milestone's one full run. Plain words
-first; the details after. The run itself, part by part, is in `docs/contract-issues/BEI.md`.
+Written by the integration step BEI (docs/boxes/BE-DESIGN.md BE-12) after the milestone's one full run, and brought up to
+date by the review's fixer (BER, 8 Dec 2026: section 6). Plain words first; the details after. The run itself, part by
+part, is in `docs/contract-issues/BEI.md`; the review in `docs/contract-issues/BER.md`.
 
 ## 1. In short
 
@@ -18,6 +19,8 @@ first; the details after. The run itself, part by part, is in `docs/contract-iss
   plain run and fails under `WT_INTEGRATION=1`, on purpose. Section 3 lists the untested lines.
 * **Not built, on purpose** (BE-1, BE-15, BE-17): section 2.
 * **Open points for the review (BER)**, none of them a failing test of this milestone: section 4.
+* **The review (BER, 8 Dec)**: four reviewers found 34 problems; 24 were fixed as proposed, 7 another way, 1 was not
+  taken, 2 are left (with the 3ds Max button's own changes, for step BEM). Section 6.
 
 ## 2. Not built, on purpose
 
@@ -78,7 +81,9 @@ None of these failed a test; each is a choice or a small fault the steps' record
    the record does not hold (BE-7.1); the staff app mends it by giving the box a new number before the save
    (`remintRefused`, BE3.md 3.1), which costs the rest of the visit's undo steps and changes the box's number (a 3ds Max
    scene built before then holds the old one). BE1.md section 7 suggests the API accept such a number instead. BER
-   decides (BE2.md 3 item 3, BE3.md section 4).
+   decides (BE2.md 3 item 3, BE3.md section 4). **Decided by BER (finding R4-3): BE1's way.** Under an If-Match that
+   names the saved revision the PUT takes back such an id or custom key (never a model id, never twice); without
+   If-Match it is refused as before; the saver no longer mints a new number before a PUT (a 412 merge still does).
 2. **A `kindEdits` entry equal to the drawing's kind.** The viewer's own rename and recolour drop a label or colour equal
    to the drawing's (`furniture/index.ts` `editKind`), but a record that reaches the viewer from elsewhere with such an
    entry keeps it in the viewer's record (`effective.ts` `derive()`), while BE-3.3 and the API drop it: the next save's
@@ -97,7 +102,7 @@ None of these failed a test; each is a choice or a small fault the steps' record
 7. **R6's kept places** (a place is never dropped when dropping it would delete the box with its deleted support; BE1.md
    section 5): both languages agree on all 56 cases; worth a reviewer's reading.
 8. **A plain `setFurnitureEdits` that only renames ids** (the re-mint of item 1) clears the viewer's undo stack (BE3.md
-   section 4, optional).
+   section 4, optional). Since BER only a 412 merge between two tabs re-mints (rare); a single tab keeps its numbers.
 9. **The Downloads menu that closes just after a download** in headless Edge (BE4.md 3.1): the test kit's `download()`
    opens it again; if it still shows, only a launch argument in the frozen e2e config keeps Edge's downloads bubble away.
 10. **Going back to code from before step BE**: it cannot read an `overrides.json` that holds the new keys (500 on that
@@ -129,9 +134,63 @@ The details, part by part, are in `docs/contract-issues/BEI.md` section 2.
   is byte for byte what the app hands out for the bank's version 2.
 * **Not proven by the run**: anything inside 3ds Max (section 3).
 
-## 6. Where to look
+## 6. After the review (BER, 8 Dec 2026)
+
+The record of the review is `docs/contract-issues/BER.md` (every finding, what was done and the test that proves it).
+
+**What behaves differently since the review** (each on purpose, each with its test in `test_be_review.py`, the viewer's
+`select.test.ts` "the review BER", or `MaxSendPanel.test.tsx` "the review BER"):
+
+* The Send reader keeps the app's own edit of a box standing on a table 3ds Max moved (a kept or ticked box no longer
+  follows), and never lists one box twice.
+* A box added in the app, then deleted in the app, that 3ds Max moved comes back under its own id when 3ds Max's side is
+  taken (the file was refused before); a box made in 3ds Max and deleted in the app is "deleted in the app since: kept",
+  never a new box.
+* A file of an earlier version is read in this version's floor keys, and an earlier version's added boxes count only
+  when this version got them by the carry (`carried-edits.json` now lists every carried added box: `addedIds`).
+* A scene that holds less than half of the version's boxes and says nothing of what was built (an empty scene, one built
+  without the furniture boxes, another project's) is refused (`no-boxes`), instead of deleting the rest; the panel keeps
+  its version list under such a refusal.
+* A new box made in 3ds Max takes the floor it stands on (as the button's own `BB_floor` and every later Send), not its
+  layer's (BE-10.4 step 6 said the layer's); a layer of another floor is a note.
+* The PUT takes back an added id under a current If-Match (item 4.1 above); a Send file may be 8 MiB (2 MiB held about
+  2,800 boxes: a row is about 740 bytes, not the 300 bytes BE-7.2 assumed).
+* The client's offline file is refused (503 `offline_template_invalid`) while the offline template is older than box
+  editing: the owner's `dist/offline-template/viewer-template.html` is of 12 Nov, so until `npm run build:offline:template`
+  is run the offline file left out every deleted and edited box without a word.
+* In the app: the card no longer jumps to another box (a 412 merge, a row's click in Walk), Enter in the name field gives
+  the keys back, a click picks the box under the tip, Add box survives its kind's undo, typing on the card or in the
+  legend survives a colleague's save, Move mode moves a desk's computer live, and Ctrl+Z of a 3ds Max file puts its
+  heights back too (the line under the app bar follows).
+
+**What is left** (none of it fails a test):
+
+1. **Followers of a support turned across the fold** (R1-6): a place's turn is stored folded to [0, 180), so "Turn +90"
+   on a desk drawn at 90 degrees stores 0 and its computer and phone turn the wrong way (on the far side of the desk). A
+   3ds Max file is not harmed (its rows give the followers their own places). The fix keeps a place's real turn (in
+   [0, 360)) and folds it only to compare and to draw: a change of BE-3.2's rule in both languages, the shared case
+   file, the card and the reader, too wide for the review's targeted checks. Next step.
+2. **The 3ds Max button itself** (`max_send_block.py`, BE0's file, frozen until step BEM; and the early script the 3D
+   team is testing is today's download byte for byte): no file and a word when a scene has no furniture box (R3-1), a
+   word when the Send made the point of an older scene (R3-2), the point remembering it was made by a Send (R3-3), a word
+   when the point was missing (R3-5), the build's place of each box on the point (R1-9), and the mark written as
+   `m:<15 numbers>` should 3ds Max read a text that starts with a number as a number (R3-9: only the team's step-2 file
+   shows it). The reader already copes with R3-1, R3-3 and R3-5 and says so on the panel.
+3. **The offline template is rebuilt by hand** (R4-2): a `predev` step in `package.json` (frozen) would rebuild it with
+   every start; until then the restart in STATUS includes `npm run build:offline:template`, and the API refuses a stale
+   template.
+4. **An older tab's heights** (R1-10, not taken): a tab still running BX's code would replace the saved heights of added
+   kinds; in the owner's app the web dev server restarts with the API and Vite reloads every open tab, so such a tab
+   cannot outlive the update. A hosted build would need the server to keep them (and the staff app to send its full body
+   when an added kind's height changes).
+5. **The figure in BE-7.2** ("about 7,000 boxes at 300 bytes each") is the design's and is left as written; the guard
+   is 8 MiB now, about 11,000 boxes. The search for a scene moved as a whole stays quadratic in the marked rows (item 4.6).
+6. **The reviewers' own scripts** were in `%TEMP%\wt-ber`, which Windows emptied on 3 Dec: the fixer wrote each scenario
+   again as a test (BER.md).
+
+## 7. Where to look
 
 * The design: `docs/boxes/BE-DESIGN.md` (BE-n, BEA-n). The steps' records: `docs/contract-issues/BE0.md` ... `BE4.md`,
-  `BEI.md` (this run).
+  `BEI.md` (this run), `BER.md` (the review).
 * The 3D team: `docs/boxes/FOR_3D_TEAM.md`, the test script and its first draft in `docs/boxes/for-3d-team/`.
 * The run's scripts and logs: `%TEMP%\wt-bei` (`phase-*.sh`, `e2e.sh`, `logs\summary.txt`, `PROGRESS.md`).

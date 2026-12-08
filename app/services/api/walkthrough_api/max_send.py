@@ -64,7 +64,6 @@ SKEW_SIN = math.sin(math.radians(0.5))
 SCENE_MOVED_SHARE, SCENE_MOVED_MIN = 0.80, 10
 FAMILY_SHARE = 0.02                   # more than 2 % of the id rows of another family: not this version's boxes
 PLACE_FIT_MARGIN = 0.10               # a pre-button scene is read as another version that fits 10 points better
-LAYER_FLOOR_M = 1.0                   # a new box's z this far from its layer's floor: a note
 MAX_SHOWN = 10
 
 
@@ -416,6 +415,9 @@ class Reader:
                                            f'{self.project!r}.')
         F = ident['version']
         if F > self.P:
+            if identity == 'script' and self.body.as_version is not None:   # chosen on the panel (review R2-5)
+                raise refused('later-version', f'v{F} is later than this page (v{self.P}): choose v{self.P} or an '
+                                               'earlier version.', version=F, identity=identity)
             raise refused('later-version', f'This file is from v{F}: open v{F} to read it.', version=F)
         self.saved = self.store.read_overrides(self.project, self.P)
         self.rec = views.live_record(self.saved, self.model)
@@ -432,10 +434,14 @@ class Reader:
         return self.result()
 
     def identity(self) -> tuple[str, dict[str, Any]]:
-        """The point's identity when the Build made it, else the script's (a scene built before the button)."""
+        """The point's identity when the Build made it, else the script's (a scene built before the button). A point
+        with no built list in a scene with no build mark was made by an earlier Send of a scene built before the button
+        (saved since): it holds the identity of the script that Send ran, not the scene's, so it is read as the script's
+        too (review R3-3)."""
         pt, sc = self.f.point, self.f.script
-        if pt is not None and not pt['madeBySend'] and all(pt.get(k) is not None for k in ('project', 'version',
-                                                                                          'modelSha1')):
+        made_by_a_send = pt is not None and not pt['built'] and not any(r.built is not None for r in self.f.rows)
+        if pt is not None and not pt['madeBySend'] and not made_by_a_send \
+                and all(pt.get(k) is not None for k in ('project', 'version', 'modelSha1')):
             return 'point', {'project': pt['project'], 'version': pt['version'], 'modelSha1': pt['modelSha1']}
         if self.body.as_version is not None:
             return 'script', {'project': sc['project'], 'version': self.body.as_version, 'modelSha1': None}
@@ -504,10 +510,20 @@ class Reader:
                 F, bad, near, model = best
                 why = f'its boxes fit v{F} better than v{ident["version"]}, which its script names'
         if n and bad > FAMILY_SHARE:
+            fix = ('Choose another version or build the scene again from a new download.' if identity == 'script' else
+                   'Build the scene again from a new download.')
             raise refused('not-this-version', f"This scene's boxes are not the boxes of v{F}: {round(bad * 100)} % of "
-                                              'them have another family. Choose another version or build the scene '
-                                              'again from a new download.', version=F)
-        if identity == 'script':
+                                              f'them have another family. {fix}', version=F, identity=identity)
+        marked = any(r.built is not None for r in self.f.rows)
+        if identity == 'script' and marked:
+            # the scene was built with the button, but its hidden point is gone: this Send made a new one, without the
+            # list of the boxes built (review R3-5)
+            px = self.model.get('maxPrefix')
+            self.notes.append(f"This scene's hidden point {px}_WALKTHROUGH was missing, so this Send made a new one: the "
+                              'boxes deleted in 3ds Max since the build cannot be read (none is deleted here). Merge the '
+                              f'point back from the saved scene, or build the furniture boxes again ("Furniture boxes '
+                              f'only"), and send again; it is read as v{F} ({why}).')
+        elif identity == 'script':
             self.notes.append(f'This scene was built before the button (Send to walkthrough) was in its script: it is read '
                               f'as v{F} ({why}; another version can be chosen). Changes made in the app since it was built '
                               'cannot be told from changes made in 3ds Max.')
@@ -515,48 +531,72 @@ class Reader:
 
     # -------------------------------------------------------------------------------------------- 2: ids F -> P
     def map_ids(self) -> None:
-        """F's ids -> P's ids: the same model sha1, as they are; an earlier version, BX's matcher for drawn boxes and the
-        carried added-box maps, version by version, for added ones."""
+        """F's ids -> P's ids: the same model sha1, the drawn ids as they are; an earlier version, BX's matcher for drawn
+        boxes. An added box of F is P's only when P got it from F through the carry, version by version along the
+        carried-edits.json records' `from` (review R1-5: two versions mint their added ids from separate counters). F's
+        floor keys -> P's by BX's floor_map (review R1-4: a new draft takes its keys by list position)."""
         self.same_model = self.F == self.P or self.store.get_version(self.project, self.F).model_sha1 == self.v.model_sha1
         self.idmap: dict[str, str | None] = {}
+        self.f_ids = {p['id'] for p in piece_edits.pieces_of(self.model_F)}
+        self.fmap: dict[str, str] = {key: key for key, _s, _l in piece_edits._floors(self.model_F)} if self.same_model \
+            else piece_edits.floor_map(self.model_F, self.model)
+        self.added_chain = self.carry_chain() if self.F != self.P else []
         if self.same_model:
             return
         m = fe._Matcher(self.model_F, self.model)
         for p in piece_edits.pieces_of(self.model_F):
             q, _why, _found = m.match(p)
             self.idmap[p['id']] = q['id'] if q is not None else None
-        self.added_maps: list[dict[str, str]] = []
-        for n in range(self.F + 1, self.P + 1):
+        self.notes.append(f'This file is from v{self.F}, read on v{self.P}: its boxes were found in v{self.P} by where '
+                          f'they stand in the drawing.')
+
+    def carry_chain(self) -> list[tuple[dict[str, str], bool]] | None:
+        """The carries from F to P (each version's carried-edits.json names the version it came `from`): per carry, the
+        added ids it took (old -> new) and whether that map is the whole list (`addedIds`, every carried added box) or
+        only the ids minted again (`added`, a record written before the review: the other ids kept as they were).
+        None: P did not come from F by carries."""
+        chain: list[tuple[dict[str, str], bool]] = []
+        n = self.P
+        while n != self.F:
             try:
                 path = self.store.version_file_path(self.project, n, f'source/{piece_edits.CARRIED_FILE}')
                 rec = loads_strict(read_bytes(path))
             except (OSError, JsonError, NotFound):
-                rec = None
-            added = rec.get('added') if isinstance(rec, Mapping) else None
-            self.added_maps.append(dict(added) if isinstance(added, Mapping) else {})
-        self.notes.append(f'This file is from v{self.F}, read on v{self.P}: its boxes were found in v{self.P} by where '
-                          f'they stand in the drawing.')
+                return None
+            src = rec.get('from') if isinstance(rec, Mapping) else None
+            if not isinstance(src, int) or isinstance(src, bool) or not self.F <= src < n:
+                return None
+            ids, added = rec.get('addedIds'), rec.get('added')
+            if isinstance(ids, Mapping):
+                chain.append(({str(k): str(v) for k, v in ids.items()}, True))
+            else:
+                chain.append(({str(k): str(v) for k, v in added.items()} if isinstance(added, Mapping) else {}, False))
+            n = src
+        chain.reverse()
+        return chain
 
     def to_p(self, fid: str) -> str | None:
         """An id of F's scene -> P's id, or None (not found in P)."""
-        if self.same_model:
+        if self.F == self.P:
             return fid
-        if fid in self.idmap:
-            return self.idmap[fid]
-        cur = fid
-        for amap in self.added_maps:
-            cur = amap.get(cur, cur)
+        if fid in self.f_ids:                                   # a drawn box of F
+            return fid if self.same_model else self.idmap.get(fid)
+        if self.added_chain is None:                            # an added box of F: P's only through the carries
+            return None
+        cur: str | None = fid
+        for amap, whole in self.added_chain:
+            cur = amap.get(cur) if whole else amap.get(cur, cur)  # type: ignore[arg-type]
+            if cur is None:
+                return None
         return cur if any(b['id'] == cur for b in self.rec['addedBoxes']) else None
+
+    def p_floor(self, key: str | None) -> str | None:
+        """F's floor key -> P's (None: that floor has no pair in P)."""
+        return self.fmap.get(key) if key is not None else None
 
     # -------------------------------------------------------------------------------------------- 3, 4
     def frames(self) -> None:
         f = self.f
-        if f.datum is None:
-            self.datum_now = (0.0, 0.0)
-            self.notes.append(f"The scene has no {self.model.get('maxPrefix')}_ORIGIN_DWG (the hidden datum): its "
-                              f'coordinates are taken as the drawing\'s own.')
-        else:
-            self.datum_now = (f.datum[0], f.datum[1])
         # where the build put the datum, measured from the marks against F's model places (a scene moved WITH its datum
         # then reads as unmoved); the datum now when they agree within 5 mm or nothing can be measured
         pieces = {p['id']: p for p in piece_edits.pieces_of(self.model_F)}
@@ -568,7 +608,26 @@ class Reader:
             p = pieces[r.id]
             dxs.append(float(r.built[9]) - (p['x'] + off[0]))         # type: ignore[arg-type]
             dys.append(float(r.built[10]) - (p['y'] + off[1]))        # type: ignore[arg-type]
-        build = (statistics.median(dxs), statistics.median(dys)) if dxs else self.datum_now
+        measured = (statistics.median(dxs), statistics.median(dys)) if dxs else None
+        px = self.model.get('maxPrefix')
+        if f.datum is None:
+            agree = sum(1 for x, y in zip(dxs, dys, strict=True) if measured is not None
+                        and math.hypot(x - measured[0], y - measured[1]) <= TOL_M)
+            if measured is not None and agree >= SCENE_MOVED_MIN and 2 * agree >= len(dxs) \
+                    and math.hypot(*measured) > TOL_M:
+                # a centred build whose datum is gone (merged into another scene, or deleted): the build's place, as
+                # the boxes' marks give it, stands for the datum (review R3-4)
+                self.datum_now = measured
+                self.notes.append(f'The scene has no {px}_ORIGIN_DWG (the hidden datum): the build\'s place was measured '
+                                  f'from the boxes ({measured[0]:.2f}, {measured[1]:.2f} m). Merge the datum back into '
+                                  'the scene before the next Send.')
+            else:
+                self.datum_now = (0.0, 0.0)
+                self.notes.append(f"The scene has no {px}_ORIGIN_DWG (the hidden datum): its "
+                                  f'coordinates are taken as the drawing\'s own.')
+        else:
+            self.datum_now = (f.datum[0], f.datum[1])
+        build = measured if measured is not None else self.datum_now
         if f.datum is None or math.hypot(build[0] - self.datum_now[0], build[1] - self.datum_now[1]) <= TOL_M:
             build = self.datum_now
         self.datum_build = build
@@ -626,14 +685,15 @@ class Reader:
         """The scene's levels (the file's) for the rows now; the model's (F's) for the marks (Update levels and heights
         may have moved the boxes with their levels since the build)."""
         stacks = {key: stack for key, stack, _lv in piece_edits._floors(self.model_F)}
-        self.stack_of = stacks
+        self.stack_of = stacks                                       # F's floor keys (the file's and the marks')
+        self.p_stack = {key: stack for key, stack, _lv in piece_edits._floors(self.model)}   # P's
         self.scene_levels = {floor: level for floor, _i, level in self.f.levels if floor in stacks}
         for key, _stack, level in piece_edits._floors(self.model_F):
             self.scene_levels.setdefault(key, level)
         self.model_levels = {key: level for key, _stack, level in piece_edits._floors(self.model_F)}
 
     def floor_at(self, z: float, stack: str, levels: Mapping[str, float]) -> str | None:
-        """The highest level at or below z + 5 cm among the floors of the stack (None: below every floor)."""
+        """The highest level at or below z + 5 cm among the floors of the stack (None: below every floor): F's key."""
         best = None
         for key, level in levels.items():
             if self.stack_of.get(key) == stack and level <= z + FLOOR_SLACK_M + 1e-9 and (best is None or level > best[1]):
@@ -641,12 +701,21 @@ class Reader:
         return best[0] if best else None
 
     def place_of(self, g: Geo | None, stack: str, levels: Mapping[str, float]) -> Place | None:
+        """Where a box stands (drawing frame, P's floor key): None below every floor, or on a floor of F that P does not
+        have (why_not says which)."""
         if g is None or g.place is None:
             return None
-        fl = self.floor_at(g.bottom, stack, levels)
+        fl = self.p_floor(self.floor_at(g.bottom, stack, levels))
         if fl is None:
             return None
         return {**g.place, 'floor': fl}
+
+    def why_not(self, g: Geo | None, stack: str, levels: Mapping[str, float]) -> str:
+        """Why place_of gave None for a box 3ds Max has."""
+        fl = self.floor_at(g.bottom, stack, levels) if g is not None and g.place is not None else None
+        if fl is not None and self.p_floor(fl) is None:
+            return f'its floor is not in v{self.P}'
+        return 'below every floor'
 
     # -------------------------------------------------------------------------------------------- the app's state
     def app_state(self) -> None:
@@ -667,18 +736,30 @@ class Reader:
         scene_key = (self.f.point or {}).get('sceneKey')
         self.scene_key = scene_key if isinstance(scene_key, str) and fe.SCENE_KEY.fullmatch(scene_key) else None
         self.scene = self.rec['maxScenes'].get(self.scene_key) if self.scene_key else None
+        # this scene's keys whose added box is gone from the record (deleted in the app since): a row with such a key
+        # is that box, deleted in the app, never a new box (review R1-3)
+        self.gone_keys: dict[str, str] = {}
         if self.scene:
             for k, aid in self.scene['keys'].items():
                 if aid in self.added:
                     self.by_key.setdefault(k, aid)
+                elif k not in self.by_key:
+                    self.gone_keys[k] = aid
 
     # -------------------------------------------------------------------------------------------- 7, 8
     def stack_for(self, pid: str | None, floor: str | None) -> str:
+        """The stack of floors a box is looked for in: its layer's (an F floor key), else its P piece's."""
         if floor is not None and floor in self.stack_of:
             return self.stack_of[floor]
         if pid is not None and pid in self.piece:
-            return self.stack_of.get(self.piece[pid]['floor'], piece_edits.DEFAULT_STACK)
+            return self.p_stack.get(self.piece[pid]['floor'], piece_edits.DEFAULT_STACK)
         return piece_edits.DEFAULT_STACK
+
+    def kind_of_row(self, r: Row) -> str:
+        """The kind a box of the file was built as (its furnKind when it is a kind here), else its layer's."""
+        if r.furn_kind and (r.furn_kind in self.kinds or r.furn_kind in fe.BUILTIN):
+            return r.furn_kind
+        return self.layer_parts(r.layer)[1] or 'other'
 
     def layer_parts(self, layer: str) -> tuple[str | None, str | None]:
         """(floor key, kind key) of a `<PX>_<floor>_Furn_<Kind>` layer (None: not one; a kind of no known layer suffix:
@@ -705,6 +786,13 @@ class Reader:
                 b.row = r
                 r.box = b                                           # type: ignore[attr-defined]
                 claimed.add(b.pid or '')
+            elif r.key is not None and not r.key_new and r.key in self.gone_keys:
+                aid = self.gone_keys[r.key]                         # made or copied here, applied, deleted in the app
+                b = self.boxes.get(aid) or Box(ident=r.key, pid=aid)
+                self.boxes[aid] = b
+                b.row = r
+                r.box = b                                           # type: ignore[attr-defined]
+                claimed.add(aid)
             elif r.key is not None:
                 # a key given by this Send, or by an earlier one that was never applied: the place fallback, else a
                 # copy or a new box
@@ -785,6 +873,19 @@ class Reader:
         if self.pre_button:
             built = [pid for pid, pl in self.app.items() if pid in self.piece and not self.piece[pid].get('added')
                      and pl is not None]
+            # nothing says which boxes were built, so every live box is taken as built: a scene that holds less than
+            # half of them was not built with them (or is another project's), and would delete the rest (review R3-1)
+            built_set = set(built)
+            found = {pid for r in self.f.rows if r.id is not None and r.copy_of is None
+                     for pid in [self.to_p(r.id)] if pid in built_set}
+            if 2 * len(found) < len(built):
+                read_as = f', read as v{self.F},' if self.F != self.P else ''
+                raise refused('no-boxes', f"This scene{read_as} holds {len(found)} of v{self.P}'s {len(built)} furniture "
+                                          'boxes, and nothing in it says which were built: it was most likely built '
+                                          "without them (\"Build furniture boxes\" unticked), for another version, or "
+                                          "is another project's scene. Run \"Furniture boxes only\" in it, or build it "
+                                          'again from a new download, and send again.',
+                              version=self.F, identity=self.identity)
         else:
             built = [p for p in (self.to_p(b) for b in built_f) if p is not None]
         scene_ids: set[str] = set()
@@ -817,10 +918,12 @@ class Reader:
             if not b.has_base and b.pid is not None and (self.pre_button or (r is None and b.pid in built)):
                 fid = r.id if r is not None and r.id else b.pid
                 p = f_pieces.get(fid) if not self.same_model or fid in f_pieces else None
-                if p is not None:
+                if p is not None and self.p_floor(p['floor']) is not None:
                     b.base = {**(fe.normalise(p['x'] + off_f[0], p['y'] + off_f[1], p['rot'], p['w'], p['d']) or {}),
-                              'floor': p['floor']}
+                              'floor': self.p_floor(p['floor'])}
                     b.has_base = True
+                    if r is None and not self.pre_button:
+                        b.notes.append('base-model')                # the app's change may predate the build (R1-9)
                 elif b.pid in self.app and self.app[b.pid] is not None and self.pre_button:
                     b.base, b.has_base = self.app[b.pid], True
             if not b.has_base and r is None and b.pid in built:
@@ -833,6 +936,8 @@ class Reader:
             else:
                 b.max_place = None
             b.app_place = self.app.get(b.pid) if b.pid else None
+            if b.pid is not None and b.pid not in self.piece and r is not None:
+                b.kind = self.kind_of_row(r)                        # an added box the record no longer holds (R1-1)
         self.new_boxes = [b for b in self.boxes.values() if b.new is not None]
 
     # -------------------------------------------------------------------------------------------- 10, 12
@@ -855,6 +960,7 @@ class _Result:
         for k, n in fe.numbers_in(rd.model, self.rec['addedBoxes'], self.rec['addedKinds']).items():
             self.counter[k] = max(self.counter.get(k, 0), n)
         self.px = rd.model.get('maxPrefix') or ''
+        self.model_ids = {p['id'] for p in piece_edits.pieces_of(rd.model)}
 
     # -------------------------------------------------------------------------------------------- texts
     def floor_name(self, key: str | None) -> str:
@@ -903,12 +1009,17 @@ class _Result:
         return '; '.join(parts)
 
     # -------------------------------------------------------------------------------------------- record edits
-    def set_place(self, pid: str, pl: Place | None) -> None:
-        """The box's place in the proposed record (drawn: its pieceEdits place, None to take it away; added: its row)."""
+    def set_place(self, pid: str, pl: Place | None, b: Box | None = None) -> None:
+        """The box's place in the proposed record (drawn: its pieceEdits place, None to take it away; added: its row; an
+        added box the record no longer holds, deleted in the app: back, under its own id: review R1-1)."""
         if pid in self.rd.added:
             for a in self.rec['addedBoxes']:
                 if a['id'] == pid and pl is not None:
                     a.update({k: pl[k] for k in ('x', 'y', 'rot', 'w', 'd', 'floor')})
+            return
+        if pid not in self.model_ids:
+            if pl is not None and b is not None:
+                self.readd(pid, pl, b)
             return
         e = self.rec['pieceEdits'].setdefault(pid, {})
         if pl is None:
@@ -925,7 +1036,27 @@ class _Result:
         if pid in self.rd.added:
             self.rec['addedBoxes'] = [a for a in self.rec['addedBoxes'] if a['id'] != pid]
             return
+        if pid not in self.model_ids:                        # an added box the record no longer holds: gone already
+            return
         self.rec['pieceEdits'].setdefault(pid, {})['removed'] = True
+
+    def readd(self, pid: str, pl: Place, b: Box) -> None:
+        """An added box deleted in the app that 3ds Max changed, 3ds Max's side taken: it comes back as an added box
+        under its own id (the PUT takes an id the saved record once held under a current If-Match: review R4-3), with
+        the kind it was built as, made by 3ds Max; its 3ds Max key when a row of this scene's keys named it."""
+        if any(a['id'] == pid for a in self.rec['addedBoxes']):
+            return
+        kind = b.kind or 'other'
+        self.ensure_kind(kind)
+        box: dict[str, Any] = {'id': pid, 'floor': pl['floor'], 'kind': kind, 'x': pl['x'], 'y': pl['y'],
+                               'rot': pl['rot'], 'w': pl['w'], 'd': pl['d']}
+        family = b.row.family if b.row is not None else None
+        if family and family != 'none':
+            box['family'] = family
+        box['by'] = 'max'
+        if b.ident != pid and b.row is not None and b.row.key == b.ident:
+            box['maxKey'] = b.ident
+        self.rec['addedBoxes'].append(box)
 
     def mint(self, floor: str, kind: str) -> str:
         prefix = f'{floor}-{kind}'
@@ -978,6 +1109,9 @@ class _Result:
         moved_supports: dict[str, tuple[Place, Place]] = {}
         deleted_supports: set[str] = set()
         not_applied = 0
+        # what was decided for each box (step 11 acts only on a dependent the app did not change, or whose conflict 3ds
+        # Max wins: review R1-2 / R4-1)
+        decided: dict[str, str] = {}
         for b in sorted(rd.boxes.values(), key=lambda b: (b.pid or b.ident)):
             if b.new is not None:
                 continue
@@ -993,11 +1127,29 @@ class _Result:
                     self.row(b, 'not-applied', ['not-applied'], f'{reason} in 3ds Max: not applied ({tip})')
                     rd.notes.append(f'{b.pid} is {reason} in 3ds Max: not applied ({tip}).')
                     not_applied += 1
+                decided[b.pid or b.ident] = 'not-applied'
                 continue
             if r is not None and b.max_place is None:
-                self.row(b, 'not-applied', ['not-applied'], 'below every floor in 3ds Max: not applied')
+                why = rd.why_not(r.geo, rd.stack_for(b.pid, None), rd.scene_levels)  # type: ignore[attr-defined]
+                self.row(b, 'not-applied', ['not-applied'], f'{why} in 3ds Max: not applied' if why == 'below every floor'
+                         else f'not applied: {why}')
                 not_applied += 1
+                decided[b.pid or b.ident] = 'not-applied'
                 continue
+            if r is not None and r.cls != 'Box' and b.pid is not None:
+                # not a Box any more (converted or collapsed): read from its bounding box in its transform's frame; after
+                # a Reset XForm that frame is the world's, so a box built turned off the right angles reads turned and
+                # larger: not applied (review R3-7)
+                mark = r.mark                                       # type: ignore[attr-defined]
+                if g is not None and mark is not None and _right_angle(g.turn) and not _right_angle(mark.turn):
+                    self.row(b, 'not-applied', ['not-applied'], f'not a Box any more ({ascii_name(r.cls)}) and its turn '
+                                                                'was reset in 3ds Max: not applied (turn and size it in '
+                                                                'the app)')
+                    not_applied += 1
+                    decided[b.pid] = 'not-applied'
+                    continue
+                rd.notes.append(f'{b.pid} is not a Box any more ({ascii_name(r.cls)}): read from its bounding box; check '
+                                'its turn and size.')
             self.note_scene(b)
             if not b.has_base:
                 continue
@@ -1007,27 +1159,39 @@ class _Result:
                 rd.notes.append(f'{b.pid} is mirrored in 3ds Max: its place is applied, the mirror is not.')
             if max_changed and not app_changed:
                 changes[b.pid or b.ident] = (b, self.what(b.base, b.max_place), b.max_place)
+                decided[b.pid or b.ident] = 'change'
             elif app_changed and not max_changed:
                 self.row(b, 'kept', ['kept'], 'changed in the app since: kept'
                          if b.app_place is not None else 'deleted in the app since: kept')
+                decided[b.pid or b.ident] = 'kept'
             elif max_changed and app_changed and not same(b.max_place, b.app_place):
                 keep = b.ident in rd.keep_app or (b.pid or '') in rd.keep_app
                 what = self.what(b.base, b.max_place)
                 detail = (f'3ds Max: {self.describe(b.base, b.max_place, what)}; the app: '
                           f'{self.describe(b.base, b.app_place, self.what(b.base, b.app_place))}')
+                if 'base-model' in b.notes:                         # review R1-9
+                    detail += ' (the change in the app may be from before the scene was built)'
                 self.row(b, 'conflict', what, detail, keepApp=keep)
+                decided[b.pid or b.ident] = 'conflict-app' if keep else 'conflict-max'
                 if not keep:
                     self.apply(b, b.max_place)
+            elif max_changed and app_changed:
+                decided[b.pid or b.ident] = 'same'                  # both changed it the same way: nothing to do
         # notes on boxes 3ds Max holds in an odd way: on another kind's or floor's layer (kinds change in the app), or on
         # another floor than the Send's own simpler rule put it (two stacks)
-        index = {floor: i for floor, i, _lv in rd.f.levels}
+        index = {rd.p_floor(floor) or floor: i for floor, i, _lv in rd.f.levels}
+        f_pieces = {p['id']: p for p in piece_edits.pieces_of(rd.model_F)}
         for b in sorted(rd.boxes.values(), key=lambda b: b.pid or b.ident):
             r = b.row
             if b.new is not None or r is None or b.pid is None or b.max_place is None:
                 continue
             floor_l, kind_l = rd.layer_parts(r.layer)
+            floor_l = rd.p_floor(floor_l)
             kind = rd.piece.get(b.pid, {}).get('kind')
-            if kind_l is not None and kind is not None and kind_l != kind:
+            # the kind the box was built as (its layer then): a layer the box was not moved to says nothing, nor one
+            # of the kind the app gave it since (review R4-6)
+            built_as = r.furn_kind or f_pieces.get(r.id or '', {}).get('kind') or kind
+            if kind_l is not None and kind is not None and kind_l != kind and kind_l != built_as:
                 rd.notes.append(f'{b.pid} is on the {ascii_name(r.layer)} layer in 3ds Max, still a '
                                 f'{self.kind_label(kind)}: change kinds in the app.')
             elif floor_l is not None and floor_l != b.max_place['floor']:
@@ -1037,7 +1201,6 @@ class _Result:
                 rd.notes.append(f'{b.pid}: the Send set its floor to {r.floor_now}, the app reads '
                                 f'{self.floor_name(b.max_place["floor"])} (two stacks of floors): check it in 3ds Max.')
         # an earlier version's box that is not in this one: a change of it cannot be applied
-        f_pieces = {p['id']: p for p in piece_edits.pieces_of(rd.model_F)}
         off_f = fe.offset_of(rd.model_F)
         for b in rd.lost:
             r = b.row
@@ -1048,7 +1211,8 @@ class _Result:
                 b.base = rd.place_of(r.mark, stack, rd.model_levels)  # type: ignore[attr-defined]
             elif fp is not None:
                 n = fe.normalise(fp['x'] + off_f[0], fp['y'] + off_f[1], fp['rot'], fp['w'], fp['d'])
-                b.base = {**n, 'floor': fp['floor']} if n else None
+                fl = rd.p_floor(fp['floor'])
+                b.base = {**n, 'floor': fl} if n and fl else None
             b.max_place = rd.place_of(r.geo, stack, rd.scene_levels)  # type: ignore[attr-defined]
             if fp is not None:
                 b.kind, b.family = fp['kind'], fp.get('family') or ''
@@ -1071,6 +1235,8 @@ class _Result:
             d = rd.boxes.get(p['id'])
             if d is None or d.row is None:
                 continue                                     # deleted in 3ds Max too: its own change
+            if decided.get(p['id']) in ('kept', 'conflict-app', 'not-applied', 'same'):
+                continue                                     # the app's edit of it stands (R1-2): no follow of its own
             if on in deleted_supports:
                 follows[p['id']] = ('place', f'stays where it was; {self.kind_label(rd.piece[on]["kind"])} {on} was '
                                              'deleted in 3ds Max', d.max_place)
@@ -1094,15 +1260,14 @@ class _Result:
                 detail = self.describe(b.base, pl, what)
             self.row(b, 'change', group_what, detail)
             self.apply(b, pl)
-            if b.geo is not None and b.geo.mirrored and pl is not None:
-                pass
         for pid, (how, text, pl) in follows.items():
             d = rd.boxes[pid]
-            self.row(d, 'follow', ['follows'], text)
+            if decided.get(pid) != 'conflict-max':          # a conflict 3ds Max wins has its row already: one per box
+                self.row(d, 'follow', ['follows'], text)
             if how == 'follow':
-                self.set_place(pid, None)
+                self.set_place(pid, None, d)
             else:
-                self.set_place(pid, pl)
+                self.set_place(pid, pl, d)
         # new boxes (copies and boxes made in 3ds Max)
         self.add_new()
         # heights per kind (step 10)
@@ -1141,7 +1306,7 @@ class _Result:
         if pl is None:
             self.delete(b.pid)
         else:
-            self.set_place(b.pid, pl)
+            self.set_place(b.pid, pl, b)
 
     # -------------------------------------------------------------------------------------------- new boxes
     def add_new(self) -> None:
@@ -1182,18 +1347,17 @@ class _Result:
                                 f'is {self.kind_label("other")}.')
         pl = rd.place_of(g, rd.stack_for(None, floor_l), rd.scene_levels)
         b.kind, b.family = kind, family
-        if b.new == 'new' and floor_l is not None and floor_l in rd.scene_levels and g is not None \
-                and g.place is not None:
-            # a box made in 3ds Max takes its layer's floor (step 6); its z far from that floor's level is a note
-            if abs(rd.scene_levels[floor_l] - g.bottom) > LAYER_FLOOR_M:
-                rd.notes.append(f'A new box on layer {ascii_name(r.layer)} stands {g.bottom - rd.scene_levels[floor_l]:+.2f} '
-                                f'm from {self.floor_name(floor_l)} in 3ds Max: it is put on {self.floor_name(floor_l)}, '
-                                'its layer\'s floor.')
-            pl = {**g.place, 'floor': floor_l}
+        # a box made in 3ds Max stands on the floor its bottom is on, as the button's own floor (BB_floor, which
+        # "Update levels and heights" keeps) and every later Send read it (review R3-6); a layer of another floor is a note
+        layer_floor = rd.p_floor(floor_l)
+        if b.new == 'new' and pl is not None and layer_floor is not None and layer_floor != pl['floor']:
+            rd.notes.append(f"A new box on {self.floor_name(layer_floor)}'s layer ({ascii_name(r.layer)}) stands on "
+                            f'{self.floor_name(pl["floor"])} in 3ds Max: it is put where it stands.')
         if g is None or g.place is None or g.tilted or g.skewed or pl is None:
             why = ('tilted' if g is not None and g.tilted else 'skewed' if g is not None and g.skewed
-                   else 'below every floor')
-            self.row(b, 'not-applied', ['not-applied'], f'a new box {why} in 3ds Max: not applied')
+                   else rd.why_not(g, rd.stack_for(None, floor_l), rd.scene_levels))
+            self.row(b, 'not-applied', ['not-applied'], f'a new box {why} in 3ds Max: not applied'
+                     if why in ('tilted', 'skewed', 'below every floor') else f'a new box: not applied ({why})')
             return
         self.ensure_kind(kind)
         new_id = self.mint(pl['floor'], kind)
@@ -1293,7 +1457,9 @@ class _Result:
         for k, n in self.counter.items():
             last[k] = max(last.get(k, 0), n)
         rec['lastAdded'] = last
-        out = fe.canonical(rd.model, rec, views.record_json(rd.saved))
+        # worked against the saved record at its revision, and applied with If-Match = that revision: an added box the
+        # file brings back keeps its own id (review R1-1, R4-3)
+        out = fe.canonical(rd.model, rec, views.record_json(rd.saved), reuse=True)
         self.proposed_rec = out
         taken = any(h['take'] for h in height_rows)
         heights = None
@@ -1356,6 +1522,12 @@ def carried_by(dep: Place, s_old: Place, s_new: Place) -> Place | None:
     n = fe.normalise(s_new['x'] + rx * math.cos(a) - ry * math.sin(a), s_new['y'] + rx * math.sin(a) + ry * math.cos(a),
                      dep['rot'] + dl, dep['w'], dep['d'])
     return {**n, 'floor': s_new['floor']} if n else None
+
+
+def _right_angle(turn: float) -> bool:
+    """A turn that is a multiple of 90 degrees within the reader's 0.5 degree."""
+    t = turn % 90.0
+    return min(t, 90.0 - t) <= TOL_DEG + 1e-9
 
 
 def _unique(xs: list[str]) -> list[str]:
