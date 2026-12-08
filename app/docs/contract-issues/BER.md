@@ -159,3 +159,8 @@ request on 8 Dec ("keep those reviewing and testing at the end so we test only o
 So the fixes above are proven only by the targeted checks of section 4. The next batch's one full test run and one review
 cover them, with everything else that batch builds: they are the first thing that run must look at (the diff of this
 step's commit).
+
+**Added later on 8 Dec:** the stopped check had in fact already found faults before it stopped (its scenario tests and
+their output were still on disk). They are listed with their causes and fixes in `docs/FOCUS-AND-RISKS.md` (F1 to F5 and
+F7; two of them were made by the fixes above: R1-4's floor pairing and R2-6's card signature), and its tests are kept in
+`PROJECT/.claude/scratch/ber-delta/`. They are fixed first, before the next batch goes on (the owner's request).
