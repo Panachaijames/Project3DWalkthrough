@@ -5,7 +5,7 @@ import type { FurnitureEdits, MaxScenePlace } from '@walkthrough/viewer';
 import { describe, expect, it } from 'vitest';
 import type { MaxSendAnswer, MaxSendRow } from '@/api/generated/types.gen';
 import { MAX_SEND_TOO_BIG, NOT_A_SEND_FILE } from '@/lib/format';
-import { applyDecision, changeCount, changedScenes, inverse, MAX_SEND_BYTES, outlinesOf, readSendText, sectionsOf } from '@/lib/maxSend';
+import { applyDecision, changeCount, changedScenes, fileState, inverse, MAX_SEND_BYTES, outlinesOf, readSendText, sectionsOf } from '@/lib/maxSend';
 
 const R = { removed: true } as const;
 const P1 = { x: 1, y: 2, rot: 0, w: 1, d: 0.5 };
@@ -89,5 +89,35 @@ describe('the inverse of an Apply (its Undo)', () => {
     const h = { before: { table: 600 }, proposed: { table: 600, seat: 480, sofa: 900 }, now: { table: 600, seat: 480, sofa: 850 } };
     expect(inverse(before, after, after, h).heights).toEqual({ table: 600, sofa: 850 });
     expect(inverse(before, after, after, { ...h, now: { table: 600, sofa: 850 } }).heights).toBeNull();   // nothing of the file's left
+  });
+});
+
+// F2 of FX (8 Dec): the line under the app bar follows Ctrl+Z by whole records, not by one entry that holds the file's value.
+// Before this order fileState had no unit test; the rule is pinned here.
+describe('which record the line follows (fileState)', () => {
+  const before: FurnitureEdits = { pieceEdits: { a: { name: 'A' }, c: { place: P1 } } };
+  const after: FurnitureEdits = {
+    pieceEdits: { a: { name: 'A', place: P2 }, b: R, c: { place: P2 } }, addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 },
+    maxScenes: { k1: scene({ a: [3, 2, 90, 1, 0.5, 'L1'] }) },
+  };
+  const atUndo: FurnitureEdits = { ...after, pieceEdits: { ...after.pieceEdits, d: R } };       // the record the line's Undo was pressed on
+
+  it("'undone' only when the record on screen is the one before the Apply, entry for entry (the counter is not an entry)", () => {
+    expect(fileState(before, after, before)).toBe('undone');
+    expect(fileState(before, after, { ...before, lastAdded: { 'L1-seat': 901 } })).toBe('undone');   // lastAdded only rises: left out
+    expect(fileState(before, after, { ...before, pieceEdits: { ...before.pieceEdits, d: R } })).toBe('changed');   // a box the file did not touch, edited by hand
+    expect(fileState(before, after, { ...before, pieceEdits: { ...before.pieceEdits, b: R } })).toBe('changed');   // one the file deleted, deleted by hand: not "applied again"
+  });
+
+  it("'applied' only when the record on screen is the one the line's Undo was pressed on", () => {
+    expect(fileState(before, after, atUndo, atUndo)).toBe('applied');
+    expect(fileState(before, after, after, null)).toBe('changed');                                 // no line Undo pressed: nothing brings the file back
+    expect(fileState(before, after, after, atUndo)).toBe('changed');                               // one entry short of the pressed-on record
+    expect(fileState(before, after, { ...atUndo, pieceEdits: { ...atUndo.pieceEdits, a: { name: 'A' } } }, atUndo)).toBe('changed');
+  });
+
+  it('a file that changed no entry (heights only) has nothing to follow', () => {
+    expect(fileState(before, before, before)).toBeNull();
+    expect(fileState(before, { ...before, lastAdded: { 'L1-seat': 5 } }, after, atUndo)).toBeNull();
   });
 });

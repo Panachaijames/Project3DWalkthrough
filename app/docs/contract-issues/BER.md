@@ -164,3 +164,5 @@ step's commit).
 their output were still on disk). They are listed with their causes and fixes in `docs/FOCUS-AND-RISKS.md` (F1 to F5 and
 F7; two of them were made by the fixes above: R1-4's floor pairing and R2-6's card signature), and its tests are kept in
 `PROJECT/.claude/scratch/ber-delta/`. They are fixed first, before the next batch goes on (the owner's request).
+
+**R3-1's rule was changed on 8 Dec (F4 of `docs/FOCUS-AND-RISKS.md`):** a scene built before the button is refused only when it holds none of the version's boxes; one that holds some but fewer than half is read, with a note first. Rows R1-3, R1-4 and R2-6 above were completed the same day (F5, F1, F3), and R2-4 / R4-7's rule now compares whole records (F2). Record: `FX.md`.

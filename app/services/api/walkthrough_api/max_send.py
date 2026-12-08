@@ -534,12 +534,16 @@ class Reader:
         """F's ids -> P's ids: the same model sha1, the drawn ids as they are; an earlier version, BX's matcher for drawn
         boxes. An added box of F is P's only when P got it from F through the carry, version by version along the
         carried-edits.json records' `from` (review R1-5: two versions mint their added ids from separate counters). F's
-        floor keys -> P's by BX's floor_map (review R1-4: a new draft takes its keys by list position)."""
+        floor keys -> P's: where a box STANDS follows the carry's rule for kept boxes, furniture_edits.added_floor_map
+        (floor_map, else the same position in the stack, else the nearest level: a floor whose level was corrected is
+        still that floor; a note says so, once per floor). floor_map alone (the same level within 10 mm) is the rule for
+        matching DRAWN boxes, and stays inside fe._Matcher (review R1-4, the stopped check's F1)."""
         self.same_model = self.F == self.P or self.store.get_version(self.project, self.F).model_sha1 == self.v.model_sha1
         self.idmap: dict[str, str | None] = {}
         self.f_ids = {p['id'] for p in piece_edits.pieces_of(self.model_F)}
+        afloors: dict[str, tuple[str, str | None]] = {} if self.same_model else fe.added_floor_map(self.model_F, self.model)
         self.fmap: dict[str, str] = {key: key for key, _s, _l in piece_edits._floors(self.model_F)} if self.same_model \
-            else piece_edits.floor_map(self.model_F, self.model)
+            else {key: new for key, (new, _why) in afloors.items()}
         self.added_chain = self.carry_chain() if self.F != self.P else []
         if self.same_model:
             return
@@ -549,6 +553,13 @@ class Reader:
             self.idmap[p['id']] = q['id'] if q is not None else None
         self.notes.append(f'This file is from v{self.F}, read on v{self.P}: its boxes were found in v{self.P} by where '
                           f'they stand in the drawing.')
+        levels_f = {key: level for key, _s, level in piece_edits._floors(self.model_F)}
+        levels_p = {key: level for key, _s, level in piece_edits._floors(self.model)}
+        names_f = {f.get('key'): f.get('name') for f in self.model_F.get('floors') or [] if isinstance(f, Mapping)}
+        for key, (new, why) in afloors.items():
+            if why is not None:                               # the level moved: the floor is the same, one note
+                self.notes.append(f'{names_f.get(key) or key} was at {levels_f[key]:.3f} m in v{self.F} and is at '
+                                  f'{levels_p[new]:.3f} m in v{self.P}: its boxes are read on the corrected floor.')
 
     def carry_chain(self) -> list[tuple[dict[str, str], bool]] | None:
         """The carries from F to P (each version's carried-edits.json names the version it came `from`): per carry, the
@@ -813,8 +824,9 @@ class Reader:
                 r.box = b                                           # type: ignore[attr-defined]
                 claimed.add(pid)
         # a key given by this Send: the place fallback for a scene not saved after the last Send (a box of this scene
-        # added in 3ds Max that no row claims, within 5 mm, 0.5 degree and 5 mm of size, is that box); else a copy or
-        # a new box
+        # added in 3ds Max that no row claims, within 5 mm, 0.5 degree and 5 mm of size, is that box; also one that was
+        # applied and deleted in the app since, which stands where the scene's base has it: review R1-3, the stopped
+        # check's F5); else a copy or a new box
         mine = {aid for k, aid in self.by_key.items() if self.scene_key and k.startswith(self.scene_key + '-')}
         for r in sorted(keynew_rows, key=lambda r: r.i):
             g = self.place_of(r.geo, self.stack_for(None, self.layer_parts(r.layer)[0]),  # type: ignore[attr-defined]
@@ -835,6 +847,21 @@ class Reader:
                 b.row = r
                 r.box = b                                           # type: ignore[attr-defined]
                 claimed.add(hit)
+                continue
+            gone: tuple[str, str] | None = None
+            if g is not None:
+                for gkey, gid in sorted(self.gone_keys.items()):
+                    base = self.scene_base(gkey)
+                    if gid not in claimed and base is not None and same(base, g):
+                        gone = (gkey, gid)
+                        break
+            if gone is not None:                                    # that added box, deleted in the app since (R1-3)
+                gkey, aid = gone
+                b = self.boxes.get(aid) or Box(ident=gkey, pid=aid)
+                self.boxes[aid] = b
+                b.row = r
+                r.box = b                                           # type: ignore[attr-defined]
+                claimed.add(aid)
                 continue
             b = Box(ident=r.key or f'node-{r.node}', pid=None, row=r)
             b.new = 'copy' if r.copy_of is not None else 'new'
@@ -873,12 +900,18 @@ class Reader:
         if self.pre_button:
             built = [pid for pid, pl in self.app.items() if pid in self.piece and not self.piece[pid].get('added')
                      and pl is not None]
-            # nothing says which boxes were built, so every live box is taken as built: a scene that holds less than
-            # half of them was not built with them (or is another project's), and would delete the rest (review R3-1)
+            # nothing says which boxes were built, so every live box is taken as built: a scene that holds none of them
+            # was not built with them (or is another project's), and would delete every one (review R3-1); one that
+            # holds some but fewer than half may be a scene whose floor was cleared to lay it out again: it is read, with
+            # a note first (the stopped check's F4)
             built_set = set(built)
             found = {pid for r in self.f.rows if r.id is not None and r.copy_of is None
                      for pid in [self.to_p(r.id)] if pid in built_set}
-            if 2 * len(found) < len(built):
+            if 2 * len(found) < len(built) and found:
+                self.notes.insert(0, f"This scene holds {len(found)} of v{self.P}'s {len(built)} furniture boxes and does "
+                                     f'not say which were built: the other {len(built) - len(found)} are listed as '
+                                     'deleted. If it was built without its furniture boxes, do not apply this file.')
+            if built and not found:
                 read_as = f', read as v{self.F},' if self.F != self.P else ''
                 raise refused('no-boxes', f"This scene{read_as} holds {len(found)} of v{self.P}'s {len(built)} furniture "
                                           'boxes, and nothing in it says which were built: it was most likely built '

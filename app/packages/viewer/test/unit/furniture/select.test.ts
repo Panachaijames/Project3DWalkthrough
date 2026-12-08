@@ -1286,3 +1286,62 @@ describe('the review BER', () => {
     expect(h.value).not.toBe('');
   });
 });
+
+describe('the stopped check\'s scenarios, 8 Dec: the card follows what stands on the box', () => {
+  // F3 (docs/FOCUS-AND-RISKS.md): since R2-6 the card is drawn again only when its signature changes; what the card says
+  // about OTHER boxes (what stands on the selected box, what it stands on) must be in that signature.
+  const PC = 'L2-computer-001';
+  const ON = '1 piece stands on it (Computer / monitor): it is deleted with it.';
+
+  it('Ctrl+Z brings the computer back onto the selected desk: the card says it is deleted with it', () => {
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, T2, EDGE));
+    expect(text(ctx, 'box-cascade')).toBe(ON);
+    be(F).setPlace([PC], { dx: 3, dy: 0 });                              // the computer moved off the desk (one step)
+    click(ctx, top(ctx, F, T2, EDGE));
+    expect(be(F).selected()).toEqual([T2]);
+    key('KeyZ', { ctrlKey: true });                                      // its move undone: it stands on the desk again
+    expect(F.pieces().find(p => p.id === PC)!.on).toBe(T2);
+    expect(be(F).selected()).toEqual([T2]);
+    expect(text(ctx, 'box-cascade')).toBe(ON);
+  });
+
+  it('a record from elsewhere moves the computer off the selected desk: the card no longer says it goes with it', () => {
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, T2, EDGE));
+    expect(text(ctx, 'box-cascade')).toBe(ON);
+    const pc = F.pieces().find(p => p.id === PC)!;
+    const [ox, oy] = (loadModel('mini').offset ?? [0, 0]) as [number, number];
+    be(F).setEdits({ pieceEdits: { [PC]: { place: { x: pc.x + ox + 3, y: pc.y + oy, rot: pc.rot, w: pc.w, d: pc.d } } } });
+    expect(F.pieces().find(p => p.id === PC)!.on ?? null).toBeNull();
+    expect(text(ctx, 'box-cascade')).toBeNull();
+  });
+
+  it('the desk a selected computer stands on goes to another kind of support: its "Stands on" and "from" lines follow', () => {
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, PC));
+    expect(be(F).selected()).toEqual([PC]);
+    expect(text(ctx, 'box-on')).toBe(`Stands on Table / desk ${T2}`);
+    expect(text(ctx, 'box-size')).toContain(', from 0.75 m');
+    be(F).setKind([T2], 'cabinet');                                      // still a support: the computer still stands on it
+    expect(be(F).selected()).toEqual([PC]);
+    expect(F.pieces().find(p => p.id === PC)!.on).toBe(T2);
+    expect(text(ctx, 'box-on')).toBe(`Stands on Cabinet / casework ${T2}`);
+    expect(text(ctx, 'box-size')).toContain(', from 0.90 m');
+  });
+
+  it('R2-6 still holds with the desk selected: a change of what stands on it that the card does not show keeps what is typed', () => {
+    const { ctx, F } = mount(mini());
+    click(ctx, top(ctx, F, T2, EDGE));
+    expect(text(ctx, 'box-cascade')).toBe(ON);
+    const name = field(ctx, 'box-name');
+    name.focus();
+    name.value = 'Reception de';
+    be(F).setEdits({ pieceEdits: { [PC]: { name: 'Front screen' } } });   // the computer on the desk is named: the card says the same
+    expect(F.pieces().find(p => p.id === PC)!.name).toBe('Front screen');
+    expect(field(ctx, 'box-name')).toBe(name);
+    expect(name.value).toBe('Reception de');
+    expect(document.activeElement).toBe(name);
+    expect(text(ctx, 'box-cascade')).toBe(ON);
+  });
+});

@@ -440,3 +440,35 @@ describe('From 3ds Max: the review BER', () => {
     expect(text(q('[data-testid=max-send-read-as]'))).toContain('v2');
   });
 });
+
+// The stopped check of 8 Dec (docs/FOCUS-AND-RISKS.md F2, docs/contract-issues/FX.md WO-3): the line follows the viewer's
+// own Ctrl+Z steps (whole records compared), not a hand edit that happens to match one entry of the file.
+describe("the stopped check's scenario, 8 Dec: the line follows Ctrl+Z, not a hand edit", () => {
+  it("after the line's Undo, a box the file deleted is deleted by hand: the file's heights stay out, the line stays undone", async () => {
+    const mock = createMockApi();
+    mock.setSaved('bank-sampeng', 2, { seat: 300 }, {}, {});            // the app's seats 300 mm; the file's boxes 450
+    await openPage({ mock });
+    const h0 = viewer().getHeights();
+    await openPanel();
+    await pick('deleted.json');                                          // L1-seat-004 deleted in 3ds Max
+    await answered();
+    await click(q('[data-testid=max-send-take-height][data-kind=seat]'));
+    await waitFor(() => posts(mock).at(-1)?.takeHeights !== undefined);
+    await answered();
+    await click(q('[data-testid=max-send-apply]'));
+    await waitFor(() => statusText() === 'Furniture saved');
+    expect(viewer().getHeights()).not.toEqual(h0);
+    // the line's Undo: the chair is back, the heights as they were
+    await click(q('[data-testid=max-send-undo]'));
+    await waitFor(() => statusText() === 'Furniture saved');
+    const undone = text(q('[data-testid=max-send-applied-text]'));
+    expect(viewer().getHeights()).toEqual(h0);
+    // staff delete that one chair by hand (as a click on it and Delete)
+    await act(async () => { viewer().furniture!.removePiece!('L1-seat-004'); });
+    await waitFor(() => statusText() === 'Furniture saved');
+    expect(viewer().getHeights()).toEqual(h0);                          // nobody asked for the file's heights again
+    expect(text(q('[data-testid=max-send-applied-text]'))).toBe(undone);
+    expect(q('[data-testid=max-send-undo]')).toBeNull();                // and the file's Undo is not offered again
+    expect(mock.saved('bank-sampeng', 2).heights).toEqual(h0);
+  });
+});

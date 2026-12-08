@@ -36,6 +36,8 @@ write this.
 
 ## Part 2. Faults in the code today (fix first)
 
+**State, 8 Dec, afternoon:** F1, F2, F3, F4 and F5 are **fixed** by Sonnet's work orders WO-1 to WO-3 (record: `docs/contract-issues/FX.md`; each scenario failed before its fix and passes after; the planner read each diff). F6 is WO-4. F7 waits for step BEM. One edge left on purpose in F1: when a floor was *removed* in the newer version, an old scene's box on it is read on the nearest floor, as the carry does with kept boxes; the note's words ("corrected floor") do not fit that case.
+
 "Stopped check" = the fresh check of the review's fixes (commit 695a4d1), stopped on 8 Dec after 22 minutes. Its
 scenario tests are kept in `PROJECT/.claude/scratch/ber-delta/` (`t/test_delta.py`, `vt/cascade.test.ts`,
 `vtweb/follow.test.tsx`): each fails today for the reason given, and each becomes a permanent test with its fix.

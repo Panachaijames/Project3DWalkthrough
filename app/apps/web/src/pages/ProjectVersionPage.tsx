@@ -92,6 +92,8 @@ interface Applied {
   after: FurnitureEdits;
   heights: { before: HeightMap; after: HeightMap | null };
   undone: { kept: number } | null;
+  /** The record on screen when the line's own Undo was pressed (Ctrl+Z of that Undo brings the file back); null otherwise. */
+  atUndo: FurnitureEdits | null;
 }
 
 export interface VersionPageData {
@@ -279,19 +281,21 @@ export function ProjectVersionPage() {
   /**
    * The line follows the viewer's own steps (the review BER, R2-4 and R4-7): Ctrl+Z of the Apply puts the heights the file
    * took back too and the line reads undone (its Undo gone); Ctrl+Z of the line's own Undo brings the file back, its
-   * heights and the line with it. The page's own Apply and Undo say what they did themselves (`ownStep`).
+   * heights and the line with it. The page's own Apply and Undo say what they did themselves (`ownStep`). Whole records
+   * are compared (F2 of FX): the record before the Apply, or the one the line's Undo was pressed on; any other edit (a
+   * box deleted by hand that the file had deleted) changes neither the heights nor the line.
    */
   const ownStep = useRef(false);
   const followApplied = (now: FurnitureEdits) => {
     const a = appliedNow, v = getViewer();
     if (!a || !v || ownStep.current) return;
-    const state = fileState(a.before, a.after, now);
+    const state = fileState(a.before, a.after, now, a.atUndo);
     const undone = state === 'undone' && !a.undone, again = state === 'applied' && !!a.undone;
     if (!undone && !again) return;
     const ph = a.heights.after;
     const h = ph ? (undone ? swapHeights(a.heights.before, ph, v.getHeights()) : swapHeights(ph, a.heights.before, v.getHeights())) : null;
     if (h) { v.setHeights(h); saver.change(v.getHeights()); }
-    setApplied({ ...a, undone: undone ? { kept: 0 } : null });
+    setApplied({ ...a, undone: undone ? { kept: 0 } : null, atUndo: undone ? null : a.atUndo });
   };
   /** One undoable step of the viewer's furniture edits, and the saver told at once (also when the viewer sends no event). */
   const setUndoable = (v: Viewer, next: FurnitureEdits): FurnitureEdits => {
@@ -314,19 +318,20 @@ export function ProjectVersionPage() {
     saver.flush();
     setApplied({
       key: projectKey, at: answer.sent.at, changes: changeCount(before, after, beforeHeights, ph ? v.getHeights() : null), before, after,
-      heights: { before: beforeHeights, after: ph ? v.getHeights() : null }, undone: null,
+      heights: { before: beforeHeights, after: ph ? v.getHeights() : null }, undone: null, atUndo: null,
     });
   };
   const undoMaxSend = () => {
     const v = getViewer();
     if (!appliedNow || appliedNow.undone || !v?.setFurnitureEdits) return;
-    const inv = inverse(appliedNow.before, appliedNow.after, viewerEdits(v),
+    const atUndo = viewerEdits(v);                      // what Ctrl+Z of this Undo gives back
+    const inv = inverse(appliedNow.before, appliedNow.after, atUndo,
       appliedNow.heights.after ? { before: appliedNow.heights.before, proposed: appliedNow.heights.after, now: v.getHeights() } : null);
     ownStep.current = true;
     try { setUndoable(v, inv.edits); } finally { ownStep.current = false; }
     if (inv.heights) { v.setHeights(inv.heights); saver.change(v.getHeights()); }
     saver.flush();
-    setApplied({ ...appliedNow, undone: { kept: inv.kept } });
+    setApplied({ ...appliedNow, undone: { kept: inv.kept }, atUndo });
   };
   const appliedText = appliedNow
     ? (appliedNow.undone

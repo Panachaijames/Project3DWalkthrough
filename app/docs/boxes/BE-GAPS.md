@@ -148,9 +148,12 @@ The record of the review is `docs/contract-issues/BER.md` (every finding, what w
   never a new box.
 * A file of an earlier version is read in this version's floor keys, and an earlier version's added boxes count only
   when this version got them by the carry (`carried-edits.json` now lists every carried added box: `addedIds`).
-* A scene that holds less than half of the version's boxes and says nothing of what was built (an empty scene, one built
-  without the furniture boxes, another project's) is refused (`no-boxes`), instead of deleting the rest; the panel keeps
-  its version list under such a refusal.
+* A scene that holds none of the version's boxes and says nothing of what was built (an empty scene, one built without
+  the furniture boxes, another project's) is refused (`no-boxes`), instead of deleting every box; the panel keeps its
+  version list under such a refusal. One that holds some but fewer than half (the team cleared a floor to lay it out
+  again) is read, with a first note: "This scene holds N of vP's M furniture boxes and does not say which were built:
+  the other K are listed as deleted. If it was built without its furniture boxes, do not apply this file." (8 Dec,
+  `docs/FOCUS-AND-RISKS.md` F4; it was refused below half from the review BER, R3-1, to 8 Dec.)
 * A new box made in 3ds Max takes the floor it stands on (as the button's own `BB_floor` and every later Send), not its
   layer's (BE-10.4 step 6 said the layer's); a layer of another floor is a note.
 * The PUT takes back an added id under a current If-Match (item 4.1 above); a Send file may be 8 MiB (2 MiB held about

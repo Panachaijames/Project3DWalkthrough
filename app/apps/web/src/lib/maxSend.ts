@@ -8,8 +8,9 @@
 //   * changeCount      the changes an Apply makes, for the line under the app bar ("26 changes")
 //   * inverse          the Undo of an Apply: only what the file changed and still holds the file's value is put back (the
 //                      scene's maxScenes entry too); what changed since stays and is counted ("3 boxes changed since: kept")
-//   * fileState        whether the record on screen still holds an Apply (the line under the app bar follows Ctrl+Z:
-//                      the review BER, R2-4 and R4-7); swapHeights, the heights it took going back or coming again
+//   * fileState        whether the record on screen is the one before an Apply, or the one the line's Undo was pressed on
+//                      (the line under the app bar follows Ctrl+Z, whole records compared: the review BER, R2-4 and
+//                      R4-7, F2 of FX); swapHeights, the heights it took going back or coming again
 // Every text from the file or the record (kind labels, names, families, the scene's name) is untrusted: the panel puts it
 // in the DOM as React text only.
 import type { BoxOutline, FurnitureEdits, HeightMap } from '@walkthrough/viewer';
@@ -151,18 +152,25 @@ function entriesOf(e: FurnitureEdits): Map<string, string> {
   return out;
 }
 
+/** Two records hold the same entries, every key of `entriesOf` (the counter lastAdded is not an entry, it only rises). */
+function sameEntries(a: Map<string, string>, b: Map<string, string>): boolean {
+  return a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+}
+
 /**
- * Where the record on screen stands against an Apply (`before` -> `proposed`), for the line under the app bar: 'undone'
- * when every entry the file changed is as it was before (Ctrl+Z of the Apply), 'applied' when one holds the file's value
- * (also after Ctrl+Z of the line's own Undo), else 'changed' (edited since); null when the file changed no entry (heights
- * only: nothing to follow).
+ * Where the record on screen stands against an Apply (`before` -> `proposed`), for the line under the app bar, by whole
+ * records (F2 of FX, 8 Dec: one entry that happens to hold the file's value, such as a box deleted by hand, says nothing):
+ * 'undone' when the record on screen is `before`, entry for entry (Ctrl+Z of the Apply); 'applied' when it is `atUndo`,
+ * the record that was on screen when the line's own Undo was pressed (Ctrl+Z of that Undo); else 'changed' (edited
+ * since: nothing to follow); null when the file changed no entry (heights only: nothing to follow).
  */
-export function fileState(before: FurnitureEdits, proposed: FurnitureEdits, now: FurnitureEdits): 'applied' | 'undone' | 'changed' | null {
-  const b = entriesOf(furnitureEditsOf(before)), p = entriesOf(furnitureEditsOf(proposed)), n = entriesOf(furnitureEditsOf(now));
-  const keys = [...new Set([...b.keys(), ...p.keys()])].filter(k => b.get(k) !== p.get(k));
-  if (!keys.length) return null;
-  if (keys.some(k => n.get(k) === p.get(k))) return 'applied';
-  return keys.every(k => n.get(k) === b.get(k)) ? 'undone' : 'changed';
+export function fileState(
+  before: FurnitureEdits, proposed: FurnitureEdits, now: FurnitureEdits, atUndo: FurnitureEdits | null = null,
+): 'applied' | 'undone' | 'changed' | null {
+  const b = entriesOf(furnitureEditsOf(before)), n = entriesOf(furnitureEditsOf(now));
+  if (sameEntries(b, entriesOf(furnitureEditsOf(proposed)))) return null;
+  if (sameEntries(n, b)) return 'undone';
+  return atUndo && sameEntries(n, entriesOf(furnitureEditsOf(atUndo))) ? 'applied' : 'changed';
 }
 
 /** The heights `now` with every kind that holds `from`'s value (where `from` and `to` differ) set to `to`'s; null: none. */

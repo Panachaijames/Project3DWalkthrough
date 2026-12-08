@@ -7,6 +7,7 @@ import copy
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from kit import make_client, read_json
@@ -268,13 +269,19 @@ def test_r1_9_a_box_moved_in_the_app_before_the_build_and_deleted_in_3ds_max(cli
 
 # ---------------------------------------------------------------------------------------------------- R3-1
 def test_r3_1_a_scene_without_the_version_s_boxes_is_refused(client: TestClient) -> None:
+    """Changed on purpose on 8 Dec (the stopped check's F4, docs/FOCUS-AND-RISKS.md): R3-1 also refused a pre-button scene
+    that holds fewer than half of the version's boxes; now only a scene that holds none of them is refused (it would
+    delete every box). One that holds some but fewer than half is read, with a note first (test_h4_f4_...)."""
     empty = send_file('no-marks.json')
     empty['rows'] = []
     e = err(read(client, empty), 422, 'max_send_refused')
     assert e['details']['reason'] == 'no-boxes' and 'Furniture boxes only' in e['message']
     half = send_file('no-marks.json')
     half['rows'] = half['rows'][:80]
-    assert err(read(client, half), 422, 'max_send_refused')['details']['reason'] == 'no-boxes'
+    h = read(client, half)                                              # was refused (the old half rule): now read
+    assert h.status_code == 200, h.text[:300]
+    assert h.json()['notes'][0].startswith("This scene holds 80 of v2's 185 furniture boxes and does not say which were "
+                                           'built: the other 105 are listed as deleted.')
     assert read(client, send_file('no-marks.json')).status_code == 200
 
 
@@ -406,3 +413,101 @@ def test_r4_6_no_layer_note_for_a_kind_changed_in_the_app(client: TestClient) ->
     row_of(f, 'L1-seat-006')['layer'] = 'BB_L1_Furn_Sofa'                # to the layer of the kind the app gave it
     c = read(client, f).json()
     assert not any('L1-seat-006' in n for n in c['notes']), c['notes']
+
+
+# ---------------------------------------------------------------------------------------------------- the stopped check's scenarios, 8 Dec
+# The fresh check of the review's fixes (stopped on 8 Dec, docs/FOCUS-AND-RISKS.md Part 2) found these four in the Send
+# reader; each was written as a failing scenario first (F5, F1, F7, F4). WO-1 fixed three; the fourth waits for step BEM.
+def box_row(rid: str | None, at: tuple[float, float, float] | None, now: tuple[float, float, float], layer: str,
+            node: int, key: str | None = None, key_new: bool = False, kind: str = 'seat', floor_now: int = 1
+            ) -> dict[str, Any]:
+    return {'id': rid, 'key': key, 'keyNew': key_new, 'copyOf': None, 'node': node, 'name': f'Box{node}',
+            'builtName': None if rid is None else f'BB_{rid}', 'layer': layer, 'cls': 'Box',
+            'family': 'none' if rid else None, 'furnKind': kind if rid else None, 'floorProp': floor_now if rid else None,
+            'floorNow': floor_now, 'built': mark(*at) if at else None,
+            'tm': [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], list(now)], 'wlh': [0.6, 0.6, 0.45], 'bbox': None,
+            'hidden': False}
+
+
+def raised_l2() -> dict[str, Any]:
+    m = copy.deepcopy(BANK)
+    for f in m['floors']:
+        if f['key'] == 'L2':
+            f['level'] = round(f['level'] + 0.2, 3)
+    return m
+
+
+def test_h1_f5_a_box_deleted_in_the_app_is_not_new_when_the_scene_was_not_saved(client: TestClient) -> None:
+    """R1-3's rule ("a scene key whose box was deleted in the app is read as that box, kept or in conflict, never as a new
+    box"), in a scene not saved after the Send that applied the box (BE-13 risk 3; the fixture not-saved-2): the next
+    Send gives the box its key again (keyNew) at the same place."""
+    first = send_file('not-saved-1.json')
+    saved = apply(client, read(client, first).json())
+    assert [b['id'] for b in saved['addedBoxes']]
+    gone = put(client, revision=saved['revision'], lastAdded=saved['lastAdded'], maxScenes=saved['maxScenes'])
+    assert 'addedBoxes' not in gone                                   # deleted in the app (saved)
+    a = read(client, send_file('not-saved-2.json')).json()
+    assert a['counts']['added'] == 0 and 'addedBoxes' not in a['proposed'], 'the deleted box comes back as a new box'
+    assert [x['group'] for x in a['rows']] == ['kept'] and 'deleted in the app since' in a['rows'][0]['detail'], rows(a)
+
+
+def test_h2_f1_level_corrected_added_box_of_an_earlier_version(client: TestClient, data_copy: Path) -> None:
+    """v3 = v2 with Level 2 raised 0.20 m (BE-4's C1-1 case), carried from v2: v2's added box on Level 2 is kept on v3's
+    Level 2 by the carry. A v2 scene moved that box by 1 m and made a new box on Level 2: read on v3, both are applied
+    (the box stands on the corrected floor, as the carry put it), with one note for the floor."""
+    chair = {'id': 'L2-seat-901', 'floor': 'L2', 'kind': 'seat', 'x': 2.0, 'y': 1.0, 'rot': 0.0, 'w': 0.6, 'd': 0.6,
+             'by': 'app'}
+    put(client, addedBoxes=[chair], lastAdded={'L2-seat': 901})
+    LocalStore(data_copy).create_version('bank-sampeng', VersionDraft(
+        label='v3', source_kind='cad', source_files=[], model_json=dumps_compact(raised_l2()), stages_json=None,
+        presentation=PRES, carry_overrides_from=2))
+    v3 = client.get(f'{URL}/3/furniture-heights').json()
+    assert [(b['id'], b['floor']) for b in v3['addedBoxes']] == [('L2-seat-901', 'L2')]
+    f = send_file('built.json')
+    f['point']['built'] = [*f['point']['built'], 'L2-seat-901']
+    f['rows'].append(box_row('L2-seat-901', (2.0, 1.0, 3.7), (3.0, 1.0, 3.7), 'BB_L2_Furn_Seat', 9001, floor_now=2))
+    f['rows'].append(box_row(None, None, (6.0, 2.0, 3.7), 'BB_L2_Furn_Seat', 9002, key=f"{f['point']['sceneKey']}-1",
+                             key_new=True, floor_now=2))
+    a = read(client, f, 3).json()
+    moved = [x for x in a['rows'] if x.get('id') == 'L2-seat-901']
+    assert moved and moved[0]['group'] == 'change', 'the carried added box on Level 2 is not applied'
+    assert a['counts']['added'] == 1, 'the new box on Level 2 is not applied'
+    assert not any(x['group'] == 'not-applied' for x in a['rows']), rows(a)
+    level_notes = [n for n in a['notes'] if 'was at 3.700 m in v2 and is at 3.900 m in v3' in n]
+    assert len(level_notes) == 1 and 'Level 2' in level_notes[0], a['notes']      # one note for the floor, both levels
+
+
+@pytest.mark.xfail(strict=True, reason='needs the button to remember that a Send made the point: step BEM '
+                                       '(FOCUS-AND-RISKS F7)')
+def test_h3_f7_second_send_after_the_point_was_remade(client: TestClient) -> None:
+    """R3-5's scene (built with the button, its hidden point gone, a Send made a new one), saved and sent again: the
+    point now says madeBySend false, with no built list. A box deleted in 3ds Max since the build cannot be read
+    either way; R3-5's note should say so."""
+    for made in (True, False):
+        f = send_file('built.json')
+        f['point'] = {**f['point'], 'madeBySend': made, 'built': [], 'sceneKey': 'k9a9a9a9a9a9a9', 'nextKey': 1}
+        f['rows'] = [r for r in f['rows'] if r['id'] != 'L1-seat-004']        # deleted in 3ds Max
+        row_of(f, 'L1-seat-005')['tm'][3][0] += 1.0
+        a = read(client, f).json()
+        warned = any('was missing' in n or 'cannot be read' in n for n in a['notes'])
+        assert warned, f'madeBySend={made}: L1-seat-004 deleted in 3ds Max is dropped without a word'
+
+
+def test_h4_f4_a_pre_button_scene_whose_level_2_was_cleared_is_read_with_a_note(client: TestClient) -> None:
+    """A scene built before the button (no marks, the point made by this Send) in which the team deleted Level 2's
+    furniture (97 of the bank's 185 boxes) to lay it out again. The 88 boxes it holds stand where v2 has them: it is
+    read, with the note first (R3-1 refused it). A scene that holds none of the version's boxes is still refused."""
+    f = send_file('no-marks.json')
+    f['rows'] = [r for r in f['rows'] if not (r['id'] or '').startswith('L2-')]
+    r = read(client, f)
+    assert r.status_code == 200, r.text[:300]
+    a = r.json()
+    held = len([x for x in f['rows'] if x['id']])
+    assert held < 185 / 2
+    assert a['notes'][0] == (f"This scene holds {held} of v2's 185 furniture boxes and does not say which were built: "
+                             f'the other {185 - held} are listed as deleted. If it was built without its furniture '
+                             'boxes, do not apply this file.')
+    assert a['counts']['deleted'] == 185 - held
+    empty = send_file('no-marks.json')
+    empty['rows'] = []
+    assert err(read(client, empty), 422, 'max_send_refused')['details']['reason'] == 'no-boxes'

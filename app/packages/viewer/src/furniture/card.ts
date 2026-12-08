@@ -108,14 +108,25 @@ export interface CardState {
   fold: string;
 }
 
+/**
+ * What the one-box card says about OTHER boxes: BX's cascade (the live pieces that go with it, its followers; the ones
+ * placed or added on it stay) and what it stands on / moves with. select.ts's card signature reads this too, so the card
+ * is drawn again when any of it changes (the review's fix R2-6 draws the card only when its signature changes; F3).
+ */
+export function boxAround(st: FurnitureState, p: ItemState): { goes: ItemState[]; stays: ItemState[]; onText: string | null } {
+  const e = p.e;
+  const on = st.items.filter(q => q.e.on === e.id && !q.removed && q !== p);
+  const goes = on.filter(q => !q.e.placed && !q.added), stays = on.filter(q => q.e.placed || q.added);
+  const onText = e.follows ? `Moves with ${pieceName(st, e.follows)}` : e.on ? `Stands on ${pieceName(st, e.on)}` : null;
+  return { goes, stays, onText };
+}
+
 /** The one-box card's lines. */
 export function pieceLines(ctx: ViewerContext, st: FurnitureState, p: ItemState, c: CardState): (Node | null)[] {
   void ctx;                                                          // (the card's place is the root's: nothing of the context is read)
   const e = p.e, h = p.kind.height / 1000, z0 = p.z0mm / 1000;
   const long = Math.max(e.w, e.d), short = Math.min(e.w, e.d);
-  // BX's cascade: the live pieces that go with it (its followers); the ones placed or added on it stay
-  const on = st.items.filter(q => q.e.on === e.id && !q.removed && q !== p);
-  const goes = on.filter(q => !q.e.placed && !q.added), stays = on.filter(q => q.e.placed || q.added);
+  const { goes, stays, onText } = boxAround(st, p);
   const kinds = (list: ItemState[]) => [...new Set(list.map(q => q.kind.label))].join(', ');
   const name = el('input', { wt: 'box-name', attrs: { type: 'text', maxlength: '60', autocomplete: 'off', spellcheck: 'false', placeholder: e.family || 'Name', 'aria-label': 'Name of the box' } });
   name.value = e.name ?? '';
@@ -125,7 +136,6 @@ export function pieceLines(ctx: ViewerContext, st: FurnitureState, p: ItemState,
   const shortIn = el('input', { wt: 'box-short', attrs: { type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Short side in mm' }, title: 'Short side in mm' });
   longIn.value = String(mm(long)); shortIn.value = String(mm(short));
   const support = c.confirm?.text || c.live;
-  const onText = e.follows ? `Moves with ${pieceName(st, e.follows)}` : e.on ? `Stands on ${pieceName(st, e.on)}` : null;
   const added = p.added ? (p.added === 'app' ? 'Added by hand' : 'Added in 3ds Max') : null;
   return [
     el('div', { wt: 'box-title' }, [el('span', { wt: 'box-kind', text: p.kind.label }), kindSelect(st, e.kind)]),

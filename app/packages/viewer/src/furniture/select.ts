@@ -29,7 +29,7 @@ import type { FloorRecord, ViewerContext } from '../contracts';
 import { ours, typing } from '../modes/input';
 import { clear, el } from '../ui/dom';
 import { installAdd, type AddApi } from './add';
-import { CLICK_SLOP, closeButton, deleteText, manyLines, NEW_KIND, pieceLines, supportText, type CardState } from './card';
+import { boxAround, CLICK_SLOP, closeButton, deleteText, manyLines, NEW_KIND, pieceLines, supportText, type CardState } from './card';
 import { normalisePlace } from './effective';
 import { installFrame } from './frame';
 import type { HoverApi } from './hover';
@@ -216,10 +216,17 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
   /**
    * What the card of the selection shows (its boxes, their kinds, the kinds it offers, its own state): a change from
    * elsewhere that leaves it the same does not draw the card again, so text being typed on it stays (review R2-6).
+   * For one box that includes what its card says about other boxes (card.ts boxAround: what goes with it, what stays,
+   * what it stands on): a change of any of them from elsewhere draws the card again (F3).
    */
   let drawnSig = '';
+  const aroundSig = (p: ItemState) => {
+    const a = boxAround(st, p), ids = (list: ItemState[]) => list.map(q => [q.e.id, q.kind.label]);
+    return [ids(a.goes), ids(a.stays), a.onText];
+  };
   const cardSig = () => JSON.stringify([shown, sel.map(p => [p.e, p.kind.key, p.kind.label, p.kind.height, p.removed]),
-    st.legendKinds().map(k => [k.key, k.label]), cs.confirm?.text ?? null, cs.live, cs.newKind, cs.fold, moveApi?.on() ?? false]);
+    st.legendKinds().map(k => [k.key, k.label]), cs.confirm?.text ?? null, cs.live, cs.newKind, cs.fold, moveApi?.on() ?? false,
+    sel.length === 1 ? aroundSig(sel[0]!) : null]);
   function deletedCard(text: string, entry: UndoEntry | null): void {
     resetCardState();
     showCard('deleted', [
