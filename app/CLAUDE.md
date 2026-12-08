@@ -191,7 +191,7 @@ own. Everything above still holds; this adds:
   and your ports. Never `app/data` or the default cache in a test. The API's pytest wants `<WT_TMP>\api-tests` to exist
   (`mkdir` it once).
 
-## Builder library list (`services/builder/requirements.lock.txt`, 19 pins; `npm run check:pins` imports each)
+## Builder library list (`services/builder/requirements.lock.txt`, 20 pins; `npm run check:pins` imports each)
 
 | Package | Version | | Package | Version |
 |---|---|---|---|---|
@@ -202,7 +202,7 @@ own. Everything above still holds; this adds:
 | pillow | 12.2.0 | | packaging, pyparsing | 26.3, 3.3.3 |
 | pytest | 9.1.1 | | python-dateutil, six | 2.9.0.post0, 1.17.0 |
 | iniconfig, pluggy | 2.3.1, 1.7.0 | | typing_extensions | 4.15.0 |
-| pygments, colorama | 2.21.0, 0.4.6 | | | |
+| pygments, colorama | 2.21.0, 0.4.6 | | pypdf (added 8 Dec, the owner's approval; layered PDF only) | 6.14.2 |
 
 The prototypes' own versions: the byte-identical goldens (the bank's model `c3a9408304a2`, stages, CSV, top view, `.ms`)
 depend on them. Builder tests do NOT turn warnings into errors (that would change the vendored detector's control flow).

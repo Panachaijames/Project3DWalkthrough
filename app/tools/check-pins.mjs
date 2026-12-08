@@ -118,6 +118,7 @@ const BUILDER_MODULES = {
   contourpy: 'contourpy', cycler: 'cycler', fonttools: 'fontTools', kiwisolver: 'kiwisolver', packaging: 'packaging',
   pyparsing: 'pyparsing', 'python-dateutil': 'dateutil', six: 'six', 'typing-extensions': 'typing_extensions',
   iniconfig: 'iniconfig', pluggy: 'pluggy', pygments: 'pygments', colorama: 'colorama',
+  pypdf: 'pypdf',
 };
 const builderLock = parsePins(readFileSync(path.join(APP, 'services', 'builder', 'requirements.lock.txt'), 'utf8'));
 let builderPy = null;
