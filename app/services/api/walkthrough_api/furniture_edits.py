@@ -112,16 +112,23 @@ def r_deg(v: float) -> float:
     return math.floor(v * 100 + 0.5) / 100 + 0.0
 
 
+def turn_of(rot: float) -> float:
+    """R3's turn: rot taken modulo 360 into [0, 360), to 0.01 degree; a result of 360 is 0. A place keeps its real turn."""
+    r = r_deg(rot % 360.0)
+    return 0.0 if r >= 360.0 else r + 0.0
+
+
 def fold(w: float, d: float, rot: float) -> float:
-    """A turn folded into [0, 180), or [0, 90) for a square (w and d the same whole number of mm), to 0.01 degree."""
+    """The writers' fold (R10: the furniture list and the 3ds Max script): a turn folded into [0, 180), or [0, 90) for a
+    square (w and d the same whole number of mm), to 0.01 degree."""
     turn = 90.0 if round(w * 1000) == round(d * 1000) else 180.0
     r = r_deg(rot % turn)
     return 0.0 if r >= turn else r + 0.0
 
 
 def normalise(x: Any, y: Any, rot: Any, w: Any, d: Any) -> dict[str, float] | None:
-    """normalisePlace (R3): mm, the swap (w >= d, rot + 90), the fold, 0.01 degree; None when a number is not finite or
-    a side is outside 0.01 - 30 m."""
+    """normalisePlace (R3): mm, the swap (w >= d, rot + 90), the turn modulo 360 (no fold), 0.01 degree; None when a number
+    is not finite or a side is outside 0.01 - 30 m."""
     if not all(finite(v) for v in (x, y, rot, w, d)):
         return None
     x, y, w, d = r_mm(x), r_mm(y), r_mm(w), r_mm(d)
@@ -129,18 +136,18 @@ def normalise(x: Any, y: Any, rot: Any, w: Any, d: Any) -> dict[str, float] | No
         w, d, rot = d, w, rot + 90
     if not (SIZE_MIN <= d and w <= SIZE_MAX):
         return None
-    return {'x': x, 'y': y, 'rot': fold(w, d, rot), 'w': w, 'd': d}
+    return {'x': x, 'y': y, 'rot': turn_of(rot), 'w': w, 'd': d}
 
 
 def same_place(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
-    """R4: the same floor; x, y, w, d within 1 mm; the turn within 0.01 degree modulo the fold (90 for a square)."""
+    """R4: the same floor; x, y, w, d within 1 mm; the turn within 0.01 degree modulo 360 (a place turned by 180 is a
+    different place)."""
     if a['floor'] != b['floor']:
         return False
     if any(abs(a[k] - b[k]) > 0.001 + 1e-9 for k in ('x', 'y', 'w', 'd')):
         return False
-    turn = 90.0 if round(a['w'] * 1000) == round(a['d'] * 1000) else 180.0
-    t = abs(a['rot'] - b['rot']) % turn
-    return min(t, turn - t) <= 0.01 + 1e-9
+    t = abs(a['rot'] - b['rot']) % 360.0
+    return min(t, 360.0 - t) <= 0.01 + 1e-9
 
 
 def gap(p: Mapping[str, Any], s: Mapping[str, Any]) -> float:

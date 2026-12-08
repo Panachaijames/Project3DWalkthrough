@@ -6,7 +6,7 @@ import type {
   BuiltModel, CsvField, EffectiveFurniture, FixedDecimals, FurnitureCsv, FurnitureKind, FurniturePiece, HeightMap, ParseTypedHeight,
   StopsWalk, UndersideMm, WholeMm,
 } from '../contracts';
-import { effectiveFurniture } from './effective';
+import { effectiveFurniture, foldRot } from './effective';
 
 /** The height box takes 10 - 5000 whole mm (furniture/README.md; the Max spinner has the same range). */
 export const MIN_H = 10;
@@ -162,9 +162,11 @@ export function effectiveCsv(model: BuiltModel, view: EffectiveFurniture): strin
   const lines = live.map(p => {
     const k = by.get(p.kind)!, s = p.on ? ids.get(p.on) : undefined, sk = s ? by.get(s.kind) : undefined;
     const base = sk ? sk.base + wholeMm(sk.height) : k.base;
+    // R10: a box with a place of its own, a follower and an added box keep their real turn in the view; the list writes it folded
+    const turn = p.placed || p.follows || p.added ? foldRot(p.w, p.d, p.rot) : p.rot;
     const row: unknown[] = [csvText(p.id), csvText(p.floor), csvText(p.kind), csvText(k.label), csvText(p.family), csvText(p.block),
       csvText(p.layer), csvText(p.handle), fixedDecimals(p.x + off[0], 3), fixedDecimals(p.y + off[1], 3), wholeMm(p.w * 1000),
-      wholeMm(p.d * 1000), wholeMm(k.height), wholeMm(base), fixedDecimals(p.rot, 1), csvText(p.on ?? ''), p.n === undefined ? 1 : p.n, csvText(p.note ?? '')];
+      wholeMm(p.d * 1000), wholeMm(k.height), wholeMm(base), fixedDecimals(turn, 1), csvText(p.on ?? ''), p.n === undefined ? 1 : p.n, csvText(p.note ?? '')];
     if (named) row.push(csvText(p.name ?? ''));
     return row.map(csvField).join(',');
   });

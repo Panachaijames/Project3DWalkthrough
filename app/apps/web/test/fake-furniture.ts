@@ -4,7 +4,7 @@
 // (FurnitureEdits) normalised the way the viewer's contract says, lightly:
 //   * pieceEdits: model piece ids only; `removed` closed over the model's `on` links (BX's closure: a piece standing on a
 //     deleted one goes with it); a `kind` that is a known kind and not the piece's own; a `name` trimmed, 1 - 60
-//     characters, no control characters; a `place` normalised (mm, 0.01 degree, w >= d, the turn folded) and dropped when
+//     characters, no control characters; a `place` normalised (mm, 0.01 degree, w >= d, the turn modulo 360) and dropped when
 //     it is the model's (drawing frame = model + offset); `floor` kept only when it is another floor of the model;
 //   * kindEdits: model kinds only, a label 1 - 40 characters, a colour '#rrggbb' (lower case, never '#ff2bd6'), each
 //     dropped when it is the model's;
@@ -29,24 +29,23 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 
-/** A place as the viewer keeps it (BE-9.4): mm, 0.01 degree, w >= d (swapped, the turn + 90), the turn folded to [0, 180) or [0, 90). */
+/** A place as the viewer keeps it (BE-9.4): mm, 0.01 degree, w >= d (swapped, the turn + 90), the real turn modulo 360 into [0, 360) (no fold: WO-4 / F6). */
 export function normalisePlace(x: number, y: number, rot: number, w: number, d: number): Omit<PiecePlace, 'floor'> {
   let W = mm(w), D = mm(d), R = rot;
   if (D > W) { [W, D] = [D, W]; R += 90; }
   W = clamp(W, 0.01, 30);
   D = clamp(D, 0.01, 30);
-  const span = W - D < 0.001 ? 90 : 180;
-  R = ((R % span) + span) % span;
+  R = ((R % 360) + 360) % 360;
   R = Math.floor(R * 100 + 0.5) / 100;
-  if (R >= span) R -= span;
+  if (R >= 360) R = 0;
   return { x: mm(x), y: mm(y), rot: R, w: W, d: D };
 }
 
+/** R4 (WO-4 / F6): the same box within 1 mm and 0.01 degree, the turn modulo 360 (a place turned by 180 is another place). */
 function samePlace(a: Omit<PiecePlace, 'floor'>, b: Omit<PiecePlace, 'floor'>): boolean {
-  const span = a.w - a.d < 0.001 ? 90 : 180;
-  const dr = Math.abs(a.rot - b.rot) % span;
+  const dr = Math.abs(a.rot - b.rot) % 360;
   return Math.abs(a.x - b.x) <= 0.0011 && Math.abs(a.y - b.y) <= 0.0011 && Math.abs(a.w - b.w) <= 0.0011
-    && Math.abs(a.d - b.d) <= 0.0011 && Math.min(dr, span - dr) <= 0.011;
+    && Math.abs(a.d - b.d) <= 0.0011 && Math.min(dr, 360 - dr) <= 0.011;
 }
 
 const goodLabel = (s: unknown, max: number): s is string => typeof s === 'string' && s.trim().length >= 1 && s.trim().length <= max && !CONTROL.test(s);

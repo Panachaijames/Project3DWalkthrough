@@ -139,6 +139,34 @@ def test_line_three_and_what_is_left_alone() -> None:
         tiny, 'TO', ['L1-computer-001', 'L1-table-001'])
 
 
+def test_the_writers_fold_a_real_turn() -> None:
+    """WO-4 / F6 rule 4a: a place keeps its real turn (270), the writers fold it: the furniture list and the 3ds Max script
+    of a place of rot 270 are byte for byte those of the same place of rot 90 (a box looks the same turned by 180), and a
+    square at 135 is written as 45 (the list's rotation_deg, the script's cos and sin); an unedited box is written as it is."""
+    from walkthrough_api import furniture_csv
+
+    model = read_json(CASES)['models']['tiny']  # type: ignore[index]
+    tiny = max_send_block.add_send((ORACLE / 'tiny.ms').read_bytes(), 'TO', *TINY_ID)
+
+    def written(seat: float, plant: float) -> tuple[bytes, bytes, dict[str, Any]]:
+        rec = {'pieceEdits': {'L1-seat-002': {'place': {'x': 17, 'y': -4.8, 'rot': seat, 'w': 0.6, 'd': 0.5}},
+                              'L1-plant-001': {'place': {'x': 15, 'y': -2, 'rot': plant, 'w': 0.4, 'd': 0.4}}}}
+        live = {**fe.live(model, rec), 'heights': {}}
+        view = fe.effective(model, live)
+        return (furniture_csv.record_csv_bytes(model, live), max_edits.rewrite(tiny, model, live),
+                {p['id']: p for p in view['pieces']})
+
+    a_csv, a_script, a_view = written(270, 135)
+    b_csv, b_script, b_view = written(90, 45)
+    assert (a_view['L1-seat-002']['rot'], a_view['L1-plant-001']['rot']) == (270.0, 135.0)       # the view keeps the real turn
+    assert (b_view['L1-seat-002']['rot'], b_view['L1-plant-001']['rot']) == (90.0, 45.0)
+    assert a_csv == b_csv and a_script == b_script                                               # the writers fold
+    rows = {r.split(',')[0]: r.split(',') for r in a_csv.decode('utf-8').splitlines()[1:] if r}
+    assert (rows['L1-seat-002'][14], rows['L1-plant-001'][14]) == ('90.0', '45.0')
+    assert rows['L1-seat-001'][14] == '0.0' and rows['L1-table-002'][14] == '90.0'               # unedited: as drawn
+    assert a_script != tiny                                                                      # (and the script did change)
+
+
 def test_a_script_that_does_not_match_is_refused() -> None:
     model = read_json(CASES)['models']['tiny']  # type: ignore[index]
     tiny = max_send_block.add_send((ORACLE / 'tiny.ms').read_bytes(), 'TO', *TINY_ID)

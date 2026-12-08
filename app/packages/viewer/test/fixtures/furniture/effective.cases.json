@@ -6,20 +6,21 @@
     "Compare: `kinds` and `pieces` member by member, in order (numbers within 1e-6; a member listed here must be there, and a member not listed must not be: the flags removed, name, added, placed, follows and copyOf appear only when set); `csv` byte for byte (no byte-order mark; the download puts it in front).",
     "Each case: `name`, `why` (what it checks; rule numbers are the `rules` below), `model` (a key of `models`), `record` (an overrides.json without format, revision and updatedAt: heights and the furniture edits, each key optional) and `expect` {kinds, pieces, csv}. The models carry only what the derived view reads (offset, floors, furnitureKinds, furniture) and maxPrefix, photoName; they are not whole BuiltModels.",
     "Grown by the viewer step BE1 (24 Nov 2026) from 25 to 50 cases (rekind-unknown-key ... everything): re-kinds between kinds that hold things and kinds that do not, followers across floors and turns, the builder's rule at ties and at the 0.10 m edge, added boxes on added desks, odd records (removed not exactly true, places and rows that are not whole, Python's trimming, more than 40 added kinds), and one case with everything at once. Every expected output was computed twice, by the TypeScript effective.ts and independently by the scaffold's Python reference, and the two agree. The models here are valid models as the API keeps them (every piece of a kind and a floor the model lists, every `on` naming a piece); the viewer's own leniency with odd model files (DESIGN.md 5.6) is tested in its unit tests, not here.",
-    "Grown by the viewer step BE1 on 25 Nov 2026 from 50 to 56 cases (follower-place-equal-to-drawn-is-none ... kept-place-deleted-with-its-desk): R6's kept places, the API step BE2's reading for BE-10.4 step 11 made general (docs/contract-issues/BE1.md). Their expected outputs were computed by the TypeScript effective.ts and by the scaffold's Python reference with the rule written another way, and the two agree; the API's furniture_edits.effective gives all 56 cases."
+    "Grown by the viewer step BE1 on 25 Nov 2026 from 50 to 56 cases (follower-place-equal-to-drawn-is-none ... kept-place-deleted-with-its-desk): R6's kept places, the API step BE2's reading for BE-10.4 step 11 made general (docs/contract-issues/BE1.md). Their expected outputs were computed by the TypeScript effective.ts and by the scaffold's Python reference with the rule written another way, and the two agree; the API's furniture_edits.effective gives all 56 cases.",
+    "Grown by WO-4 (F6, 8 Dec 2026) from 56 to 62 cases (turn-plus-90-twice-keeps-the-computer-on-its-side ... square-box-keeps-its-turn) and a second model, `turned` (pieces drawn at 30): a place keeps its real turn in [0, 360) (R3), equal places are compared modulo 360 (R4), the list folds the turn it writes (R10). Their expected outputs were written by hand from the rule and read by both languages. Two older cases were changed on purpose because they pinned the fold (place-normalised, place-equal-to-model-is-none): see docs/contract-issues/FX.md, WO-4."
   ],
   "rules": [
     "R0 Reading. Every member of the record is read leniently: an entry or member that does not pass its check is ignored (never an error), as the API answers the live record. Texts: trimmed, then 1 - 40 characters (a label) or 1 - 60 (a name), no control character (U+0000 - U+001F, U+007F - U+009F); else ignored. Trimming is Python's str.strip() (its whitespace: TAB, LF, VT, FF, CR, U+001C - U+001F, the space, U+0085, U+00A0, U+1680, U+2000 - U+200A, U+2028, U+2029, U+202F, U+205F, U+3000; not U+FEFF), and a length counts code points.",
     "R1 Kinds. The model's kinds in model order with kindEdits applied (label as R0; colour '#rrggbb' lower case and not '#ff2bd6'; each member on its own; keys that are not model kinds ignored), then the addedKinds rows in list order (at most 40): a row is taken when its key is 'custom-<n>' (n a whole number from 1) or one of the 22 built-in kind keys, and not a key taken already; label as R0; colour as above; height a whole number 10 - 5000; base a whole number 0 - 5000; onTop, support, blocks booleans; it gets `added: true`. A kind's `height` is the saved height (heights[key], a whole number 10 - 5000) else its own; `count` is its live pieces (not removed). A whole number is a JSON integer: 760.5, a text such as '760' and true are not.",
     "R2 Piece edits, per model piece id (other ids ignored): removed exactly true; kind a key of R1's kinds that differs from the model's (else ignored; the id keeps its old kind part); name as R0; place: x, y, rot, w, d finite numbers and floor absent, null or a floor key of the model (else the whole place is ignored), then normalised (R3); a place equal (R4) to the piece's model place is no place, except for a follower (R6) and for R6's kept places.",
-    "R3 normalisePlace, in the drawing frame: x, y, w, d rounded to the mm as floor(v * 1000 + 0.5) / 1000; when d > w they swap and rot gains 90; rot folded into [0, 180), or [0, 90) when w and d are the same whole number of mm, then rounded to 0.01 as floor(v * 100 + 0.5) / 100 (a result equal to the fold's end is 0); w and d must then lie in 0.01 - 30 m, else the place is ignored. A piece's place in the derived view is in the MODEL frame: x - offset[0], y - offset[1].",
-    "R4 Equal places: the same floor, x, y, w, d within 0.001 m, rot within 0.01 degree modulo the fold (90 for a square, else 180).",
+    "R3 normalisePlace, in the drawing frame: x, y, w, d rounded to the mm as floor(v * 1000 + 0.5) / 1000; when d > w they swap and rot gains 90; rot is then taken modulo 360 into [0, 360) (Python's %: a negative turn gains 360) and rounded to 0.01 as floor(v * 100 + 0.5) / 100 (a result of 360.00 is 0). There is NO fold: a place keeps its real turn, a square's too (135 stays 135, 270 stays 270, -10 becomes 350). w and d must then lie in 0.01 - 30 m, else the place is ignored. A piece's place in the derived view is in the MODEL frame: x - offset[0], y - offset[1]. (Changed 8 Dec 2026, WO-4 / F6: before, the turn was folded into [0, 180), or [0, 90) when w and d are the same whole number of mm.)",
+    "R4 Equal places: the same floor, x, y, w, d within 0.001 m, rot within 0.01 degree MODULO 360 (the smaller of |a - b| mod 360 and 360 minus it). A place turned by 180 from the model's (by 90 for a square) is not equal to it: it is kept. (Changed 8 Dec 2026, WO-4 / F6: before, modulo the fold, 90 for a square, else 180.)",
     "R5 Added boxes (at most 2,000, in list order): taken when id is a text without control characters that is not a model id or an earlier added box's, floor a floor key, kind a key of R1's kinds, by 'app' or 'max', and x, y, rot, w, d pass R3; name as R0; family a text (else ''); copyOf a text. As a piece: block, layer, handle '', n 0, approach [], on from R6 rule 3, note 'added by hand' (by 'app'), 'added in 3ds Max' (by 'max') or 'added in 3ds Max (copy of <copyOf>)'; flags added (its by) and copyOf.",
     "R6 Supports (`on`), first with every piece taken as live: rule 1, a piece whose kind (derived) is not onTop, or is a support kind: on null. Rule 2, a drawn piece without a place: (a) its model `on` names a piece S whose derived kind is a support kind and its own model kind was onTop: on S, and when S has a place the piece FOLLOWS S: its model place turned by S's change of direction (S's place rot - S's model rot) about S's model centre, then moved with S's centre to S's place, on S's floor, rot + that change, normalised (R3); it gets `follows: S` (only when S has a place). A follower's own place equal (R4) to where it follows to is no place, so it follows; a place that differs (its model place included) is kept: it stays there. (b) its model `on` is null, or its model kind was not onTop (re-kinded into an onTop kind): on null, it stays as drawn. (c) otherwise (S re-kinded into a kind that holds nothing): the builder's rule at its place. Rule 3, a piece with a place of its own and every added box: the builder's rule at its place. The builder's rule (furniture_kit.assign_supports): among the pieces of a support kind on the same floor, other than itself, the one whose box holds its centre or lies within 0.10 m of it (the distance from its centre to the support's oriented rectangle, rounded to the micrometre as floor(v * 1e6 + 0.5) / 1e6), the nearest, then the smaller w * d, then the lower id; none: null. Kept places (BE2's reading for docs/boxes/BE-DESIGN.md BE-10.4 step 11, made general by the viewer step BE1, 25 Nov 2026): a place that R2 or the follower sentence above drops (as equal to where the piece stands without it) is kept after all when the support the piece stands on without it, worked out with every piece live (2a: its drawn support S, placed or not; 2c: the builder's rule at its drawn place), is a piece with removed true: without the place the piece would go with that support (R7), which a place of its own says it does not (a computer kept in 3ds Max while its desk was deleted there). The piece then takes rule 3 at that place (placed, not following).",
     "R7 Removed and the closure: removed = the pieces with removed true, and every drawn piece without a place of its own whose `on` (R6) is one of them (its followers; supports stand on nothing, so one step is enough). A placed or added piece on a removed support stays live. Then every live piece whose `on` is removed, and every rule 3 piece, takes the builder's rule again among the live supports only. A removed piece keeps the `on` R6 gave it and its other edits, with `removed: true`.",
     "R8 Fields. A piece: the model piece's members with kind, name and place applied (x, y, w, d, rot, floor), then the flags. A placed, following or added piece has approach [] and its note without furniture_kit's approach sentence ('in the approach of ...' at the end, after '; ' or alone). Flags: removed (true), name, added ('app' / 'max'), placed (true: a place of its own), follows (the support's id), copyOf (an added box's). Kinds: key, label, colour, height, base, onTop, support, blocks, count, and added (true) on an added kind.",
     "R9 Order: pieces by (their derived floor's index in model.floors, their derived kind's index in R1's kinds, id), removed ones included; kinds as R1.",
-    "R10 CSV (furniture_kit.csv_text and the API's furniture_csv, with the formula guard): one row per live piece in R9's order; the 18 columns, and a trailing `name` column only when some live piece has a name (then '' for the others); kind_label the derived label; height_mm the derived height (whole mm, half up); base_mm the support's kind base + its height when `on` is set, else the kind's base; x_m, y_m the drawing frame (x + offset, 3 decimals); merged = n; the text columns (with name) pass the formula guard ('=', '+', '-', '@', TAB, CR at the start get a leading ') then RFC 4180 quoting; CRLF after every row."
+    "R10 CSV (furniture_kit.csv_text and the API's furniture_csv, with the formula guard): one row per live piece in R9's order; the 18 columns, and a trailing `name` column only when some live piece has a name (then '' for the others); kind_label the derived label; height_mm the derived height (whole mm, half up); base_mm the support's kind base + its height when `on` is set, else the kind's base; x_m, y_m the drawing frame (x + offset, 3 decimals); merged = n; the text columns (with name) pass the formula guard ('=', '+', '-', '@', TAB, CR at the start get a leading ') then RFC 4180 quoting; CRLF after every row. rotation_deg is the box's turn FOLDED into [0, 180), or [0, 90) for a square (w and d the same whole number of mm), to 0.01, when the piece has a place of its own, follows its support or is an added box (the flags placed, follows, added); any other piece shows the model's turn as it is. So a place turned by 180 is written as the same place turned by 0, and every list made from a record saved before WO-4 is byte for byte what it was (WO-4 / F6)."
   ],
   "models": {
     "tiny": {
@@ -50,6 +51,23 @@
         {"id": "L2-phone-001", "floor": "L2", "kind": "phone", "family": "Phone", "block": "PHONE", "layer": "A-EQPM", "handle": "2B1", "x": 1.5, "y": 4.1, "w": 0.2, "d": 0.15, "rot": 0, "on": "L2-cabinet-001", "approach": [], "n": 1, "note": ""},
         {"id": "L2-sofa-001", "floor": "L2", "kind": "sofa", "family": "Sofa, 3 seat", "block": "SOFA3", "layer": "A-FURN", "handle": "2B2", "x": 5, "y": 5, "w": 2, "d": 0.9, "rot": 0, "on": null, "approach": [], "n": 2, "note": "merged 2 parts"},
         {"id": "L2-cabinet-001", "floor": "L2", "kind": "cabinet", "family": "Credenza", "block": "CRED", "layer": "A-CASE", "handle": "2B3", "x": 1, "y": 4, "w": 2, "d": 0.6, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""}
+      ]
+    },
+    "turned": {
+      "photoName": "Turned_Office",
+      "maxPrefix": "TU",
+      "offset": [10, -5],
+      "floors": [
+        {"key": "L1", "name": "Level 1", "level": 0}
+      ],
+      "furnitureKinds": [
+        {"key": "seat", "label": "Chair / stool", "colour": "#e07b00", "height": 450, "base": 0, "onTop": false, "support": false, "blocks": true, "count": 2},
+        {"key": "table", "label": "Table / desk", "colour": "#8a5a2b", "height": 750, "base": 0, "onTop": false, "support": true, "blocks": true, "count": 1}
+      ],
+      "furniture": [
+        {"id": "L1-seat-001", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "T1", "x": 2, "y": 2, "w": 0.6, "d": 0.5, "rot": 30, "on": null, "approach": [], "n": 1, "note": ""},
+        {"id": "L1-seat-002", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "T2", "x": 4, "y": 2, "w": 0.6, "d": 0.5, "rot": 30, "on": null, "approach": [], "n": 1, "note": ""},
+        {"id": "L1-table-001", "floor": "L1", "kind": "table", "family": "Desk 1600", "block": "DESK16", "layer": "A-FURN", "handle": "T3", "x": 8, "y": 2, "w": 1.6, "d": 0.8, "rot": 30, "on": null, "approach": [], "n": 1, "note": ""}
       ]
     }
   },
@@ -558,7 +576,7 @@
     },
     {
       "name": "place-normalised",
-      "why": "R3: d > w swaps and adds 90; rot folded and rounded; a square folds to [0, 90); sizes rounded to the mm.",
+      "why": "R3: d > w swaps and adds 90; rot taken modulo 360 and rounded (370.004 gives 10); a square keeps its turn (100 stays 100: no fold; the list writes it folded, 10.0); sizes rounded to the mm.",
       "model": "tiny",
       "record": {
         "pieceEdits": {
@@ -604,7 +622,7 @@
         "pieces": [
           {"id": "L1-computer-001", "floor": "L1", "kind": "computer", "family": "Monitor 24", "block": "MON24", "layer": "A-FURN", "handle": "1A1", "x": 2.2, "y": 1.1, "w": 0.5, "d": 0.2, "rot": 0, "on": "L1-table-001", "approach": [], "n": 1, "note": ""},
           {"id": "L1-computer-002", "floor": "L1", "kind": "computer", "family": "Monitor 24", "block": "MON24", "layer": "A-FURN", "handle": "1A2", "x": 6.0, "y": 1.2, "w": 0.5, "d": 0.2, "rot": 90, "on": "L1-table-002", "approach": [], "n": 1, "note": ""},
-          {"id": "L1-plant-001", "floor": "L1", "kind": "plant", "family": "Potted plant", "block": "PLANT", "layer": "A-PLNT", "handle": "1A3", "x": 4.0, "y": 3.0, "w": 0.4, "d": 0.4, "rot": 10.0, "on": null, "approach": [], "n": 1, "note": "", "placed": true},
+          {"id": "L1-plant-001", "floor": "L1", "kind": "plant", "family": "Potted plant", "block": "PLANT", "layer": "A-PLNT", "handle": "1A3", "x": 4.0, "y": 3.0, "w": 0.4, "d": 0.4, "rot": 100.0, "on": null, "approach": [], "n": 1, "note": "", "placed": true},
           {"id": "L1-seat-001", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "1A4", "x": 2.0, "y": 0.2, "w": 0.6, "d": 0.5, "rot": 0, "on": null, "approach": ["L1-D01"], "n": 1, "note": "in the approach of L1-D01"},
           {"id": "L1-seat-002", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "1A5", "x": 6.0, "y": 0.2, "w": 0.6, "d": 0.5, "rot": 120.0, "on": null, "approach": [], "n": 1, "note": "", "placed": true},
           {"id": "L1-table-001", "floor": "L1", "kind": "table", "family": "Desk 1600", "block": "DESK16", "layer": "A-FURN", "handle": "1A6", "x": 2.0, "y": 1.0, "w": 1.6, "d": 0.8, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
@@ -618,7 +636,7 @@
     },
     {
       "name": "place-equal-to-model-is-none",
-      "why": "R2, R4: a place within 1 mm and 0.01 degree of the model's (the square plant turned 90: the same box) is no place: not placed, approach kept.",
+      "why": "R2, R4: a place within 1 mm and 0.01 degree of the model's, the turn modulo 360 (the seat turned 360.004 and the square plant turned 360: the same box, the same turn) is no place: not placed, approach kept. A seat turned 180 or a square turned 90 is NOT equal any more (R4 is modulo 360 since WO-4 / F6): see place-equal-to-model-but-turned-180-is-kept and square-box-keeps-its-turn.",
       "model": "tiny",
       "record": {
         "pieceEdits": {
@@ -626,7 +644,7 @@
             "place": {
               "x": 12.0004,
               "y": -4.8,
-              "rot": 180,
+              "rot": 360.004,
               "w": 0.6,
               "d": 0.5
             }
@@ -635,7 +653,7 @@
             "place": {
               "x": 14,
               "y": -2,
-              "rot": 90,
+              "rot": 360,
               "w": 0.4,
               "d": 0.4
             }
@@ -2288,7 +2306,7 @@
     },
     {
       "name": "added-places-normalised",
-      "why": "R3, R5: an added box's place is normalised as a place: sides swapped with +90, the turn folded (370 to 10 + 90 = 100; a square 100 to 10), to the mm and 0.01 degree.",
+      "why": "R3, R5: an added box's place is normalised as a place: sides swapped with +90, the turn modulo 360 (370.004 to 10 + 90 = 100; a square keeps its 100: no fold), to the mm and 0.01 degree. The list writes the square folded (10.0).",
       "model": "tiny",
       "record": {
         "addedBoxes": [
@@ -2315,7 +2333,7 @@
           {"id": "L1-table-001", "floor": "L1", "kind": "table", "family": "Desk 1600", "block": "DESK16", "layer": "A-FURN", "handle": "1A6", "x": 2.0, "y": 1.0, "w": 1.6, "d": 0.8, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
           {"id": "L1-table-002", "floor": "L1", "kind": "table", "family": "Desk 1200", "block": "DESK12", "layer": "A-FURN", "handle": "1A7", "x": 6.0, "y": 1.0, "w": 1.2, "d": 0.6, "rot": 90, "on": null, "approach": [], "n": 1, "note": ""},
           {"id": "L2-phone-001", "floor": "L2", "kind": "phone", "family": "Phone", "block": "PHONE", "layer": "A-EQPM", "handle": "2B1", "x": 1.5, "y": 4.1, "w": 0.2, "d": 0.15, "rot": 0, "on": "L2-cabinet-001", "approach": [], "n": 1, "note": ""},
-          {"id": "L2-plant-901", "floor": "L2", "kind": "plant", "family": "", "block": "", "layer": "", "handle": "", "x": 6.0, "y": 6.0, "w": 0.4, "d": 0.4, "rot": 10.0, "on": null, "approach": [], "n": 0, "note": "added by hand", "added": "app"},
+          {"id": "L2-plant-901", "floor": "L2", "kind": "plant", "family": "", "block": "", "layer": "", "handle": "", "x": 6.0, "y": 6.0, "w": 0.4, "d": 0.4, "rot": 100.0, "on": null, "approach": [], "n": 0, "note": "added by hand", "added": "app"},
           {"id": "L2-sofa-001", "floor": "L2", "kind": "sofa", "family": "Sofa, 3 seat", "block": "SOFA3", "layer": "A-FURN", "handle": "2B2", "x": 5.0, "y": 5.0, "w": 2, "d": 0.9, "rot": 0, "on": null, "approach": [], "n": 2, "note": "merged 2 parts"},
           {"id": "L2-sofa-901", "floor": "L2", "kind": "sofa", "family": "", "block": "", "layer": "", "handle": "", "x": 3.0, "y": 6.0, "w": 2.0, "d": 0.9, "rot": 100.0, "on": null, "approach": [], "n": 0, "note": "added by hand", "added": "app"},
           {"id": "L2-cabinet-001", "floor": "L2", "kind": "cabinet", "family": "Credenza", "block": "CRED", "layer": "A-CASE", "handle": "2B3", "x": 1.0, "y": 4.0, "w": 2, "d": 0.6, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""}
@@ -2710,6 +2728,282 @@
           {"id": "L2-cabinet-001", "floor": "L2", "kind": "cabinet", "family": "Credenza", "block": "CRED", "layer": "A-CASE", "handle": "2B3", "x": 1.0, "y": 4.0, "w": 2, "d": 0.6, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""}
         ],
         "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,\r\n"
+      }
+    },
+    {
+      "name": "turn-plus-90-twice-keeps-the-computer-on-its-side",
+      "why": "R3, R4, R6 rule 2a, R10 (WO-4 / F6): Turn +90 twice on a desk drawn at 90 stores its real turn 270 (before, the fold stored 90 = the model's, so the place vanished and the computer stayed put). The desk turned by +180 about its centre: its computer's offset turns by +180 (from 0.2 m north of the centre to 0.2 m south of it: it keeps its side of the desk) and its own turn gains 180 (270); it follows. The list folds the turns (rotation_deg 90.0 for both).",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-table-002": {
+            "place": {
+              "x": 16,
+              "y": -4,
+              "rot": 270,
+              "w": 1.2,
+              "d": 0.6
+            }
+          }
+        }
+      },
+      "expect": {
+        "kinds": [
+          {"key": "computer", "label": "Computer / monitor", "colour": "#7b3fb5", "height": 450, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 2},
+          {"key": "phone", "label": "Telephone", "colour": "#d1306a", "height": 150, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 1},
+          {"key": "plant", "label": "Plant", "colour": "#2e9e4f", "height": 600, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 1},
+          {"key": "seat", "label": "Chair / stool", "colour": "#e07b00", "height": 450, "base": 0, "onTop": false, "support": false, "blocks": true, "count": 2},
+          {"key": "sofa", "label": "Sofa / armchair", "colour": "#ffb347", "height": 800, "base": 0, "onTop": false, "support": false, "blocks": true, "count": 1},
+          {"key": "table", "label": "Table / desk", "colour": "#8a5a2b", "height": 750, "base": 0, "onTop": false, "support": true, "blocks": true, "count": 2},
+          {"key": "cabinet", "label": "Cabinet / casework", "colour": "#2f7fc1", "height": 900, "base": 0, "onTop": false, "support": true, "blocks": true, "count": 1}
+        ],
+        "pieces": [
+          {"id": "L1-computer-001", "floor": "L1", "kind": "computer", "family": "Monitor 24", "block": "MON24", "layer": "A-FURN", "handle": "1A1", "x": 2.2, "y": 1.1, "w": 0.5, "d": 0.2, "rot": 0, "on": "L1-table-001", "approach": [], "n": 1, "note": ""},
+          {"id": "L1-computer-002", "floor": "L1", "kind": "computer", "family": "Monitor 24", "block": "MON24", "layer": "A-FURN", "handle": "1A2", "x": 6.0, "y": 0.8, "w": 0.5, "d": 0.2, "rot": 270.0, "on": "L1-table-002", "approach": [], "n": 1, "note": "", "follows": "L1-table-002"},
+          {"id": "L1-plant-001", "floor": "L1", "kind": "plant", "family": "Potted plant", "block": "PLANT", "layer": "A-PLNT", "handle": "1A3", "x": 4.0, "y": 3.0, "w": 0.4, "d": 0.4, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L1-seat-001", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "1A4", "x": 2.0, "y": 0.2, "w": 0.6, "d": 0.5, "rot": 0, "on": null, "approach": ["L1-D01"], "n": 1, "note": "in the approach of L1-D01"},
+          {"id": "L1-seat-002", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "1A5", "x": 6.0, "y": 0.2, "w": 0.6, "d": 0.5, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L1-table-001", "floor": "L1", "kind": "table", "family": "Desk 1600", "block": "DESK16", "layer": "A-FURN", "handle": "1A6", "x": 2.0, "y": 1.0, "w": 1.6, "d": 0.8, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L1-table-002", "floor": "L1", "kind": "table", "family": "Desk 1200", "block": "DESK12", "layer": "A-FURN", "handle": "1A7", "x": 6.0, "y": 1.0, "w": 1.2, "d": 0.6, "rot": 270.0, "on": null, "approach": [], "n": 1, "note": "", "placed": true},
+          {"id": "L2-phone-001", "floor": "L2", "kind": "phone", "family": "Phone", "block": "PHONE", "layer": "A-EQPM", "handle": "2B1", "x": 1.5, "y": 4.1, "w": 0.2, "d": 0.15, "rot": 0, "on": "L2-cabinet-001", "approach": [], "n": 1, "note": ""},
+          {"id": "L2-sofa-001", "floor": "L2", "kind": "sofa", "family": "Sofa, 3 seat", "block": "SOFA3", "layer": "A-FURN", "handle": "2B2", "x": 5.0, "y": 5.0, "w": 2, "d": 0.9, "rot": 0, "on": null, "approach": [], "n": 2, "note": "merged 2 parts"},
+          {"id": "L2-cabinet-001", "floor": "L2", "kind": "cabinet", "family": "Credenza", "block": "CRED", "layer": "A-CASE", "handle": "2B3", "x": 1.0, "y": 4.0, "w": 2, "d": 0.6, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""}
+        ],
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-4.200,500,200,450,750,90.0,L1-table-002,1,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,\r\n"
+      }
+    },
+    {
+      "name": "old-folded-record-derives-as-before",
+      "why": "R3, R4, R6 rule 2a (WO-4 / F6, rule 5): a record saved before the change, where \"Turn +90\" on a desk drawn at 90 stored the folded 0 (180 folded): the desk is placed at 0, its computer follows with the change -90 about the desk's centre (to 0.2 m east of it), rot 0. Pinned from the old code before the change: x, y, w, d are those, the turn the same modulo 180.",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-table-002": {
+            "place": {
+              "x": 16,
+              "y": -4,
+              "rot": 0,
+              "w": 1.2,
+              "d": 0.6
+            }
+          }
+        }
+      },
+      "expect": {
+        "kinds": [
+          {"key": "computer", "label": "Computer / monitor", "colour": "#7b3fb5", "height": 450, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 2},
+          {"key": "phone", "label": "Telephone", "colour": "#d1306a", "height": 150, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 1},
+          {"key": "plant", "label": "Plant", "colour": "#2e9e4f", "height": 600, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 1},
+          {"key": "seat", "label": "Chair / stool", "colour": "#e07b00", "height": 450, "base": 0, "onTop": false, "support": false, "blocks": true, "count": 2},
+          {"key": "sofa", "label": "Sofa / armchair", "colour": "#ffb347", "height": 800, "base": 0, "onTop": false, "support": false, "blocks": true, "count": 1},
+          {"key": "table", "label": "Table / desk", "colour": "#8a5a2b", "height": 750, "base": 0, "onTop": false, "support": true, "blocks": true, "count": 2},
+          {"key": "cabinet", "label": "Cabinet / casework", "colour": "#2f7fc1", "height": 900, "base": 0, "onTop": false, "support": true, "blocks": true, "count": 1}
+        ],
+        "pieces": [
+          {"id": "L1-computer-001", "floor": "L1", "kind": "computer", "family": "Monitor 24", "block": "MON24", "layer": "A-FURN", "handle": "1A1", "x": 2.2, "y": 1.1, "w": 0.5, "d": 0.2, "rot": 0, "on": "L1-table-001", "approach": [], "n": 1, "note": ""},
+          {"id": "L1-computer-002", "floor": "L1", "kind": "computer", "family": "Monitor 24", "block": "MON24", "layer": "A-FURN", "handle": "1A2", "x": 6.2, "y": 1.0, "w": 0.5, "d": 0.2, "rot": 0.0, "on": "L1-table-002", "approach": [], "n": 1, "note": "", "follows": "L1-table-002"},
+          {"id": "L1-plant-001", "floor": "L1", "kind": "plant", "family": "Potted plant", "block": "PLANT", "layer": "A-PLNT", "handle": "1A3", "x": 4.0, "y": 3.0, "w": 0.4, "d": 0.4, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L1-seat-001", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "1A4", "x": 2.0, "y": 0.2, "w": 0.6, "d": 0.5, "rot": 0, "on": null, "approach": ["L1-D01"], "n": 1, "note": "in the approach of L1-D01"},
+          {"id": "L1-seat-002", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "1A5", "x": 6.0, "y": 0.2, "w": 0.6, "d": 0.5, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L1-table-001", "floor": "L1", "kind": "table", "family": "Desk 1600", "block": "DESK16", "layer": "A-FURN", "handle": "1A6", "x": 2.0, "y": 1.0, "w": 1.6, "d": 0.8, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L1-table-002", "floor": "L1", "kind": "table", "family": "Desk 1200", "block": "DESK12", "layer": "A-FURN", "handle": "1A7", "x": 6.0, "y": 1.0, "w": 1.2, "d": 0.6, "rot": 0.0, "on": null, "approach": [], "n": 1, "note": "", "placed": true},
+          {"id": "L2-phone-001", "floor": "L2", "kind": "phone", "family": "Phone", "block": "PHONE", "layer": "A-EQPM", "handle": "2B1", "x": 1.5, "y": 4.1, "w": 0.2, "d": 0.15, "rot": 0, "on": "L2-cabinet-001", "approach": [], "n": 1, "note": ""},
+          {"id": "L2-sofa-001", "floor": "L2", "kind": "sofa", "family": "Sofa, 3 seat", "block": "SOFA3", "layer": "A-FURN", "handle": "2B2", "x": 5.0, "y": 5.0, "w": 2, "d": 0.9, "rot": 0, "on": null, "approach": [], "n": 2, "note": "merged 2 parts"},
+          {"id": "L2-cabinet-001", "floor": "L2", "kind": "cabinet", "family": "Credenza", "block": "CRED", "layer": "A-CASE", "handle": "2B3", "x": 1.0, "y": 4.0, "w": 2, "d": 0.6, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""}
+        ],
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.200,-4.000,500,200,450,750,0.0,L1-table-002,1,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,0.0,,1,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,\r\n"
+      }
+    },
+    {
+      "name": "normalise-wraps-the-turn-into-0-360",
+      "why": "R3 (WO-4 / F6): the turn is taken modulo 360 to 0.01: 359.996 gives 0 (360.00 is 0), -10 gives 350 (a square too: no fold), and w 0.4, d 0.6, rot 300 swap to w 0.6, d 0.4 with rot 390 = 30. The list folds what it writes (the square at 350 shows 80.0).",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-seat-002": {
+            "place": {
+              "x": 17,
+              "y": -4.8,
+              "rot": 359.996,
+              "w": 0.6,
+              "d": 0.5
+            }
+          },
+          "L1-plant-001": {
+            "place": {
+              "x": 15,
+              "y": -2,
+              "rot": -10,
+              "w": 0.4,
+              "d": 0.4
+            }
+          },
+          "L2-sofa-001": {
+            "place": {
+              "x": 15,
+              "y": 1,
+              "rot": 300,
+              "w": 0.4,
+              "d": 0.6
+            }
+          }
+        }
+      },
+      "expect": {
+        "kinds": [
+          {"key": "computer", "label": "Computer / monitor", "colour": "#7b3fb5", "height": 450, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 2},
+          {"key": "phone", "label": "Telephone", "colour": "#d1306a", "height": 150, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 1},
+          {"key": "plant", "label": "Plant", "colour": "#2e9e4f", "height": 600, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 1},
+          {"key": "seat", "label": "Chair / stool", "colour": "#e07b00", "height": 450, "base": 0, "onTop": false, "support": false, "blocks": true, "count": 2},
+          {"key": "sofa", "label": "Sofa / armchair", "colour": "#ffb347", "height": 800, "base": 0, "onTop": false, "support": false, "blocks": true, "count": 1},
+          {"key": "table", "label": "Table / desk", "colour": "#8a5a2b", "height": 750, "base": 0, "onTop": false, "support": true, "blocks": true, "count": 2},
+          {"key": "cabinet", "label": "Cabinet / casework", "colour": "#2f7fc1", "height": 900, "base": 0, "onTop": false, "support": true, "blocks": true, "count": 1}
+        ],
+        "pieces": [
+          {"id": "L1-computer-001", "floor": "L1", "kind": "computer", "family": "Monitor 24", "block": "MON24", "layer": "A-FURN", "handle": "1A1", "x": 2.2, "y": 1.1, "w": 0.5, "d": 0.2, "rot": 0, "on": "L1-table-001", "approach": [], "n": 1, "note": ""},
+          {"id": "L1-computer-002", "floor": "L1", "kind": "computer", "family": "Monitor 24", "block": "MON24", "layer": "A-FURN", "handle": "1A2", "x": 6.0, "y": 1.2, "w": 0.5, "d": 0.2, "rot": 90, "on": "L1-table-002", "approach": [], "n": 1, "note": ""},
+          {"id": "L1-plant-001", "floor": "L1", "kind": "plant", "family": "Potted plant", "block": "PLANT", "layer": "A-PLNT", "handle": "1A3", "x": 5.0, "y": 3.0, "w": 0.4, "d": 0.4, "rot": 350.0, "on": null, "approach": [], "n": 1, "note": "", "placed": true},
+          {"id": "L1-seat-001", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "1A4", "x": 2.0, "y": 0.2, "w": 0.6, "d": 0.5, "rot": 0, "on": null, "approach": ["L1-D01"], "n": 1, "note": "in the approach of L1-D01"},
+          {"id": "L1-seat-002", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "1A5", "x": 7.0, "y": 0.2, "w": 0.6, "d": 0.5, "rot": 0.0, "on": null, "approach": [], "n": 1, "note": "", "placed": true},
+          {"id": "L1-table-001", "floor": "L1", "kind": "table", "family": "Desk 1600", "block": "DESK16", "layer": "A-FURN", "handle": "1A6", "x": 2.0, "y": 1.0, "w": 1.6, "d": 0.8, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L1-table-002", "floor": "L1", "kind": "table", "family": "Desk 1200", "block": "DESK12", "layer": "A-FURN", "handle": "1A7", "x": 6.0, "y": 1.0, "w": 1.2, "d": 0.6, "rot": 90, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L2-phone-001", "floor": "L2", "kind": "phone", "family": "Phone", "block": "PHONE", "layer": "A-EQPM", "handle": "2B1", "x": 1.5, "y": 4.1, "w": 0.2, "d": 0.15, "rot": 0, "on": "L2-cabinet-001", "approach": [], "n": 1, "note": ""},
+          {"id": "L2-sofa-001", "floor": "L2", "kind": "sofa", "family": "Sofa, 3 seat", "block": "SOFA3", "layer": "A-FURN", "handle": "2B2", "x": 5.0, "y": 6.0, "w": 0.6, "d": 0.4, "rot": 30.0, "on": null, "approach": [], "n": 2, "note": "merged 2 parts", "placed": true},
+          {"id": "L2-cabinet-001", "floor": "L2", "kind": "cabinet", "family": "Credenza", "block": "CRED", "layer": "A-CASE", "handle": "2B3", "x": 1.0, "y": 4.0, "w": 2, "d": 0.6, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""}
+        ],
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,15.000,-2.000,400,400,600,0,80.0,,1,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,17.000,-4.800,600,500,450,0,0.0,,1,\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,1.000,600,400,800,0,30.0,,2,merged 2 parts\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,\r\n"
+      }
+    },
+    {
+      "name": "place-equal-to-model-but-turned-180-is-kept",
+      "why": "R2, R4 (WO-4 / F6): a place with the model's x, y, w, d but turned by 180 is not equal to the model's (R4 is modulo 360, not modulo the fold): it is kept (placed, rot 180); before, the fold made it equal and it was dropped. The list folds the turn (0.0).",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-seat-002": {
+            "place": {
+              "x": 16,
+              "y": -4.8,
+              "rot": 180,
+              "w": 0.6,
+              "d": 0.5
+            }
+          },
+          "L2-sofa-001": {
+            "place": {
+              "x": 15,
+              "y": 0,
+              "rot": 180,
+              "w": 2,
+              "d": 0.9
+            }
+          }
+        }
+      },
+      "expect": {
+        "kinds": [
+          {"key": "computer", "label": "Computer / monitor", "colour": "#7b3fb5", "height": 450, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 2},
+          {"key": "phone", "label": "Telephone", "colour": "#d1306a", "height": 150, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 1},
+          {"key": "plant", "label": "Plant", "colour": "#2e9e4f", "height": 600, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 1},
+          {"key": "seat", "label": "Chair / stool", "colour": "#e07b00", "height": 450, "base": 0, "onTop": false, "support": false, "blocks": true, "count": 2},
+          {"key": "sofa", "label": "Sofa / armchair", "colour": "#ffb347", "height": 800, "base": 0, "onTop": false, "support": false, "blocks": true, "count": 1},
+          {"key": "table", "label": "Table / desk", "colour": "#8a5a2b", "height": 750, "base": 0, "onTop": false, "support": true, "blocks": true, "count": 2},
+          {"key": "cabinet", "label": "Cabinet / casework", "colour": "#2f7fc1", "height": 900, "base": 0, "onTop": false, "support": true, "blocks": true, "count": 1}
+        ],
+        "pieces": [
+          {"id": "L1-computer-001", "floor": "L1", "kind": "computer", "family": "Monitor 24", "block": "MON24", "layer": "A-FURN", "handle": "1A1", "x": 2.2, "y": 1.1, "w": 0.5, "d": 0.2, "rot": 0, "on": "L1-table-001", "approach": [], "n": 1, "note": ""},
+          {"id": "L1-computer-002", "floor": "L1", "kind": "computer", "family": "Monitor 24", "block": "MON24", "layer": "A-FURN", "handle": "1A2", "x": 6.0, "y": 1.2, "w": 0.5, "d": 0.2, "rot": 90, "on": "L1-table-002", "approach": [], "n": 1, "note": ""},
+          {"id": "L1-plant-001", "floor": "L1", "kind": "plant", "family": "Potted plant", "block": "PLANT", "layer": "A-PLNT", "handle": "1A3", "x": 4.0, "y": 3.0, "w": 0.4, "d": 0.4, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L1-seat-001", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "1A4", "x": 2.0, "y": 0.2, "w": 0.6, "d": 0.5, "rot": 0, "on": null, "approach": ["L1-D01"], "n": 1, "note": "in the approach of L1-D01"},
+          {"id": "L1-seat-002", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "1A5", "x": 6.0, "y": 0.2, "w": 0.6, "d": 0.5, "rot": 180.0, "on": null, "approach": [], "n": 1, "note": "", "placed": true},
+          {"id": "L1-table-001", "floor": "L1", "kind": "table", "family": "Desk 1600", "block": "DESK16", "layer": "A-FURN", "handle": "1A6", "x": 2.0, "y": 1.0, "w": 1.6, "d": 0.8, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L1-table-002", "floor": "L1", "kind": "table", "family": "Desk 1200", "block": "DESK12", "layer": "A-FURN", "handle": "1A7", "x": 6.0, "y": 1.0, "w": 1.2, "d": 0.6, "rot": 90, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L2-phone-001", "floor": "L2", "kind": "phone", "family": "Phone", "block": "PHONE", "layer": "A-EQPM", "handle": "2B1", "x": 1.5, "y": 4.1, "w": 0.2, "d": 0.15, "rot": 0, "on": "L2-cabinet-001", "approach": [], "n": 1, "note": ""},
+          {"id": "L2-sofa-001", "floor": "L2", "kind": "sofa", "family": "Sofa, 3 seat", "block": "SOFA3", "layer": "A-FURN", "handle": "2B2", "x": 5.0, "y": 5.0, "w": 2, "d": 0.9, "rot": 180.0, "on": null, "approach": [], "n": 2, "note": "merged 2 parts", "placed": true},
+          {"id": "L2-cabinet-001", "floor": "L2", "kind": "cabinet", "family": "Credenza", "block": "CRED", "layer": "A-CASE", "handle": "2B3", "x": 1.0, "y": 4.0, "w": 2, "d": 0.6, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""}
+        ],
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,\r\n"
+      }
+    },
+    {
+      "name": "place-equal-modulo-360-is-dropped-turned-180-is-kept",
+      "why": "R2, R4 (WO-4 / F6), model `turned` (its seats and desk drawn at 30): a place of the seat turned to 390 is the model's 30 modulo 360: no place (the seat stays as drawn, not placed); a place of the other seat turned to 210 (30 + 180) is kept (placed, rot 210). The list folds 210 to 30.0.",
+      "model": "turned",
+      "record": {
+        "pieceEdits": {
+          "L1-seat-001": {
+            "place": {
+              "x": 12,
+              "y": -3,
+              "rot": 390,
+              "w": 0.6,
+              "d": 0.5
+            }
+          },
+          "L1-seat-002": {
+            "place": {
+              "x": 14,
+              "y": -3,
+              "rot": 210,
+              "w": 0.6,
+              "d": 0.5
+            }
+          }
+        }
+      },
+      "expect": {
+        "kinds": [
+          {"key": "seat", "label": "Chair / stool", "colour": "#e07b00", "height": 450, "base": 0, "onTop": false, "support": false, "blocks": true, "count": 2},
+          {"key": "table", "label": "Table / desk", "colour": "#8a5a2b", "height": 750, "base": 0, "onTop": false, "support": true, "blocks": true, "count": 1}
+        ],
+        "pieces": [
+          {"id": "L1-seat-001", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "T1", "x": 2.0, "y": 2.0, "w": 0.6, "d": 0.5, "rot": 30, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L1-seat-002", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "T2", "x": 4.0, "y": 2.0, "w": 0.6, "d": 0.5, "rot": 210.0, "on": null, "approach": [], "n": 1, "note": "", "placed": true},
+          {"id": "L1-table-001", "floor": "L1", "kind": "table", "family": "Desk 1600", "block": "DESK16", "layer": "A-FURN", "handle": "T3", "x": 8.0, "y": 2.0, "w": 1.6, "d": 0.8, "rot": 30, "on": null, "approach": [], "n": 1, "note": ""}
+        ],
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,T1,12.000,-3.000,600,500,450,0,30.0,,1,\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,T2,14.000,-3.000,600,500,450,0,30.0,,1,\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,T3,18.000,-3.000,1600,800,750,0,30.0,,1,\r\n"
+      }
+    },
+    {
+      "name": "square-box-keeps-its-turn",
+      "why": "R3, R4 (WO-4 / F6): a square box (w and d the same mm) keeps rot 135: no fold to [0, 90); the place differs from the model's 0 so it is kept. The list folds what it writes (45.0).",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-plant-001": {
+            "place": {
+              "x": 14,
+              "y": -2,
+              "rot": 135,
+              "w": 0.4,
+              "d": 0.4
+            }
+          }
+        }
+      },
+      "expect": {
+        "kinds": [
+          {"key": "computer", "label": "Computer / monitor", "colour": "#7b3fb5", "height": 450, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 2},
+          {"key": "phone", "label": "Telephone", "colour": "#d1306a", "height": 150, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 1},
+          {"key": "plant", "label": "Plant", "colour": "#2e9e4f", "height": 600, "base": 0, "onTop": true, "support": false, "blocks": true, "count": 1},
+          {"key": "seat", "label": "Chair / stool", "colour": "#e07b00", "height": 450, "base": 0, "onTop": false, "support": false, "blocks": true, "count": 2},
+          {"key": "sofa", "label": "Sofa / armchair", "colour": "#ffb347", "height": 800, "base": 0, "onTop": false, "support": false, "blocks": true, "count": 1},
+          {"key": "table", "label": "Table / desk", "colour": "#8a5a2b", "height": 750, "base": 0, "onTop": false, "support": true, "blocks": true, "count": 2},
+          {"key": "cabinet", "label": "Cabinet / casework", "colour": "#2f7fc1", "height": 900, "base": 0, "onTop": false, "support": true, "blocks": true, "count": 1}
+        ],
+        "pieces": [
+          {"id": "L1-computer-001", "floor": "L1", "kind": "computer", "family": "Monitor 24", "block": "MON24", "layer": "A-FURN", "handle": "1A1", "x": 2.2, "y": 1.1, "w": 0.5, "d": 0.2, "rot": 0, "on": "L1-table-001", "approach": [], "n": 1, "note": ""},
+          {"id": "L1-computer-002", "floor": "L1", "kind": "computer", "family": "Monitor 24", "block": "MON24", "layer": "A-FURN", "handle": "1A2", "x": 6.0, "y": 1.2, "w": 0.5, "d": 0.2, "rot": 90, "on": "L1-table-002", "approach": [], "n": 1, "note": ""},
+          {"id": "L1-plant-001", "floor": "L1", "kind": "plant", "family": "Potted plant", "block": "PLANT", "layer": "A-PLNT", "handle": "1A3", "x": 4.0, "y": 3.0, "w": 0.4, "d": 0.4, "rot": 135.0, "on": null, "approach": [], "n": 1, "note": "", "placed": true},
+          {"id": "L1-seat-001", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "1A4", "x": 2.0, "y": 0.2, "w": 0.6, "d": 0.5, "rot": 0, "on": null, "approach": ["L1-D01"], "n": 1, "note": "in the approach of L1-D01"},
+          {"id": "L1-seat-002", "floor": "L1", "kind": "seat", "family": "Task chair", "block": "CHAIR", "layer": "A-FURN", "handle": "1A5", "x": 6.0, "y": 0.2, "w": 0.6, "d": 0.5, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L1-table-001", "floor": "L1", "kind": "table", "family": "Desk 1600", "block": "DESK16", "layer": "A-FURN", "handle": "1A6", "x": 2.0, "y": 1.0, "w": 1.6, "d": 0.8, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L1-table-002", "floor": "L1", "kind": "table", "family": "Desk 1200", "block": "DESK12", "layer": "A-FURN", "handle": "1A7", "x": 6.0, "y": 1.0, "w": 1.2, "d": 0.6, "rot": 90, "on": null, "approach": [], "n": 1, "note": ""},
+          {"id": "L2-phone-001", "floor": "L2", "kind": "phone", "family": "Phone", "block": "PHONE", "layer": "A-EQPM", "handle": "2B1", "x": 1.5, "y": 4.1, "w": 0.2, "d": 0.15, "rot": 0, "on": "L2-cabinet-001", "approach": [], "n": 1, "note": ""},
+          {"id": "L2-sofa-001", "floor": "L2", "kind": "sofa", "family": "Sofa, 3 seat", "block": "SOFA3", "layer": "A-FURN", "handle": "2B2", "x": 5.0, "y": 5.0, "w": 2, "d": 0.9, "rot": 0, "on": null, "approach": [], "n": 2, "note": "merged 2 parts"},
+          {"id": "L2-cabinet-001", "floor": "L2", "kind": "cabinet", "family": "Credenza", "block": "CRED", "layer": "A-CASE", "handle": "2B3", "x": 1.0, "y": 4.0, "w": 2, "d": 0.6, "rot": 0, "on": null, "approach": [], "n": 1, "note": ""}
+        ],
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,45.0,,1,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,\r\n"
       }
     }
   ]

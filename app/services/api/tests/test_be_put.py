@@ -109,8 +109,9 @@ def test_an_entry_with_only_a_kind_and_a_place_without_floor(client: TestClient)
 
 def test_normalised_and_equal_to_the_model_dropped(client: TestClient) -> None:
     r = client.put(HEIGHTS, json=full(
-        # the drawn place (long side 0.613 along 90 degrees), written with its sides the other way round
-        pieceEdits={'L1-seat-004': {'kind': 'seat', 'name': '  ', 'place': {'x': -2.147, 'y': 1.168, 'rot': 180,
+        # the drawn place (long side 0.613 along 90 degrees), written with its sides the other way round (the swap adds
+        # 90: rot 0 becomes 90; since WO-4 / F6 a written 180 would become 270 and be kept: the turn is real, not folded)
+        pieceEdits={'L1-seat-004': {'kind': 'seat', 'name': '  ', 'place': {'x': -2.147, 'y': 1.168, 'rot': 0,
                                                                              'w': 0.535, 'd': 0.613}},
                     'L1-seat-005': {'name': '  Trimmed  ', 'place': {'x': 1.00049, 'y': 2.0, 'rot': -30, 'w': 0.5,
                                                                      'd': 0.6}}},
@@ -119,6 +120,27 @@ def test_normalised_and_equal_to_the_model_dropped(client: TestClient) -> None:
     assert r.status_code == 200 and 'L1-seat-004' not in body['pieceEdits'] and 'kindEdits' not in body
     assert body['pieceEdits']['L1-seat-005'] == {'name': 'Trimmed', 'place': {'x': 1.0, 'y': 2.0, 'rot': 60.0, 'w': 0.6,
                                                                               'd': 0.5}}
+
+
+def test_a_place_keeps_its_real_turn(client: TestClient) -> None:
+    """WO-4 / F6: the turn is kept in [0, 360) to 0.01, not folded; a place equal to the model's modulo 360 is dropped, one
+    turned by 180 from it is kept; every turn in [0, 360) is accepted (and one outside it is wrapped)."""
+    drawn = {'x': -2.147, 'y': 1.168, 'w': 0.613, 'd': 0.535}                 # L1-seat-004's own place, rot 90
+    r = client.put(HEIGHTS, json=full(pieceEdits={
+        'L1-seat-004': {'place': {**drawn, 'rot': 270.0}},                         # the model's turned by 180: kept
+        'L1-seat-005': {'place': {'x': 1.0, 'y': 2.0, 'rot': 350.456, 'w': 0.6, 'd': 0.5}},
+        'L1-seat-006': {'place': {'x': 3.0, 'y': 2.0, 'rot': 190.0, 'w': 0.6, 'd': 0.5}}}))
+    body = r.json()
+    assert r.status_code == 200, r.text[:400]
+    assert body['pieceEdits']['L1-seat-004']['place']['rot'] == 270.0
+    assert body['pieceEdits']['L1-seat-005']['place']['rot'] == 350.46
+    assert body['pieceEdits']['L1-seat-006']['place']['rot'] == 190.0
+    assert client.get(HEIGHTS).json()['pieceEdits']['L1-seat-004']['place']['rot'] == 270.0     # as stored
+    r = client.put(HEIGHTS, json=full(pieceEdits={
+        'L1-seat-004': {'place': {**drawn, 'rot': 450.0}},                         # 450 is 90 modulo 360: the model's: no place
+        'L1-seat-005': {'place': {'x': 1.0, 'y': 2.0, 'rot': -10.0, 'w': 0.6, 'd': 0.5}}}))
+    assert r.status_code == 200, r.text[:400]
+    assert 'L1-seat-004' not in r.json()['pieceEdits'] and r.json()['pieceEdits']['L1-seat-005']['place']['rot'] == 350.0
 
 
 # ---------------------------------------------------------------------------------------------------- the body rule

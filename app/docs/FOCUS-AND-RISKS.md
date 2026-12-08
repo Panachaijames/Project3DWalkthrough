@@ -36,7 +36,7 @@ write this.
 
 ## Part 2. Faults in the code today (fix first)
 
-**State, 8 Dec, afternoon:** F1, F2, F3, F4 and F5 are **fixed** by Sonnet's work orders WO-1 to WO-3 (record: `docs/contract-issues/FX.md`; each scenario failed before its fix and passes after; the planner read each diff). F6 is WO-4. F7 waits for step BEM. One edge left on purpose in F1: when a floor was *removed* in the newer version, an old scene's box on it is read on the nearest floor, as the carry does with kept boxes; the note's words ("corrected floor") do not fit that case.
+**State, 8 Dec, afternoon:** F1, F2, F3, F4 and F5 are **fixed** by Sonnet's work orders WO-1 to WO-3 (record: `docs/contract-issues/FX.md`; each scenario failed before its fix and passes after; the planner read each diff). F6 is **fixed** too (WO-4: a place keeps its real turn in [0, 360); the furniture list and the 3ds Max script fold it when they write a box, so every output of a record saved before stays byte for byte the same; 62 shared cases pass in both languages). F7 waits for step BEM. One edge left on purpose in F1: when a floor was *removed* in the newer version, an old scene's box on it is read on the nearest floor, as the carry does with kept boxes; the note's words ("corrected floor") do not fit that case.
 
 "Stopped check" = the fresh check of the review's fixes (commit 695a4d1), stopped on 8 Dec after 22 minutes. Its
 scenario tests are kept in `PROJECT/.claude/scratch/ber-delta/` (`t/test_delta.py`, `vt/cascade.test.ts`,
@@ -63,6 +63,16 @@ scenario tests are kept in `PROJECT/.claude/scratch/ber-delta/` (`t/test_delta.p
 - **T3. Counters never go down.** `lastAdded` only rises (also on undo). Any code that compares two records must leave
   it out or it will see a difference that is not one (it matters for F2).
 - **T4. `%TEMP%` is emptied after some days.** Notes and logs that matter go to `PROJECT/.claude/scratch/`.
+- **T5. The place rule exists five times.** `effective.ts` (viewer), `furniture_edits.py` (API), and three test
+  doubles: the mock API (`apps/web/test/mock-api/edits.ts`), the fake viewer (`apps/web/test/fake-furniture.ts`)
+  and the mock 3ds Max reader. A rule change must reach all five, and the shared case file first (WO-4 found the
+  fake viewer still on the old rule).
+- **T6. Left by WO-4 on purpose** (`docs/contract-issues/FX.md`): the description texts of the frozen contract
+  files still say a turn is in [0, 180) (`models.py:129,135`, `contracts.ts:372`, the generated client): a
+  documentation line for the next scaffold step. In the 3ds Max file reader, a box added in the app that stands on a
+  table 3ds Max turned is carried by the difference of a base stored before 8 Dec (folded) and a real turn: it could
+  land half a turn off. No real file exists yet; look at it with the 3D team's files (step BEM). A square box
+  turned by 90° is now an edit (it was nothing before): its turn matters once a model stands in its place.
 
 ---
 

@@ -84,30 +84,42 @@ describe('without edits beyond deletions the list is byte for byte as before (BE
 });
 
 describe('normalisePlace (R3) and samePlace (R4)', () => {
-  it('rounds to the mm, swaps d > w with +90, folds and rounds the turn, refuses non-finite numbers and sides out of 0.01 - 30 m', () => {
+  it('rounds to the mm, swaps d > w with +90, takes the turn modulo 360 to 0.01 (no fold), refuses non-finite numbers and sides out of 0.01 - 30 m', () => {
     expect(normalisePlace(1.23449, -2.0004, 30, 0.5, 0.6)).toEqual({ x: 1.234, y: -2, rot: 120, w: 0.6, d: 0.5 });
     expect(normalisePlace(1.2346, 0, 0, 1, 0.5)!.x).toBe(1.235);
     expect(normalisePlace(0, 0, 370.004, 2, 0.9)).toEqual({ x: 0, y: 0, rot: 10, w: 2, d: 0.9 });
-    expect(normalisePlace(0, 0, 100, 0.4, 0.4)).toEqual({ x: 0, y: 0, rot: 10, w: 0.4, d: 0.4 });       // a square: [0, 90)
-    expect(normalisePlace(0, 0, -90, 1, 0.5)).toEqual({ x: 0, y: 0, rot: 90, w: 1, d: 0.5 });
-    expect(normalisePlace(0, 0, 179.996, 1, 0.5)).toEqual({ x: 0, y: 0, rot: 0, w: 1, d: 0.5 });          // the fold's end is 0
+    expect(normalisePlace(0, 0, 100, 0.4, 0.4)).toEqual({ x: 0, y: 0, rot: 100, w: 0.4, d: 0.4 });       // a square keeps its turn
+    expect(normalisePlace(0, 0, 135, 0.4, 0.4)!.rot).toBe(135);
+    expect(normalisePlace(0, 0, -90, 1, 0.5)).toEqual({ x: 0, y: 0, rot: 270, w: 1, d: 0.5 });
+    expect(normalisePlace(0, 0, -10, 1, 0.5)!.rot).toBe(350);
+    expect(normalisePlace(0, 0, 179.996, 1, 0.5)).toEqual({ x: 0, y: 0, rot: 180, w: 1, d: 0.5 });        // no fold: 180 stays 180
+    expect(normalisePlace(0, 0, 359.996, 1, 0.5)!.rot).toBe(0);                                              // 360.00 is 0
+    expect(normalisePlace(0, 0, -0.004, 1, 0.5)!.rot).toBe(0);
+    expect(normalisePlace(0, 0, 300, 0.4, 0.6)).toEqual({ x: 0, y: 0, rot: 30, w: 0.6, d: 0.4 });          // swap, 390 is 30
     expect(normalisePlace(-0.0004, 0, 0, 1, 0.5)!.x).toBe(0);
     expect(Object.is(normalisePlace(-0.0004, 0, 0, 1, 0.5)!.x, -0)).toBe(false);
     for (const bad of [[NaN, 0, 0, 1, 1], [0, Infinity, 0, 1, 1], [0, 0, 0, 31, 1], [0, 0, 0, 1, 0], [0, 0, 0, 1, 0.004], ['1', 0, 0, 1, 1], [0, 0, true, 1, 1]]) {
       expect(normalisePlace(...(bad as [number, number, number, number, number]))).toBeNull();
     }
     expect(normalisePlace(0, 0, 0, 30, 0.01)).toEqual({ x: 0, y: 0, rot: 0, w: 30, d: 0.01 });
-    expect(foldRot(1, 1, 45.004)).toBe(45);
+    expect(foldRot(1, 1, 45.004)).toBe(45);                                                                // the writers' fold (R10)
+    expect(foldRot(1, 0.5, 270)).toBe(90);
+    expect(foldRot(0.4, 0.4, 135)).toBe(45);
+    expect(foldRot(1, 0.5, 179.996)).toBe(0);
   });
-  it('the same box within 1 mm and 0.01 degree, modulo the fold; another floor is another place', () => {
+  it('the same box within 1 mm and 0.01 degree, modulo 360 (a turn of 180, or of 90 for a square, is another place); another floor is another place', () => {
     const a = { x: 1, y: 2, rot: 0, w: 1.2, d: 0.6, floor: 'L1' };
-    expect(samePlace(a, { ...a, x: 1.001, rot: 179.995 })).toBe(true);
+    expect(samePlace(a, { ...a, x: 1.001, rot: 359.995 })).toBe(true);
+    expect(samePlace({ ...a, rot: 359.995 }, a)).toBe(true);
+    expect(samePlace({ ...a, rot: 30 }, { ...a, rot: 390 })).toBe(true);
+    expect(samePlace(a, { ...a, rot: 179.995 })).toBe(false);
+    expect(samePlace(a, { ...a, rot: 180 })).toBe(false);
     expect(samePlace(a, { ...a, x: 1.0011 })).toBe(false);
     expect(samePlace(a, { ...a, rot: 0.02 })).toBe(false);
     expect(samePlace(a, { ...a, floor: 'L2' })).toBe(false);
     const sq = { x: 0, y: 0, rot: 0, w: 0.4, d: 0.4, floor: 'L1' };
-    expect(samePlace(sq, { ...sq, rot: 90 })).toBe(true);
-    expect(samePlace(sq, { ...sq, rot: 89.995 })).toBe(true);
+    expect(samePlace(sq, { ...sq, rot: 90 })).toBe(false);
+    expect(samePlace(sq, { ...sq, rot: 360 })).toBe(true);
   });
 });
 

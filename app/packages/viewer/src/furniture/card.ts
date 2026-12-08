@@ -130,7 +130,7 @@ export function pieceLines(ctx: ViewerContext, st: FurnitureState, p: ItemState,
   const kinds = (list: ItemState[]) => [...new Set(list.map(q => q.kind.label))].join(', ');
   const name = el('input', { wt: 'box-name', attrs: { type: 'text', maxlength: '60', autocomplete: 'off', spellcheck: 'false', placeholder: e.family || 'Name', 'aria-label': 'Name of the box' } });
   name.value = e.name ?? '';
-  const rot = el('input', { wt: 'box-rot', attrs: { type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Direction of the long side in degrees, 0 to 179' }, title: 'Direction of the long side, 0 - 179°' });
+  const rot = el('input', { wt: 'box-rot', attrs: { type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Direction of the long side in degrees, 0 to 359' }, title: 'Direction of the long side, 0 - 359°' });
   rot.value = String(Math.round(e.rot * 100) / 100);
   const longIn = el('input', { wt: 'box-long', attrs: { type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Long side in mm' }, title: 'Long side in mm' });
   const shortIn = el('input', { wt: 'box-short', attrs: { type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Short side in mm' }, title: 'Short side in mm' });

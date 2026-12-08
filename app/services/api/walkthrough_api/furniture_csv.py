@@ -115,6 +115,7 @@ def derived_csv_text(model: Mapping[str, Any], view: Mapping[str, Any]) -> str:
     base + its height when the piece stands on one); x_m, y_m in the drawing frame; an added box has empty block, layer
     and dxf_handle, merged 0 and its note ('added by hand', 'added in 3ds Max (copy of <id>)'); the trailing `name`
     column only when some live piece has a name ('' for the others)."""
+    from . import furniture_edits                                   # noqa: PLC0415 (the writers' fold, R10)
     off = model.get('offset') or [0, 0]
     by = {k['key']: k for k in view['kinds']}
     ids = {p['id']: p for p in view['pieces']}
@@ -130,9 +131,12 @@ def derived_csv_text(model: Mapping[str, Any], view: Mapping[str, Any]) -> str:
             base = s['base'] + whole(s['height'])
         else:
             base = k['base']
+        # R10: a placed, following or added box keeps its real turn in the view; the list writes it folded
+        turn = (furniture_edits.fold(p['w'], p['d'], p['rot']) if p.get('placed') or p.get('follows') or p.get('added')
+                else p['rot'])
         row = [p['id'], p['floor'], p['kind'], k['label'], p['family'], p['block'], p['layer'], p['handle'],
                fixed(p['x'] + off[0], 3), fixed(p['y'] + off[1], 3), whole(p['w'] * 1000), whole(p['d'] * 1000),
-               whole(k['height']), whole(base), fixed(p['rot'], 1), p['on'] or '', p['n'], p['note'] or '']
+               whole(k['height']), whole(base), fixed(turn, 1), p['on'] or '', p['n'], p['note'] or '']
         if named:
             row.append(p.get('name') or '')
         lines.append(','.join(field(guard(v) if text else v) for v, text in zip(row, text_at, strict=True)))

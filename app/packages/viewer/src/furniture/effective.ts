@@ -75,9 +75,15 @@ export const roundDeg = (v: number): number => Math.floor(v * 100 + 0.5) / 100 +
 /** Python's float %: the result takes the divisor's sign. */
 const pyMod = (a: number, n: number): number => { const r = a % n; return r !== 0 && (r < 0) !== (n < 0) ? r + n : r + 0; };
 
-/** The turn of a box's long side is folded into [0, turn): 90 for a square (w and d the same whole mm), else 180. */
+/** R3's turn: rot taken modulo 360 into [0, 360), rounded to 0.01; a result of 360 is 0. A place keeps its real turn (no fold). */
+export function turnOf(rot: number): number {
+  const r = roundDeg(pyMod(rot, 360));
+  return r >= 360 ? 0 : r;
+}
+
+/** The writers' fold (R10; the furniture list and the 3ds Max script): a box looks the same turned by 180 (by 90 when square). */
 export const foldOf = (w: number, d: number): 90 | 180 => (Math.round(w * 1000) === Math.round(d * 1000) ? 90 : 180);
-/** R3's fold: rot into [0, turn), rounded to 0.01; a result equal to the fold's end is 0. */
+/** A turn folded into [0, turn) for the lists and scripts that write a box out, rounded to 0.01; a result equal to the fold's end is 0. */
 export function foldRot(w: number, d: number, rot: number): number {
   const turn = foldOf(w, d), r = roundDeg(pyMod(rot, turn));
   return r >= turn ? 0 : r;
@@ -87,7 +93,7 @@ export function foldRot(w: number, d: number, rot: number): number {
 export interface FlatPlace { x: number; y: number; rot: number; w: number; d: number }
 
 /**
- * normalisePlace (R3), drawing frame: x, y, w, d to the mm; when d > w they swap and rot gains 90; rot folded and to 0.01.
+ * normalisePlace (R3), drawing frame: x, y, w, d to the mm; when d > w they swap and rot gains 90; rot modulo 360 and to 0.01 (no fold).
  * null when a number is not finite or a side is out of 0.01 - 30 m.
  */
 export function normalisePlace(x: unknown, y: unknown, rot: unknown, w: unknown, d: unknown): FlatPlace | null {
@@ -95,18 +101,18 @@ export function normalisePlace(x: unknown, y: unknown, rot: unknown, w: unknown,
   let W = roundMm(w), D = roundMm(d), r = rot;
   if (D > W) { [W, D] = [D, W]; r = rot + 90; }
   if (!(MIN_SIDE <= D && W <= MAX_SIDE)) return null;
-  return { x: roundMm(x), y: roundMm(y), rot: foldRot(W, D, r), w: W, d: D };
+  return { x: roundMm(x), y: roundMm(y), rot: turnOf(r), w: W, d: D };
 }
 
 /** A place with its floor (always given), drawing frame. */
 export interface FloorPlace extends FlatPlace { floor: string }
 
-/** R4: the same floor, x, y, w, d within 1 mm, rot within 0.01 degree modulo the fold (taken from `a`). */
+/** R4: the same floor, x, y, w, d within 1 mm, rot within 0.01 degree modulo 360 (a place turned by 180 is a different place). */
 export function samePlace(a: FloorPlace, b: FloorPlace): boolean {
   if (a.floor !== b.floor) return false;
   for (const k of ['x', 'y', 'w', 'd'] as const) if (Math.abs(a[k] - b[k]) > 0.001 + 1e-9) return false;
-  const turn = foldOf(a.w, a.d), t = pyMod(Math.abs(a.rot - b.rot), turn);
-  return Math.min(t, turn - t) <= 0.01 + 1e-9;
+  const t = pyMod(Math.abs(a.rot - b.rot), 360);
+  return Math.min(t, 360 - t) <= 0.01 + 1e-9;
 }
 
 /** How far the centre of p is from the oriented box s (0 inside it): furniture_kit._gap. */

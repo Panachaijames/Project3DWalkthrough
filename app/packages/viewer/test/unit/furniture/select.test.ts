@@ -940,7 +940,8 @@ describe('step BE: the card\'s controls (BE-2.2 - 2.6; BEA-4, BEA-6, BEA-19)', (
     expect([P().x, P().y, P().rot]).toEqual([x, y, 135]);
     btn(ctx, 'box-turn-left')!.click();
     btn(ctx, 'box-turn-left')!.click();
-    expect(P().rot).toBe(135);                                          // 45 - 90 folds to 135
+    expect(P().rot).toBe(315);                                          // 135 - 180 = -45: its real turn 315 (no fold since WO-4)
+    expect(field(ctx, 'box-rot').value).toBe('315');
     typeIn(field(ctx, 'box-rot'), '10');
     expect(P().rot).toBe(10);
     typeIn(field(ctx, 'box-rot'), 'abc');
@@ -960,6 +961,35 @@ describe('step BE: the card\'s controls (BE-2.2 - 2.6; BEA-4, BEA-6, BEA-19)', (
     btn(ctx, 'box-back')!.click();
     expect([P().x, P().y, P().rot, P().w, P().d]).toEqual([x, y, 45, 1.4, 1]);
     expect(btn(ctx, 'box-back')).toBeNull();                            // nothing to go back from
+    expect(be(F).edits()).toEqual({});
+  });
+
+  it('Turn +90° twice on a desk drawn at 90°: the direction field reads 270 and the computer keeps its side of the desk (WO-4 / F6)', () => {
+    const m = mini();                                                    // the desk of level 2 drawn at 90 (long side north - south), its computer 0.4 m north of the middle
+    const desk = m.furniture!.find(p => p.id === T2)!, pc = m.furniture!.find(p => p.id === 'L2-computer-001')!;
+    Object.assign(desk, { x: 2, y: 2, rot: 90 });
+    Object.assign(pc, { x: 2, y: 2.4, rot: 90 });
+    const { ctx, F } = mount(m);
+    const P = (id: string) => F.pieces().find(p => p.id === id)!;
+    click(ctx, top(ctx, F, T2, EDGE));                                   // the south end of the desk, away from the computer
+    expect(field(ctx, 'box-rot').value).toBe('90');
+    btn(ctx, 'box-turn-right')!.click();
+    expect(field(ctx, 'box-rot').value).toBe('180');
+    expect(P(T2)).toMatchObject({ x: 2, y: 2, rot: 180, placed: true });
+    expect(P('L2-computer-001')).toMatchObject({ rot: 180, follows: T2, on: T2 });
+    expect([P('L2-computer-001').x, P('L2-computer-001').y]).toEqual([expect.closeTo(1.6, 9), expect.closeTo(2, 9)]);    // turned +90 about the desk's middle
+    btn(ctx, 'box-turn-right')!.click();
+    expect(field(ctx, 'box-rot').value).toBe('270');                     // the real turn: not folded to 90, which is the drawn desk's own
+    expect(be(F).edits().pieceEdits![T2]!.place).toMatchObject({ rot: 270 });
+    expect(P(T2)).toMatchObject({ x: 2, y: 2, rot: 270, placed: true });
+    expect(P('L2-computer-001')).toMatchObject({ rot: 270, follows: T2, on: T2 });
+    expect([P('L2-computer-001').x, P('L2-computer-001').y]).toEqual([expect.closeTo(2, 9), expect.closeTo(1.6, 9)]);    // the far end of the desk's own frame: the same side of the desk (0.4 m ahead of its middle, turned by 180)
+    btn(ctx, 'box-turn-right')!.click();
+    expect(field(ctx, 'box-rot').value).toBe('0');                       // 270 + 90 = 360 is 0
+    btn(ctx, 'box-turn-right')!.click();
+    expect(field(ctx, 'box-rot').value).toBe('90');                      // back to the drawn turn: no place, the computer as drawn
+    expect(P(T2).placed).toBeUndefined();
+    expect([P('L2-computer-001').x, P('L2-computer-001').y, P('L2-computer-001').rot]).toEqual([2, 2.4, 90]);
     expect(be(F).edits()).toEqual({});
   });
 

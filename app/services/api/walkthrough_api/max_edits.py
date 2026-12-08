@@ -95,7 +95,10 @@ def box_line(px: str, piece: Mapping[str, Any], fi: int, sup_kind: str, offset: 
              family: str) -> str:
     """A furnBox call as furniture_max.fragments writes it, for a piece in the model frame."""
     w, d = piece['w'], piece['d']
-    a = math.radians(piece['rot'])
+    # R10: a placed, following or added box keeps its real turn in the view; the script writes it folded
+    rot = (furniture_edits.fold(w, d, piece['rot']) if piece.get('placed') or piece.get('follows') or piece.get('added')
+           else piece['rot'])
+    a = math.radians(rot)
     ca, sa = math.cos(a), math.sin(a)
     cx, cy = piece['x'] + offset[0], piece['y'] + offset[1]
     cs = [(cx + ca * u - sa * v, cy + sa * u + ca * v) for u, v in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2),

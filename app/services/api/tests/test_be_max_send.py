@@ -364,7 +364,7 @@ def test_geometry_from_object_transforms() -> None:
     u = max_send.geometry([[0.9, 0, 0], [0, 0.9, 0], [0, 0, 0.9], [0, 0, 0]], [1.0, 0.5, 0.45], None, (0, 0))
     assert u.place == {'x': 0.0, 'y': 0.0, 'rot': 0.0, 'w': 0.9, 'd': 0.45} and not u.tilted and u.h == pytest.approx(0.405)
     m = max_send.geometry([[-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]], [1.0, 0.5, 0.45], None, (0, 0))
-    assert m.mirrored and m.place is not None and m.place['rot'] == 0.0
+    assert m.mirrored and m.place is not None and m.place['rot'] == 180.0       # the real turn (no fold since WO-4): the reader compares modulo the fold
     t = math.radians(5)
     assert max_send.geometry([[1, 0, 0], [0, math.cos(t), math.sin(t)], [0, -math.sin(t), math.cos(t)], [0, 0, 0]],
                              [1, 1, 1], None, (0, 0)).tilted

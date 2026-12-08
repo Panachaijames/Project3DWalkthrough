@@ -188,8 +188,8 @@ describe('places: move, turn, size, back to the drawing, floors, followers (BE-2
     const at = { x: 3, y: 2.5, rot: 0, w: 0.6, d: 0.57 };
     expect(F.setPlace(['L1-seat-001'], { ...at, rot: 90 })).toEqual(['L1-seat-001']);
     expect(F.meshOf('L1-seat-001')!.rotation.y).toBeCloseTo(Math.PI / 2, 9);
-    F.setPlace(['L1-seat-001'], { ...at, rot: 90, w: 0.5, d: 1.2 });       // d > w: swapped, +90
-    expect(F.edits().pieceEdits!['L1-seat-001']!.place).toEqual({ x: 3, y: 2.5, rot: 0, w: 1.2, d: 0.5 });
+    F.setPlace(['L1-seat-001'], { ...at, rot: 90, w: 0.5, d: 1.2 });       // d > w: swapped, +90: its real turn 180 (no fold since WO-4)
+    expect(F.edits().pieceEdits!['L1-seat-001']!.place).toEqual({ x: 3, y: 2.5, rot: 180, w: 1.2, d: 0.5 });
     expect(F.setPlace(['L1-seat-001'], { ...at, w: 0 })).toEqual([]);   // refused whole
     expect(F.setPlace(['L1-seat-001'], null)).toEqual(['L1-seat-001']);
     expect(piece(F, 'L1-seat-001')).toMatchObject({ x: 1, y: 1, rot: 0, approach: [] });

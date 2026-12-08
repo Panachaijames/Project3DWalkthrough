@@ -35,17 +35,24 @@ export function builtinKinds(): AddedKind[] {
   return builtinCache;
 }
 
-/** A place as the API keeps it: mm, 0.01 degree, w >= d (swapped: the turn + 90), the turn folded to [0, 180) or [0, 90). */
+/** A place as the API keeps it: mm, 0.01 degree, w >= d (swapped: the turn + 90), the real turn modulo 360 into [0, 360) (no fold: WO-4 / F6). */
 export function normalisePlace(x: number, y: number, rot: number, w: number, d: number): Omit<PiecePlace, 'floor'> {
   let W = mm(w), D = mm(d), R = rot;
   if (D > W) { [W, D] = [D, W]; R += 90; }
-  const span = W - D < 0.001 ? 90 : 180;
-  R = ((R % span) + span) % span;
+  R = ((R % 360) + 360) % 360;
   R = Math.floor(R * 100 + 0.5) / 100;
-  if (R >= span) R -= span;
+  if (R >= 360) R = 0;
   return { x: mm(x), y: mm(y), rot: R, w: W, d: D };
 }
 
+/** R4 (WO-4 / F6), what the PUT drops as "the model's place": the turn within `rotTol` modulo 360 (a place turned by 180 differs). */
+export function equalPlaces(a: Omit<PiecePlace, 'floor'>, b: Omit<PiecePlace, 'floor'>, tol = 0.0011, rotTol = 0.011): boolean {
+  const dr = Math.abs(a.rot - b.rot) % 360;
+  return Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol && Math.abs(a.w - b.w) <= tol && Math.abs(a.d - b.d) <= tol
+    && Math.min(dr, 360 - dr) <= rotTol;
+}
+
+/** The 3ds Max reader's comparison (max_send.py: unchanged, modulo the fold, 90 for a square else 180): the mock reader's own. */
 export function samePlace(a: Omit<PiecePlace, 'floor'>, b: Omit<PiecePlace, 'floor'>, tol = 0.0011, rotTol = 0.011): boolean {
   const span = a.w - a.d < 0.001 ? 90 : 180;
   const dr = Math.abs(a.rot - b.rot) % span;
@@ -202,7 +209,7 @@ export function checkPut(m: BuiltModel, saved: MockRecord, body: Record<string, 
       else {
         const place = normalisePlace(q.x, q.y, q.rot, q.w, q.d);
         const floor = q.floor && q.floor !== p.floor ? q.floor : undefined;
-        if (floor || !samePlace(place, modelPlaceOf(m, p))) x.place = floor ? { ...place, floor } : place;
+        if (floor || !equalPlaces(place, modelPlaceOf(m, p))) x.place = floor ? { ...place, floor } : place;
       }
     }
     if (Object.keys(x).length) pieceEdits[id] = x;

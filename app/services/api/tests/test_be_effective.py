@@ -114,15 +114,29 @@ def test_the_builtin_kinds_table_is_the_fixtures() -> None:
 @pytest.mark.parametrize('place, want', [
     ((1.0004, 2.0005, 0, 0.6, 0.5), {'x': 1.0, 'y': 2.001, 'rot': 0.0, 'w': 0.6, 'd': 0.5}),       # mm, half up
     ((0, 0, 30, 0.5, 0.6), {'x': 0.0, 'y': 0.0, 'rot': 120.0, 'w': 0.6, 'd': 0.5}),               # d > w: swap, + 90
-    ((0, 0, -30, 0.6, 0.5), {'x': 0.0, 'y': 0.0, 'rot': 150.0, 'w': 0.6, 'd': 0.5}),              # folded into [0, 180)
-    ((0, 0, 95, 0.6, 0.6), {'x': 0.0, 'y': 0.0, 'rot': 5.0, 'w': 0.6, 'd': 0.6}),                 # a square: [0, 90)
-    ((0, 0, 179.996, 0.6, 0.5), {'x': 0.0, 'y': 0.0, 'rot': 0.0, 'w': 0.6, 'd': 0.5}),            # the fold's end is 0
+    ((0, 0, -30, 0.6, 0.5), {'x': 0.0, 'y': 0.0, 'rot': 330.0, 'w': 0.6, 'd': 0.5}),              # modulo 360 into [0, 360)
+    ((0, 0, 95, 0.6, 0.6), {'x': 0.0, 'y': 0.0, 'rot': 95.0, 'w': 0.6, 'd': 0.6}),                # a square keeps its turn
+    ((0, 0, 179.996, 0.6, 0.5), {'x': 0.0, 'y': 0.0, 'rot': 180.0, 'w': 0.6, 'd': 0.5}),          # no fold: 180 stays 180
+    ((0, 0, 359.996, 0.6, 0.5), {'x': 0.0, 'y': 0.0, 'rot': 0.0, 'w': 0.6, 'd': 0.5}),            # 360.00 is 0
+    ((0, 0, -0.004, 0.6, 0.5), {'x': 0.0, 'y': 0.0, 'rot': 0.0, 'w': 0.6, 'd': 0.5}),             # -0.004 is 359.996 is 0
+    ((0, 0, 300, 0.4, 0.6), {'x': 0.0, 'y': 0.0, 'rot': 30.0, 'w': 0.6, 'd': 0.4}),               # swap, 390 is 30
     ((0, 0, 0, 30.0004, 0.5), {'x': 0.0, 'y': 0.0, 'rot': 0.0, 'w': 30.0, 'd': 0.5}),
     ((0, 0, 0, 30.001, 0.5), None), ((0, 0, 0, 0.6, 0.009), None), ((math.inf, 0, 0, 1, 1), None),
     ((0, 0, 'x', 1, 1), None), ((0, 0, True, 1, 1), None),
 ])
 def test_normalise(place: tuple[Any, ...], want: dict[str, float] | None) -> None:
     assert fe.normalise(*place) == want
+
+
+def test_same_place_is_modulo_360() -> None:
+    """R4 (WO-4 / F6): equal places differ by no turn modulo 360; a place turned by 180 (or by 90 when square) is not equal."""
+    a = {'floor': 'L1', 'x': 1.0, 'y': 2.0, 'rot': 30.0, 'w': 1.2, 'd': 0.6}
+    assert fe.same_place(a, {**a, 'rot': 390.0}) and fe.same_place(a, {**a, 'rot': 30.01, 'x': 1.001})
+    assert fe.same_place({**a, 'rot': 359.995}, {**a, 'rot': 0.0}) and fe.same_place({**a, 'rot': 0.0}, {**a, 'rot': 359.995})
+    assert not fe.same_place(a, {**a, 'rot': 210.0}) and not fe.same_place(a, {**a, 'rot': 30.02})
+    assert not fe.same_place(a, {**a, 'floor': 'L2'}) and not fe.same_place(a, {**a, 'x': 1.0011})
+    sq = {'floor': 'L1', 'x': 0.0, 'y': 0.0, 'rot': 0.0, 'w': 0.4, 'd': 0.4}
+    assert not fe.same_place(sq, {**sq, 'rot': 90.0}) and fe.same_place(sq, {**sq, 'rot': 360.0})
 
 
 def test_ids_are_split_against_the_keys() -> None:
