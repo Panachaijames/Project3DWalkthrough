@@ -1,0 +1,105 @@
+{
+  "format": "fv-fixture-versions/1",
+  "about": "Read-only copies of the owner's test-bank v2 and presidential-suite-layout v1 (docs/fv/FV-DESIGN.md FV-9.1), byte for byte. Made by tools/fv/copy-fv-versions.mjs; never edit a file here by hand. `counts` are read from each copy's source/pieces.json; `between` adds the two. A file the store lacked would read {\"missing\": true}.",
+  "versions": {
+    "test-bank-v2": {
+      "project": "test-bank",
+      "version": 2,
+      "files": {
+        "model.json": {
+          "bytes": 137410,
+          "sha1": "0b36911854fa0dd6a50676f69e2df0d215bd6f49"
+        },
+        "source/pieces.json": {
+          "bytes": 68506,
+          "sha1": "6cdbea5e7d3919e1567618dbed79c4a3d094ae9a"
+        },
+        "version.json": {
+          "bytes": 2450,
+          "sha1": "dec601b88b11579a45a6338e45cd4257282328b1"
+        },
+        "stages.json": {
+          "bytes": 299002,
+          "sha1": "5fa5e7c3474bb62b8cf8873693216ef9021f1276"
+        }
+      },
+      "counts": {
+        "pieces": 173,
+        "mirrorY": 27,
+        "turned180": 1,
+        "mirroredInserts": 0,
+        "noInsert": 1,
+        "drawnVariantNull": 24,
+        "same": 121
+      },
+      "model": {
+        "floors": [
+          "L1",
+          "L2"
+        ],
+        "furniture": 173,
+        "furnitureKinds": 13,
+        "spaces": 29,
+        "namedSpaces": 13,
+        "parts": 154,
+        "openings": 49,
+        "offset": [
+          1.212,
+          0.352
+        ]
+      }
+    },
+    "presidential-suite-layout-v1": {
+      "project": "presidential-suite-layout",
+      "version": 1,
+      "files": {
+        "model.json": {
+          "bytes": 40289,
+          "sha1": "9041e84fa2bbb7d9c43808ec842e1d509d0bcdad"
+        },
+        "source/pieces.json": {
+          "bytes": 21685,
+          "sha1": "b1b15338b76cbd22e6a8b469bf630efb705d54f0"
+        },
+        "version.json": {
+          "bytes": 1959,
+          "sha1": "cd4114bab7c3b49f22dc68fc49f7c2b868dc742c"
+        },
+        "stages.json": {
+          "bytes": 157975,
+          "sha1": "7118f1b466359309c3b894e09ff3faeea17dce6b"
+        }
+      },
+      "counts": {
+        "pieces": 74,
+        "mirrorY": 12,
+        "turned180": 1,
+        "mirroredInserts": 8,
+        "noInsert": 34,
+        "drawnVariantNull": 40,
+        "same": 21
+      },
+      "model": {
+        "floors": [
+          "L1"
+        ],
+        "furniture": 74,
+        "furnitureKinds": 8,
+        "spaces": 0,
+        "namedSpaces": 0,
+        "parts": 35,
+        "openings": 25,
+        "offset": [
+          13.329,
+          6.575
+        ]
+      }
+    }
+  },
+  "between": {
+    "mirrorY": 39,
+    "turned180": 2,
+    "mirroredInserts": 8,
+    "noInsert": 35
+  }
+}

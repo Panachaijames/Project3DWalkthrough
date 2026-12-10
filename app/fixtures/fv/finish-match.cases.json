@@ -1,0 +1,333 @@
+{
+  "format": "walkthrough-finish-match-cases/1",
+  "about": [
+    "Which room and which wall face a saved finish belongs to, and which finishes every room shows (FV-3.1 name rules, FV-3.3 surface keys, FV-3.4 matching). One function in each language reads this file: TypeScript packages/viewer/src/scene/finishes.ts and Python (the API's carry of the record into a new version, services/api/walkthrough_api, FV3). Both must give every case's `expect`.",
+    "Written by the scaffold step FV0 (part FV0b, 10 Dec 2026) with its format and its first cases; the viewer step FV2 owns it from then on and grows it (the rules it settles from `open` below); the API step FV3 reads it (missing: skipped, failing under WT_INTEGRATION=1). A disagreement goes in the finder's own docs/contract-issues note; the integration step decides. The path is fixtures/fv/ as FV-9.1 says.",
+    "Each case: `name`, `why`, `plan` (a key of `plans`: the finish surfaces of a version, reduced to what matching reads), `nameRules` (a key of `nameRules`), `finishes` (the record: on, rooms[], faces[]: RoomFinish and FaceFinish of contracts.ts) and `expect`.",
+    "Compare: `expect.rooms` (every room of the plan -> its three finishes, each a finish key or null: \"as built\"), `expect.faces` (a face \"<room id>#<index in the room's faces>\" -> the finish key of a feature wall: exactly the faces that have one) and `expect.unmatched` ({rooms, faces}: the indexes into finishes.rooms / finishes.faces of the entries that matched nothing, ascending).",
+    "The plan `a` is made for these cases (the reduced FinishRoom: id, floor, name, at, o, h, faces[{at, n, a, b}], no pieces and no ceilingZ): two floors, an offset of (10, -5), LIVING 6 x 4 m and BATH 1 2 x 4 m on the first floor with a party wall of 0.02 m between them (their faces across it are 2.6 cm apart and face opposite ways), an unnamed room, a HALL with a column hole, and a CORRIDOR on the second floor over the same plan area as LIVING. `o`, `h`, `a` and `b` are in the MODEL frame; every `at` is in the DRAWING frame (the model frame plus the offset), a room's `at` a point inside it, a face's `at` its middle 3 mm into the room, `n` its inward normal. The name rules are test data: FV-3.1 gives the words of the seed rows but the finishes only of the first (bath: grey tile, white tile, white paint), so the other rows here are this file's own.",
+    "The expected outputs were worked out twice: by a small reference that follows the rules text word for word, and by hand for the matching cases (the arithmetic is in each `why`)."
+  ],
+  "rules": [
+    "M1 A room entry (RoomFinish {floor, at, ...}) belongs to the room of its floor that contains `at`: the model point `at` minus the offset lies inside the outline `o` and inside none of the holes `h`. The room's own key `at` is not special: any point inside the room finds it (a new version's key may have moved).",
+    "M2 A face entry (FaceFinish {floor, at, n, finish}) belongs to the face, among the faces of the rooms of its floor, whose own `at` is within 0.05 m (Euclidean, drawing frame) of the entry's `at` and whose inward normal `n` is within 5 degrees of the entry's `n`. The distance alone does not decide: across a thin wall the two rooms' faces are close and face opposite ways.",
+    "M3 An entry that matches nothing is not applied; its index goes to `unmatched`. (The record keeps it: FV-3.4 \"kept, listed on the panel\".) A version without rooms matches nothing.",
+    "M4 A room's finishes. Its row of the name rules is the rule whose `words` hold a word of the room's name (the name lower-cased; matching is open: Q1, Q2); the rule with no words is the default and takes every room no rule took, also a room with no name. Then each of floor, walls and ceiling is: the room entry's floorFinish / wallFinish / ceilingFinish when the entry has that member, else the row's floor / walls / ceiling, else null (as built: a member a rule does not have gives nothing). A room entry that is in `finishes.rooms` but has no member just changes nothing.",
+    "M5 A feature wall. A matched face entry's `finish` is the finish of that face (all its pieces) and beats the room's wall finish (its own or its name rule's) for that face only; every other face of the room shows the room's walls finish and is not listed in `expect.faces`."
+  ],
+  "open": [
+    "Q1 How a name meets a rule's words: a whole word (\"BATH 1\" holds the word \"bath\") or a part of a word (\"Bathroom\", \"WC2\", \"Bedroom\" for the words \"bath\", \"wc\", \"bed\"); how the name is split; punctuation, accents, upper and lower case other than ASCII. The cases here use names that match the same way under both readings (LIVING, BATH 1, HALL, CORRIDOR, no name).",
+    "Q2 A name that holds words of two rules (\"BATH / LIVING\"): the first rule in the list, the rule of the longest word, or the default. No case.",
+    "Q3 Two entries for the same room, or for the same face (a record made by hand or merged after a 412): the later wins, the first wins, or the record is refused. No case.",
+    "Q4 A point exactly on a room's edge or a hole's edge; a face entry with two faces within 0.05 m and 5 degrees (the nearest?). The cases keep clear of both.",
+    "Q5 A finish key the library lacks (a finish deleted since): \"as built\", or the name rule's finish. No case.",
+    "Q6 The name rules the library is seeded with (FV-3.1: \"bath/toilet/wc/shower; kitchen/pantry; bed/bedroom; living/lounge/lobby/reception; corridor/hall/lift; office/meeting/work; default\") are inferred; their finishes, other than the first row's, are for FV2 to choose. The rows in `nameRules` below are test data."
+  ],
+  "plans": {
+    "a": {
+      "offset": [10, -5],
+      "floors": ["L1", "L2"],
+      "rooms": [
+        {
+          "id": "L1-room-01",
+          "floor": "L1",
+          "name": "LIVING",
+          "at": [13, -3],
+          "o": [[0, 0], [6, 0], [6, 4], [0, 4]],
+          "h": [],
+          "faces": [
+            { "a": [0, 0], "b": [6, 0], "n": [0, 1], "at": [13, -4.997] },
+            { "a": [6, 0], "b": [6, 4], "n": [-1, 0], "at": [15.997, -3] },
+            { "a": [6, 4], "b": [0, 4], "n": [0, -1], "at": [13, -1.003] },
+            { "a": [0, 4], "b": [0, 0], "n": [1, 0], "at": [10.003, -3] }
+          ]
+        },
+        {
+          "id": "L1-room-02",
+          "floor": "L1",
+          "name": "BATH 1",
+          "at": [17.02, -3],
+          "o": [[6.02, 0], [8.02, 0], [8.02, 4], [6.02, 4]],
+          "h": [],
+          "faces": [
+            { "a": [6.02, 0], "b": [8.02, 0], "n": [0, 1], "at": [17.02, -4.997] },
+            { "a": [8.02, 0], "b": [8.02, 4], "n": [-1, 0], "at": [18.017, -3] },
+            { "a": [8.02, 4], "b": [6.02, 4], "n": [0, -1], "at": [17.02, -1.003] },
+            { "a": [6.02, 4], "b": [6.02, 0], "n": [1, 0], "at": [16.023, -3] }
+          ]
+        },
+        {
+          "id": "L1-room-03",
+          "floor": "L1",
+          "name": "",
+          "at": [11.5, 1.5],
+          "o": [[0, 5], [3, 5], [3, 8], [0, 8]],
+          "h": [],
+          "faces": [{ "a": [0, 5], "b": [3, 5], "n": [0, 1], "at": [11.5, 0.003] }]
+        },
+        {
+          "id": "L1-room-04",
+          "floor": "L1",
+          "name": "HALL",
+          "at": [22, 0],
+          "o": [[10, 0], [20, 0], [20, 10], [10, 10]],
+          "h": [[[14, 4], [16, 4], [16, 6], [14, 6]]],
+          "faces": [{ "a": [10, 0], "b": [20, 0], "n": [0, 1], "at": [25, -4.997] }]
+        },
+        {
+          "id": "L2-room-01",
+          "floor": "L2",
+          "name": "CORRIDOR",
+          "at": [13, -4],
+          "o": [[0, 0], [6, 0], [6, 2], [0, 2]],
+          "h": [],
+          "faces": [{ "a": [0, 0], "b": [6, 0], "n": [0, 1], "at": [13, -4.997] }]
+        }
+      ]
+    },
+    "empty": { "offset": [10, -5], "floors": ["L1"], "rooms": [] }
+  },
+  "nameRules": {
+    "test": [
+      { "words": ["bath", "toilet", "wc", "shower"], "floor": "grey-tile", "walls": "white-tile", "ceiling": "white-paint" },
+      { "words": ["living", "lounge", "lobby", "reception"], "floor": "oak", "walls": "warm-white-paint", "ceiling": "white-paint" },
+      { "words": ["corridor", "hall", "lift"], "floor": "grey-carpet" },
+      { "words": [], "floor": "light-concrete", "walls": "white-paint", "ceiling": "white-paint" }
+    ]
+  },
+  "cases": [
+    {
+      "name": "name-rules-by-name-and-the-last-row-is-the-default",
+      "why": "M4: no entry at all: every room shows its row. LIVING and BATH 1 take their rows; HALL and CORRIDOR take the corridor row, which has a floor only: walls and ceiling stay null (as built); the room with no name and the room no row names take the default row (the last, no words).",
+      "plan": "a",
+      "nameRules": "test",
+      "finishes": { "on": true },
+      "expect": {
+        "rooms": {
+          "L1-room-01": { "floor": "oak", "walls": "warm-white-paint", "ceiling": "white-paint" },
+          "L1-room-02": { "floor": "grey-tile", "walls": "white-tile", "ceiling": "white-paint" },
+          "L1-room-03": { "floor": "light-concrete", "walls": "white-paint", "ceiling": "white-paint" },
+          "L1-room-04": { "floor": "grey-carpet", "walls": null, "ceiling": null },
+          "L2-room-01": { "floor": "grey-carpet", "walls": null, "ceiling": null }
+        },
+        "faces": {},
+        "unmatched": { "rooms": [], "faces": [] }
+      }
+    },
+    {
+      "name": "room-entry-matches-the-room-containing-at",
+      "why": "M1, M4: the entry's `at` (13, -3) is LIVING's own key, model (3, 2): inside. Its floor is walnut; its walls and ceiling still come from its name rule. Every other room shows its row.",
+      "plan": "a",
+      "nameRules": "test",
+      "finishes": { "on": true, "rooms": [{ "floor": "L1", "at": [13, -3], "floorFinish": "walnut" }] },
+      "expect": {
+        "rooms": {
+          "L1-room-01": { "floor": "walnut", "walls": "warm-white-paint", "ceiling": "white-paint" },
+          "L1-room-02": { "floor": "grey-tile", "walls": "white-tile", "ceiling": "white-paint" },
+          "L1-room-03": { "floor": "light-concrete", "walls": "white-paint", "ceiling": "white-paint" },
+          "L1-room-04": { "floor": "grey-carpet", "walls": null, "ceiling": null },
+          "L2-room-01": { "floor": "grey-carpet", "walls": null, "ceiling": null }
+        },
+        "faces": {},
+        "unmatched": { "rooms": [], "faces": [] }
+      }
+    },
+    {
+      "name": "room-entry-any-point-inside-matches",
+      "why": "M1: neither point is a room's key. (10.5, -4.5) is model (0.5, 0.5), a corner of LIVING; (17.5, -2) is model (7.5, 3), inside BATH 1 (x 6.02 - 8.02, y 0 - 4). LIVING's ceiling is set (white paint, as its row says anyway), BATH 1's walls are oak.",
+      "plan": "a",
+      "nameRules": "test",
+      "finishes": { "on": true, "rooms": [{ "floor": "L1", "at": [10.5, -4.5], "ceilingFinish": "white-paint" }, { "floor": "L1", "at": [17.5, -2], "wallFinish": "oak" }] },
+      "expect": {
+        "rooms": {
+          "L1-room-01": { "floor": "oak", "walls": "warm-white-paint", "ceiling": "white-paint" },
+          "L1-room-02": { "floor": "grey-tile", "walls": "oak", "ceiling": "white-paint" },
+          "L1-room-03": { "floor": "light-concrete", "walls": "white-paint", "ceiling": "white-paint" },
+          "L1-room-04": { "floor": "grey-carpet", "walls": null, "ceiling": null },
+          "L2-room-01": { "floor": "grey-carpet", "walls": null, "ceiling": null }
+        },
+        "faces": {},
+        "unmatched": { "rooms": [], "faces": [] }
+      }
+    },
+    {
+      "name": "room-entry-outside-every-room-is-kept-and-listed",
+      "why": "M1, M3: (8, -3) is model (-2, 2), left of LIVING; (18.9, -3) is model (8.9, 2), right of BATH 1 (its wall is at 8.02). Both match nothing: indexes 0 and 1, not applied. The third entry (index 2) is LIVING's: walls beige stone.",
+      "plan": "a",
+      "nameRules": "test",
+      "finishes": {
+        "on": true,
+        "rooms": [
+          { "floor": "L1", "at": [8, -3], "floorFinish": "walnut" },
+          { "floor": "L1", "at": [18.9, -3], "floorFinish": "walnut" },
+          { "floor": "L1", "at": [13, -3], "wallFinish": "beige-stone" }
+        ]
+      },
+      "expect": {
+        "rooms": {
+          "L1-room-01": { "floor": "oak", "walls": "beige-stone", "ceiling": "white-paint" },
+          "L1-room-02": { "floor": "grey-tile", "walls": "white-tile", "ceiling": "white-paint" },
+          "L1-room-03": { "floor": "light-concrete", "walls": "white-paint", "ceiling": "white-paint" },
+          "L1-room-04": { "floor": "grey-carpet", "walls": null, "ceiling": null },
+          "L2-room-01": { "floor": "grey-carpet", "walls": null, "ceiling": null }
+        },
+        "faces": {},
+        "unmatched": { "rooms": [0, 1], "faces": [] }
+      }
+    },
+    {
+      "name": "room-entry-in-a-hole-matches-nothing",
+      "why": "M1: HALL has a column hole x 14 - 16, y 4 - 6 (model), drawing x 24 - 26, y -1 - 1. (25, 0) is in the hole: no room (index 0). (22, 0) is in the solid part: HALL's floor is grey stone.",
+      "plan": "a",
+      "nameRules": "test",
+      "finishes": { "on": true, "rooms": [{ "floor": "L1", "at": [25, 0], "floorFinish": "walnut" }, { "floor": "L1", "at": [22, 0], "floorFinish": "grey-stone" }] },
+      "expect": {
+        "rooms": {
+          "L1-room-01": { "floor": "oak", "walls": "warm-white-paint", "ceiling": "white-paint" },
+          "L1-room-02": { "floor": "grey-tile", "walls": "white-tile", "ceiling": "white-paint" },
+          "L1-room-03": { "floor": "light-concrete", "walls": "white-paint", "ceiling": "white-paint" },
+          "L1-room-04": { "floor": "grey-stone", "walls": null, "ceiling": null },
+          "L2-room-01": { "floor": "grey-carpet", "walls": null, "ceiling": null }
+        },
+        "faces": {},
+        "unmatched": { "rooms": [0], "faces": [] }
+      }
+    },
+    {
+      "name": "room-entry-floor-must-agree",
+      "why": "M1: CORRIDOR (second floor, model x 0 - 6, y 0 - 2) lies over LIVING's plan area. (13, -4) with floor L2 is the corridor's: its floor is grey stone. (13, -2) is inside LIVING but the corridor ends at y 2 (model): on floor L2 it is in no room: index 1, not applied; LIVING (floor L1) is untouched.",
+      "plan": "a",
+      "nameRules": "test",
+      "finishes": { "on": true, "rooms": [{ "floor": "L2", "at": [13, -4], "floorFinish": "grey-stone" }, { "floor": "L2", "at": [13, -2], "floorFinish": "walnut" }] },
+      "expect": {
+        "rooms": {
+          "L1-room-01": { "floor": "oak", "walls": "warm-white-paint", "ceiling": "white-paint" },
+          "L1-room-02": { "floor": "grey-tile", "walls": "white-tile", "ceiling": "white-paint" },
+          "L1-room-03": { "floor": "light-concrete", "walls": "white-paint", "ceiling": "white-paint" },
+          "L1-room-04": { "floor": "grey-carpet", "walls": null, "ceiling": null },
+          "L2-room-01": { "floor": "grey-stone", "walls": null, "ceiling": null }
+        },
+        "faces": {},
+        "unmatched": { "rooms": [1], "faces": [] }
+      }
+    },
+    {
+      "name": "version-without-rooms-matches-nothing",
+      "why": "M3: a version without rooms (built before 11 Nov): nothing to match, nothing shown; both entries are listed.",
+      "plan": "empty",
+      "nameRules": "test",
+      "finishes": {
+        "on": true,
+        "rooms": [{ "floor": "L1", "at": [13, -3], "floorFinish": "walnut" }],
+        "faces": [{ "floor": "L1", "at": [13, -4.997], "n": [0, 1], "finish": "white-tile" }]
+      },
+      "expect": { "rooms": {}, "faces": {}, "unmatched": { "rooms": [0], "faces": [0] } }
+    },
+    {
+      "name": "face-entry-within-5-cm-and-5-degrees",
+      "why": "M2, M5: LIVING's south face has its key at (13, -4.997): the first entry is 3 cm along the wall, the same normal: face 0. The north face's key is (13, -1.003), normal (0, -1): the second entry has that point and a normal turned by 4 degrees: face 2.",
+      "plan": "a",
+      "nameRules": "test",
+      "finishes": {
+        "on": true,
+        "faces": [{ "floor": "L1", "at": [13.03, -4.997], "n": [0, 1], "finish": "white-tile" }, { "floor": "L1", "at": [13, -1.003], "n": [0.069756, -0.997564], "finish": "walnut" }]
+      },
+      "expect": {
+        "rooms": {
+          "L1-room-01": { "floor": "oak", "walls": "warm-white-paint", "ceiling": "white-paint" },
+          "L1-room-02": { "floor": "grey-tile", "walls": "white-tile", "ceiling": "white-paint" },
+          "L1-room-03": { "floor": "light-concrete", "walls": "white-paint", "ceiling": "white-paint" },
+          "L1-room-04": { "floor": "grey-carpet", "walls": null, "ceiling": null },
+          "L2-room-01": { "floor": "grey-carpet", "walls": null, "ceiling": null }
+        },
+        "faces": { "L1-room-01#0": "white-tile", "L1-room-01#2": "walnut" },
+        "unmatched": { "rooms": [], "faces": [] }
+      }
+    },
+    {
+      "name": "face-entry-too-far-or-too-turned",
+      "why": "M2, M3: the first entry is 6 cm from the south face's key (more than 5 cm); the second is on it but its normal is turned by 6 degrees (more than 5): neither matches: indexes 0 and 1.",
+      "plan": "a",
+      "nameRules": "test",
+      "finishes": {
+        "on": true,
+        "faces": [
+          { "floor": "L1", "at": [13.06, -4.997], "n": [0, 1], "finish": "white-tile" },
+          { "floor": "L1", "at": [13, -4.997], "n": [0.104528, 0.994522], "finish": "white-tile" }
+        ]
+      },
+      "expect": {
+        "rooms": {
+          "L1-room-01": { "floor": "oak", "walls": "warm-white-paint", "ceiling": "white-paint" },
+          "L1-room-02": { "floor": "grey-tile", "walls": "white-tile", "ceiling": "white-paint" },
+          "L1-room-03": { "floor": "light-concrete", "walls": "white-paint", "ceiling": "white-paint" },
+          "L1-room-04": { "floor": "grey-carpet", "walls": null, "ceiling": null },
+          "L2-room-01": { "floor": "grey-carpet", "walls": null, "ceiling": null }
+        },
+        "faces": {},
+        "unmatched": { "rooms": [], "faces": [0, 1] }
+      }
+    },
+    {
+      "name": "face-entry-normal-decides-across-a-thin-wall",
+      "why": "M2: the party wall: LIVING's east face (key (15.997, -3), normal (-1, 0)) and BATH 1's west face (key (16.023, -3), normal (1, 0)) are 2.6 cm apart. Both entries stand at (16, -3), within 5 cm of both faces; only the normal tells them apart: entry 0 is LIVING's east face (face 1), entry 1 is BATH 1's west face (face 3).",
+      "plan": "a",
+      "nameRules": "test",
+      "finishes": {
+        "on": true,
+        "faces": [{ "floor": "L1", "at": [16, -3], "n": [-1, 0], "finish": "warm-white-paint" }, { "floor": "L1", "at": [16, -3], "n": [1, 0], "finish": "grey-stone" }]
+      },
+      "expect": {
+        "rooms": {
+          "L1-room-01": { "floor": "oak", "walls": "warm-white-paint", "ceiling": "white-paint" },
+          "L1-room-02": { "floor": "grey-tile", "walls": "white-tile", "ceiling": "white-paint" },
+          "L1-room-03": { "floor": "light-concrete", "walls": "white-paint", "ceiling": "white-paint" },
+          "L1-room-04": { "floor": "grey-carpet", "walls": null, "ceiling": null },
+          "L2-room-01": { "floor": "grey-carpet", "walls": null, "ceiling": null }
+        },
+        "faces": { "L1-room-01#1": "warm-white-paint", "L1-room-02#3": "grey-stone" },
+        "unmatched": { "rooms": [], "faces": [] }
+      }
+    },
+    {
+      "name": "feature-wall-beats-the-room-wall-finish-for-its-face-only",
+      "why": "M4, M5: LIVING's walls are white tile (its own choice, beating its row's warm white paint); its north face (face 2) is a feature wall in walnut. The other three faces show the white tile and are not listed.",
+      "plan": "a",
+      "nameRules": "test",
+      "finishes": {
+        "on": true,
+        "rooms": [{ "floor": "L1", "at": [13, -3], "wallFinish": "white-tile" }],
+        "faces": [{ "floor": "L1", "at": [13, -1.003], "n": [0, -1], "finish": "walnut" }]
+      },
+      "expect": {
+        "rooms": {
+          "L1-room-01": { "floor": "oak", "walls": "white-tile", "ceiling": "white-paint" },
+          "L1-room-02": { "floor": "grey-tile", "walls": "white-tile", "ceiling": "white-paint" },
+          "L1-room-03": { "floor": "light-concrete", "walls": "white-paint", "ceiling": "white-paint" },
+          "L1-room-04": { "floor": "grey-carpet", "walls": null, "ceiling": null },
+          "L2-room-01": { "floor": "grey-carpet", "walls": null, "ceiling": null }
+        },
+        "faces": { "L1-room-01#2": "walnut" },
+        "unmatched": { "rooms": [], "faces": [] }
+      }
+    },
+    {
+      "name": "own-choice-beats-the-name-rule-per-surface",
+      "why": "M4: BATH 1's floor is its own choice (oak); its walls and ceiling stay what the bath row says (white tile, white paint): each of the three is chosen on its own.",
+      "plan": "a",
+      "nameRules": "test",
+      "finishes": { "on": true, "rooms": [{ "floor": "L1", "at": [17.02, -3], "floorFinish": "oak" }] },
+      "expect": {
+        "rooms": {
+          "L1-room-01": { "floor": "oak", "walls": "warm-white-paint", "ceiling": "white-paint" },
+          "L1-room-02": { "floor": "oak", "walls": "white-tile", "ceiling": "white-paint" },
+          "L1-room-03": { "floor": "light-concrete", "walls": "white-paint", "ceiling": "white-paint" },
+          "L1-room-04": { "floor": "grey-carpet", "walls": null, "ceiling": null },
+          "L2-room-01": { "floor": "grey-carpet", "walls": null, "ceiling": null }
+        },
+        "faces": {},
+        "unmatched": { "rooms": [], "faces": [] }
+      }
+    }
+  ]
+}

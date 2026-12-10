@@ -1,0 +1,1148 @@
+{
+  "format": "fv-scene-before/1",
+  "about": "The scene of today's viewer for each fixture version of fixtures/fv/versions/, recorded on 10 Dec 2026 BEFORE any FV change to the viewer (docs/fv/FV-DESIGN.md FVA-1): per floor the objects by name, type, vertices, triangles and material colours with their counts (the merge groups `<floor> <mesh>:<fit>`, floor plates, stairs, ceilings, edges), colliders, walkables, late objects and rise items; the furniture boxes per floor and kind; the lights. Made by packages/viewer/test/unit/fv/scene-summary.ts, checked unedited by scene-before.test.ts, re-recorded only on purpose with `node tools/fv/scene-summary.mjs --write`.",
+  "lights": {
+    "from": "packages/viewer/src/core/context.ts (read from the source: the real context needs a WebGL renderer)",
+    "hemisphere": {
+      "sky": "0xffffff",
+      "ground": "0xe4dfd6",
+      "intensity": 1.6
+    },
+    "sun": {
+      "colour": "0xffffff",
+      "intensity": 1.6,
+      "position": [
+        -20,
+        40,
+        15
+      ]
+    },
+    "background": "0xeef0f2"
+  },
+  "versions": {
+    "test-bank-v2": {
+      "modelSha1": "0b36911854fa0dd6a50676f69e2df0d215bd6f49",
+      "floors": [
+        "L1",
+        "L2"
+      ],
+      "parts": {
+        "floors": [
+          {
+            "key": "L1",
+            "name": "Level 1",
+            "level": 0,
+            "modelLevel": 0,
+            "wallHeight": 3,
+            "stack": "main",
+            "children": 19,
+            "objects": [
+              {
+                "name": "L1 solid:follow",
+                "type": "Mesh",
+                "vertices": 2448,
+                "triangles": 816,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#e3ddd3",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "double",
+                    "roughness": 0.85,
+                    "metalness": 0
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 solid:follow edges",
+                "type": "LineSegments",
+                "vertices": 1372,
+                "triangles": 457.3333333333333,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#7f786e",
+                    "opacity": 0.6,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 solid:storey",
+                "type": "Mesh",
+                "vertices": 228,
+                "triangles": 76,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#e3ddd3",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "double",
+                    "roughness": 0.85,
+                    "metalness": 0
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 solid:storey edges",
+                "type": "LineSegments",
+                "vertices": 144,
+                "triangles": 48,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#7f786e",
+                    "opacity": 0.6,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 glass:follow",
+                "type": "Mesh",
+                "vertices": 456,
+                "triangles": 152,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#9cc3d5",
+                    "opacity": 0.3,
+                    "transparent": true,
+                    "side": "double",
+                    "roughness": 0.15,
+                    "metalness": 0
+                  }
+                ],
+                "renderOrder": 3,
+                "count": 1
+              },
+              {
+                "name": "L1 glass:follow edges",
+                "type": "LineSegments",
+                "vertices": 300,
+                "triangles": 100,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#5f8fa6",
+                    "opacity": 0.45,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 glass:own",
+                "type": "Mesh",
+                "vertices": 660,
+                "triangles": 220,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#9cc3d5",
+                    "opacity": 0.3,
+                    "transparent": true,
+                    "side": "double",
+                    "roughness": 0.15,
+                    "metalness": 0
+                  }
+                ],
+                "renderOrder": 3,
+                "count": 1
+              },
+              {
+                "name": "L1 glass:own edges",
+                "type": "LineSegments",
+                "vertices": 438,
+                "triangles": 146,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#5f8fa6",
+                    "opacity": 0.45,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 mullion:own",
+                "type": "Mesh",
+                "vertices": 36,
+                "triangles": 12,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#5d6b74",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "double",
+                    "roughness": 0.85,
+                    "metalness": 0
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 mullion:own edges",
+                "type": "LineSegments",
+                "vertices": 24,
+                "triangles": 8,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#3d474e",
+                    "opacity": 0.6,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 railing:own",
+                "type": "Mesh",
+                "vertices": 216,
+                "triangles": 72,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#6f6a75",
+                    "opacity": 0.5,
+                    "transparent": true,
+                    "side": "double",
+                    "roughness": 0.6,
+                    "metalness": 0.2
+                  }
+                ],
+                "renderOrder": 2,
+                "count": 1
+              },
+              {
+                "name": "L1 railing:own edges",
+                "type": "LineSegments",
+                "vertices": 120,
+                "triangles": 40,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#4a4550",
+                    "opacity": 0.6,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 tread:storey",
+                "type": "Mesh",
+                "vertices": 1428,
+                "triangles": 476,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#b9c7b4",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front",
+                    "roughness": 0.85,
+                    "metalness": 0
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 tread:storey edges",
+                "type": "LineSegments",
+                "vertices": 936,
+                "triangles": 312,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#6f8a6a",
+                    "opacity": 0.6,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 walk skins",
+                "type": "Mesh",
+                "vertices": 240,
+                "triangles": 80,
+                "materials": [
+                  {
+                    "type": "MeshBasicMaterial",
+                    "colour": "#ffffff",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 walk skins (glass)",
+                "type": "Mesh",
+                "vertices": 876,
+                "triangles": 292,
+                "materials": [
+                  {
+                    "type": "MeshBasicMaterial",
+                    "colour": "#ffffff",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 floor plate",
+                "type": "Mesh",
+                "vertices": 516,
+                "triangles": 172,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#d4d8d2",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front",
+                    "roughness": 0.95,
+                    "metalness": 0,
+                    "polygonOffset": [
+                      -1,
+                      -1
+                    ]
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 ceilings",
+                "type": "Mesh",
+                "vertices": 108,
+                "triangles": 108,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#f4f3ef",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front",
+                    "roughness": 0.95,
+                    "metalness": 0
+                  }
+                ],
+                "visible": false,
+                "count": 1
+              },
+              {
+                "name": "L1 stair lines above",
+                "type": "LineSegments",
+                "vertices": 6,
+                "triangles": 2,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#5aa65a",
+                    "opacity": 0.35,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              }
+            ],
+            "colliders": {
+              "L1 solid:follow": 1,
+              "L1 solid:storey": 1,
+              "L1 glass:follow": 1,
+              "L1 glass:own": 1,
+              "L1 mullion:own": 1,
+              "L1 railing:own": 1,
+              "L1 walk skins": 1,
+              "L1 walk skins (glass)": 1
+            },
+            "walkables": {
+              "L1 floor plate": 1
+            },
+            "surfaces": {
+              "L1 tread:storey": 1,
+              "L1 floor plate": 1
+            },
+            "late": {
+              "L1 floor plate": 1,
+              "L1 ceilings": 1,
+              "L1 stair lines above": 1
+            },
+            "rise": [
+              {
+                "mesh": "L1 solid:follow",
+                "scales": true
+              },
+              {
+                "mesh": "L1 solid:storey",
+                "scales": false
+              },
+              {
+                "mesh": "L1 glass:follow",
+                "scales": true
+              },
+              {
+                "mesh": "L1 glass:own",
+                "scales": false
+              },
+              {
+                "mesh": "L1 mullion:own",
+                "scales": false
+              },
+              {
+                "mesh": "L1 railing:own",
+                "scales": false
+              },
+              {
+                "mesh": "L1 tread:storey",
+                "scales": false
+              }
+            ]
+          },
+          {
+            "key": "L2",
+            "name": "Level 2",
+            "level": 3,
+            "modelLevel": 3,
+            "wallHeight": 3,
+            "stack": "main",
+            "children": 14,
+            "objects": [
+              {
+                "name": "L2 solid:follow",
+                "type": "Mesh",
+                "vertices": 4476,
+                "triangles": 1492,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#e3ddd3",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "double",
+                    "roughness": 0.85,
+                    "metalness": 0
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L2 solid:follow edges",
+                "type": "LineSegments",
+                "vertices": 2380,
+                "triangles": 793.3333333333334,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#7f786e",
+                    "opacity": 0.6,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L2 parapet:own",
+                "type": "Mesh",
+                "vertices": 432,
+                "triangles": 144,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#e3ddd3",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "double",
+                    "roughness": 0.85,
+                    "metalness": 0
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L2 parapet:own edges",
+                "type": "LineSegments",
+                "vertices": 156,
+                "triangles": 52,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#7f786e",
+                    "opacity": 0.6,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L2 glass:own",
+                "type": "Mesh",
+                "vertices": 228,
+                "triangles": 76,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#9cc3d5",
+                    "opacity": 0.3,
+                    "transparent": true,
+                    "side": "double",
+                    "roughness": 0.15,
+                    "metalness": 0
+                  }
+                ],
+                "renderOrder": 3,
+                "count": 1
+              },
+              {
+                "name": "L2 glass:own edges",
+                "type": "LineSegments",
+                "vertices": 148,
+                "triangles": 49.333333333333336,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#5f8fa6",
+                    "opacity": 0.45,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L2 railing:own",
+                "type": "Mesh",
+                "vertices": 216,
+                "triangles": 72,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#6f6a75",
+                    "opacity": 0.5,
+                    "transparent": true,
+                    "side": "double",
+                    "roughness": 0.6,
+                    "metalness": 0.2
+                  }
+                ],
+                "renderOrder": 2,
+                "count": 1
+              },
+              {
+                "name": "L2 railing:own edges",
+                "type": "LineSegments",
+                "vertices": 120,
+                "triangles": 40,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#4a4550",
+                    "opacity": 0.6,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L2 walk skins",
+                "type": "Mesh",
+                "vertices": 636,
+                "triangles": 212,
+                "materials": [
+                  {
+                    "type": "MeshBasicMaterial",
+                    "colour": "#ffffff",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L2 walk skins (glass)",
+                "type": "Mesh",
+                "vertices": 192,
+                "triangles": 64,
+                "materials": [
+                  {
+                    "type": "MeshBasicMaterial",
+                    "colour": "#ffffff",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L2 floor plate",
+                "type": "Mesh",
+                "vertices": 876,
+                "triangles": 292,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#d4d8d2",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front",
+                    "roughness": 0.95,
+                    "metalness": 0,
+                    "polygonOffset": [
+                      -1,
+                      -1
+                    ]
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L2 ceilings",
+                "type": "Mesh",
+                "vertices": 108,
+                "triangles": 108,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#f4f3ef",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front",
+                    "roughness": 0.95,
+                    "metalness": 0
+                  }
+                ],
+                "visible": false,
+                "count": 1
+              },
+              {
+                "name": "L2 tread lines",
+                "type": "Mesh",
+                "vertices": 18,
+                "triangles": 6,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#3f8f4f",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "double",
+                    "roughness": 1,
+                    "metalness": 0
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L2 stair lines above",
+                "type": "LineSegments",
+                "vertices": 4,
+                "triangles": 1.3333333333333333,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#5aa65a",
+                    "opacity": 0.35,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              }
+            ],
+            "colliders": {
+              "L2 solid:follow": 1,
+              "L2 parapet:own": 1,
+              "L2 glass:own": 1,
+              "L2 railing:own": 1,
+              "L2 walk skins": 1,
+              "L2 walk skins (glass)": 1
+            },
+            "walkables": {
+              "L2 floor plate": 1
+            },
+            "surfaces": {
+              "L2 floor plate": 1
+            },
+            "late": {
+              "L2 floor plate": 1,
+              "L2 ceilings": 1,
+              "L2 tread lines": 1,
+              "L2 stair lines above": 1
+            },
+            "rise": [
+              {
+                "mesh": "L2 solid:follow",
+                "scales": true
+              },
+              {
+                "mesh": "L2 parapet:own",
+                "scales": false
+              },
+              {
+                "mesh": "L2 glass:own",
+                "scales": false
+              },
+              {
+                "mesh": "L2 railing:own",
+                "scales": false
+              }
+            ]
+          }
+        ],
+        "toggles": {
+          "plates": 2,
+          "glass": 8,
+          "single": 0
+        },
+        "plinths": 0,
+        "groundPlane": null,
+        "fitted": {
+          "L1": 0,
+          "L2": 0
+        }
+      },
+      "furnitureBoxes": {
+        "installed": true,
+        "kinds": {
+          "L1": {
+            "cabinet": {
+              "count": 2,
+              "face": "#2f7fc1",
+              "edge": "#1c527f",
+              "visible": true
+            },
+            "coffee-table": {
+              "count": 7,
+              "face": "#c9a37a",
+              "edge": "#856b4f",
+              "visible": true
+            },
+            "computer": {
+              "count": 7,
+              "face": "#7b3fb5",
+              "edge": "#502777",
+              "visible": true
+            },
+            "partition": {
+              "count": 4,
+              "face": "#4fb99f",
+              "edge": "#317a68",
+              "visible": true
+            },
+            "plant": {
+              "count": 3,
+              "face": "#2e9e4f",
+              "edge": "#1b6731",
+              "visible": true
+            },
+            "printer": {
+              "count": 2,
+              "face": "#8e8e8e",
+              "edge": "#5c5c5c",
+              "visible": true
+            },
+            "sanitary": {
+              "count": 4,
+              "face": "#17a2a2",
+              "edge": "#0b6a6a",
+              "visible": true
+            },
+            "seat": {
+              "count": 37,
+              "face": "#e07b00",
+              "edge": "#945000",
+              "visible": true
+            },
+            "sofa": {
+              "count": 4,
+              "face": "#ffb347",
+              "edge": "#aa762c",
+              "visible": true
+            },
+            "table": {
+              "count": 7,
+              "face": "#8a5a2b",
+              "edge": "#5a3919",
+              "visible": true
+            },
+            "tall-cabinet": {
+              "count": 2,
+              "face": "#1b4f8a",
+              "edge": "#0e315a",
+              "visible": true
+            },
+            "tv": {
+              "count": 2,
+              "face": "#34408f",
+              "edge": "#1f275d",
+              "visible": true
+            }
+          },
+          "L2": {
+            "cabinet": {
+              "count": 10,
+              "face": "#2f7fc1",
+              "edge": "#1c527f",
+              "visible": true
+            },
+            "coffee-table": {
+              "count": 6,
+              "face": "#c9a37a",
+              "edge": "#856b4f",
+              "visible": true
+            },
+            "computer": {
+              "count": 9,
+              "face": "#7b3fb5",
+              "edge": "#502777",
+              "visible": true
+            },
+            "other": {
+              "count": 8,
+              "face": "#6b6b6b",
+              "edge": "#454545",
+              "visible": true
+            },
+            "plant": {
+              "count": 4,
+              "face": "#2e9e4f",
+              "edge": "#1b6731",
+              "visible": true
+            },
+            "printer": {
+              "count": 5,
+              "face": "#8e8e8e",
+              "edge": "#5c5c5c",
+              "visible": true
+            },
+            "sanitary": {
+              "count": 6,
+              "face": "#17a2a2",
+              "edge": "#0b6a6a",
+              "visible": true
+            },
+            "seat": {
+              "count": 30,
+              "face": "#e07b00",
+              "edge": "#945000",
+              "visible": true
+            },
+            "sofa": {
+              "count": 6,
+              "face": "#ffb347",
+              "edge": "#aa762c",
+              "visible": true
+            },
+            "table": {
+              "count": 5,
+              "face": "#8a5a2b",
+              "edge": "#5a3919",
+              "visible": true
+            },
+            "tall-cabinet": {
+              "count": 3,
+              "face": "#1b4f8a",
+              "edge": "#0e315a",
+              "visible": true
+            }
+          }
+        },
+        "colliders": {
+          "L1": 41,
+          "L2": 56
+        },
+        "late": {
+          "L1": 81,
+          "L2": 92
+        }
+      }
+    },
+    "presidential-suite-layout-v1": {
+      "modelSha1": "9041e84fa2bbb7d9c43808ec842e1d509d0bcdad",
+      "floors": [
+        "L1"
+      ],
+      "parts": {
+        "floors": [
+          {
+            "key": "L1",
+            "name": "Level 1",
+            "level": 0,
+            "modelLevel": 0,
+            "wallHeight": 3,
+            "stack": "main",
+            "children": 8,
+            "objects": [
+              {
+                "name": "L1 solid:follow",
+                "type": "Mesh",
+                "vertices": 1812,
+                "triangles": 604,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#e3ddd3",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "double",
+                    "roughness": 0.85,
+                    "metalness": 0
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 solid:follow edges",
+                "type": "LineSegments",
+                "vertices": 982,
+                "triangles": 327.3333333333333,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#7f786e",
+                    "opacity": 0.6,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 glass:follow",
+                "type": "Mesh",
+                "vertices": 648,
+                "triangles": 216,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#9cc3d5",
+                    "opacity": 0.3,
+                    "transparent": true,
+                    "side": "double",
+                    "roughness": 0.15,
+                    "metalness": 0
+                  }
+                ],
+                "renderOrder": 3,
+                "count": 1
+              },
+              {
+                "name": "L1 glass:follow edges",
+                "type": "LineSegments",
+                "vertices": 432,
+                "triangles": 144,
+                "materials": [
+                  {
+                    "type": "LineBasicMaterial",
+                    "colour": "#5f8fa6",
+                    "opacity": 0.45,
+                    "transparent": true,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 walk skins",
+                "type": "Mesh",
+                "vertices": 228,
+                "triangles": 76,
+                "materials": [
+                  {
+                    "type": "MeshBasicMaterial",
+                    "colour": "#ffffff",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 walk skins (glass)",
+                "type": "Mesh",
+                "vertices": 540,
+                "triangles": 180,
+                "materials": [
+                  {
+                    "type": "MeshBasicMaterial",
+                    "colour": "#ffffff",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front"
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 floor plate",
+                "type": "Mesh",
+                "vertices": 1164,
+                "triangles": 388,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#d4d8d2",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front",
+                    "roughness": 0.95,
+                    "metalness": 0,
+                    "polygonOffset": [
+                      -1,
+                      -1
+                    ]
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "name": "L1 floor plate",
+                "type": "Mesh",
+                "vertices": 1188,
+                "triangles": 396,
+                "materials": [
+                  {
+                    "type": "MeshStandardMaterial",
+                    "colour": "#d4d8d2",
+                    "opacity": 1,
+                    "transparent": false,
+                    "side": "front",
+                    "roughness": 0.95,
+                    "metalness": 0,
+                    "polygonOffset": [
+                      -1,
+                      -1
+                    ]
+                  }
+                ],
+                "count": 1
+              }
+            ],
+            "colliders": {
+              "L1 solid:follow": 1,
+              "L1 glass:follow": 1,
+              "L1 walk skins": 1,
+              "L1 walk skins (glass)": 1
+            },
+            "walkables": {
+              "L1 floor plate": 2
+            },
+            "surfaces": {},
+            "late": {
+              "L1 floor plate": 2
+            },
+            "rise": [
+              {
+                "mesh": "L1 solid:follow",
+                "scales": true
+              },
+              {
+                "mesh": "L1 glass:follow",
+                "scales": true
+              }
+            ]
+          }
+        ],
+        "toggles": {
+          "plates": 2,
+          "glass": 3,
+          "single": 0
+        },
+        "plinths": 0,
+        "groundPlane": null,
+        "fitted": {
+          "L1": 0
+        }
+      },
+      "furnitureBoxes": {
+        "installed": true,
+        "kinds": {
+          "L1": {
+            "appliance": {
+              "count": 1,
+              "face": "#b8860b",
+              "edge": "#795704",
+              "visible": true
+            },
+            "cabinet": {
+              "count": 9,
+              "face": "#2f7fc1",
+              "edge": "#1c527f",
+              "visible": true
+            },
+            "curtain": {
+              "count": 24,
+              "face": "#c9a0dc",
+              "edge": "#856992",
+              "visible": true
+            },
+            "lamp": {
+              "count": 2,
+              "face": "#ffd23f",
+              "edge": "#aa8b27",
+              "visible": true
+            },
+            "sanitary": {
+              "count": 12,
+              "face": "#17a2a2",
+              "edge": "#0b6a6a",
+              "visible": true
+            },
+            "seat": {
+              "count": 16,
+              "face": "#e07b00",
+              "edge": "#945000",
+              "visible": true
+            },
+            "table": {
+              "count": 8,
+              "face": "#8a5a2b",
+              "edge": "#5a3919",
+              "visible": true
+            },
+            "tv": {
+              "count": 2,
+              "face": "#34408f",
+              "edge": "#1f275d",
+              "visible": true
+            }
+          }
+        },
+        "colliders": {
+          "L1": 50
+        },
+        "late": {
+          "L1": 74
+        }
+      }
+    }
+  }
+}

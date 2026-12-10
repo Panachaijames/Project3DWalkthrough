@@ -1,0 +1,604 @@
+{
+  "format": "walkthrough-choices-cases/1",
+  "about": [
+    "Which model every live furniture box shows (FV-2.5: piece > family of this version > family of the library > kind > box) and the frame the model stands in (FV-2.4: insertion point, turn, mirror). One function in each language reads this file: TypeScript packages/viewer/src/models/resolve.ts resolveModels (and place.ts for the frames) and Python services/api/walkthrough_api/fv_models.py resolve (the 3ds Max swap, FV6). Both must give every case's `expect`.",
+    "Written by the scaffold step FV0 (part FV0b, 10 Dec 2026) with its format and its first cases; the viewer step FV1 owns it from then on and grows it (to 20 cases or more: its own odd records, the rules it settles from `open` below); the API step FV3 reads it (missing: skipped, failing under WT_INTEGRATION=1). A disagreement goes in the finder's own docs/contract-issues note; the integration step decides. The path is fixtures/fv/ as FV-9.1 says (FV-2.5's text and the comment on ModelChoices in contracts.ts still name packages/viewer/test/fixtures/fv/: the viewer test reads this folder).",
+    "Each case: `name`, `why` (what it checks; rule numbers are the `rules` below), `model` (a key of `models`), `library` (names of the `library` entries the library holds in this case; [] = an empty library), `choices` (a modelChoices record: pieces, families, kinds, flips, each optional), optional `now` (per piece id the box as the record changed it: x, y, rot in the model frame and kind), optional `removed` (ids deleted: not live) and `expect`.",
+    "Compare: `expect.models` (every live piece id -> a model key or \"box\") and `expect.gone` (absent = []) always, as sets of keys for `gone` (sorted here); `expect.frames` only when the case lists it, for exactly the pieces listed (numbers within 1e-6). A piece listed in `models` must be there, a piece not listed must not be.",
+    "The expected outputs were worked out twice: by a small reference that follows the rules text word for word, and by hand for the frame cases (their arithmetic is in each `why`). The models carry only what the resolution reads: they are not whole BuiltModels. The pieces are the live ones as the viewer's derived view gives them (x, y, rot in the MODEL frame; the drawing frame is that plus `offset`)."
+  ],
+  "rules": [
+    "R1 Resolution. For a live piece P the first that applies: (1) choices.pieces[P.id]; (2) choices.families[form(P.family)] (this version's choice for the family); (3) the library model whose `families` hold P's family (compared by form); (4) choices.kinds[P's effective kind] (the derived kind: a re-kinded box reads its new kind); (5) \"box\". A value \"box\" is a result: it stops the search. A model of another kind than the piece's is allowed (the card lists the box's kind first, then the rest).",
+    "R2 Family form. form(s) removes every run of white space (as Python's str.split() sees it) and lower-cases: services/builder/walkthrough_builder/build/furniture.py family_form, apps/web/src/build/settingsEdit.ts familyForm. It is applied to P.family, to the keys of choices.families (which are forms already) and to every entry of a library model's `families`. A piece whose family is empty (an added box that was not copied in 3ds Max) has no family level: only (1), (4) and (5) apply to it.",
+    "R3 A key the library lacks. A model key (not \"box\") that no entry of the library has counts as \"box\" where it is the answer (it stops the search: the next level is NOT tried), and is listed in `gone`: every distinct such key found in choices.pieces, choices.families and choices.kinds of a live piece's record entry, sorted. (Whether a key used only by a removed or unknown piece is listed is open: Q5.)",
+    "R4 Live pieces. A removed piece (in `removed`) has no model and is not in `expect.models`; a choice naming an id that is no piece of the model is ignored. `now` changes the live piece before anything else: x, y, rot move or turn the box, kind re-kinds it (R1 (4) reads it).",
+    "R5 The frame of a piece whose model is not \"box\" (all in plan metres in the DRAWING frame: the model frame plus `offset`; degrees counter-clockwise; matrix I = T(at) . R(turn) . diag(mx, my), the model's own axes mapped by diag first). With a placement p (the INSERT): at0 = p (x, y) when the library model's origin is \"insertion\", the box's DRAWN centre when it is \"centre\"; turn0 = p.turn, plus 180 for p.variant \"turned180\"; mx = -1 for p.flip \"x\" or p.variant \"mirrorX\", my = -1 for p.flip \"y\" or p.variant \"mirrorY\" (a reflection on the same axis twice cancels: the product of the reflections); then my is multiplied by -1 once more when choices.flips[P.id] is true (the staff flip F: y -> -y in the block's frame). With no placement: at0 = the box's drawn centre, turn0 = its drawn turn, mx = 1, my = 1 (-1 when flipped), and `by` is \"box\" (the card says \"placed by its box\"); otherwise `by` is \"insert\".",
+    "R6 A moved or turned box carries its model (Mrel = Bdrawn^-1 . I, the model's frame now is Bnow . Mrel, B = T(centre) . R(turn)): with D the box's drawn centre and Td its drawn turn, N the centre now and Tn the turn now (all in the drawing frame), delta = Tn - Td: at = N + R(delta) . (at0 - D), turn = turn0 + delta; mx, my are unchanged. The turn is then taken into [0, 360) (a negative turn gains 360; 360 is 0)."
+  ],
+  "open": [
+    "Q1 Two library models whose `families` hold the same form (the PUT refuses it with a 409; a damaged library file could hold it): which one a piece takes. No case.",
+    "Q2 An INSERT scaled negative on both axes (sx < 0 and sy < 0): `Placement.flip` allows only \"x\" or \"y\", so it is either a turn by 180 folded into `turn` or a missing \"xy\". No case (no drawing of ours has one: the suite's eight mirrored inserts are all sx 10, sy -10).",
+    "Q3 A reflection by the INSERT (`flip`) and by the variant (`variant`) on the same axis: R5 multiplies them (they cancel). Whether the family's FIRST piece, which FV-2.4 takes \"as drawn like the model\", should have its own flip factored out of the others' variant is not settled. Only the staff flip against a variant is pinned (frame-staff-flip).",
+    "Q4 \"Mirror like this one\" (FV-2.1 item 5, \"flips every box of the family drawn the same way (same drawnVariant)\"): the members when the card's piece has no drawnVariant (no INSERT, loose lines: null); whether removed pieces and pieces of other floors are members; whether each member is toggled, set to true, or set to the state of the card's piece. No case until FV1 settles it; then it grows this file with an `action`.",
+    "Q5 A missing key chosen only for a removed piece, for an id that is no piece, or for a kind no live piece has: listed in `gone` or not. Every case here keeps a missing key on a live piece."
+  ],
+  "models": {
+    "office": {
+      "about": "11 live pieces on 2 floors: three Mollie chairs (one written with two spaces), two Haworth chairs, two tables, a computer on a table, a plant, a sofa with no INSERT (a loose-line piece) and one box added by hand (no family). Offset (10, -5). Placements as the API's getPlacements gives them (pieces without an INSERT left out): a negative turn, the three variants, an INSERT mirrored in y.",
+      "offset": [10, -5],
+      "floors": ["L1", "L2"],
+      "pieces": [
+        { "id": "L1-seat-001", "floor": "L1", "kind": "seat", "family": "mollie_chair_a685_revit - A685 2", "x": 2, "y": 1, "w": 0.6, "d": 0.6, "rot": 30 },
+        { "id": "L1-seat-002", "floor": "L1", "kind": "seat", "family": "mollie_chair_a685_revit - A685  2", "x": 3, "y": 1, "w": 0.6, "d": 0.6, "rot": 30 },
+        {
+          "id": "L1-seat-003",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Meeting chair_Haworth_Chair_Very-Task - SE14 GM CHAIR",
+          "x": 4,
+          "y": 1,
+          "w": 0.6,
+          "d": 0.6,
+          "rot": 135
+        },
+        { "id": "L1-seat-004", "floor": "L1", "kind": "seat", "family": "mollie_chair_a685_revit - A685 2", "x": 5, "y": 1, "w": 0.6, "d": 0.6, "rot": 30 },
+        { "id": "L1-table-001", "floor": "L1", "kind": "table", "family": "Gruppo-19", "x": 2, "y": 3, "w": 0.617, "d": 0.592, "rot": 0 },
+        { "id": "L1-table-002", "floor": "L1", "kind": "table", "family": "Gruppo-19", "x": 4, "y": 3, "w": 0.617, "d": 0.592, "rot": 45 },
+        { "id": "L1-computer-001", "floor": "L1", "kind": "computer", "family": "Enscape AssetDefinition - Computer 003", "x": 2, "y": 3.1, "w": 0.5, "d": 0.2, "rot": 0 },
+        { "id": "L1-plant-001", "floor": "L1", "kind": "plant", "family": "Potted plant", "x": 6, "y": 1, "w": 0.4, "d": 0.4, "rot": 0 },
+        { "id": "L1-sofa-001", "floor": "L1", "kind": "sofa", "family": "SOFA 3 SEATER", "x": 5, "y": 5, "w": 2, "d": 0.9, "rot": 90 },
+        { "id": "L2-seat-001", "floor": "L2", "kind": "seat", "family": "Meeting chair_Haworth_Chair_Very-Task - SE14 GM CHAIR", "x": 2, "y": 1, "w": 0.6, "d": 0.6, "rot": 0 },
+        { "id": "added-1", "floor": "L1", "kind": "seat", "family": "", "x": 7, "y": 7, "w": 0.5, "d": 0.5, "rot": 0, "added": true }
+      ],
+      "placements": {
+        "L1-seat-001": { "x": 12.1, "y": -3.8, "turn": 153.398, "variant": "mirrorY" },
+        "L1-seat-002": { "x": 13.1, "y": -3.9, "turn": 153.398, "variant": "mirrorY" },
+        "L1-seat-003": { "x": 14, "y": -3.9, "turn": 135, "variant": "turned180" },
+        "L1-seat-004": { "x": 15.2, "y": -4.1, "turn": -60.365 },
+        "L1-table-001": { "x": 11.5, "y": -1.7, "turn": -89.653, "flip": "y" },
+        "L1-table-002": { "x": 15.6, "y": -1.6, "turn": 45.347, "flip": "y" },
+        "L1-computer-001": { "x": 12, "y": -1.9, "turn": 0 },
+        "L1-plant-001": { "x": 16, "y": -4, "turn": 0 },
+        "L2-seat-001": { "x": 12, "y": -4, "turn": 0, "variant": "mirrorX" }
+      }
+    }
+  },
+  "library": {
+    "mollie": { "key": "m0123456789ab", "name": "Mollie chair", "kind": "seat", "families": ["Mollie_Chair_A685_Revit - A685 2"], "origin": "insertion" },
+    "haworth": { "key": "mba9876543210", "name": "Haworth task chair", "kind": "seat", "families": ["Meeting chair_Haworth_Chair_Very-Task - SE14 GM CHAIR"], "origin": "centre" },
+    "table": { "key": "m00000000c0de", "name": "Gruppo 19 table", "kind": "table", "families": ["Gruppo-19"], "origin": "insertion" },
+    "generic": { "key": "mfeedfacecafe", "name": "Generic seat", "kind": "seat", "families": [], "origin": "insertion" }
+  },
+  "cases": [
+    {
+      "name": "library-family-by-form-no-choices",
+      "why": "R1 (3), R2: no record at all. A library model shows on every box whose family it holds, compared by form: the library writes \"Mollie_Chair_A685_Revit - A685 2\", the pieces \"mollie_chair_a685_revit - A685 2\" and \"... A685  2\" (two spaces): all three Mollie boxes take it. The computer, the plant, the sofa and the box added by hand (no family) have no model: boxes.",
+      "model": "office",
+      "library": ["mollie", "haworth", "table"],
+      "choices": {},
+      "expect": {
+        "models": {
+          "L1-seat-001": "m0123456789ab",
+          "L1-seat-002": "m0123456789ab",
+          "L1-seat-003": "mba9876543210",
+          "L1-seat-004": "m0123456789ab",
+          "L1-table-001": "m00000000c0de",
+          "L1-table-002": "m00000000c0de",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "mba9876543210",
+          "added-1": "box"
+        },
+        "gone": []
+      }
+    },
+    {
+      "name": "empty-library-no-choices-all-boxes",
+      "why": "R1 (5): nothing in the library and nothing chosen: every box stays a box (today's scene).",
+      "model": "office",
+      "library": [],
+      "choices": {},
+      "expect": {
+        "models": {
+          "L1-seat-001": "box",
+          "L1-seat-002": "box",
+          "L1-seat-003": "box",
+          "L1-seat-004": "box",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "box",
+          "added-1": "box"
+        },
+        "gone": []
+      }
+    },
+    {
+      "name": "ladder-piece-family-library-kind",
+      "why": "R1 whole ladder. seat-001: its own choice (1) beats the family choice. seat-002 and -004: this version's family choice (2) beats the library's Mollie (3). The two Haworth chairs: the library's family (3) beats the kind choice (4). The tables: the library's family. The box added by hand: no family, so only the kind choice (4) reaches it. Computer, plant and sofa: boxes.",
+      "model": "office",
+      "library": ["mollie", "haworth", "table", "generic"],
+      "choices": { "pieces": { "L1-seat-001": "mba9876543210" }, "families": { "mollie_chair_a685_revit-a6852": "m00000000c0de" }, "kinds": { "seat": "mfeedfacecafe" } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "mba9876543210",
+          "L1-seat-002": "m00000000c0de",
+          "L1-seat-003": "mba9876543210",
+          "L1-seat-004": "m00000000c0de",
+          "L1-table-001": "m00000000c0de",
+          "L1-table-002": "m00000000c0de",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "mba9876543210",
+          "added-1": "mfeedfacecafe"
+        },
+        "gone": []
+      }
+    },
+    {
+      "name": "version-family-choice-beats-library-family",
+      "why": "R1 (2) over (3): the family choice of this version wins over the library model that holds the family; the Haworth chairs and the tables keep the library's.",
+      "model": "office",
+      "library": ["mollie", "haworth", "table", "generic"],
+      "choices": { "families": { "mollie_chair_a685_revit-a6852": "mba9876543210" } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "mba9876543210",
+          "L1-seat-002": "mba9876543210",
+          "L1-seat-003": "mba9876543210",
+          "L1-seat-004": "mba9876543210",
+          "L1-table-001": "m00000000c0de",
+          "L1-table-002": "m00000000c0de",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "mba9876543210",
+          "added-1": "box"
+        },
+        "gone": []
+      }
+    },
+    {
+      "name": "library-family-beats-kind-choice",
+      "why": "R1 (3) over (4): a kind choice reaches only the seats no library model holds by family: the box added by hand.",
+      "model": "office",
+      "library": ["mollie", "haworth", "table", "generic"],
+      "choices": { "kinds": { "seat": "mfeedfacecafe" } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "m0123456789ab",
+          "L1-seat-002": "m0123456789ab",
+          "L1-seat-003": "mba9876543210",
+          "L1-seat-004": "m0123456789ab",
+          "L1-table-001": "m00000000c0de",
+          "L1-table-002": "m00000000c0de",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "mba9876543210",
+          "added-1": "mfeedfacecafe"
+        },
+        "gone": []
+      }
+    },
+    {
+      "name": "kind-choice-fills-the-rest",
+      "why": "R1 (4): with no library model by family, every seat (also on the second floor, and the box added by hand) takes the kind's choice; the other kinds stay boxes.",
+      "model": "office",
+      "library": ["generic"],
+      "choices": { "kinds": { "seat": "mfeedfacecafe" } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "mfeedfacecafe",
+          "L1-seat-002": "mfeedfacecafe",
+          "L1-seat-003": "mfeedfacecafe",
+          "L1-seat-004": "mfeedfacecafe",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "mfeedfacecafe",
+          "added-1": "mfeedfacecafe"
+        },
+        "gone": []
+      }
+    },
+    {
+      "name": "box-on-a-piece-stops-the-search",
+      "why": "R1: \"box\" is a result. seat-001 stays a box although the library holds its family; its two Mollie neighbours take the model.",
+      "model": "office",
+      "library": ["mollie", "haworth", "table", "generic"],
+      "choices": { "pieces": { "L1-seat-001": "box" } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "box",
+          "L1-seat-002": "m0123456789ab",
+          "L1-seat-003": "mba9876543210",
+          "L1-seat-004": "m0123456789ab",
+          "L1-table-001": "m00000000c0de",
+          "L1-table-002": "m00000000c0de",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "mba9876543210",
+          "added-1": "box"
+        },
+        "gone": []
+      }
+    },
+    {
+      "name": "box-on-a-family-beats-library-and-kind",
+      "why": "R1 (2): the family choice \"box\" stops the search: the three Mollie boxes stay boxes although the library holds the family and the kind has a choice. The Haworth chairs take the library's; the box added by hand takes the kind's.",
+      "model": "office",
+      "library": ["mollie", "haworth", "table", "generic"],
+      "choices": { "families": { "mollie_chair_a685_revit-a6852": "box" }, "kinds": { "seat": "mfeedfacecafe" } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "box",
+          "L1-seat-002": "box",
+          "L1-seat-003": "mba9876543210",
+          "L1-seat-004": "box",
+          "L1-table-001": "m00000000c0de",
+          "L1-table-002": "m00000000c0de",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "mba9876543210",
+          "added-1": "mfeedfacecafe"
+        },
+        "gone": []
+      }
+    },
+    {
+      "name": "box-on-a-kind-is-below-the-library-family",
+      "why": "R1 (4): \"box\" for a kind stops only at that level. The seats and tables with a library family still take it (3); the box added by hand stays a box.",
+      "model": "office",
+      "library": ["mollie", "haworth", "table", "generic"],
+      "choices": { "kinds": { "seat": "box", "table": "box" } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "m0123456789ab",
+          "L1-seat-002": "m0123456789ab",
+          "L1-seat-003": "mba9876543210",
+          "L1-seat-004": "m0123456789ab",
+          "L1-table-001": "m00000000c0de",
+          "L1-table-002": "m00000000c0de",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "mba9876543210",
+          "added-1": "box"
+        },
+        "gone": []
+      }
+    },
+    {
+      "name": "missing-key-counts-as-box-and-is-listed",
+      "why": "R3: a key the library lacks answers \"box\" and does not fall through to the next level: seat-001 (not the Mollie model), both tables (not the Gruppo model) and the plant are boxes. `gone` lists each key once, sorted. seat-002 and -004 still take the Mollie model.",
+      "model": "office",
+      "library": ["mollie", "haworth", "table", "generic"],
+      "choices": { "pieces": { "L1-seat-001": "mdeadbeef0001" }, "families": { "gruppo-19": "mdeadbeef0002" }, "kinds": { "plant": "mdeadbeef0001" } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "box",
+          "L1-seat-002": "m0123456789ab",
+          "L1-seat-003": "mba9876543210",
+          "L1-seat-004": "m0123456789ab",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "mba9876543210",
+          "added-1": "box"
+        },
+        "gone": ["mdeadbeef0001", "mdeadbeef0002"]
+      }
+    },
+    {
+      "name": "kind-choice-follows-a-rekind",
+      "why": "R1 (4), R4: the kind a choice reads is the derived one. The computer re-kinded to a seat takes the seat choice (the generic seat, not its old kind's); the plant re-kinded to a computer takes the computer choice, which names Haworth: not in this library, so \"box\" and listed.",
+      "model": "office",
+      "library": ["generic"],
+      "choices": { "kinds": { "seat": "mfeedfacecafe", "computer": "mba9876543210" } },
+      "now": { "L1-computer-001": { "kind": "seat" }, "L1-plant-001": { "kind": "computer" } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "mfeedfacecafe",
+          "L1-seat-002": "mfeedfacecafe",
+          "L1-seat-003": "mfeedfacecafe",
+          "L1-seat-004": "mfeedfacecafe",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "mfeedfacecafe",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "mfeedfacecafe",
+          "added-1": "mfeedfacecafe"
+        },
+        "gone": ["mba9876543210"]
+      }
+    },
+    {
+      "name": "removed-and-unknown-pieces-have-no-model",
+      "why": "R4: seat-001 and the sofa are deleted: no entry in `models`, whatever the record says about them; a choice for an id that is no piece is ignored. The other two Mollie boxes and the tables take the library's.",
+      "model": "office",
+      "library": ["mollie", "table"],
+      "choices": { "pieces": { "L1-seat-001": "m0123456789ab", "L9-ghost-001": "m0123456789ab", "L1-sofa-001": "m00000000c0de" } },
+      "removed": ["L1-seat-001", "L1-sofa-001"],
+      "expect": {
+        "models": {
+          "L1-seat-002": "m0123456789ab",
+          "L1-seat-003": "box",
+          "L1-seat-004": "m0123456789ab",
+          "L1-table-001": "m00000000c0de",
+          "L1-table-002": "m00000000c0de",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L2-seat-001": "box",
+          "added-1": "box"
+        },
+        "gone": []
+      }
+    },
+    {
+      "name": "added-box-takes-a-piece-choice",
+      "why": "R2, R1 (1): an added box has no family level but a piece choice reaches it (FV-2.5: \"piece id: a model piece or an added box\").",
+      "model": "office",
+      "library": ["mollie"],
+      "choices": { "pieces": { "added-1": "m0123456789ab" } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "m0123456789ab",
+          "L1-seat-002": "m0123456789ab",
+          "L1-seat-003": "box",
+          "L1-seat-004": "m0123456789ab",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "box",
+          "added-1": "m0123456789ab"
+        },
+        "gone": []
+      }
+    },
+    {
+      "name": "frame-insertion-origin",
+      "why": "R5: origin \"insertion\": the model stands on the INSERT's point (11.5, -1.7) with its turn -89.653 taken into [0, 360) = 270.347; both tables are INSERTs mirrored in y (flip \"y\"): my = -1. table-002: (15.6, -1.6), 45.347.",
+      "model": "office",
+      "library": ["table"],
+      "choices": {},
+      "expect": {
+        "models": {
+          "L1-seat-001": "box",
+          "L1-seat-002": "box",
+          "L1-seat-003": "box",
+          "L1-seat-004": "box",
+          "L1-table-001": "m00000000c0de",
+          "L1-table-002": "m00000000c0de",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "box",
+          "added-1": "box"
+        },
+        "gone": [],
+        "frames": {
+          "L1-table-001": { "at": [11.5, -1.7], "turn": 270.347, "mx": 1, "my": -1, "by": "insert" },
+          "L1-table-002": { "at": [15.6, -1.6], "turn": 45.347, "mx": 1, "my": -1, "by": "insert" }
+        }
+      }
+    },
+    {
+      "name": "frame-centre-origin-and-variants",
+      "why": "R5: origin \"centre\": the model stands on the box's drawn centre in the drawing frame: seat-003 (4, 1) + offset = (14, -4), turn 135 + 180 for the variant turned180 = 315; L2-seat-001 (2, 1) + offset = (12, -4), turn 0, variant mirrorX: mx = -1.",
+      "model": "office",
+      "library": ["haworth"],
+      "choices": {},
+      "expect": {
+        "models": {
+          "L1-seat-001": "box",
+          "L1-seat-002": "box",
+          "L1-seat-003": "mba9876543210",
+          "L1-seat-004": "box",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "mba9876543210",
+          "added-1": "box"
+        },
+        "gone": [],
+        "frames": { "L1-seat-003": { "at": [14, -4], "turn": 315, "mx": 1, "my": 1, "by": "insert" }, "L2-seat-001": { "at": [12, -4], "turn": 0, "mx": -1, "my": 1, "by": "insert" } }
+      }
+    },
+    {
+      "name": "frame-turn-wraps-and-variants",
+      "why": "R5: insertion origin. seat-001 and -002: turn 153.398, variant mirrorY: my = -1. seat-004: turn -60.365 gains 360 = 299.635, no variant: mx = my = 1.",
+      "model": "office",
+      "library": ["mollie"],
+      "choices": {},
+      "expect": {
+        "models": {
+          "L1-seat-001": "m0123456789ab",
+          "L1-seat-002": "m0123456789ab",
+          "L1-seat-003": "box",
+          "L1-seat-004": "m0123456789ab",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "box",
+          "added-1": "box"
+        },
+        "gone": [],
+        "frames": {
+          "L1-seat-001": { "at": [12.1, -3.8], "turn": 153.398, "mx": 1, "my": -1, "by": "insert" },
+          "L1-seat-002": { "at": [13.1, -3.9], "turn": 153.398, "mx": 1, "my": -1, "by": "insert" },
+          "L1-seat-004": { "at": [15.2, -4.1], "turn": 299.635, "mx": 1, "my": 1, "by": "insert" }
+        }
+      }
+    },
+    {
+      "name": "frame-staff-flip",
+      "why": "R5: the staff flip is one more y -> -y against the automatic rule. seat-001 (variant mirrorY, my = -1) flipped again: my = 1. seat-004 (no variant) flipped: my = -1. seat-002 not flipped: my = -1, as without a record.",
+      "model": "office",
+      "library": ["mollie"],
+      "choices": { "flips": { "L1-seat-001": true, "L1-seat-004": true } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "m0123456789ab",
+          "L1-seat-002": "m0123456789ab",
+          "L1-seat-003": "box",
+          "L1-seat-004": "m0123456789ab",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "box",
+          "added-1": "box"
+        },
+        "gone": [],
+        "frames": {
+          "L1-seat-001": { "at": [12.1, -3.8], "turn": 153.398, "mx": 1, "my": 1, "by": "insert" },
+          "L1-seat-002": { "at": [13.1, -3.9], "turn": 153.398, "mx": 1, "my": -1, "by": "insert" },
+          "L1-seat-004": { "at": [15.2, -4.1], "turn": 299.635, "mx": 1, "my": -1, "by": "insert" }
+        }
+      }
+    },
+    {
+      "name": "frame-no-placement-placed-by-the-box",
+      "why": "R5: no placement (the sofa is a loose-line piece, the other box was added by hand): the model stands on its box. sofa: centre (5, 5) + offset = (15, 0), its turn 90, flipped by staff: my = -1, by \"box\". added-1: (17, 2), turn 0.",
+      "model": "office",
+      "library": ["generic"],
+      "choices": { "pieces": { "L1-sofa-001": "mfeedfacecafe", "added-1": "mfeedfacecafe" }, "flips": { "L1-sofa-001": true } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "box",
+          "L1-seat-002": "box",
+          "L1-seat-003": "box",
+          "L1-seat-004": "box",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "mfeedfacecafe",
+          "L2-seat-001": "box",
+          "added-1": "mfeedfacecafe"
+        },
+        "gone": [],
+        "frames": { "L1-sofa-001": { "at": [15, 0], "turn": 90, "mx": 1, "my": -1, "by": "box" }, "added-1": { "at": [17, 2], "turn": 0, "mx": 1, "my": 1, "by": "box" } }
+      }
+    },
+    {
+      "name": "frame-moved-box-carries-its-model",
+      "why": "R6: the box moved by (+2, -1) from (2, 1) to (4, 0): the model moves with it: the INSERT point (12.1, -3.8) becomes (14.1, -4.8); the turn 153.398 and the mirror are unchanged.",
+      "model": "office",
+      "library": ["mollie"],
+      "choices": {},
+      "now": { "L1-seat-001": { "x": 4, "y": 0 } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "m0123456789ab",
+          "L1-seat-002": "m0123456789ab",
+          "L1-seat-003": "box",
+          "L1-seat-004": "m0123456789ab",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "box",
+          "added-1": "box"
+        },
+        "gone": [],
+        "frames": { "L1-seat-001": { "at": [14.1, -4.8], "turn": 153.398, "mx": 1, "my": -1, "by": "insert" } }
+      }
+    },
+    {
+      "name": "frame-turned-box-carries-its-model",
+      "why": "R6: the box turned from 30 to 120 (delta 90) about its centre D = (12, -4): the INSERT point (12.1, -3.8) is (0.1, 0.2) from it, turned by 90 that is (-0.2, 0.1): the model stands at (11.8, -3.9); its turn is 153.398 + 90 = 243.398.",
+      "model": "office",
+      "library": ["mollie"],
+      "choices": {},
+      "now": { "L1-seat-001": { "rot": 120 } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "m0123456789ab",
+          "L1-seat-002": "m0123456789ab",
+          "L1-seat-003": "box",
+          "L1-seat-004": "m0123456789ab",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "box",
+          "added-1": "box"
+        },
+        "gone": [],
+        "frames": { "L1-seat-001": { "at": [11.8, -3.9], "turn": 243.398, "mx": 1, "my": -1, "by": "insert" } }
+      }
+    },
+    {
+      "name": "frame-moved-box-without-placement",
+      "why": "R5, R6: no placement: the model is on its box, so it is on the box where it stands now: (6, 4.5) + offset = (16, -0.5), turn 90 (the box's turn did not change).",
+      "model": "office",
+      "library": ["generic"],
+      "choices": { "pieces": { "L1-sofa-001": "mfeedfacecafe" } },
+      "now": { "L1-sofa-001": { "x": 6, "y": 4.5 } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "box",
+          "L1-seat-002": "box",
+          "L1-seat-003": "box",
+          "L1-seat-004": "box",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "mfeedfacecafe",
+          "L2-seat-001": "box",
+          "added-1": "box"
+        },
+        "gone": [],
+        "frames": { "L1-sofa-001": { "at": [16, -0.5], "turn": 90, "mx": 1, "my": 1, "by": "box" } }
+      }
+    },
+    {
+      "name": "frame-turned-box-centre-origin",
+      "why": "R6: origin \"centre\": the model's point is the box's drawn centre, so turning the box about its centre leaves it at (14, -4); the turn is 315 + 90 = 405 = 45.",
+      "model": "office",
+      "library": ["haworth"],
+      "choices": {},
+      "now": { "L1-seat-003": { "rot": 225 } },
+      "expect": {
+        "models": {
+          "L1-seat-001": "box",
+          "L1-seat-002": "box",
+          "L1-seat-003": "mba9876543210",
+          "L1-seat-004": "box",
+          "L1-table-001": "box",
+          "L1-table-002": "box",
+          "L1-computer-001": "box",
+          "L1-plant-001": "box",
+          "L1-sofa-001": "box",
+          "L2-seat-001": "mba9876543210",
+          "added-1": "box"
+        },
+        "gone": [],
+        "frames": { "L1-seat-003": { "at": [14, -4], "turn": 45, "mx": 1, "my": 1, "by": "insert" } }
+      }
+    }
+  ]
+}

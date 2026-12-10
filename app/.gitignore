@@ -35,3 +35,14 @@ data/projects/*/sources/
 data/projects/*/builds/
 data/.uploads/
 data/.staging/
+
+# The first-version-rest batch (docs/fv/FV-DESIGN.md FV-9.1, FV-2.2; scaffold part FV0b, 10 Dec 2026)
+# test files the generators in tools/fv/ make at test time: the generators are committed, their outputs never. fixtures/fv/made/
+# is where `--out fixtures/fv/made` puts them (the tests use a temp folder); the patterns catch a stray copy anywhere under
+# fixtures/fv/. Not the real files in PROJECT (Chair.glb, furniture_test/): those are the project root's, not this folder's.
+fixtures/fv/made/
+fixtures/fv/**/*.glb
+fixtures/fv/**/*.fbx
+fixtures/fv/**/*.pdf
+# the company library's blobs (content-addressed by sha1, no extension; the index file stays trackable)
+data/library/blobs/
