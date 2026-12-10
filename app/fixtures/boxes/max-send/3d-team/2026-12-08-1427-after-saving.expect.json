@@ -1,0 +1,4 @@
+{
+  "about": "The 3D team's first real run of Send to walkthrough in 3ds Max 2025 (8 Dec 2026), on bank-sampeng v2. The counts are what the reader read; they match the raw numbers of the file box by box (each changed row against its build mark): on Level 2, computers 005-008 and seats 008 and 013 moved, sofas 001 and 002 turned 30 and 40 degrees, table 001 moved 0.57 m and turned 90 degrees, seat 018 deleted, phone 005 (on table 001) kept where it stands.",
+  "counts": {"moved": 7, "turned": 3, "resized": 0, "deleted": 1, "added": 0, "copies": 0, "otherFloor": 0, "conflicts": 0, "kept": 0, "follows": 1, "notApplied": 0, "heights": 0}
+}

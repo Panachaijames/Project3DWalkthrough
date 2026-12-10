@@ -23,7 +23,8 @@ write this.
    show: six boxes moved, two sofas turned 30 and 40 degrees, one table moved and turned 90 degrees, one chair
    deleted, and the phone on the moved table kept where it stands. Still untried in 3ds Max: copies, new boxes,
    resizing (Modify panel and the Scale tool), a box moved to the other floor, reopening the scene, "Furniture
-   boxes only". Step BEM: make these two files permanent tests once the owner confirms the list of changes.
+   boxes only". **10 Dec:** the two files are permanent tests (`fixtures/boxes/max-send/3d-team/`, BEA-18 passes,
+   also under `WT_INTEGRATION=1`); the rest of the team's list is still wanted.
 3. **Then build the rest of the first working version in this order, most useful and most certain first:**
    1. real furniture models in place of the boxes, with the company library (the nine models the team sent are on disk);
    2. a colour per kind of structure, saved views and presentation mode (small, and seen at once);
