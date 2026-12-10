@@ -22,6 +22,11 @@ UPLOAD_OPERATION_IDS = {'createProject', 'listOffices', 'createUpload', 'getUplo
 DELETE_OPERATION_IDS = {'deleteProject', 'deleteVersion'}
 # Box editing and the 3ds Max round trip (docs/boxes/BE-DESIGN.md BE-6, BE-7.2; the scaffold BE0, 24 Nov 2026; additive)
 BOX_EDIT_OPERATION_IDS = {'readMaxSend'}
+# The rest of the first working version (docs/fv/FV-DESIGN.md FV-8; the scaffold FV0, 10 Dec 2026; additive): the company
+# furniture library's ten and the two version answers (placements, finish surfaces); 501 until step FV3
+FV_OPERATION_IDS = {'listLibrary', 'putLibraryBlob', 'getLibraryBlob', 'createLibraryModel', 'putLibraryModel',
+                    'deleteLibraryModel', 'createLibraryMaterial', 'putLibraryMaterial', 'deleteLibraryMaterial',
+                    'putNameRules', 'getPlacements', 'getFinishSurfaces'}
 
 
 def test_openapi_json_is_byte_identical() -> None:
@@ -41,9 +46,11 @@ def test_operation_ids_and_texts() -> None:
     assert len(UPLOAD_OPERATION_IDS) == 24 and not OPERATION_IDS & UPLOAD_OPERATION_IDS
     assert not DELETE_OPERATION_IDS & (OPERATION_IDS | UPLOAD_OPERATION_IDS)
     assert not BOX_EDIT_OPERATION_IDS & (OPERATION_IDS | UPLOAD_OPERATION_IDS | DELETE_OPERATION_IDS)
+    assert len(FV_OPERATION_IDS) == 12
+    assert not FV_OPERATION_IDS & (OPERATION_IDS | UPLOAD_OPERATION_IDS | DELETE_OPERATION_IDS | BOX_EDIT_OPERATION_IDS)
     assert {op['operationId'] for op in ops} == (OPERATION_IDS | UPLOAD_OPERATION_IDS | DELETE_OPERATION_IDS
-                                                 | BOX_EDIT_OPERATION_IDS)
-    assert len(ops) == 40
+                                                 | BOX_EDIT_OPERATION_IDS | FV_OPERATION_IDS)
+    assert len(ops) == 52
     for op in ops:
         ok = [s for s in op['responses'] if s.startswith('2')]          # 200, or 201 / 202 / 204 (U-13.1)
         assert len(ok) == 1, op['operationId']

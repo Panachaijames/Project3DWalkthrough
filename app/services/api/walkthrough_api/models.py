@@ -16,6 +16,15 @@ readMaxSend's `MaxSendRequest`, `MaxSendAnswer` and its parts. Every optional me
 None (`exclude_if`, as `NotCarriedBox.new_id`; `PieceEdit.removed` too), and the five new keys of `HeightOverrides` when
 they are empty, so no answer carries a null or an empty key it did not carry before. The docstrings and descriptions of
 the models that existed before stay as they were: they are the OpenAPI document's texts, which may only grow.
+
+Step FV (the rest of the first working version, 10 Dec 2026; docs/fv/FV-DESIGN.md FV-8, docs/contract-issues/FV0.md),
+additive and authorised by the main session: the record's six new members (`ModelChoices`, `Looks`, `Finishes` with
+`RoomFinish` and `FaceFinish`, `LightSetting`, `LightKindEdit`, `SavedView`) on `HeightOverrides` (the version detail's
+overrides and the saved-heights answer; left out when empty, as step BE) and on `HeightsUpdate` (None = keep); the company
+library's models (`LibraryModel` ... `LibraryIndex`, the bodies and answers of the ten library routes) and the two version
+answers `Placements` and `FinishSurfaces`. All extra='forbid', numbers strict, every optional member left out of an answer
+when None. The text of `PiecePlace.rot` still says [0, 180): a description is an OpenAPI text, which may not change
+(docs/contract-issues/FV0.md section 4); since 8 Dec 2026 (WO-4) the turn is kept in [0, 360), as contracts.ts says.
 """
 from __future__ import annotations
 
@@ -219,6 +228,113 @@ class MaxScene(ApiModel):
     keys: dict[str, str] = Field(description="Each of the scene's keys -> the added box's id it became.")
 
 
+Vec2 = tuple[StrictFloat, StrictFloat]
+Vec3 = tuple[StrictFloat, StrictFloat, StrictFloat]
+
+
+class ModelChoices(ApiModel):
+    """Which model a furniture box shows instead of its coloured box (step FV, docs/fv/FV-DESIGN.md FV-2.5). A value is a
+    library model's key ('m' + 12 hex) or 'box'. Resolution for a box, the first that applies: its own choice; its family's
+    (this version); the library model whose families hold its family; its kind's; the box. Each map is left out when empty."""
+
+    model_config = ConfigDict(extra='forbid')
+    pieces: dict[str, str] | None = Field(default=None, exclude_if=_empty,
+                                          description="Piece id (a model piece or an added box) -> model key or 'box'.")
+    families: dict[str, str] | None = Field(default=None, exclude_if=_empty,
+                                            description="Family form -> model key or 'box' (this version's choice).")
+    kinds: dict[str, str] | None = Field(default=None, exclude_if=_empty,
+                                         description="Effective kind key -> model key or 'box'.")
+    flips: dict[str, Literal[True]] | None = Field(default=None, exclude_if=_empty,
+                                                   description="Piece id -> true: its model is mirrored against the "
+                                                               'automatic rule (y -> -y in the block\'s frame).')
+
+
+class Looks(ApiModel):
+    """A colour per kind of structure (step FV, FV-4): walls = wall, sill, parapet, low, builtin; glass = glass, pane;
+    columns = column, post, mullion; lintels = lintel; slabs = slab, deck; railings = railing, balustrade; stairs = step,
+    tread, landing. '#rrggbb', lower case, never the selection colour #ff2bd6; a group left out keeps the drawing's colour."""
+
+    model_config = ConfigDict(extra='forbid')
+    walls: str | None = Field(default=None, exclude_if=_none)
+    glass: str | None = Field(default=None, exclude_if=_none)
+    columns: str | None = Field(default=None, exclude_if=_none)
+    lintels: str | None = Field(default=None, exclude_if=_none)
+    slabs: str | None = Field(default=None, exclude_if=_none)
+    railings: str | None = Field(default=None, exclude_if=_none)
+    stairs: str | None = Field(default=None, exclude_if=_none)
+
+
+class RoomFinish(ApiModel):
+    """A room's own finishes (step FV, FV-3.4), found again in a new version by `at`: a point inside the room, drawing
+    frame, to the mm. A finish is a key of the library's materials; a member left out is "as its name says"."""
+
+    model_config = ConfigDict(extra='forbid')
+    floor: str = Field(description='A floor key.')
+    at: Vec2 = Field(description='A point inside the room, drawing frame (metres, to the mm).')
+    floor_finish: str | None = Field(default=None, exclude_if=_none, description="The floor's finish (a material key).")
+    wall_finish: str | None = Field(default=None, exclude_if=_none, description="The walls' finish (a material key).")
+    ceiling_finish: str | None = Field(default=None, exclude_if=_none, description="The ceiling's finish (a material key).")
+
+
+class FaceFinish(ApiModel):
+    """A feature wall (step FV, FV-3.4): one wall face of a room, matched to the face within 5 cm whose normal is within 5
+    degrees."""
+
+    model_config = ConfigDict(extra='forbid')
+    floor: str = Field(description='A floor key.')
+    at: Vec2 = Field(description="The face's middle 3 mm into the room, drawing frame.")
+    n: Vec2 = Field(description="The face's inward normal, to 0.001.")
+    finish: str = Field(description='A material key.')
+
+
+class Finishes(ApiModel):
+    """Finishes per room (step FV, FV-3.4): on, with the rooms' and faces' own choices (at most 500 rooms, 1,000 faces)."""
+
+    model_config = ConfigDict(extra='forbid')
+    on: Literal[True]
+    rooms: list[RoomFinish] | None = Field(default=None, exclude_if=_empty, description='Rooms with a choice of their own.')
+    faces: list[FaceFinish] | None = Field(default=None, exclude_if=_empty, description='Feature walls.')
+
+
+class LightSetting(ApiModel):
+    """The light (step FV, FV-3.4, FV-3.6): mode day or night, north 0 - 359.99, hour 6 - 18 in quarters, the sun-shadows tick."""
+
+    model_config = ConfigDict(extra='forbid')
+    mode: Literal['day', 'night']
+    north: StrictFloat = Field(description="The compass bearing of the drawing's up, degrees, 0 - 359.99.")
+    hour: StrictFloat = Field(description='The hour of the day, 6 - 18 in quarters (Daylight only).')
+    shadows: Literal[True] | None = Field(default=None, exclude_if=_none, description='The sun-shadows tick; absent: off.')
+
+
+class LightKindEdit(ApiModel):
+    """Staff's edit of one light-fitting kind (step FV, FV-3.4)."""
+
+    model_config = ConfigDict(extra='forbid')
+    label: str | None = Field(default=None, exclude_if=_none, description='1 - 40 characters.')
+    colour: str | None = Field(default=None, exclude_if=_none, description='#rrggbb.')
+    z: StrictFloat | None = Field(default=None, exclude_if=_none,
+                                  description='mm: hanging below the ceiling, or above the floor for a wall light.')
+    model: str | None = Field(default=None, exclude_if=_none, description="A library model's key.")
+
+
+class SavedView(ApiModel):
+    """A saved view (step FV, FV-5): the Camera tool's settings; at most 50, in tour order."""
+
+    model_config = ConfigDict(extra='forbid')
+    id: str = Field(description="'v<n>'.")
+    name: str = Field(description='1 - 60 characters (untrusted text).')
+    mode: Literal['orbit', 'walk', 'ghost']
+    floor: str = Field(description='The floor walked or looked at (a floor key).')
+    floors: str = Field(description="Which floors showed: 'all' or a floor key.")
+    at: Vec3 = Field(description='The eye: x, y in the drawing frame, z above the view\'s floor level (metres).')
+    yaw: StrictFloat
+    pitch: StrictFloat
+    target: Vec3 | None = Field(default=None, exclude_if=_none, description='The Orbit point, drawing frame.')
+    lens: StrictFloat = Field(description='mm.')
+    eye: StrictFloat | None = Field(default=None, exclude_if=_none, description='The eye height in Walk, metres.')
+    straight: Literal[True] | None = Field(default=None, exclude_if=_none, description='The straight-verticals tick.')
+
+
 class HeightOverrides(ApiModel):
     heights: dict[str, int] = Field(description="Furniture kind -> whole mm (10 - 5000), only kinds whose height differs from the model's.")
     piece_edits: dict[str, PieceEdit] = Field(default_factory=dict, description='Furniture piece id -> its edit; today '
@@ -239,6 +355,22 @@ class HeightOverrides(ApiModel):
     max_scenes: dict[str, MaxScene] = Field(default_factory=dict, exclude_if=_empty,
                                             description="Step BE: scene key -> what that 3ds Max scene held when its Send "
                                                         'was applied. Absent when none.')
+    # step FV (FV-2.5, FV-3.4, FV-4, FV-5): left out of the answer when empty or off
+    model_choices: ModelChoices | None = Field(default=None, exclude_if=_none,
+                                               description='Step FV: which library model each furniture box shows. Absent '
+                                                           'when none is chosen.')
+    looks: Looks | None = Field(default=None, exclude_if=_none,
+                                description="Step FV: a colour per kind of structure. Absent: the drawing's own colours.")
+    finishes: Finishes | None = Field(default=None, exclude_if=_none,
+                                      description="Step FV: finishes per room are on, with the rooms' and faces' own "
+                                                  'choices. Absent: off.')
+    light: LightSetting | None = Field(default=None, exclude_if=_none,
+                                       description='Step FV: the light (day or night, north, hour, shadows). Absent: as built.')
+    light_kind_edits: dict[str, LightKindEdit] = Field(default_factory=dict, exclude_if=_empty,
+                                                       description='Step FV: light-fitting kind -> its label, colour, '
+                                                                   'hanging height and model. Absent when none.')
+    views: list[SavedView] = Field(default_factory=list, exclude_if=_empty,
+                                   description='Step FV: the saved views, in tour order. Absent when none.')
     revision: int = Field(description='+1 per save; 0 when nothing was ever saved.')
     updated_at: str | None = Field(description='ISO 8601 UTC of the last save, or null.')
 
@@ -323,6 +455,21 @@ class HeightsUpdate(ApiModel):
     max_scenes: dict[str, MaxScene] | None = Field(default=None, description='Step BE: the applied 3ds Max scenes; '
                                                                              'replaces the saved ones when sent; left out, '
                                                                              'they stay.')
+    # step FV: None (left out) keeps what is saved; a value replaces it (an empty one: none / off)
+    model_choices: ModelChoices | None = Field(default=None, description='Step FV: which library model each furniture box '
+                                                                         'shows; replaces the saved choices when sent; left '
+                                                                         'out, they stay.')
+    looks: Looks | None = Field(default=None, description='Step FV: a colour per kind of structure; replaces the saved ones '
+                                                          'when sent; left out, they stay.')
+    finishes: Finishes | None = Field(default=None, description='Step FV: finishes per room; replaces the saved ones when '
+                                                                'sent; left out, they stay.')
+    light: LightSetting | None = Field(default=None, description='Step FV: the light; replaces the saved one when sent; '
+                                                                 'left out, it stays.')
+    light_kind_edits: dict[str, LightKindEdit] | None = Field(default=None, description='Step FV: light-fitting kind -> its '
+                                                                                        'edit; replaces the saved ones when '
+                                                                                        'sent; left out, they stay.')
+    views: list[SavedView] | None = Field(default=None, description='Step FV: the saved views, in tour order; replaces the '
+                                                                    'saved list when sent; left out, it stays.')
 
 
 class MaxSendRequest(ApiModel):
@@ -427,6 +574,246 @@ class MaxSendAnswer(ApiModel):
     heights: list[MaxSendHeight]
     notes: list[str]
     proposed: MaxSendProposed
+
+
+# ============================================================================================ step FV: the library
+# docs/fv/FV-DESIGN.md FV-2.2 (the library), FV-2.7 (routes), FV-3.1 / FV-3.8 (finishes). One library for every project and
+# office; `index.json` and content-addressed blobs. Texts (names, families, notes, review notes) are untrusted: DOM text only.
+
+class LibraryOriginal(ApiModel):
+    """The model file as the 3D team sent it: kept for 3ds Max, never served to a browser."""
+
+    model_config = ConfigDict(extra='forbid')
+    sha1: str = Field(description='40 hex.')
+    bytes: StrictInt
+    format: Literal['glb', 'fbx']
+    name: str = Field(description="The file's own name (untrusted).")
+    triangles: StrictInt
+
+
+class LibraryCopy(ApiModel):
+    """A served copy: a plain GLB at /api/library/blobs/<sha1>, slimmed to the kind's budget."""
+
+    model_config = ConfigDict(extra='forbid')
+    sha1: str = Field(description='40 hex.')
+    bytes: StrictInt
+    triangles: StrictInt
+    budget: StrictInt = Field(description="The triangle number it was slimmed to (the kind's, or 1.5, 2 or 3 times it).")
+
+
+class LibraryCopies(ApiModel):
+    model_config = ConfigDict(extra='forbid')
+    piece: LibraryCopy = Field(description='The copy every piece uses (Orbit).')
+    close: LibraryCopy = Field(description='The close-up copy at twice the detail (Walk and Ghost within 2 m).')
+
+
+class LibraryCheck(ApiModel):
+    """One copy checked against the original (FV-2.3 step 6)."""
+
+    model_config = ConfigDict(extra='forbid')
+    gap_mm: StrictFloat = Field(description='The 99.5th percentile surface distance, mm.')
+    size_pct: StrictFloat = Field(description='The largest bounding-side difference, per cent.')
+    area_pct: StrictFloat = Field(description='The surface-area difference, per cent.')
+    factor: StrictFloat = Field(description='1, 1.5, 2 or 3 times the kind\'s number: what the copy needed to pass.')
+
+
+class LibraryChecks(ApiModel):
+    model_config = ConfigDict(extra='forbid')
+    piece: LibraryCheck
+    close: LibraryCheck
+
+
+class LibraryModel(ApiModel):
+    """One library model (FV-2.2): `key` is 'm' + the first 12 hex of the original's sha1."""
+
+    model_config = ConfigDict(extra='forbid')
+    key: str
+    name: str = Field(description='1 - 60 characters (untrusted text).')
+    kind: str = Field(description="A built-in kind key: its triangle budget.")
+    families: list[str] = Field(description='CAD family names as drawings write them; a family belongs to at most one model.')
+    origin: Literal['insertion', 'centre'] = Field(description="'insertion': the file's origin is the block's insertion "
+                                                               "point; 'centre': exported in place, centred on import.")
+    size: tuple[StrictFloat, StrictFloat, StrictFloat] = Field(description='[w, h, d] mm after the import\'s frame.')
+    original: LibraryOriginal
+    copies: LibraryCopies
+    check: LibraryChecks
+    notes: list[str] = Field(description='Plain sentences the import wrote (untrusted).')
+    review: Literal['new', 'ok', 'flagged'] = Field(description="'new': not looked at yet.")
+    review_note: str | None = Field(default=None, exclude_if=_none, description='The sentence of a "Flag for the 3D team".')
+    reviewed_at: str | None = Field(default=None, exclude_if=_none, description='ISO 8601 UTC.')
+    added: str = Field(description='ISO 8601 UTC.')
+    updated: str = Field(description='ISO 8601 UTC.')
+
+
+class LibraryModelCreate(ApiModel):
+    """createLibraryModel's body: what the browser's import made (the API re-checks what is cheap, not the geometry); the
+    key, the review state and the dates are the server's. The blobs are put first (putLibraryBlob)."""
+
+    model_config = ConfigDict(extra='forbid')
+    name: str = Field(description='1 - 60 characters.')
+    kind: str
+    families: list[str]
+    origin: Literal['insertion', 'centre']
+    size: tuple[StrictFloat, StrictFloat, StrictFloat]
+    original: LibraryOriginal
+    copies: LibraryCopies
+    check: LibraryChecks
+    notes: list[str] = Field(default_factory=list)
+
+
+class LibraryModelUpdate(ApiModel):
+    """putLibraryModel's body: each member None (left out) keeps what is saved; a value replaces it."""
+
+    model_config = ConfigDict(extra='forbid')
+    name: str | None = None
+    kind: str | None = None
+    families: list[str] | None = None
+    review: Literal['new', 'ok', 'flagged'] | None = None
+    review_note: str | None = Field(default=None, description="'' takes the note away.")
+
+
+class LibraryTexture(ApiModel):
+    """A finish's photo texture (FV-3.1): a JPEG or PNG blob of at most 2 MiB, at most 1,024 px on its long side, at its real
+    size in metres."""
+
+    model_config = ConfigDict(extra='forbid')
+    sha1: str = Field(description='40 hex.')
+    bytes: StrictInt
+    media_type: Literal['image/jpeg', 'image/png']
+    width: StrictFloat = Field(description='Its real width, metres.')
+    height: StrictFloat = Field(description='Its real height, metres.')
+
+
+class LibraryMaterial(ApiModel):
+    """One finish: a name, a colour, a roughness and optionally a texture."""
+
+    model_config = ConfigDict(extra='forbid')
+    key: str
+    name: str = Field(description='1 - 60 characters (untrusted text).')
+    colour: str = Field(description='#rrggbb.')
+    roughness: StrictFloat = Field(description='0 - 1.')
+    texture: LibraryTexture | None = Field(default=None, exclude_if=_none, description='Absent: a plain colour.')
+    added: str
+    updated: str
+
+
+class LibraryMaterialBody(ApiModel):
+    """createLibraryMaterial's body, and putLibraryMaterial's (which replaces the whole finish)."""
+
+    model_config = ConfigDict(extra='forbid')
+    name: str
+    colour: str
+    roughness: StrictFloat
+    texture: LibraryTexture | None = Field(default=None, exclude_if=_none)
+
+
+class NameRule(ApiModel):
+    """A room-name rule (FV-3.1): a row of words -> floor, walls and ceiling finishes (material keys). The last rule, with no
+    words, is the default."""
+
+    model_config = ConfigDict(extra='forbid')
+    words: list[str]
+    floor: str | None = Field(default=None, exclude_if=_none)
+    walls: str | None = Field(default=None, exclude_if=_none)
+    ceiling: str | None = Field(default=None, exclude_if=_none)
+
+
+class NameRulesBody(ApiModel):
+    model_config = ConfigDict(extra='forbid')
+    rules: list[NameRule]
+
+
+class KnownFamily(ApiModel):
+    """A furniture family of some project's latest version, for the import's family proposal (computed on request)."""
+
+    family: str = Field(description='As the drawing writes it (untrusted).')
+    kind: str
+    count: int
+
+
+class LibraryIndex(ApiModel):
+    """listLibrary's answer: the library as saved, or the built-in defaults (revision 0, updatedAt null) when no index file
+    exists yet; nothing is written by a read."""
+
+    format: Literal['walkthrough-library/1']
+    revision: int = Field(description='+1 per save; 0 when nothing was ever saved.')
+    updated_at: str | None
+    models: list[LibraryModel]
+    materials: list[LibraryMaterial]
+    name_rules: list[NameRule]
+    known_families: list[KnownFamily]
+
+
+class LibraryModelAnswer(ApiModel):
+    """What createLibraryModel and putLibraryModel answer: the model as saved and the library's new revision (the next
+    write's If-Match)."""
+
+    revision: int
+    model: LibraryModel
+
+
+class LibraryMaterialAnswer(ApiModel):
+    revision: int
+    material: LibraryMaterial
+
+
+class LibraryRevision(ApiModel):
+    """What deleteLibraryModel, deleteLibraryMaterial and putNameRules answer: the library's new revision."""
+
+    revision: int
+
+
+class LibraryBlobAnswer(ApiModel):
+    sha1: str
+    bytes: int
+    created: bool = Field(description='false when the blob was already stored (the same bytes, put again).')
+
+
+# ===================================================================================== step FV: version answers
+class Placement(ApiModel):
+    """Where a furniture box's block stood in the drawing (FV-2.4, FV-2.7): drawing frame."""
+
+    x: float = Field(description="The INSERT's insertion point, metres.")
+    y: float
+    turn: float = Field(description="The INSERT's turn, degrees.")
+    flip: Literal['x', 'y'] | None = Field(default=None, exclude_if=_none,
+                                           description="The mirrored sign of the INSERT's scale (sx or sy negative).")
+    variant: Literal['mirrorX', 'mirrorY', 'turned180'] | None = Field(
+        default=None, exclude_if=_none, description="The block variant's mirror against the family's first piece, or 'turned180'.")
+
+
+class Placements(ApiModel):
+    """getPlacements' answer (format model-placements/1): by piece id; pieces without an INSERT are left out."""
+
+    format: Literal['model-placements/1']
+    pieces: dict[str, Placement]
+
+
+class FinishFace(ApiModel):
+    at: tuple[float, float] = Field(description="The face's middle 3 mm into the room, drawing frame.")
+    n: tuple[float, float] = Field(description='Its inward normal.')
+    a: tuple[float, float] = Field(description='The face line\'s ends, model frame.')
+    b: tuple[float, float]
+    pieces: list[tuple[float, float, float, float]] = Field(description='[s0, s1, z0, z1]: metres along a -> b, heights above the floor.')
+
+
+class FinishRoom(ApiModel):
+    id: str
+    floor: str
+    name: str = Field(description="The room's name ('' when none; untrusted).")
+    at: tuple[float, float] = Field(description='A point inside the room, drawing frame, to the mm.')
+    o: list[tuple[float, float]] = Field(description="The room's outline, model frame.")
+    h: list[list[tuple[float, float]]] = Field(description='Holes, model frame.')
+    ceiling_z: float | None = Field(description='The ceiling underside above the floor level, metres; null: no ceiling.')
+    faces: list[FinishFace]
+
+
+class FinishSurfaces(ApiModel):
+    """getFinishSurfaces' answer (format finish-surfaces/1): the floors, ceilings and wall faces finishes apply to, computed
+    once per model by the API (FV-3.3)."""
+
+    format: Literal['finish-surfaces/1']
+    rooms: list[FinishRoom]
 
 
 class ErrorBody(ApiModel):

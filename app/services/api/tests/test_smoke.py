@@ -1,7 +1,7 @@
 """Scaffold smoke test: the stub app answers /api/health and its OpenAPI document has the 13 operationIds of DESIGN.md 10.2."""
 from fastapi.testclient import TestClient
 
-from test_openapi import BOX_EDIT_OPERATION_IDS, DELETE_OPERATION_IDS, UPLOAD_OPERATION_IDS
+from test_openapi import BOX_EDIT_OPERATION_IDS, DELETE_OPERATION_IDS, FV_OPERATION_IDS, UPLOAD_OPERATION_IDS
 from walkthrough_api.main import create_app
 
 OPERATION_IDS = {
@@ -23,8 +23,10 @@ def test_openapi_operation_ids() -> None:
     doc = create_app().openapi()
     ids = [op['operationId'] for path in doc['paths'].values() for op in path.values()]
     # + the upload milestone's 24 (U-15.1), the two deletes of 12 Nov 2026 (docs/contract-issues/DEL.md) and readMaxSend
-    # (box editing, docs/boxes/BE-DESIGN.md BE-7.2; the scaffold BE0, 24 Nov 2026)
-    assert sorted(ids) == sorted(OPERATION_IDS | UPLOAD_OPERATION_IDS | DELETE_OPERATION_IDS | BOX_EDIT_OPERATION_IDS)
+    # (box editing, docs/boxes/BE-DESIGN.md BE-7.2; the scaffold BE0, 24 Nov 2026), + the library's ten and the two version
+    # answers of the rest of the first working version (docs/fv/FV-DESIGN.md FV-8; the scaffold FV0, 10 Dec 2026)
+    assert sorted(ids) == sorted(OPERATION_IDS | UPLOAD_OPERATION_IDS | DELETE_OPERATION_IDS | BOX_EDIT_OPERATION_IDS
+                                 | FV_OPERATION_IDS)
     for path in doc['paths'].values():
         for op in path.values():
             assert op.get('summary') and op.get('description'), op['operationId']

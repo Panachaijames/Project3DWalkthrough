@@ -753,6 +753,18 @@
             "title": "Floors",
             "type": "array"
           },
+          "lights": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV (FV-3.7): how many light fittings the run read (the model's lights); absent when none were read.",
+            "title": "Lights"
+          },
           "presentation": {
             "additionalProperties": true,
             "title": "Presentation",
@@ -1022,7 +1034,8 @@
           "kind": {
             "enum": [
               "dwg",
-              "dxf"
+              "dxf",
+              "pdf"
             ],
             "title": "Kind",
             "type": "string"
@@ -1268,6 +1281,19 @@
           "liftShafts": {
             "title": "Liftshafts",
             "type": "boolean"
+          },
+          "lights": {
+            "anyOf": [
+              {
+                "const": "read",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV (FV-3.7): light fittings. 'read': read from the drawing's lighting layers and written to the model as lights and lightKinds. Missing or null: none are read, today's build byte for byte.",
+            "title": "Lights"
           },
           "objectClosures": {
             "title": "Objectclosures",
@@ -1539,6 +1565,327 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "FaceFinish": {
+        "additionalProperties": false,
+        "description": "A feature wall (step FV, FV-3.4): one wall face of a room, matched to the face within 5 cm whose normal is within 5\ndegrees.",
+        "properties": {
+          "at": {
+            "description": "The face's middle 3 mm into the room, drawing frame.",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "finish": {
+            "description": "A material key.",
+            "title": "Finish",
+            "type": "string"
+          },
+          "floor": {
+            "description": "A floor key.",
+            "title": "Floor",
+            "type": "string"
+          },
+          "n": {
+            "description": "The face's inward normal, to 0.001.",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "N",
+            "type": "array"
+          }
+        },
+        "required": [
+          "floor",
+          "at",
+          "n",
+          "finish"
+        ],
+        "title": "FaceFinish",
+        "type": "object"
+      },
+      "FinishFace": {
+        "properties": {
+          "a": {
+            "description": "The face line's ends, model frame.",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "A",
+            "type": "array"
+          },
+          "at": {
+            "description": "The face's middle 3 mm into the room, drawing frame.",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "b": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "B",
+            "type": "array"
+          },
+          "n": {
+            "description": "Its inward normal.",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "N",
+            "type": "array"
+          },
+          "pieces": {
+            "description": "[s0, s1, z0, z1]: metres along a -> b, heights above the floor.",
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Pieces",
+            "type": "array"
+          }
+        },
+        "required": [
+          "at",
+          "n",
+          "a",
+          "b",
+          "pieces"
+        ],
+        "title": "FinishFace",
+        "type": "object"
+      },
+      "FinishRoom": {
+        "properties": {
+          "at": {
+            "description": "A point inside the room, drawing frame, to the mm.",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "ceilingZ": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ceiling underside above the floor level, metres; null: no ceiling.",
+            "title": "Ceilingz"
+          },
+          "faces": {
+            "items": {
+              "$ref": "#/components/schemas/FinishFace"
+            },
+            "title": "Faces",
+            "type": "array"
+          },
+          "floor": {
+            "title": "Floor",
+            "type": "string"
+          },
+          "h": {
+            "description": "Holes, model frame.",
+            "items": {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "title": "H",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "description": "The room's name ('' when none; untrusted).",
+            "title": "Name",
+            "type": "string"
+          },
+          "o": {
+            "description": "The room's outline, model frame.",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "O",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "floor",
+          "name",
+          "at",
+          "o",
+          "h",
+          "ceilingZ",
+          "faces"
+        ],
+        "title": "FinishRoom",
+        "type": "object"
+      },
+      "FinishSurfaces": {
+        "description": "getFinishSurfaces' answer (format finish-surfaces/1): the floors, ceilings and wall faces finishes apply to, computed\nonce per model by the API (FV-3.3).",
+        "properties": {
+          "format": {
+            "const": "finish-surfaces/1",
+            "title": "Format",
+            "type": "string"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/FinishRoom"
+            },
+            "title": "Rooms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "format",
+          "rooms"
+        ],
+        "title": "FinishSurfaces",
+        "type": "object"
+      },
+      "Finishes": {
+        "additionalProperties": false,
+        "description": "Finishes per room (step FV, FV-3.4): on, with the rooms' and faces' own choices (at most 500 rooms, 1,000 faces).",
+        "properties": {
+          "faces": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FaceFinish"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Feature walls.",
+            "title": "Faces"
+          },
+          "on": {
+            "const": true,
+            "title": "On",
+            "type": "boolean"
+          },
+          "rooms": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RoomFinish"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rooms with a choice of their own.",
+            "title": "Rooms"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "Finishes",
         "type": "object"
       },
       "Fixes": {
@@ -2088,6 +2435,17 @@
             "title": "Addedkinds",
             "type": "array"
           },
+          "finishes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Finishes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV: finishes per room are on, with the rooms' and faces' own choices. Absent: off."
+          },
           "heights": {
             "additionalProperties": {
               "type": "integer"
@@ -2112,6 +2470,36 @@
             "title": "Lastadded",
             "type": "object"
           },
+          "light": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LightSetting"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV: the light (day or night, north, hour, shadows). Absent: as built."
+          },
+          "lightKindEdits": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LightKindEdit"
+            },
+            "description": "Step FV: light-fitting kind -> its label, colour, hanging height and model. Absent when none.",
+            "title": "Lightkindedits",
+            "type": "object"
+          },
+          "looks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Looks"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV: a colour per kind of structure. Absent: the drawing's own colours."
+          },
           "maxScenes": {
             "additionalProperties": {
               "$ref": "#/components/schemas/MaxScene"
@@ -2119,6 +2507,17 @@
             "description": "Step BE: scene key -> what that 3ds Max scene held when its Send was applied. Absent when none.",
             "title": "Maxscenes",
             "type": "object"
+          },
+          "modelChoices": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelChoices"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV: which library model each furniture box shows. Absent when none is chosen."
           },
           "pieceEdits": {
             "additionalProperties": {
@@ -2144,6 +2543,14 @@
             ],
             "description": "ISO 8601 UTC of the last save, or null.",
             "title": "Updatedat"
+          },
+          "views": {
+            "description": "Step FV: the saved views, in tour order. Absent when none.",
+            "items": {
+              "$ref": "#/components/schemas/SavedView"
+            },
+            "title": "Views",
+            "type": "array"
           }
         },
         "required": [
@@ -2186,6 +2593,17 @@
             "description": "Step BE: kinds the model does not have; replaces the saved ones when sent; left out, they stay.",
             "title": "Addedkinds"
           },
+          "finishes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Finishes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV: finishes per room; replaces the saved ones when sent; left out, they stay."
+          },
           "heights": {
             "additionalProperties": {
               "type": "integer"
@@ -2224,6 +2642,43 @@
             "description": "Step BE: the counter of added ids and custom kinds; the server keeps the maximum of the saved one, this one and every number in the record.",
             "title": "Lastadded"
           },
+          "light": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LightSetting"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV: the light; replaces the saved one when sent; left out, it stays."
+          },
+          "lightKindEdits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/LightKindEdit"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV: light-fitting kind -> its edit; replaces the saved ones when sent; left out, they stay.",
+            "title": "Lightkindedits"
+          },
+          "looks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Looks"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV: a colour per kind of structure; replaces the saved ones when sent; left out, they stay."
+          },
           "maxScenes": {
             "anyOf": [
               {
@@ -2239,6 +2694,17 @@
             "description": "Step BE: the applied 3ds Max scenes; replaces the saved ones when sent; left out, they stay.",
             "title": "Maxscenes"
           },
+          "modelChoices": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelChoices"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV: which library model each furniture box shows; replaces the saved choices when sent; left out, they stay."
+          },
           "pieceEdits": {
             "anyOf": [
               {
@@ -2253,6 +2719,21 @@
             ],
             "description": "Piece id -> edit; replaces the saved edits when sent; left out, the saved edits stay.",
             "title": "Pieceedits"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SavedView"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV: the saved views, in tour order; replaces the saved list when sent; left out, it stays.",
+            "title": "Views"
           }
         },
         "required": [
@@ -2291,6 +2772,31 @@
           }
         },
         "title": "KindEdit",
+        "type": "object"
+      },
+      "KnownFamily": {
+        "description": "A furniture family of some project's latest version, for the import's family proposal (computed on request).",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "family": {
+            "description": "As the drawing writes it (untrusted).",
+            "title": "Family",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "family",
+          "kind",
+          "count"
+        ],
+        "title": "KnownFamily",
         "type": "object"
       },
       "LayerSuggestion": {
@@ -2345,6 +2851,883 @@
           "evidence"
         ],
         "title": "LayerSuggestion",
+        "type": "object"
+      },
+      "LibraryBlobAnswer": {
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "created": {
+            "description": "false when the blob was already stored (the same bytes, put again).",
+            "title": "Created",
+            "type": "boolean"
+          },
+          "sha1": {
+            "title": "Sha1",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha1",
+          "bytes",
+          "created"
+        ],
+        "title": "LibraryBlobAnswer",
+        "type": "object"
+      },
+      "LibraryCheck": {
+        "additionalProperties": false,
+        "description": "One copy checked against the original (FV-2.3 step 6).",
+        "properties": {
+          "areaPct": {
+            "description": "The surface-area difference, per cent.",
+            "title": "Areapct",
+            "type": "number"
+          },
+          "factor": {
+            "description": "1, 1.5, 2 or 3 times the kind's number: what the copy needed to pass.",
+            "title": "Factor",
+            "type": "number"
+          },
+          "gapMm": {
+            "description": "The 99.5th percentile surface distance, mm.",
+            "title": "Gapmm",
+            "type": "number"
+          },
+          "sizePct": {
+            "description": "The largest bounding-side difference, per cent.",
+            "title": "Sizepct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "gapMm",
+          "sizePct",
+          "areaPct",
+          "factor"
+        ],
+        "title": "LibraryCheck",
+        "type": "object"
+      },
+      "LibraryChecks": {
+        "additionalProperties": false,
+        "properties": {
+          "close": {
+            "$ref": "#/components/schemas/LibraryCheck"
+          },
+          "piece": {
+            "$ref": "#/components/schemas/LibraryCheck"
+          }
+        },
+        "required": [
+          "piece",
+          "close"
+        ],
+        "title": "LibraryChecks",
+        "type": "object"
+      },
+      "LibraryCopies": {
+        "additionalProperties": false,
+        "properties": {
+          "close": {
+            "$ref": "#/components/schemas/LibraryCopy",
+            "description": "The close-up copy at twice the detail (Walk and Ghost within 2 m)."
+          },
+          "piece": {
+            "$ref": "#/components/schemas/LibraryCopy",
+            "description": "The copy every piece uses (Orbit)."
+          }
+        },
+        "required": [
+          "piece",
+          "close"
+        ],
+        "title": "LibraryCopies",
+        "type": "object"
+      },
+      "LibraryCopy": {
+        "additionalProperties": false,
+        "description": "A served copy: a plain GLB at /api/library/blobs/<sha1>, slimmed to the kind's budget.",
+        "properties": {
+          "budget": {
+            "description": "The triangle number it was slimmed to (the kind's, or 1.5, 2 or 3 times it).",
+            "title": "Budget",
+            "type": "integer"
+          },
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "sha1": {
+            "description": "40 hex.",
+            "title": "Sha1",
+            "type": "string"
+          },
+          "triangles": {
+            "title": "Triangles",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sha1",
+          "bytes",
+          "triangles",
+          "budget"
+        ],
+        "title": "LibraryCopy",
+        "type": "object"
+      },
+      "LibraryIndex": {
+        "description": "listLibrary's answer: the library as saved, or the built-in defaults (revision 0, updatedAt null) when no index file\nexists yet; nothing is written by a read.",
+        "properties": {
+          "format": {
+            "const": "walkthrough-library/1",
+            "title": "Format",
+            "type": "string"
+          },
+          "knownFamilies": {
+            "items": {
+              "$ref": "#/components/schemas/KnownFamily"
+            },
+            "title": "Knownfamilies",
+            "type": "array"
+          },
+          "materials": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryMaterial"
+            },
+            "title": "Materials",
+            "type": "array"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryModel"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "nameRules": {
+            "items": {
+              "$ref": "#/components/schemas/NameRule"
+            },
+            "title": "Namerules",
+            "type": "array"
+          },
+          "revision": {
+            "description": "+1 per save; 0 when nothing was ever saved.",
+            "title": "Revision",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat"
+          }
+        },
+        "required": [
+          "format",
+          "revision",
+          "updatedAt",
+          "models",
+          "materials",
+          "nameRules",
+          "knownFamilies"
+        ],
+        "title": "LibraryIndex",
+        "type": "object"
+      },
+      "LibraryMaterial": {
+        "additionalProperties": false,
+        "description": "One finish: a name, a colour, a roughness and optionally a texture.",
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "string"
+          },
+          "colour": {
+            "description": "#rrggbb.",
+            "title": "Colour",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "description": "1 - 60 characters (untrusted text).",
+            "title": "Name",
+            "type": "string"
+          },
+          "roughness": {
+            "description": "0 - 1.",
+            "title": "Roughness",
+            "type": "number"
+          },
+          "texture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LibraryTexture"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Absent: a plain colour."
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "colour",
+          "roughness",
+          "added",
+          "updated"
+        ],
+        "title": "LibraryMaterial",
+        "type": "object"
+      },
+      "LibraryMaterialAnswer": {
+        "properties": {
+          "material": {
+            "$ref": "#/components/schemas/LibraryMaterial"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "material"
+        ],
+        "title": "LibraryMaterialAnswer",
+        "type": "object"
+      },
+      "LibraryMaterialBody": {
+        "additionalProperties": false,
+        "description": "createLibraryMaterial's body, and putLibraryMaterial's (which replaces the whole finish).",
+        "properties": {
+          "colour": {
+            "title": "Colour",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "roughness": {
+            "title": "Roughness",
+            "type": "number"
+          },
+          "texture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LibraryTexture"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "colour",
+          "roughness"
+        ],
+        "title": "LibraryMaterialBody",
+        "type": "object"
+      },
+      "LibraryModel": {
+        "additionalProperties": false,
+        "description": "One library model (FV-2.2): `key` is 'm' + the first 12 hex of the original's sha1.",
+        "properties": {
+          "added": {
+            "description": "ISO 8601 UTC.",
+            "title": "Added",
+            "type": "string"
+          },
+          "check": {
+            "$ref": "#/components/schemas/LibraryChecks"
+          },
+          "copies": {
+            "$ref": "#/components/schemas/LibraryCopies"
+          },
+          "families": {
+            "description": "CAD family names as drawings write them; a family belongs to at most one model.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Families",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "description": "A built-in kind key: its triangle budget.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "description": "1 - 60 characters (untrusted text).",
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "description": "Plain sentences the import wrote (untrusted).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "origin": {
+            "description": "'insertion': the file's origin is the block's insertion point; 'centre': exported in place, centred on import.",
+            "enum": [
+              "insertion",
+              "centre"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "original": {
+            "$ref": "#/components/schemas/LibraryOriginal"
+          },
+          "review": {
+            "description": "'new': not looked at yet.",
+            "enum": [
+              "new",
+              "ok",
+              "flagged"
+            ],
+            "title": "Review",
+            "type": "string"
+          },
+          "reviewNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sentence of a \"Flag for the 3D team\".",
+            "title": "Reviewnote"
+          },
+          "reviewedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ISO 8601 UTC.",
+            "title": "Reviewedat"
+          },
+          "size": {
+            "description": "[w, h, d] mm after the import's frame.",
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Size",
+            "type": "array"
+          },
+          "updated": {
+            "description": "ISO 8601 UTC.",
+            "title": "Updated",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "kind",
+          "families",
+          "origin",
+          "size",
+          "original",
+          "copies",
+          "check",
+          "notes",
+          "review",
+          "added",
+          "updated"
+        ],
+        "title": "LibraryModel",
+        "type": "object"
+      },
+      "LibraryModelAnswer": {
+        "description": "What createLibraryModel and putLibraryModel answer: the model as saved and the library's new revision (the next\nwrite's If-Match).",
+        "properties": {
+          "model": {
+            "$ref": "#/components/schemas/LibraryModel"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "model"
+        ],
+        "title": "LibraryModelAnswer",
+        "type": "object"
+      },
+      "LibraryModelCreate": {
+        "additionalProperties": false,
+        "description": "createLibraryModel's body: what the browser's import made (the API re-checks what is cheap, not the geometry); the\nkey, the review state and the dates are the server's. The blobs are put first (putLibraryBlob).",
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/LibraryChecks"
+          },
+          "copies": {
+            "$ref": "#/components/schemas/LibraryCopies"
+          },
+          "families": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Families",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "description": "1 - 60 characters.",
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "origin": {
+            "enum": [
+              "insertion",
+              "centre"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "original": {
+            "$ref": "#/components/schemas/LibraryOriginal"
+          },
+          "size": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Size",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "families",
+          "origin",
+          "size",
+          "original",
+          "copies",
+          "check"
+        ],
+        "title": "LibraryModelCreate",
+        "type": "object"
+      },
+      "LibraryModelUpdate": {
+        "additionalProperties": false,
+        "description": "putLibraryModel's body: each member None (left out) keeps what is saved; a value replaces it.",
+        "properties": {
+          "families": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Families"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "enum": [
+                  "new",
+                  "ok",
+                  "flagged"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review"
+          },
+          "reviewNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "'' takes the note away.",
+            "title": "Reviewnote"
+          }
+        },
+        "title": "LibraryModelUpdate",
+        "type": "object"
+      },
+      "LibraryOriginal": {
+        "additionalProperties": false,
+        "description": "The model file as the 3D team sent it: kept for 3ds Max, never served to a browser.",
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "format": {
+            "enum": [
+              "glb",
+              "fbx"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "name": {
+            "description": "The file's own name (untrusted).",
+            "title": "Name",
+            "type": "string"
+          },
+          "sha1": {
+            "description": "40 hex.",
+            "title": "Sha1",
+            "type": "string"
+          },
+          "triangles": {
+            "title": "Triangles",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sha1",
+          "bytes",
+          "format",
+          "name",
+          "triangles"
+        ],
+        "title": "LibraryOriginal",
+        "type": "object"
+      },
+      "LibraryRevision": {
+        "description": "What deleteLibraryModel, deleteLibraryMaterial and putNameRules answer: the library's new revision.",
+        "properties": {
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "LibraryRevision",
+        "type": "object"
+      },
+      "LibraryTexture": {
+        "additionalProperties": false,
+        "description": "A finish's photo texture (FV-3.1): a JPEG or PNG blob of at most 2 MiB, at most 1,024 px on its long side, at its real\nsize in metres.",
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "height": {
+            "description": "Its real height, metres.",
+            "title": "Height",
+            "type": "number"
+          },
+          "mediaType": {
+            "enum": [
+              "image/jpeg",
+              "image/png"
+            ],
+            "title": "Mediatype",
+            "type": "string"
+          },
+          "sha1": {
+            "description": "40 hex.",
+            "title": "Sha1",
+            "type": "string"
+          },
+          "width": {
+            "description": "Its real width, metres.",
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "sha1",
+          "bytes",
+          "mediaType",
+          "width",
+          "height"
+        ],
+        "title": "LibraryTexture",
+        "type": "object"
+      },
+      "LightKindEdit": {
+        "additionalProperties": false,
+        "description": "Staff's edit of one light-fitting kind (step FV, FV-3.4).",
+        "properties": {
+          "colour": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#rrggbb.",
+            "title": "Colour"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "1 - 40 characters.",
+            "title": "Label"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A library model's key.",
+            "title": "Model"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "mm: hanging below the ceiling, or above the floor for a wall light.",
+            "title": "Z"
+          }
+        },
+        "title": "LightKindEdit",
+        "type": "object"
+      },
+      "LightSetting": {
+        "additionalProperties": false,
+        "description": "The light (step FV, FV-3.4, FV-3.6): mode day or night, north 0 - 359.99, hour 6 - 18 in quarters, the sun-shadows tick.",
+        "properties": {
+          "hour": {
+            "description": "The hour of the day, 6 - 18 in quarters (Daylight only).",
+            "title": "Hour",
+            "type": "number"
+          },
+          "mode": {
+            "enum": [
+              "day",
+              "night"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "north": {
+            "description": "The compass bearing of the drawing's up, degrees, 0 - 359.99.",
+            "title": "North",
+            "type": "number"
+          },
+          "shadows": {
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sun-shadows tick; absent: off.",
+            "title": "Shadows"
+          }
+        },
+        "required": [
+          "mode",
+          "north",
+          "hour"
+        ],
+        "title": "LightSetting",
+        "type": "object"
+      },
+      "Looks": {
+        "additionalProperties": false,
+        "description": "A colour per kind of structure (step FV, FV-4): walls = wall, sill, parapet, low, builtin; glass = glass, pane;\ncolumns = column, post, mullion; lintels = lintel; slabs = slab, deck; railings = railing, balustrade; stairs = step,\ntread, landing. '#rrggbb', lower case, never the selection colour #ff2bd6; a group left out keeps the drawing's colour.",
+        "properties": {
+          "columns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
+          },
+          "glass": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Glass"
+          },
+          "lintels": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lintels"
+          },
+          "railings": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Railings"
+          },
+          "slabs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slabs"
+          },
+          "stairs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stairs"
+          },
+          "walls": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walls"
+          }
+        },
+        "title": "Looks",
         "type": "object"
       },
       "MaxScene": {
@@ -2850,6 +4233,143 @@
         "title": "MaxSendSent",
         "type": "object"
       },
+      "ModelChoices": {
+        "additionalProperties": false,
+        "description": "Which model a furniture box shows instead of its coloured box (step FV, docs/fv/FV-DESIGN.md FV-2.5). A value is a\nlibrary model's key ('m' + 12 hex) or 'box'. Resolution for a box, the first that applies: its own choice; its family's\n(this version); the library model whose families hold its family; its kind's; the box. Each map is left out when empty.",
+        "properties": {
+          "families": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Family form -> model key or 'box' (this version's choice).",
+            "title": "Families"
+          },
+          "flips": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "const": true,
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Piece id -> true: its model is mirrored against the automatic rule (y -> -y in the block's frame).",
+            "title": "Flips"
+          },
+          "kinds": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Effective kind key -> model key or 'box'.",
+            "title": "Kinds"
+          },
+          "pieces": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Piece id (a model piece or an added box) -> model key or 'box'.",
+            "title": "Pieces"
+          }
+        },
+        "title": "ModelChoices",
+        "type": "object"
+      },
+      "NameRule": {
+        "additionalProperties": false,
+        "description": "A room-name rule (FV-3.1): a row of words -> floor, walls and ceiling finishes (material keys). The last rule, with no\nwords, is the default.",
+        "properties": {
+          "ceiling": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ceiling"
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor"
+          },
+          "walls": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walls"
+          },
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "words"
+        ],
+        "title": "NameRule",
+        "type": "object"
+      },
+      "NameRulesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/NameRule"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rules"
+        ],
+        "title": "NameRulesBody",
+        "type": "object"
+      },
       "NewBuildRequest": {
         "properties": {
           "from": {
@@ -3281,6 +4801,30 @@
         "title": "OutlineEdgeFix",
         "type": "object"
       },
+      "PdfSetting": {
+        "additionalProperties": false,
+        "properties": {
+          "pages": {
+            "description": "1-based page numbers: the plan pages staff ticked on the Files step.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "scale": {
+            "description": "The drawing scale's denominator, 20 - 1000 (1:100 is 100).",
+            "title": "Scale",
+            "type": "number"
+          }
+        },
+        "required": [
+          "pages",
+          "scale"
+        ],
+        "title": "PdfSetting",
+        "type": "object"
+      },
       "PieceEdit": {
         "additionalProperties": false,
         "description": "One furniture piece's edit. Later steps add optional fields (re-kind, name, place); a field this server does not\nknow is refused (422), never silently dropped.",
@@ -3386,6 +4930,88 @@
           "d"
         ],
         "title": "PiecePlace",
+        "type": "object"
+      },
+      "Placement": {
+        "description": "Where a furniture box's block stood in the drawing (FV-2.4, FV-2.7): drawing frame.",
+        "properties": {
+          "flip": {
+            "anyOf": [
+              {
+                "enum": [
+                  "x",
+                  "y"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The mirrored sign of the INSERT's scale (sx or sy negative).",
+            "title": "Flip"
+          },
+          "turn": {
+            "description": "The INSERT's turn, degrees.",
+            "title": "Turn",
+            "type": "number"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mirrorX",
+                  "mirrorY",
+                  "turned180"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The block variant's mirror against the family's first piece, or 'turned180'.",
+            "title": "Variant"
+          },
+          "x": {
+            "description": "The INSERT's insertion point, metres.",
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "turn"
+        ],
+        "title": "Placement",
+        "type": "object"
+      },
+      "Placements": {
+        "description": "getPlacements' answer (format model-placements/1): by piece id; pieces without an INSERT are left out.",
+        "properties": {
+          "format": {
+            "const": "model-placements/1",
+            "title": "Format",
+            "type": "string"
+          },
+          "pieces": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Placement"
+            },
+            "title": "Pieces",
+            "type": "object"
+          }
+        },
+        "required": [
+          "format",
+          "pieces"
+        ],
+        "title": "Placements",
         "type": "object"
       },
       "ProjectDetail": {
@@ -3638,6 +5264,74 @@
           "url"
         ],
         "title": "ProjectSummary",
+        "type": "object"
+      },
+      "RoomFinish": {
+        "additionalProperties": false,
+        "description": "A room's own finishes (step FV, FV-3.4), found again in a new version by `at`: a point inside the room, drawing\nframe, to the mm. A finish is a key of the library's materials; a member left out is \"as its name says\".",
+        "properties": {
+          "at": {
+            "description": "A point inside the room, drawing frame (metres, to the mm).",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "ceilingFinish": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ceiling's finish (a material key).",
+            "title": "Ceilingfinish"
+          },
+          "floor": {
+            "description": "A floor key.",
+            "title": "Floor",
+            "type": "string"
+          },
+          "floorFinish": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The floor's finish (a material key).",
+            "title": "Floorfinish"
+          },
+          "wallFinish": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The walls' finish (a material key).",
+            "title": "Wallfinish"
+          }
+        },
+        "required": [
+          "floor",
+          "at"
+        ],
+        "title": "RoomFinish",
         "type": "object"
       },
       "RoomFix": {
@@ -4032,6 +5726,135 @@
         "title": "SaveBuildRequest",
         "type": "object"
       },
+      "SavedView": {
+        "additionalProperties": false,
+        "description": "A saved view (step FV, FV-5): the Camera tool's settings; at most 50, in tour order.",
+        "properties": {
+          "at": {
+            "description": "The eye: x, y in the drawing frame, z above the view's floor level (metres).",
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "eye": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The eye height in Walk, metres.",
+            "title": "Eye"
+          },
+          "floor": {
+            "description": "The floor walked or looked at (a floor key).",
+            "title": "Floor",
+            "type": "string"
+          },
+          "floors": {
+            "description": "Which floors showed: 'all' or a floor key.",
+            "title": "Floors",
+            "type": "string"
+          },
+          "id": {
+            "description": "'v<n>'.",
+            "title": "Id",
+            "type": "string"
+          },
+          "lens": {
+            "description": "mm.",
+            "title": "Lens",
+            "type": "number"
+          },
+          "mode": {
+            "enum": [
+              "orbit",
+              "walk",
+              "ghost"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "description": "1 - 60 characters (untrusted text).",
+            "title": "Name",
+            "type": "string"
+          },
+          "pitch": {
+            "title": "Pitch",
+            "type": "number"
+          },
+          "straight": {
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The straight-verticals tick.",
+            "title": "Straight"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "maxItems": 3,
+                "minItems": 3,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Orbit point, drawing frame.",
+            "title": "Target"
+          },
+          "yaw": {
+            "title": "Yaw",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "floor",
+          "floors",
+          "at",
+          "yaw",
+          "pitch",
+          "lens"
+        ],
+        "title": "SavedView",
+        "type": "object"
+      },
       "SetAside": {
         "additionalProperties": false,
         "properties": {
@@ -4119,7 +5942,8 @@
           "kind": {
             "enum": [
               "dwg",
-              "dxf"
+              "dxf",
+              "pdf"
             ],
             "title": "Kind",
             "type": "string"
@@ -4155,7 +5979,8 @@
           "kind": {
             "enum": [
               "dwg",
-              "dxf"
+              "dxf",
+              "pdf"
             ],
             "title": "Kind",
             "type": "string"
@@ -4164,6 +5989,17 @@
             "description": "The uploaded file's own name (untrusted; goes into model.source as it is).",
             "title": "Name",
             "type": "string"
+          },
+          "pdf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PdfSetting"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step FV (FV-6): only on a PDF source: the plan pages staff ticked and the scale they confirmed. Absent: none chosen yet."
           },
           "sha1": {
             "description": "40 hex, lower case.",
@@ -4779,6 +6615,689 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/library": {
+      "get": {
+        "description": "The company furniture library: the models, the finishes and the room-name rules, one for every project and office. With no library saved yet, the built-in defaults at revision 0 (nothing is written by a read). knownFamilies lists each furniture family of every project's latest version with its kind and count.",
+        "operationId": "listLibrary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryIndex"
+                }
+              }
+            },
+            "description": "The library."
+          }
+        },
+        "summary": "Get the furniture library",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/blobs/{sha1}": {
+      "get": {
+        "description": "A model copy or a texture, as stored. An original model file is never served: it stays in the library for 3ds Max.",
+        "operationId": "getLibraryBlob",
+        "parameters": [
+          {
+            "description": "The blob's sha1 (40 hex, lower case).",
+            "in": "path",
+            "name": "sha1",
+            "required": true,
+            "schema": {
+              "description": "The blob's sha1 (40 hex, lower case).",
+              "pattern": "^[0-9a-f]{40}$",
+              "title": "Sha1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "model/gltf-binary": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The file.",
+            "headers": {
+              "Cache-Control": {
+                "description": "public, max-age=31536000, immutable: a blob never changes (its name is its sha1).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "The quoted sha1 of the bytes.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: If-None-Match matched the ETag."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "blob_not_found: no such file, or an original (originals are never served)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a library file",
+        "tags": [
+          "library"
+        ]
+      },
+      "put": {
+        "description": "The bytes of one library file (an original model, a model copy or a texture; application/octet-stream), named by its sha1. Idempotent: the same bytes put again change nothing. The file belongs to no model until createLibraryModel or a finish names it.",
+        "operationId": "putLibraryBlob",
+        "parameters": [
+          {
+            "description": "The blob's sha1 (40 hex, lower case).",
+            "in": "path",
+            "name": "sha1",
+            "required": true,
+            "schema": {
+              "description": "The blob's sha1 (40 hex, lower case).",
+              "pattern": "^[0-9a-f]{40}$",
+              "title": "Sha1",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "description": "The bytes of the file (at most 64 MiB); their sha1 must equal the path.",
+                "title": "Body",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryBlobAnswer"
+                }
+              }
+            },
+            "description": "The file as stored."
+          },
+          "411": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "length_required: a blob needs Content-Length (the body guard)"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "body_too_large: above 64 MiB (the body guard)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "blob_mismatch: the bytes do not hash to the sha1 in the path (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError)."
+          }
+        },
+        "summary": "Put a library file",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/materials": {
+      "post": {
+        "description": "A finish: a name, a colour, a roughness and optionally a photo texture (a JPEG or PNG put with putLibraryBlob, at most 2 MiB and 1,024 px) with its real size in metres.",
+        "operationId": "createLibraryMaterial",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryMaterialBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryMaterialAnswer"
+                }
+              }
+            },
+            "description": "The new finish and the library's new revision."
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "revision_conflict: If-Match names an older revision (details.revision)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "invalid_library_entry (details.problems: the first 20, details.count) (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError)."
+          }
+        },
+        "summary": "Add a finish to the library",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/materials/{key}": {
+      "delete": {
+        "description": "Removes the finish. A room that used it takes its name rule's finish again; a name rule that used it is left without one for that surface. Cannot be undone.",
+        "operationId": "deleteLibraryMaterial",
+        "parameters": [
+          {
+            "description": "A finish's key (a slug).",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "description": "A finish's key (a slug).",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryRevision"
+                }
+              }
+            },
+            "description": "The library's new revision."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "material_not_found"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "revision_conflict: If-Match names an older revision (details.revision)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a finish",
+        "tags": [
+          "library"
+        ]
+      },
+      "put": {
+        "description": "Replaces the whole finish (name, colour, roughness, texture).",
+        "operationId": "putLibraryMaterial",
+        "parameters": [
+          {
+            "description": "A finish's key (a slug).",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "description": "A finish's key (a slug).",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryMaterialBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryMaterialAnswer"
+                }
+              }
+            },
+            "description": "The finish as saved and the library's new revision."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "material_not_found"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "revision_conflict: If-Match names an older revision (details.revision)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "invalid_library_entry (details.problems: the first 20, details.count) (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError)."
+          }
+        },
+        "summary": "Change a finish",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/models": {
+      "post": {
+        "description": "Makes the entry for a model whose original and two copies were put with putLibraryBlob: its key is m + the first 12 hex of the original's sha1, its review state 'new'. Checks what is cheap (the GLBs parse, the triangle counts and bounds match the claim); the geometric check was the browser's.",
+        "operationId": "createLibraryModel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryModelCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryModelAnswer"
+                }
+              }
+            },
+            "description": "The new entry and the library's new revision."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "already_in_library (details.key: the entry with the same original) or family_taken (details.holder: the model that holds a family)"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "revision_conflict: If-Match names an older revision (details.revision)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "invalid_library_entry (details.problems: the first 20, details.count) (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError)."
+          }
+        },
+        "summary": "Add a model to the library",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/models/{key}": {
+      "delete": {
+        "description": "Removes the model and its files from the library. A version's choice of a deleted model counts as the box and is listed on its page. Cannot be undone.",
+        "operationId": "deleteLibraryModel",
+        "parameters": [
+          {
+            "description": "A library model's key: m + 12 hex.",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "description": "A library model's key: m + 12 hex.",
+              "pattern": "^m[0-9a-f]{12}$",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryRevision"
+                }
+              }
+            },
+            "description": "The library's new revision."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "model_not_found"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "revision_conflict: If-Match names an older revision (details.revision)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a library model",
+        "tags": [
+          "library"
+        ]
+      },
+      "put": {
+        "description": "Changes the name, kind, families or review of a model (a member left out stays). A family belongs to at most one model. A model flagged for the 3D team stays usable.",
+        "operationId": "putLibraryModel",
+        "parameters": [
+          {
+            "description": "A library model's key: m + 12 hex.",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "description": "A library model's key: m + 12 hex.",
+              "pattern": "^m[0-9a-f]{12}$",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryModelUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryModelAnswer"
+                }
+              }
+            },
+            "description": "The entry as saved and the library's new revision."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "model_not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "family_taken (details.holder: the model that holds a family)"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "revision_conflict: If-Match names an older revision (details.revision)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "invalid_library_entry (details.problems: the first 20, details.count) (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError)."
+          }
+        },
+        "summary": "Change a library model",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/name-rules": {
+      "put": {
+        "description": "The rows of words that give a room its finishes by its name (bathroom: tiles; bedroom: wood ...). Replaces the whole list; the last row, with no words, is the default.",
+        "operationId": "putNameRules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameRulesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryRevision"
+                }
+              }
+            },
+            "description": "The library's new revision."
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "revision_conflict: If-Match names an older revision (details.revision)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "invalid_library_entry (details.problems: the first 20, details.count) (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError)."
+          }
+        },
+        "summary": "Replace the room-name rules",
+        "tags": [
+          "library"
         ]
       }
     },
@@ -7223,6 +9742,74 @@
         ]
       }
     },
+    "/api/projects/{projectId}/versions/{version}/finish-surfaces": {
+      "get": {
+        "description": "The floors, ceilings and wall faces that finishes apply to, per room, computed once per model and kept: each room with its outline, its ceiling height and its wall faces cut at the doors and windows.",
+        "operationId": "getFinishSurfaces",
+        "parameters": [
+          {
+            "description": "Project id (kebab-case slug).",
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "description": "Project id (kebab-case slug).",
+              "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+              "title": "Projectid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Version number, from 1.",
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "description": "Version number, from 1.",
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinishSurfaces"
+                }
+              }
+            },
+            "description": "The surfaces, by room."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "project_not_found, version_not_found, no_rooms: the version has no rooms (built before 11 Nov)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a version's finish surfaces",
+        "tags": [
+          "versions"
+        ]
+      }
+    },
     "/api/projects/{projectId}/versions/{version}/furniture-heights": {
       "get": {
         "description": "The kinds whose saved height differs from the model's ({} / 0 / null when nothing was saved).",
@@ -7564,6 +10151,74 @@
           }
         },
         "summary": "Get a version's model",
+        "tags": [
+          "versions"
+        ]
+      }
+    },
+    "/api/projects/{projectId}/versions/{version}/placements": {
+      "get": {
+        "description": "Where each furniture box's block stood in the drawing: its insertion point, turn and mirror, in the drawing frame, so a library model can be placed as the drawing placed the block. Pieces without an INSERT are left out. Read from the version's source/pieces.json.",
+        "operationId": "getPlacements",
+        "parameters": [
+          {
+            "description": "Project id (kebab-case slug).",
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "description": "Project id (kebab-case slug).",
+              "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+              "title": "Projectid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Version number, from 1.",
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "description": "Version number, from 1.",
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Placements"
+                }
+              }
+            },
+            "description": "The placements, by piece id."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "project_not_found, version_not_found, no_placements: the version has no block placements (a version built before 9 Nov, or seeded)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a version's furniture block placements",
         "tags": [
           "versions"
         ]

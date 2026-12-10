@@ -579,3 +579,160 @@ is in.
 | `node tools/run-py.mjs tools/boxes/make-send-script.py [--out <dir>] [--docs]` | the early script for the 3D team (the bank's v2 script with the Send additions) and the draft `FOR_3D_TEAM.md` into `%TEMP%\wt-be0\for-3d-team\` (and with `--docs` into `docs/boxes/for-3d-team/`), after the anchor checks |
 | `node tools/run-py.mjs -m pytest services/api/tests/test_be_max_send_block.py -q` | the Send additions: anchors once in every furnished script, stored lines kept, JSON templates against `keys.json`, refusals |
 | `node tools/run-builder-py.mjs -m pytest services/builder/tests/test_be_builtin_kinds.py -q` | the kit's kinds table equals `builtin-kinds.json` |
+
+---
+
+# The rest of the first working version (8 Dec 2026 -): step FV
+
+Design: `docs/fv/FV-DESIGN.md` (sections cited FV-n, criteria FVA-1 ... FVA-23; FV-10 binds every step: the work packages,
+owners, ports and order; FV-14 records the main session's decisions and wins over the earlier sections). What to look at
+first and where the code can go wrong: `docs/FOCUS-AND-RISKS.md`. The owner chose all of it as one batch (8 Dec) and
+added pypdf for the layered PDF. Contract issues: `docs/contract-issues/<FV0, FV0b, FV1 ... FV7, FVI, FVR, FVM>.md`, each
+step its own. Everything above still holds; this adds:
+
+* **The owner's way (8 Dec): the planner writes the work orders, Sonnet writes the code.** The session model plans (the
+  focus, the risks, each work order: what to build, in which files, what can go wrong there, how to check it) and reads
+  each result before the next order goes out; Sonnet agents write the code and run only the quick checks of what they
+  touched. **One full test run (FVI) and one review (FVR: five readers, then one fixer) at the very end**, no fresh check
+  of the fixes, nothing left over from a step is retested before then; what is left goes to the next batch. No large
+  automatic workflow starts without the owner's go.
+* **Git**: the branch is `first-version-rest`, the main session's (from `main` 3e8ff3b, where box editing was merged on
+  8 Dec). No step commits, switches branches, stashes or pushes, and nothing is deployed (the owner deploys, always); the
+  main session commits a checkpoint after FV0, after each group, after FV7, after FVI and after FVR. `git show`, `git
+  diff` and `git status` are fine.
+* **The owner's app serves this working tree** (5710 / 8710): never start a server there, never write `app/data`, `dist/`
+  or the default cache. Every run sets `WT_TMP=%TEMP%\wt-fv<n>`, `WALKTHROUGH_DATA_DIR=<WT_TMP>\data`,
+  `WALKTHROUGH_CACHE_DIR=<WT_TMP>\cache` and your ports; one headless Edge at a time (`tools/edge-lock.mjs`); heavy
+  builder tests take the machine run lock themselves. **Two folders per step** (FV-10): notes, logs and results (a
+  `NOTES.md` kept as you work, so a cut-off loses nothing) in `PROJECT\.claude\scratch\fv\<step>\`; `WT_TMP` holds only what
+  a run rebuilds (stores, caches, pytest folders) and stays short (the store refuses paths past 259 characters; Windows
+  empties `%TEMP%` after some days).
+* **Nothing old moves** (FVA-1): saved versions and every file outside `app/` (`node tools/rooms/reference.mjs versions
+  --check`, `outside --check`); `test_r_old_rule.py`, `walk-parity.test.ts`, `test_vendor.py`, `test_u4_maxscript.py`,
+  `test_furniture_csv.py`, the rooms and doors goldens, `test_u3_detect.py`, `BANK_NEW_RULE_SHA1`, `close-removed.cases.json`,
+  heights-only `overrides.json` bytes and PUT body, the offline file's Node = Python equality without FV data, the
+  furniture harness's pixel checks, `fixtures/fv/scene-before.json`. **A version with no FV data and an empty library draws,
+  walks and downloads exactly as today.** A guarded or frozen test is edited only where FV-9.3 names it for your step, with
+  the reason in your note; before finishing, grep the test tree for the pins your change touches.
+* **The record**: `versions/<n>/overrides.json` gains six keys beside BE's: `modelChoices` (inside `FurnitureEdits`, so it
+  travels with `boxeschange`, undo and the saver), `looks`, `finishes`, `light`, `lightKindEdits`, `views` (the
+  `SceneEdits`), each absent when empty or off, never a null (FV-2.5, FV-3.4, FV-4, FV-5). **The library** is one for every
+  project: `data/library/index.json` and content-addressed `data/library/blobs/<sha1>` (never in git: `app/.gitignore`);
+  an original model is never served. Finishes, light and colours start "as built" in every version.
+* **Rules written twice** (TypeScript and Python; `FOCUS-AND-RISKS.md` T5): the model resolution (`resolveModels` /
+  `fv_models.resolve`, against `fixtures/fv/choices.cases.json`) and the finish matching (against
+  `fixtures/fv/finish-match.cases.json`), and the place rule of `effective.cases.json` (a place keeps its real turn in
+  [0, 360), built 8 Dec). A change starts as a case in the shared file, then both languages; the place rule also lives in
+  three test doubles (the mock API, the fake viewer, the mock 3ds Max reader).
+* **Light fittings are an option, as the door finder** (FV-3.7): `BuildSettings.options.lights` is `'read' | null`. Missing
+  or null: no fitting is read, today's build byte for byte. `'read'`: fittings are read from the lighting layers and the
+  model gains `lights` and `lightKinds` (written only when at least one fitting is read). The two sets are named once in
+  each of the four contracts (both TypeScript copies, `models_upload.py`, `walkthrough_builder/contracts.py`):
+  `OLD_LIGHTS = {lights: null}`, `NEW_LIGHTS = {lights: 'read'}`, a pair of their own beside the rule and finder sets,
+  which stay as pinned. New drafts get `NEW_LIGHTS`; an open draft is never rewritten.
+* **The layered PDF** (FV-6): `SourceKind` is `'dwg' | 'dxf' | 'pdf'` (in `upload-contracts.ts`, `models_upload.py`,
+  `store/base.py`'s `SourceRecord`; not the viewer's `SourceKind`). **pypdf 6.14.2** (BSD, no dependencies) is pinned in
+  the builder's venv (`services/builder/requirements.lock.txt`, `pyproject.toml`, `npm run check:pins`) for this alone; the
+  builder library list stays at 20 pins, the API never imports it, and the builder never imports `walkthrough_api`. A PDF
+  gives lines only (no furniture boxes, no door blocks); only one test PDF exists, so the reader is not called general.
+* **Models are made in the staff browser** (FV-2.3): the import (frame, slimming, the check against the original, the GLB
+  writer) lives in the viewer package (`src/models/import.ts`) and runs on three's installed loaders; no server tool and no
+  install is involved. Walk still stops at a box that shows a model (the box stays, unseen). Library names, families,
+  notes, finish names, view names and anything read from a model file are untrusted: DOM text only.
+* **Everything of 3ds Max here has never run** (FV-11 risk 16): the new MAXScript (group materials, finish objects, model
+  properties, Swap in models) is thin, in `try ... catch`, with the numbers worked out by Python (`max_fv.py`), ASCII with
+  CRLF, every anchor found exactly once; the boxes stay Box primitives and nothing is converted or collapsed. FVA-23 (the 3D
+  team's run, step FVM) must pass before the Max parts are called done. The note for the team is
+  `docs/fv/for-3d-team/FOR_3D_TEAM_FV.md` (the models to export, their model folder, a later run); FVI makes it final.
+* **The contract change was made once, by FV0** (`docs/contract-issues/FV0.md`): in `contracts.ts` (both copies) the record's
+  new members (`ModelChoices`, `Looks`, `Finishes`, `LightSetting`, `LightKindEdit`, `SavedView`, `SceneEdits`), the
+  library views (`ViewerLibrary`, `Placement`, `FinishSurfaces`), `BuiltModel.lights` / `lightKinds`, the `Viewer` members
+  (`getSceneEdits`, `setSceneEdits`, `getView`, `goToView`, `present`, `presenting`, `setLibrary`), three events, the panel
+  slots `'views'` and `'lights'`, `FurnitureApi.budget`, `ModelsApi`, `SceneApi`, `ViewerContext.models` and `.scenery`
+  (FV-8 says `.scene`, which is three's Scene); the doc lines of `PiecePlace.rot` and `editBoxes`;
+  `built-model.schema.json` (and its copy in the API) `lights`, `lightKinds`; the upload contracts' `'pdf'`, `PdfSetting`,
+  `PdfPage`, `options.lights`, `BuildResultInfo.lights`; `models.py`, `store/base.py` (the record's keys, `LibraryStore`),
+  `routes/library.py` (ten operations) and `getPlacements` / `getFinishSurfaces` in `routes/versions.py` (501
+  `not_implemented` until FV3), `bodyguard.py`'s 64 MiB for library blobs, `apps/web/openapi.json` and the generated client
+  (**52 operations**), the three operation lists, and the one recorded widening of the additive rule. **The new members of
+  `Viewer`, `FurnitureApi`, `ViewerContext` and `TestHookHost` are optional in the contract only** so the other steps' typed
+  literals compile; the viewer of step FV has every one.
+* **The additive rule's one widening** (FV-14 item 4): `tools/openapi-additive-rules.mjs` lets an enum PROPERTY of a schema
+  gain values and a string-literal union MEMBER of the generated client gain literals (a layered PDF is a third kind of
+  source file); nothing else moves, and a top-level enum or union alias is still 'changed'. Two cases in
+  `packages/viewer/test/unit/scaffold/openapi-additive.test.ts`.
+* **The tracers** (FV0, thin but working; their files belong to the step named): `viewer.ts` calls `installModels`
+  (`src/models/index.ts`, FV1's folder) and `installScene` (`src/scene/index.ts`, FV2's folder), both stubs that answer null;
+  `offline/entry.ts` passes the new payload and record members only when present; `testhook/hook.ts` exposes both modules
+  (`__host.models`, `__host.scenery`); `max_fv.py` (FV6's file) is the identity, called after `max_edits.rewrite` in
+  `routes/downloads.py`. With no FV member in a record every download is byte for byte as before.
+* **Frozen after FV0, for everyone**: `docs/contracts.ts` and `packages/viewer/src/contracts.ts`, the schema and its copy,
+  the four upload-contract copies, `models.py`, `models_upload.py`, `store/base.py`'s records and protocols, the route
+  decorators and paths of `routes/library.py`, `getPlacements` and `getFinishSurfaces`, `apps/web/openapi.json` and
+  `src/api/generated/**`, the three operation lists, `tools/openapi-additive-rules.mjs`, and everything the earlier
+  milestones froze. The upload routes' decorator texts still say "DWG or DXF" (the additive check compares them; the kind
+  texts of the screens and mocks change in FV4 and FV7, FV-9.3). A defect goes in your own
+  `docs/contract-issues/<step>.md`: work around it in your own files and say so.
+
+## Ports and temp folders (docs/fv/FV-DESIGN.md FV-10)
+
+This batch's block, free in every table above and in the docs: 5790 - 5799, 8790 - 8799, 4790 - 4799, 9790 - 9799. Nothing of
+the prototypes' 93xx - 94xx.
+
+| Step | Web dev / harness | API | Preview | CDP | `WT_TMP` |
+|---|---|---|---|---|---|
+| FV0 scaffold | 5790 | 8790 | 4790 | 9790 | `%TEMP%\wt-fv0` |
+| FV1 viewer: furniture and models | 5791 | - | 4791 | 9791 | `%TEMP%\wt-fv1` |
+| FV2 viewer: scene | 5792 | - | 4792 | 9792 | `%TEMP%\wt-fv2` |
+| FV3 API | - | 8793 | - | 9793 | `%TEMP%\wt-fv3` |
+| FV4 staff app | 5794 | 8794 (mock) | 4794 | 9794 | `%TEMP%\wt-fv4` |
+| FV5 builder: PDF and fittings | - | 8795 | - | 9795 | `%TEMP%\wt-fv5` |
+| FV6 3ds Max additions | - | 8796 | - | 9796 | `%TEMP%\wt-fv6` |
+| FV7 browser specs | 5797 | 8797 | 4797 | 9797 | `%TEMP%\wt-fv7` |
+| FVI integration | 5798; e2e 5711 / 8711 | 8798 | 4798 | 9798 | `%TEMP%\wt-fvi` |
+| FVR review and fix | 5799 | 8799 | 4799 | 9799 | `%TEMP%\wt-fvr` |
+| FVM the 3D team's run | after FVR's row | | | | `%TEMP%\wt-fvm` |
+
+## Who owns what in this batch (FV-10; read anything, write only what you own)
+
+* **FV0** scaffold (frozen after it, for everyone): FV-8 in every copy (the list above), the route decorators,
+  `apps/web/openapi.json` and the generated client, the three operation lists, the additive rule and its two cases, the
+  tracers' first versions, `services/api/tests/test_fv0_scaffold.py`; **FV0b**: `tools/fv/**`, `fixtures/fv/**` (the case
+  files' first cases, the fixture versions with their sha1 manifest, `scene-before.json`), `app/.gitignore`'s lines,
+  `packages/viewer/test/unit/fv/**`, `services/builder/tests/test_fv_pdf_fixture.py`; `docs/fv/for-3d-team/FOR_3D_TEAM_FV.md`
+  (first version); `docs/contract-issues/FV0.md` and `FV0b.md`; this section.
+* **FV1** viewer, furniture and models: `packages/viewer/src/furniture/**`, `src/models/**` (load, place, resolve, budget,
+  import, GLB writer, preview), their unit tests, the harness `models/**` and `furniture/{furniture, box-edit,
+  box-delete}.spec.ts`; `effective.cases.json` and `choices.cases.json` after FV0.
+* **FV2** viewer, scene: `src/scene/**` (looks, finishes, light, fittings, views, present); in `src/core/build.ts` the look
+  groups, `core/context.ts` the light hook, `ui/panel.ts` the slots, `modes/{input, index, camera}.ts` views and present,
+  `model/parse.ts` lights; their tests; the harness `scene/**`; `finish-match.cases.json` after FV0.
+* **FV3** API: `walkthrough_api/**` but FV0's frozen parts and `max_fv.py`: `library/**` (new), the route bodies,
+  `furniture_edits.py`, `piece_edits.py`, `views.py`, `max_send.py` (R1-6's comparisons only), `offline.py`,
+  `furniture_csv.py`, `surfaces.py` (new), `drafts/**` (PDF intake), `seed/**`, `store/local.py`; `tests/test_fv_*.py` and
+  FV-9.3's API pins.
+* **FV4** staff app: `apps/web/src/**` (not generated): the Library page, the panels, the budget line, the saver's members,
+  the Files step for PDFs; `apps/web/test/**` (mock API, fake viewer).
+* **FV5** builder: `walkthrough_builder/pdf/**` (new), `job.py` and `convert.py` (the PDF branch), `suggest.py` (the width
+  rule), `build/lights.py` (new), `build/{settings, __init__}.py`, `propose.py`, the model writer's two keys;
+  `services/builder/tests/test_fv_*.py`.
+* **FV6** 3ds Max additions: `walkthrough_api/max_fv.py` (after FV0's stub), `tests/test_fv_max.py`, `fixtures/fv/max/**`.
+* **FV7** browser specs: `tests/e2e/fv-{models, scene, pdf}.spec.ts` (about 12 tests, untimed), one case in `leak.spec.ts`,
+  FV-9.3's lines, `rooms.spec.ts` RA-12's poll. **FVI** integration: the references remade first (`WT_REF`, the suite
+  cache), the one full run, the guards, `docs/fv/GAPS.md`, `FOR_3D_TEAM_FV.md` final, STATUS's section (the plan and the
+  product doc are the main session's). **FVR**: the one review and its fixes, the affected tests again. **FVM**: the 3D
+  team's report and files; fixes in `max_fv.py` (and BEM's list if theirs comes too).
+
+Order: FV0; then FV1, FV3 and FV5 (at most three at a time); then FV2, FV4 and FV6 (FV6 after FV3: it reads `surfaces.py`
+and the Python resolution); then FV7; FVI; FVR; FVM when the team reports.
+
+## Commands added (from `app/`)
+
+| Command | Does |
+|---|---|
+| `node tools/check-openapi-additive.mjs` / `--base 9eb2d58` / `--base 8195ec1` / `--base 3e8ff3b` | the API change is additive against the API before rooms (default), the foundation, before the doors round, and before this batch (FVA-21: all four must pass; the one widening above is the only rule added) |
+| `node tools/fv/make-fv-store.mjs --out <dir> [--force]` / `--check` | a store of the two fixture versions (test-bank v2, presidential-suite-layout v1) and an empty library, the one the browser specs and FV3's API tests start from (FV0b) |
+| `node tools/fv/copy-fv-versions.mjs [--from <store>]` / `--check` | the fixture versions copied from `app/data` (read only) with their sha1 manifest, and the check that the folder still equals it (FV0b) |
+| `node tools/fv/make-test-glb.mjs --out <dir>` / `--check`, `node tools/fv/make-test-fbx.mjs --out <dir>` / `--check` | the synthetic GLB and FBX files of the library's tests, made at test time, deterministic, never committed (`*.glb` and `fixtures/fv/made/` are ignored) (FV0b) |
+| `node tools/run-builder-py.mjs tools/fv/make-test-pdf.py --out <dir>` / `--check` | the synthetic layered PDF of the PDF tests (standard library only), made at test time, never committed (FV0b) |
+| `node tools/run-py.mjs -m pytest services/api/tests/test_fv0_scaffold.py -q` | the scaffold's own API checks: the twelve operations answer 501, the 64 MiB rule, the record's new members, the 3ds Max download unchanged |

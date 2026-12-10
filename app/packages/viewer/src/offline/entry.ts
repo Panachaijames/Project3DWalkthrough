@@ -31,6 +31,9 @@ export function readPayload(text: string | null | undefined): OfflinePayload {
  * 4) are passed only when the file carries them: a file without them makes the project it always made, key for key.
  * Step BE (docs/boxes/BE-DESIGN.md BE-5.3): kindEdits, addedKinds, addedBoxes and lastAdded likewise, each only when the
  * file carries it (the viewer reads them leniently); maxScenes is not passed (the client's file never edits).
+ * Step FV (docs/fv/FV-DESIGN.md FV-8, FV-2.9): modelChoices, looks, finishes, light, lightKindEdits and views likewise, each
+ * only when the file's overrides carry it, and library, placements and surfaces only when the payload carries them: a file
+ * without any of them makes the project it always made, key for key.
  */
 export function projectOf(p: OfflinePayload): ViewerProject {
   const o = p.overrides, pieceEdits = o?.pieceEdits;
@@ -40,7 +43,16 @@ export function projectOf(p: OfflinePayload): ViewerProject {
     if (o.addedKinds !== undefined && o.addedKinds !== null) extra.addedKinds = o.addedKinds;
     if (o.addedBoxes !== undefined && o.addedBoxes !== null) extra.addedBoxes = o.addedBoxes;
     if (o.lastAdded !== undefined && o.lastAdded !== null) extra.lastAdded = o.lastAdded;
+    if (o.modelChoices !== undefined && o.modelChoices !== null) extra.modelChoices = o.modelChoices;
+    if (o.looks !== undefined && o.looks !== null) extra.looks = o.looks;
+    if (o.finishes !== undefined && o.finishes !== null) extra.finishes = o.finishes;
+    if (o.light !== undefined && o.light !== null) extra.light = o.light;
+    if (o.lightKindEdits !== undefined && o.lightKindEdits !== null) extra.lightKindEdits = o.lightKindEdits;
+    if (o.views !== undefined && o.views !== null) extra.views = o.views;
   }
+  if (p.library !== undefined && p.library !== null) extra.library = p.library;
+  if (p.placements !== undefined && p.placements !== null) extra.placements = p.placements;
+  if (p.surfaces !== undefined && p.surfaces !== null) extra.surfaces = p.surfaces;
   return {
     model: p.model,
     presentation: p.version.presentation,

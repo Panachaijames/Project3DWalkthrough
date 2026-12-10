@@ -68,7 +68,7 @@ class ConvertResult(TypedDict):         # U1 internal (convert.py)
 class SourceContext(TypedDict):         # one per source, from the prepare and the build's `ensure` step
     sha1: str
     name: str
-    kind: str                           # 'dwg' | 'dxf'
+    kind: str                           # 'dwg' | 'dxf' | 'pdf' (step FV: a layered PDF, FV-6)
     units: str                          # the units the read used
     conversion: str | None              # path of conversion.json (None for a DXF upload)
     drawing: str                        # path of drawing.json (cache)
@@ -215,6 +215,11 @@ NEW_RULES: dict[str, str] = {'slabs': 'network', 'ceilings': 'auto', 'stairs': '
 #: gets it. A pair of its own, written together with the rule sets: tests/test_contracts.py pins those exactly.
 OLD_FINDER: dict[str, str] = {'openings': 'v1'}
 NEW_FINDER: dict[str, str] = {'openings': 'v2'}
+#: The rest of the first working version (docs/fv/FV-DESIGN.md FV-3.7, FV-8; its scaffold FV0, 10 Dec 2026): what a missing or
+#: null `options.lights` means, no light fittings read (the builder fills it), and the fittings read from the lighting layers as
+#: every new draft gets it. A pair of their own, written together with the other sets: tests/test_contracts.py pins those exactly.
+OLD_LIGHTS: dict[str, str | None] = {'lights': None}
+NEW_LIGHTS: dict[str, str | None] = {'lights': 'read'}
 
 
 class PartGeo(TypedDict):               # one part before the model frame (today's parts_geo row, named)

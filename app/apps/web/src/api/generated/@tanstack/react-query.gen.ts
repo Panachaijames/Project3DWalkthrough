@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { cancelBuildRun, cancelUpload, completeUpload, createBuild, createProject, createUpload, deleteBuild, deleteProject, deleteVersion, downloadBuildMaxScript, downloadFurnitureCsv, downloadMaxScript, downloadOfflineHtml, getAsset, getBuild, getBuildConversion, getBuildDiff, getBuildDrawing, getBuildModel, getBuildOverlay, getBuildPlan, getBuildStages, getBuildTopview, getFurnitureHeights, getModel, getProject, getStages, getThumbnail, getUpload, getVersion, health, listBuilds, listOffices, listProjects, type Options, putBuildSettings, putFurnitureHeights, putUploadPart, readMaxSend, runBuild, saveBuild } from '../sdk.gen';
-import type { CancelBuildRunData, CancelBuildRunError, CancelBuildRunResponse, CancelUploadData, CancelUploadError, CancelUploadResponse, CompleteUploadData, CompleteUploadError, CompleteUploadResponse, CreateBuildData, CreateBuildError, CreateBuildResponse, CreateProjectData, CreateProjectError, CreateProjectResponse, CreateUploadData, CreateUploadError, CreateUploadResponse, DeleteBuildData, DeleteBuildError, DeleteBuildResponse, DeleteProjectData, DeleteProjectError, DeleteProjectResponse, DeleteVersionData, DeleteVersionError, DeleteVersionResponse, DownloadBuildMaxScriptData, DownloadBuildMaxScriptError, DownloadBuildMaxScriptResponse, DownloadFurnitureCsvData, DownloadFurnitureCsvError, DownloadFurnitureCsvResponse, DownloadMaxScriptData, DownloadMaxScriptError, DownloadMaxScriptResponse, DownloadOfflineHtmlData, DownloadOfflineHtmlError, DownloadOfflineHtmlResponse, GetAssetData, GetAssetError, GetAssetResponse, GetBuildConversionData, GetBuildConversionError, GetBuildConversionResponse, GetBuildData, GetBuildDiffData, GetBuildDiffError, GetBuildDiffResponse, GetBuildDrawingData, GetBuildDrawingError, GetBuildDrawingResponse, GetBuildError, GetBuildModelData, GetBuildModelError, GetBuildModelResponse, GetBuildOverlayData, GetBuildOverlayError, GetBuildOverlayResponse, GetBuildPlanData, GetBuildPlanError, GetBuildPlanResponse, GetBuildResponse, GetBuildStagesData, GetBuildStagesError, GetBuildStagesResponse, GetBuildTopviewData, GetBuildTopviewError, GetBuildTopviewResponse, GetFurnitureHeightsData, GetFurnitureHeightsError, GetFurnitureHeightsResponse, GetModelData, GetModelError, GetModelResponse, GetProjectData, GetProjectError, GetProjectResponse, GetStagesData, GetStagesError, GetStagesResponse, GetThumbnailData, GetThumbnailError, GetThumbnailResponse, GetUploadData, GetUploadError, GetUploadResponse, GetVersionData, GetVersionError, GetVersionResponse, HealthData, HealthResponse, ListBuildsData, ListBuildsError, ListBuildsResponse, ListOfficesData, ListOfficesResponse, ListProjectsData, ListProjectsResponse, PutBuildSettingsData, PutBuildSettingsError, PutBuildSettingsResponse, PutFurnitureHeightsData, PutFurnitureHeightsError, PutFurnitureHeightsResponse, PutUploadPartData, PutUploadPartError, PutUploadPartResponse, ReadMaxSendData, ReadMaxSendError, ReadMaxSendResponse, RunBuildData, RunBuildError, RunBuildResponse, SaveBuildData, SaveBuildError, SaveBuildResponse } from '../types.gen';
+import { cancelBuildRun, cancelUpload, completeUpload, createBuild, createLibraryMaterial, createLibraryModel, createProject, createUpload, deleteBuild, deleteLibraryMaterial, deleteLibraryModel, deleteProject, deleteVersion, downloadBuildMaxScript, downloadFurnitureCsv, downloadMaxScript, downloadOfflineHtml, getAsset, getBuild, getBuildConversion, getBuildDiff, getBuildDrawing, getBuildModel, getBuildOverlay, getBuildPlan, getBuildStages, getBuildTopview, getFinishSurfaces, getFurnitureHeights, getLibraryBlob, getModel, getPlacements, getProject, getStages, getThumbnail, getUpload, getVersion, health, listBuilds, listLibrary, listOffices, listProjects, type Options, putBuildSettings, putFurnitureHeights, putLibraryBlob, putLibraryMaterial, putLibraryModel, putNameRules, putUploadPart, readMaxSend, runBuild, saveBuild } from '../sdk.gen';
+import type { CancelBuildRunData, CancelBuildRunError, CancelBuildRunResponse, CancelUploadData, CancelUploadError, CancelUploadResponse, CompleteUploadData, CompleteUploadError, CompleteUploadResponse, CreateBuildData, CreateBuildError, CreateBuildResponse, CreateLibraryMaterialData, CreateLibraryMaterialError, CreateLibraryMaterialResponse, CreateLibraryModelData, CreateLibraryModelError, CreateLibraryModelResponse, CreateProjectData, CreateProjectError, CreateProjectResponse, CreateUploadData, CreateUploadError, CreateUploadResponse, DeleteBuildData, DeleteBuildError, DeleteBuildResponse, DeleteLibraryMaterialData, DeleteLibraryMaterialError, DeleteLibraryMaterialResponse, DeleteLibraryModelData, DeleteLibraryModelError, DeleteLibraryModelResponse, DeleteProjectData, DeleteProjectError, DeleteProjectResponse, DeleteVersionData, DeleteVersionError, DeleteVersionResponse, DownloadBuildMaxScriptData, DownloadBuildMaxScriptError, DownloadBuildMaxScriptResponse, DownloadFurnitureCsvData, DownloadFurnitureCsvError, DownloadFurnitureCsvResponse, DownloadMaxScriptData, DownloadMaxScriptError, DownloadMaxScriptResponse, DownloadOfflineHtmlData, DownloadOfflineHtmlError, DownloadOfflineHtmlResponse, GetAssetData, GetAssetError, GetAssetResponse, GetBuildConversionData, GetBuildConversionError, GetBuildConversionResponse, GetBuildData, GetBuildDiffData, GetBuildDiffError, GetBuildDiffResponse, GetBuildDrawingData, GetBuildDrawingError, GetBuildDrawingResponse, GetBuildError, GetBuildModelData, GetBuildModelError, GetBuildModelResponse, GetBuildOverlayData, GetBuildOverlayError, GetBuildOverlayResponse, GetBuildPlanData, GetBuildPlanError, GetBuildPlanResponse, GetBuildResponse, GetBuildStagesData, GetBuildStagesError, GetBuildStagesResponse, GetBuildTopviewData, GetBuildTopviewError, GetBuildTopviewResponse, GetFinishSurfacesData, GetFinishSurfacesError, GetFinishSurfacesResponse, GetFurnitureHeightsData, GetFurnitureHeightsError, GetFurnitureHeightsResponse, GetLibraryBlobData, GetLibraryBlobError, GetLibraryBlobResponse, GetModelData, GetModelError, GetModelResponse, GetPlacementsData, GetPlacementsError, GetPlacementsResponse, GetProjectData, GetProjectError, GetProjectResponse, GetStagesData, GetStagesError, GetStagesResponse, GetThumbnailData, GetThumbnailError, GetThumbnailResponse, GetUploadData, GetUploadError, GetUploadResponse, GetVersionData, GetVersionError, GetVersionResponse, HealthData, HealthResponse, ListBuildsData, ListBuildsError, ListBuildsResponse, ListLibraryData, ListLibraryResponse, ListOfficesData, ListOfficesResponse, ListProjectsData, ListProjectsResponse, PutBuildSettingsData, PutBuildSettingsError, PutBuildSettingsResponse, PutFurnitureHeightsData, PutFurnitureHeightsError, PutFurnitureHeightsResponse, PutLibraryBlobData, PutLibraryBlobError, PutLibraryBlobResponse, PutLibraryMaterialData, PutLibraryMaterialError, PutLibraryMaterialResponse, PutLibraryModelData, PutLibraryModelError, PutLibraryModelResponse, PutNameRulesData, PutNameRulesError, PutNameRulesResponse, PutUploadPartData, PutUploadPartError, PutUploadPartResponse, ReadMaxSendData, ReadMaxSendError, ReadMaxSendResponse, RunBuildData, RunBuildError, RunBuildResponse, SaveBuildData, SaveBuildError, SaveBuildResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -58,6 +58,198 @@ export const healthOptions = (options?: Options<HealthData>) => queryOptions<Hea
     },
     queryKey: healthQueryKey(options)
 });
+
+export const listLibraryQueryKey = (options?: Options<ListLibraryData>) => createQueryKey('listLibrary', options);
+
+/**
+ * Get the furniture library
+ *
+ * The company furniture library: the models, the finishes and the room-name rules, one for every project and office. With no library saved yet, the built-in defaults at revision 0 (nothing is written by a read). knownFamilies lists each furniture family of every project's latest version with its kind and count.
+ */
+export const listLibraryOptions = (options?: Options<ListLibraryData>) => queryOptions<ListLibraryResponse, DefaultError, ListLibraryResponse, ReturnType<typeof listLibraryQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listLibrary({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listLibraryQueryKey(options)
+});
+
+export const getLibraryBlobQueryKey = (options: Options<GetLibraryBlobData>) => createQueryKey('getLibraryBlob', options);
+
+/**
+ * Get a library file
+ *
+ * A model copy or a texture, as stored. An original model file is never served: it stays in the library for 3ds Max.
+ */
+export const getLibraryBlobOptions = (options: Options<GetLibraryBlobData>) => queryOptions<GetLibraryBlobResponse, GetLibraryBlobError, GetLibraryBlobResponse, ReturnType<typeof getLibraryBlobQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getLibraryBlob({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getLibraryBlobQueryKey(options)
+});
+
+/**
+ * Put a library file
+ *
+ * The bytes of one library file (an original model, a model copy or a texture; application/octet-stream), named by its sha1. Idempotent: the same bytes put again change nothing. The file belongs to no model until createLibraryModel or a finish names it.
+ */
+export const putLibraryBlobMutation = (options?: Partial<Options<PutLibraryBlobData>>): UseMutationOptions<PutLibraryBlobResponse, PutLibraryBlobError, Options<PutLibraryBlobData>> => {
+    const mutationOptions: UseMutationOptions<PutLibraryBlobResponse, PutLibraryBlobError, Options<PutLibraryBlobData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putLibraryBlob({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Add a finish to the library
+ *
+ * A finish: a name, a colour, a roughness and optionally a photo texture (a JPEG or PNG put with putLibraryBlob, at most 2 MiB and 1,024 px) with its real size in metres.
+ */
+export const createLibraryMaterialMutation = (options?: Partial<Options<CreateLibraryMaterialData>>): UseMutationOptions<CreateLibraryMaterialResponse, CreateLibraryMaterialError, Options<CreateLibraryMaterialData>> => {
+    const mutationOptions: UseMutationOptions<CreateLibraryMaterialResponse, CreateLibraryMaterialError, Options<CreateLibraryMaterialData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createLibraryMaterial({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete a finish
+ *
+ * Removes the finish. A room that used it takes its name rule's finish again; a name rule that used it is left without one for that surface. Cannot be undone.
+ */
+export const deleteLibraryMaterialMutation = (options?: Partial<Options<DeleteLibraryMaterialData>>): UseMutationOptions<DeleteLibraryMaterialResponse, DeleteLibraryMaterialError, Options<DeleteLibraryMaterialData>> => {
+    const mutationOptions: UseMutationOptions<DeleteLibraryMaterialResponse, DeleteLibraryMaterialError, Options<DeleteLibraryMaterialData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteLibraryMaterial({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Change a finish
+ *
+ * Replaces the whole finish (name, colour, roughness, texture).
+ */
+export const putLibraryMaterialMutation = (options?: Partial<Options<PutLibraryMaterialData>>): UseMutationOptions<PutLibraryMaterialResponse, PutLibraryMaterialError, Options<PutLibraryMaterialData>> => {
+    const mutationOptions: UseMutationOptions<PutLibraryMaterialResponse, PutLibraryMaterialError, Options<PutLibraryMaterialData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putLibraryMaterial({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Add a model to the library
+ *
+ * Makes the entry for a model whose original and two copies were put with putLibraryBlob: its key is m + the first 12 hex of the original's sha1, its review state 'new'. Checks what is cheap (the GLBs parse, the triangle counts and bounds match the claim); the geometric check was the browser's.
+ */
+export const createLibraryModelMutation = (options?: Partial<Options<CreateLibraryModelData>>): UseMutationOptions<CreateLibraryModelResponse, CreateLibraryModelError, Options<CreateLibraryModelData>> => {
+    const mutationOptions: UseMutationOptions<CreateLibraryModelResponse, CreateLibraryModelError, Options<CreateLibraryModelData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createLibraryModel({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete a library model
+ *
+ * Removes the model and its files from the library. A version's choice of a deleted model counts as the box and is listed on its page. Cannot be undone.
+ */
+export const deleteLibraryModelMutation = (options?: Partial<Options<DeleteLibraryModelData>>): UseMutationOptions<DeleteLibraryModelResponse, DeleteLibraryModelError, Options<DeleteLibraryModelData>> => {
+    const mutationOptions: UseMutationOptions<DeleteLibraryModelResponse, DeleteLibraryModelError, Options<DeleteLibraryModelData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteLibraryModel({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Change a library model
+ *
+ * Changes the name, kind, families or review of a model (a member left out stays). A family belongs to at most one model. A model flagged for the 3D team stays usable.
+ */
+export const putLibraryModelMutation = (options?: Partial<Options<PutLibraryModelData>>): UseMutationOptions<PutLibraryModelResponse, PutLibraryModelError, Options<PutLibraryModelData>> => {
+    const mutationOptions: UseMutationOptions<PutLibraryModelResponse, PutLibraryModelError, Options<PutLibraryModelData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putLibraryModel({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Replace the room-name rules
+ *
+ * The rows of words that give a room its finishes by its name (bathroom: tiles; bedroom: wood ...). Replaces the whole list; the last row, with no words, is the default.
+ */
+export const putNameRulesMutation = (options?: Partial<Options<PutNameRulesData>>): UseMutationOptions<PutNameRulesResponse, PutNameRulesError, Options<PutNameRulesData>> => {
+    const mutationOptions: UseMutationOptions<PutNameRulesResponse, PutNameRulesError, Options<PutNameRulesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putNameRules({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export const listOfficesQueryKey = (options?: Options<ListOfficesData>) => createQueryKey('listOffices', options);
 
@@ -630,6 +822,26 @@ export const downloadOfflineHtmlOptions = (options: Options<DownloadOfflineHtmlD
     queryKey: downloadOfflineHtmlQueryKey(options)
 });
 
+export const getFinishSurfacesQueryKey = (options: Options<GetFinishSurfacesData>) => createQueryKey('getFinishSurfaces', options);
+
+/**
+ * Get a version's finish surfaces
+ *
+ * The floors, ceilings and wall faces that finishes apply to, per room, computed once per model and kept: each room with its outline, its ceiling height and its wall faces cut at the doors and windows.
+ */
+export const getFinishSurfacesOptions = (options: Options<GetFinishSurfacesData>) => queryOptions<GetFinishSurfacesResponse, GetFinishSurfacesError, GetFinishSurfacesResponse, ReturnType<typeof getFinishSurfacesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getFinishSurfaces({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getFinishSurfacesQueryKey(options)
+});
+
 export const getFurnitureHeightsQueryKey = (options: Options<GetFurnitureHeightsData>) => createQueryKey('getFurnitureHeights', options);
 
 /**
@@ -706,6 +918,26 @@ export const getModelOptions = (options: Options<GetModelData>) => queryOptions<
         return data;
     },
     queryKey: getModelQueryKey(options)
+});
+
+export const getPlacementsQueryKey = (options: Options<GetPlacementsData>) => createQueryKey('getPlacements', options);
+
+/**
+ * Get a version's furniture block placements
+ *
+ * Where each furniture box's block stood in the drawing: its insertion point, turn and mirror, in the drawing frame, so a library model can be placed as the drawing placed the block. Pieces without an INSERT are left out. Read from the version's source/pieces.json.
+ */
+export const getPlacementsOptions = (options: Options<GetPlacementsData>) => queryOptions<GetPlacementsResponse, GetPlacementsError, GetPlacementsResponse, ReturnType<typeof getPlacementsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getPlacements({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getPlacementsQueryKey(options)
 });
 
 export const getStagesQueryKey = (options: Options<GetStagesData>) => createQueryKey('getStages', options);

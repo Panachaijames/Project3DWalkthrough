@@ -30,6 +30,13 @@ again every field OPTIONAL with a default, so a settings document of before stil
 an empty list: BuilderOptions.openings (None: the first door finder), BuildSettings.wallsWithFurniture ([]), RoomFix.of
 (None; RoomFixMemory), Fixes.addedOpenings ([]; AddedOpening), three flag kinds, FlagRef.across, BuildResultInfo.
 doorFinder (None), and the finder sets OLD_FINDER and NEW_FINDER (a pair of their own: the rule sets stay as pinned).
+
+The rest of the first working version (docs/fv/FV-DESIGN.md FV-8; its scaffold FV0, 10 Dec 2026; frozen again after it)
+added, again every field OPTIONAL with a default and left out of an answer when it is None (`exclude_if`, as step BE did in
+models.py), so a settings document of before still validates and round-trips byte for byte: SourceKind gains 'pdf' (the one
+recorded widening: a layered PDF, tier 2), SourceSetting.pdf (PdfSetting), ConversionReport.pdf (ConversionPdf, PdfPage),
+BuilderOptions.lights (None: no fittings read), BuildResultInfo.lights (None), and the light sets OLD_LIGHTS and NEW_LIGHTS (a
+pair of their own, like the finder sets).
 """
 from __future__ import annotations
 
@@ -40,6 +47,11 @@ from typing_extensions import Required, TypedDict
 
 from .models import ApiModel, VersionCounts
 
+
+def _none(v: Any) -> bool:
+    """exclude_if: an optional member that says nothing is left out of the answer (no nulls; as models.py, step BE)."""
+    return v is None
+
 # ===================================================================================================== shared scalars
 Sha1 = Annotated[str, Field(description='40 hex, lower case.')]
 Vec2 = tuple[float, float]
@@ -49,7 +61,7 @@ FloorKey = Annotated[str, Field(description='Floor key, ^[A-Za-z0-9_]{1,32}$.')]
 LayerRole = Literal['wall', 'column', 'glass', 'window', 'door', 'screen', 'stair', 'stair-above', 'railing',
                     'furniture', 'room-name', 'room-outline', 'level', 'grid', 'light', 'other', 'ignore']
 Units = Literal['mm', 'cm', 'm', 'in', 'ft']
-SourceKind = Literal['dwg', 'dxf']
+SourceKind = Literal['dwg', 'dxf', 'pdf']                          # step FV: 'pdf' joins (a layered PDF, FV-6)
 RunKind = Literal['prepare', 'build']
 RunStatus = Literal['queued', 'running', 'done', 'failed', 'cancelled', 'interrupted']
 StepStatus = Literal['waiting', 'running', 'done', 'failed', 'skipped']
@@ -81,6 +93,11 @@ NEW_RULES: dict[str, str] = {'slabs': 'network', 'ceilings': 'auto', 'stairs': '
 OLD_FINDER: dict[str, str] = {'openings': 'v1'}
 #: Door finder 2, as every new draft gets it (DR-3.1.2), together with NEW_RULES.
 NEW_FINDER: dict[str, str] = {'openings': 'v2'}
+#: Step FV (docs/fv/FV-DESIGN.md FV-3.7): what a missing or null `options.lights` means, no light fittings read; the earlier way
+#: writes it. A pair of its own, like the finder sets.
+OLD_LIGHTS: dict[str, str | None] = {'lights': None}
+#: Fittings read from the lighting layers, as every new draft gets it.
+NEW_LIGHTS: dict[str, str | None] = {'lights': 'read'}
 LevelLevel = Literal['info', 'warn', 'error']
 
 STRICT = ConfigDict(**ApiModel.model_config, extra='forbid')
@@ -106,6 +123,11 @@ class BuildProject(ProjectNaming):
     exported_from: str | None = Field(description='e.g. "Revit"; null when unknown. Only ever quoted in texts.')
 
 
+class PdfSetting(StrictModel):
+    pages: list[int] = Field(description='1-based page numbers: the plan pages staff ticked on the Files step.')
+    scale: float = Field(description="The drawing scale's denominator, 20 - 1000 (1:100 is 100).")
+
+
 class SourceSetting(StrictModel):
     sha1: Sha1
     name: str = Field(description="The uploaded file's own name (untrusted; goes into model.source as it is).")
@@ -114,6 +136,9 @@ class SourceSetting(StrictModel):
                                             'in revision-0 settings, before the proposal is adopted (U-3.3).')
     units_confirmed: bool = Field(description="false while the reader's verdict was 'votes-win' or 'unknown' and staff "
                                               'have not confirmed: runBuild refuses.')
+    pdf: PdfSetting | None = Field(default=None, exclude_if=_none,
+                                   description='Step FV (FV-6): only on a PDF source: the plan pages staff ticked and the '
+                                               'scale they confirmed. Absent: none chosen yet.')
 
 
 class FloorAreaWholeFile(StrictModel):
@@ -218,6 +243,10 @@ class BuilderOptions(StrictModel):
         default=None, description="The door finder (the door finder's second round, DR-3.1). 'v2': "
                                   'detector/openings_v2.py with the floors rules that read it. Missing or null: '
                                   "'v1', the 28 Oct finder.")
+    lights: Literal['read'] | None = Field(
+        default=None, exclude_if=_none,
+        description="Step FV (FV-3.7): light fittings. 'read': read from the drawing's lighting layers and written to the "
+                    'model as lights and lightKinds. Missing or null: none are read, today\'s build byte for byte.')
 
 
 class ItemRef(StrictModel):
@@ -551,6 +580,21 @@ class RenamedBlock(StrictModel):
     dxf: str
 
 
+class PdfPage(StrictModel):
+    """One page of an uploaded PDF as the prepare run's scan found it (step FV, FV-6)."""
+    n: int = Field(description='1-based page number.')
+    title: str = Field(description="The largest words on the page ('' when none); drawing text, untrusted.")
+    size: Vec2 = Field(description='[width, height] in points.')
+    paths: int = Field(description='Drawn paths on the page.')
+    layers: int = Field(description='Optional-content layers on the page.')
+    scale_text: str | None = Field(description="The scale the page's text says, such as '1:100', else null.")
+
+
+class ConversionPdf(StrictModel):
+    """ConversionReport.pdf: the page list of a PDF source (step FV)."""
+    pages: list[PdfPage]
+
+
 class ConversionReport(StrictModel):
     format: Literal['conversion-report/1']
     source: ConversionSource
@@ -567,6 +611,8 @@ class ConversionReport(StrictModel):
     unknown_objects: int
     verdict: ConversionVerdict
     notes: list[str]
+    pdf: ConversionPdf | None = Field(default=None, exclude_if=_none,
+                                      description='Step FV (FV-6): only for a PDF source: the page list the scan found.')
 
 
 class DrawingSource(StrictModel):
@@ -1174,6 +1220,9 @@ class BuildResultInfo(ApiModel):
                                                     description="The door finder's second round (DR-3.1.4): the door "
                                                                 "finder the run used, from its spec ('v1' when the spec "
                                                                 'names none); null before a run.')
+    lights: int | None = Field(default=None, exclude_if=_none,
+                               description='Step FV (FV-3.7): how many light fittings the run read (the model\'s lights); '
+                                           'absent when none were read.')
 
 
 class BuildSummary(ApiModel):

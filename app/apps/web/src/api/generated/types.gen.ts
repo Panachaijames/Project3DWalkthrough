@@ -498,6 +498,12 @@ export type BuildResultInfo = {
      */
     floors: Array<BuildFloorResult>;
     /**
+     * Lights
+     *
+     * Step FV (FV-3.7): how many light fittings the run read (the model's lights); absent when none were read.
+     */
+    lights?: number | null;
+    /**
      * Presentation
      */
     presentation: {
@@ -652,7 +658,7 @@ export type BuildSourceInfo = {
     /**
      * Kind
      */
-    kind: 'dwg' | 'dxf';
+    kind: 'dwg' | 'dxf' | 'pdf';
     /**
      * Name
      */
@@ -787,6 +793,12 @@ export type BuilderOptions = {
      * Liftshafts
      */
     liftShafts: boolean;
+    /**
+     * Lights
+     *
+     * Step FV (FV-3.7): light fittings. 'read': read from the drawing's lighting layers and written to the model as lights and lightKinds. Missing or null: none are read, today's build byte for byte.
+     */
+    lights?: 'read' | null;
     /**
      * Objectclosures
      */
@@ -959,6 +971,194 @@ export type ErrorBody = {
  */
 export type ErrorResponse = {
     error: ErrorBody;
+};
+
+/**
+ * FaceFinish
+ *
+ * A feature wall (step FV, FV-3.4): one wall face of a room, matched to the face within 5 cm whose normal is within 5
+ * degrees.
+ */
+export type FaceFinish = {
+    /**
+     * At
+     *
+     * The face's middle 3 mm into the room, drawing frame.
+     */
+    at: [
+        number,
+        number
+    ];
+    /**
+     * Finish
+     *
+     * A material key.
+     */
+    finish: string;
+    /**
+     * Floor
+     *
+     * A floor key.
+     */
+    floor: string;
+    /**
+     * N
+     *
+     * The face's inward normal, to 0.001.
+     */
+    n: [
+        number,
+        number
+    ];
+};
+
+/**
+ * FinishFace
+ */
+export type FinishFace = {
+    /**
+     * A
+     *
+     * The face line's ends, model frame.
+     */
+    a: [
+        number,
+        number
+    ];
+    /**
+     * At
+     *
+     * The face's middle 3 mm into the room, drawing frame.
+     */
+    at: [
+        number,
+        number
+    ];
+    /**
+     * B
+     */
+    b: [
+        number,
+        number
+    ];
+    /**
+     * N
+     *
+     * Its inward normal.
+     */
+    n: [
+        number,
+        number
+    ];
+    /**
+     * Pieces
+     *
+     * [s0, s1, z0, z1]: metres along a -> b, heights above the floor.
+     */
+    pieces: Array<[
+        number,
+        number,
+        number,
+        number
+    ]>;
+};
+
+/**
+ * FinishRoom
+ */
+export type FinishRoom = {
+    /**
+     * At
+     *
+     * A point inside the room, drawing frame, to the mm.
+     */
+    at: [
+        number,
+        number
+    ];
+    /**
+     * Ceilingz
+     *
+     * The ceiling underside above the floor level, metres; null: no ceiling.
+     */
+    ceilingZ: number | null;
+    /**
+     * Faces
+     */
+    faces: Array<FinishFace>;
+    /**
+     * Floor
+     */
+    floor: string;
+    /**
+     * H
+     *
+     * Holes, model frame.
+     */
+    h: Array<Array<[
+        number,
+        number
+    ]>>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     *
+     * The room's name ('' when none; untrusted).
+     */
+    name: string;
+    /**
+     * O
+     *
+     * The room's outline, model frame.
+     */
+    o: Array<[
+        number,
+        number
+    ]>;
+};
+
+/**
+ * FinishSurfaces
+ *
+ * getFinishSurfaces' answer (format finish-surfaces/1): the floors, ceilings and wall faces finishes apply to, computed
+ * once per model by the API (FV-3.3).
+ */
+export type FinishSurfaces = {
+    /**
+     * Format
+     */
+    format: 'finish-surfaces/1';
+    /**
+     * Rooms
+     */
+    rooms: Array<FinishRoom>;
+};
+
+/**
+ * Finishes
+ *
+ * Finishes per room (step FV, FV-3.4): on, with the rooms' and faces' own choices (at most 500 rooms, 1,000 faces).
+ */
+export type Finishes = {
+    /**
+     * Faces
+     *
+     * Feature walls.
+     */
+    faces?: Array<FaceFinish> | null;
+    /**
+     * On
+     */
+    on: true;
+    /**
+     * Rooms
+     *
+     * Rooms with a choice of their own.
+     */
+    rooms?: Array<RoomFinish> | null;
 };
 
 /**
@@ -1292,6 +1492,10 @@ export type HeightOverrides = {
      */
     addedKinds?: Array<AddedKind>;
     /**
+     * Step FV: finishes per room are on, with the rooms' and faces' own choices. Absent: off.
+     */
+    finishes?: Finishes | null;
+    /**
      * Heights
      *
      * Furniture kind -> whole mm (10 - 5000), only kinds whose height differs from the model's.
@@ -1316,6 +1520,22 @@ export type HeightOverrides = {
         [key: string]: number;
     };
     /**
+     * Step FV: the light (day or night, north, hour, shadows). Absent: as built.
+     */
+    light?: LightSetting | null;
+    /**
+     * Lightkindedits
+     *
+     * Step FV: light-fitting kind -> its label, colour, hanging height and model. Absent when none.
+     */
+    lightKindEdits?: {
+        [key: string]: LightKindEdit;
+    };
+    /**
+     * Step FV: a colour per kind of structure. Absent: the drawing's own colours.
+     */
+    looks?: Looks | null;
+    /**
      * Maxscenes
      *
      * Step BE: scene key -> what that 3ds Max scene held when its Send was applied. Absent when none.
@@ -1323,6 +1543,10 @@ export type HeightOverrides = {
     maxScenes?: {
         [key: string]: MaxScene;
     };
+    /**
+     * Step FV: which library model each furniture box shows. Absent when none is chosen.
+     */
+    modelChoices?: ModelChoices | null;
     /**
      * Pieceedits
      *
@@ -1343,6 +1567,12 @@ export type HeightOverrides = {
      * ISO 8601 UTC of the last save, or null.
      */
     updatedAt: string | null;
+    /**
+     * Views
+     *
+     * Step FV: the saved views, in tour order. Absent when none.
+     */
+    views?: Array<SavedView>;
 };
 
 /**
@@ -1361,6 +1591,10 @@ export type HeightsUpdate = {
      * Step BE: kinds the model does not have; replaces the saved ones when sent; left out, they stay.
      */
     addedKinds?: Array<AddedKind> | null;
+    /**
+     * Step FV: finishes per room; replaces the saved ones when sent; left out, they stay.
+     */
+    finishes?: Finishes | null;
     /**
      * Heights
      *
@@ -1386,6 +1620,22 @@ export type HeightsUpdate = {
         [key: string]: number;
     } | null;
     /**
+     * Step FV: the light; replaces the saved one when sent; left out, it stays.
+     */
+    light?: LightSetting | null;
+    /**
+     * Lightkindedits
+     *
+     * Step FV: light-fitting kind -> its edit; replaces the saved ones when sent; left out, they stay.
+     */
+    lightKindEdits?: {
+        [key: string]: LightKindEdit;
+    } | null;
+    /**
+     * Step FV: a colour per kind of structure; replaces the saved ones when sent; left out, they stay.
+     */
+    looks?: Looks | null;
+    /**
      * Maxscenes
      *
      * Step BE: the applied 3ds Max scenes; replaces the saved ones when sent; left out, they stay.
@@ -1394,6 +1644,10 @@ export type HeightsUpdate = {
         [key: string]: MaxScene;
     } | null;
     /**
+     * Step FV: which library model each furniture box shows; replaces the saved choices when sent; left out, they stay.
+     */
+    modelChoices?: ModelChoices | null;
+    /**
      * Pieceedits
      *
      * Piece id -> edit; replaces the saved edits when sent; left out, the saved edits stay.
@@ -1401,6 +1655,12 @@ export type HeightsUpdate = {
     pieceEdits?: {
         [key: string]: PieceEdit;
     } | null;
+    /**
+     * Views
+     *
+     * Step FV: the saved views, in tour order; replaces the saved list when sent; left out, it stays.
+     */
+    views?: Array<SavedView> | null;
 };
 
 /**
@@ -1425,6 +1685,28 @@ export type KindEdit = {
 };
 
 /**
+ * KnownFamily
+ *
+ * A furniture family of some project's latest version, for the import's family proposal (computed on request).
+ */
+export type KnownFamily = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Family
+     *
+     * As the drawing writes it (untrusted).
+     */
+    family: string;
+    /**
+     * Kind
+     */
+    kind: string;
+};
+
+/**
  * LayerSuggestion
  */
 export type LayerSuggestion = {
@@ -1442,6 +1724,571 @@ export type LayerSuggestion = {
      * Role
      */
     role: 'wall' | 'column' | 'glass' | 'window' | 'door' | 'screen' | 'stair' | 'stair-above' | 'railing' | 'furniture' | 'room-name' | 'room-outline' | 'level' | 'grid' | 'light' | 'other' | 'ignore';
+};
+
+/**
+ * LibraryBlobAnswer
+ */
+export type LibraryBlobAnswer = {
+    /**
+     * Bytes
+     */
+    bytes: number;
+    /**
+     * Created
+     *
+     * false when the blob was already stored (the same bytes, put again).
+     */
+    created: boolean;
+    /**
+     * Sha1
+     */
+    sha1: string;
+};
+
+/**
+ * LibraryCheck
+ *
+ * One copy checked against the original (FV-2.3 step 6).
+ */
+export type LibraryCheck = {
+    /**
+     * Areapct
+     *
+     * The surface-area difference, per cent.
+     */
+    areaPct: number;
+    /**
+     * Factor
+     *
+     * 1, 1.5, 2 or 3 times the kind's number: what the copy needed to pass.
+     */
+    factor: number;
+    /**
+     * Gapmm
+     *
+     * The 99.5th percentile surface distance, mm.
+     */
+    gapMm: number;
+    /**
+     * Sizepct
+     *
+     * The largest bounding-side difference, per cent.
+     */
+    sizePct: number;
+};
+
+/**
+ * LibraryChecks
+ */
+export type LibraryChecks = {
+    close: LibraryCheck;
+    piece: LibraryCheck;
+};
+
+/**
+ * LibraryCopies
+ */
+export type LibraryCopies = {
+    /**
+     * The close-up copy at twice the detail (Walk and Ghost within 2 m).
+     */
+    close: LibraryCopy;
+    /**
+     * The copy every piece uses (Orbit).
+     */
+    piece: LibraryCopy;
+};
+
+/**
+ * LibraryCopy
+ *
+ * A served copy: a plain GLB at /api/library/blobs/<sha1>, slimmed to the kind's budget.
+ */
+export type LibraryCopy = {
+    /**
+     * Budget
+     *
+     * The triangle number it was slimmed to (the kind's, or 1.5, 2 or 3 times it).
+     */
+    budget: number;
+    /**
+     * Bytes
+     */
+    bytes: number;
+    /**
+     * Sha1
+     *
+     * 40 hex.
+     */
+    sha1: string;
+    /**
+     * Triangles
+     */
+    triangles: number;
+};
+
+/**
+ * LibraryIndex
+ *
+ * listLibrary's answer: the library as saved, or the built-in defaults (revision 0, updatedAt null) when no index file
+ * exists yet; nothing is written by a read.
+ */
+export type LibraryIndex = {
+    /**
+     * Format
+     */
+    format: 'walkthrough-library/1';
+    /**
+     * Knownfamilies
+     */
+    knownFamilies: Array<KnownFamily>;
+    /**
+     * Materials
+     */
+    materials: Array<LibraryMaterial>;
+    /**
+     * Models
+     */
+    models: Array<LibraryModel>;
+    /**
+     * Namerules
+     */
+    nameRules: Array<NameRule>;
+    /**
+     * Revision
+     *
+     * +1 per save; 0 when nothing was ever saved.
+     */
+    revision: number;
+    /**
+     * Updatedat
+     */
+    updatedAt: string | null;
+};
+
+/**
+ * LibraryMaterial
+ *
+ * One finish: a name, a colour, a roughness and optionally a texture.
+ */
+export type LibraryMaterial = {
+    /**
+     * Added
+     */
+    added: string;
+    /**
+     * Colour
+     *
+     * #rrggbb.
+     */
+    colour: string;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Name
+     *
+     * 1 - 60 characters (untrusted text).
+     */
+    name: string;
+    /**
+     * Roughness
+     *
+     * 0 - 1.
+     */
+    roughness: number;
+    /**
+     * Absent: a plain colour.
+     */
+    texture?: LibraryTexture | null;
+    /**
+     * Updated
+     */
+    updated: string;
+};
+
+/**
+ * LibraryMaterialAnswer
+ */
+export type LibraryMaterialAnswer = {
+    material: LibraryMaterial;
+    /**
+     * Revision
+     */
+    revision: number;
+};
+
+/**
+ * LibraryMaterialBody
+ *
+ * createLibraryMaterial's body, and putLibraryMaterial's (which replaces the whole finish).
+ */
+export type LibraryMaterialBody = {
+    /**
+     * Colour
+     */
+    colour: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Roughness
+     */
+    roughness: number;
+    texture?: LibraryTexture | null;
+};
+
+/**
+ * LibraryModel
+ *
+ * One library model (FV-2.2): `key` is 'm' + the first 12 hex of the original's sha1.
+ */
+export type LibraryModel = {
+    /**
+     * Added
+     *
+     * ISO 8601 UTC.
+     */
+    added: string;
+    check: LibraryChecks;
+    copies: LibraryCopies;
+    /**
+     * Families
+     *
+     * CAD family names as drawings write them; a family belongs to at most one model.
+     */
+    families: Array<string>;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Kind
+     *
+     * A built-in kind key: its triangle budget.
+     */
+    kind: string;
+    /**
+     * Name
+     *
+     * 1 - 60 characters (untrusted text).
+     */
+    name: string;
+    /**
+     * Notes
+     *
+     * Plain sentences the import wrote (untrusted).
+     */
+    notes: Array<string>;
+    /**
+     * Origin
+     *
+     * 'insertion': the file's origin is the block's insertion point; 'centre': exported in place, centred on import.
+     */
+    origin: 'insertion' | 'centre';
+    original: LibraryOriginal;
+    /**
+     * Review
+     *
+     * 'new': not looked at yet.
+     */
+    review: 'new' | 'ok' | 'flagged';
+    /**
+     * Reviewnote
+     *
+     * The sentence of a "Flag for the 3D team".
+     */
+    reviewNote?: string | null;
+    /**
+     * Reviewedat
+     *
+     * ISO 8601 UTC.
+     */
+    reviewedAt?: string | null;
+    /**
+     * Size
+     *
+     * [w, h, d] mm after the import's frame.
+     */
+    size: [
+        number,
+        number,
+        number
+    ];
+    /**
+     * Updated
+     *
+     * ISO 8601 UTC.
+     */
+    updated: string;
+};
+
+/**
+ * LibraryModelAnswer
+ *
+ * What createLibraryModel and putLibraryModel answer: the model as saved and the library's new revision (the next
+ * write's If-Match).
+ */
+export type LibraryModelAnswer = {
+    model: LibraryModel;
+    /**
+     * Revision
+     */
+    revision: number;
+};
+
+/**
+ * LibraryModelCreate
+ *
+ * createLibraryModel's body: what the browser's import made (the API re-checks what is cheap, not the geometry); the
+ * key, the review state and the dates are the server's. The blobs are put first (putLibraryBlob).
+ */
+export type LibraryModelCreate = {
+    check: LibraryChecks;
+    copies: LibraryCopies;
+    /**
+     * Families
+     */
+    families: Array<string>;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Name
+     *
+     * 1 - 60 characters.
+     */
+    name: string;
+    /**
+     * Notes
+     */
+    notes?: Array<string>;
+    /**
+     * Origin
+     */
+    origin: 'insertion' | 'centre';
+    original: LibraryOriginal;
+    /**
+     * Size
+     */
+    size: [
+        number,
+        number,
+        number
+    ];
+};
+
+/**
+ * LibraryModelUpdate
+ *
+ * putLibraryModel's body: each member None (left out) keeps what is saved; a value replaces it.
+ */
+export type LibraryModelUpdate = {
+    /**
+     * Families
+     */
+    families?: Array<string> | null;
+    /**
+     * Kind
+     */
+    kind?: string | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Review
+     */
+    review?: 'new' | 'ok' | 'flagged' | null;
+    /**
+     * Reviewnote
+     *
+     * '' takes the note away.
+     */
+    reviewNote?: string | null;
+};
+
+/**
+ * LibraryOriginal
+ *
+ * The model file as the 3D team sent it: kept for 3ds Max, never served to a browser.
+ */
+export type LibraryOriginal = {
+    /**
+     * Bytes
+     */
+    bytes: number;
+    /**
+     * Format
+     */
+    format: 'glb' | 'fbx';
+    /**
+     * Name
+     *
+     * The file's own name (untrusted).
+     */
+    name: string;
+    /**
+     * Sha1
+     *
+     * 40 hex.
+     */
+    sha1: string;
+    /**
+     * Triangles
+     */
+    triangles: number;
+};
+
+/**
+ * LibraryRevision
+ *
+ * What deleteLibraryModel, deleteLibraryMaterial and putNameRules answer: the library's new revision.
+ */
+export type LibraryRevision = {
+    /**
+     * Revision
+     */
+    revision: number;
+};
+
+/**
+ * LibraryTexture
+ *
+ * A finish's photo texture (FV-3.1): a JPEG or PNG blob of at most 2 MiB, at most 1,024 px on its long side, at its real
+ * size in metres.
+ */
+export type LibraryTexture = {
+    /**
+     * Bytes
+     */
+    bytes: number;
+    /**
+     * Height
+     *
+     * Its real height, metres.
+     */
+    height: number;
+    /**
+     * Mediatype
+     */
+    mediaType: 'image/jpeg' | 'image/png';
+    /**
+     * Sha1
+     *
+     * 40 hex.
+     */
+    sha1: string;
+    /**
+     * Width
+     *
+     * Its real width, metres.
+     */
+    width: number;
+};
+
+/**
+ * LightKindEdit
+ *
+ * Staff's edit of one light-fitting kind (step FV, FV-3.4).
+ */
+export type LightKindEdit = {
+    /**
+     * Colour
+     *
+     * #rrggbb.
+     */
+    colour?: string | null;
+    /**
+     * Label
+     *
+     * 1 - 40 characters.
+     */
+    label?: string | null;
+    /**
+     * Model
+     *
+     * A library model's key.
+     */
+    model?: string | null;
+    /**
+     * Z
+     *
+     * mm: hanging below the ceiling, or above the floor for a wall light.
+     */
+    z?: number | null;
+};
+
+/**
+ * LightSetting
+ *
+ * The light (step FV, FV-3.4, FV-3.6): mode day or night, north 0 - 359.99, hour 6 - 18 in quarters, the sun-shadows tick.
+ */
+export type LightSetting = {
+    /**
+     * Hour
+     *
+     * The hour of the day, 6 - 18 in quarters (Daylight only).
+     */
+    hour: number;
+    /**
+     * Mode
+     */
+    mode: 'day' | 'night';
+    /**
+     * North
+     *
+     * The compass bearing of the drawing's up, degrees, 0 - 359.99.
+     */
+    north: number;
+    /**
+     * Shadows
+     *
+     * The sun-shadows tick; absent: off.
+     */
+    shadows?: true | null;
+};
+
+/**
+ * Looks
+ *
+ * A colour per kind of structure (step FV, FV-4): walls = wall, sill, parapet, low, builtin; glass = glass, pane;
+ * columns = column, post, mullion; lintels = lintel; slabs = slab, deck; railings = railing, balustrade; stairs = step,
+ * tread, landing. '#rrggbb', lower case, never the selection colour #ff2bd6; a group left out keeps the drawing's colour.
+ */
+export type Looks = {
+    /**
+     * Columns
+     */
+    columns?: string | null;
+    /**
+     * Glass
+     */
+    glass?: string | null;
+    /**
+     * Lintels
+     */
+    lintels?: string | null;
+    /**
+     * Railings
+     */
+    railings?: string | null;
+    /**
+     * Slabs
+     */
+    slabs?: string | null;
+    /**
+     * Stairs
+     */
+    stairs?: string | null;
+    /**
+     * Walls
+     */
+    walls?: string | null;
 };
 
 /**
@@ -1811,6 +2658,83 @@ export type MaxSendSent = {
 };
 
 /**
+ * ModelChoices
+ *
+ * Which model a furniture box shows instead of its coloured box (step FV, docs/fv/FV-DESIGN.md FV-2.5). A value is a
+ * library model's key ('m' + 12 hex) or 'box'. Resolution for a box, the first that applies: its own choice; its family's
+ * (this version); the library model whose families hold its family; its kind's; the box. Each map is left out when empty.
+ */
+export type ModelChoices = {
+    /**
+     * Families
+     *
+     * Family form -> model key or 'box' (this version's choice).
+     */
+    families?: {
+        [key: string]: string;
+    } | null;
+    /**
+     * Flips
+     *
+     * Piece id -> true: its model is mirrored against the automatic rule (y -> -y in the block's frame).
+     */
+    flips?: {
+        [key: string]: true;
+    } | null;
+    /**
+     * Kinds
+     *
+     * Effective kind key -> model key or 'box'.
+     */
+    kinds?: {
+        [key: string]: string;
+    } | null;
+    /**
+     * Pieces
+     *
+     * Piece id (a model piece or an added box) -> model key or 'box'.
+     */
+    pieces?: {
+        [key: string]: string;
+    } | null;
+};
+
+/**
+ * NameRule
+ *
+ * A room-name rule (FV-3.1): a row of words -> floor, walls and ceiling finishes (material keys). The last rule, with no
+ * words, is the default.
+ */
+export type NameRule = {
+    /**
+     * Ceiling
+     */
+    ceiling?: string | null;
+    /**
+     * Floor
+     */
+    floor?: string | null;
+    /**
+     * Walls
+     */
+    walls?: string | null;
+    /**
+     * Words
+     */
+    words: Array<string>;
+};
+
+/**
+ * NameRulesBody
+ */
+export type NameRulesBody = {
+    /**
+     * Rules
+     */
+    rules: Array<NameRule>;
+};
+
+/**
  * NewBuildRequest
  */
 export type NewBuildRequest = {
@@ -2051,6 +2975,24 @@ export type OutlineEdgeFix = {
 };
 
 /**
+ * PdfSetting
+ */
+export type PdfSetting = {
+    /**
+     * Pages
+     *
+     * 1-based page numbers: the plan pages staff ticked on the Files step.
+     */
+    pages: Array<number>;
+    /**
+     * Scale
+     *
+     * The drawing scale's denominator, 20 - 1000 (1:100 is 100).
+     */
+    scale: number;
+};
+
+/**
  * PieceEdit
  *
  * One furniture piece's edit. Later steps add optional fields (re-kind, name, place); a field this server does not
@@ -2125,6 +3067,60 @@ export type PiecePlace = {
      * Centre y, metres, drawing frame.
      */
     y: number;
+};
+
+/**
+ * Placement
+ *
+ * Where a furniture box's block stood in the drawing (FV-2.4, FV-2.7): drawing frame.
+ */
+export type Placement = {
+    /**
+     * Flip
+     *
+     * The mirrored sign of the INSERT's scale (sx or sy negative).
+     */
+    flip?: 'x' | 'y' | null;
+    /**
+     * Turn
+     *
+     * The INSERT's turn, degrees.
+     */
+    turn: number;
+    /**
+     * Variant
+     *
+     * The block variant's mirror against the family's first piece, or 'turned180'.
+     */
+    variant?: 'mirrorX' | 'mirrorY' | 'turned180' | null;
+    /**
+     * X
+     *
+     * The INSERT's insertion point, metres.
+     */
+    x: number;
+    /**
+     * Y
+     */
+    y: number;
+};
+
+/**
+ * Placements
+ *
+ * getPlacements' answer (format model-placements/1): by piece id; pieces without an INSERT are left out.
+ */
+export type Placements = {
+    /**
+     * Format
+     */
+    format: 'model-placements/1';
+    /**
+     * Pieces
+     */
+    pieces: {
+        [key: string]: Placement;
+    };
 };
 
 /**
@@ -2311,6 +3307,48 @@ export type ProjectSummary = {
      * Versioncount
      */
     versionCount: number;
+};
+
+/**
+ * RoomFinish
+ *
+ * A room's own finishes (step FV, FV-3.4), found again in a new version by `at`: a point inside the room, drawing
+ * frame, to the mm. A finish is a key of the library's materials; a member left out is "as its name says".
+ */
+export type RoomFinish = {
+    /**
+     * At
+     *
+     * A point inside the room, drawing frame (metres, to the mm).
+     */
+    at: [
+        number,
+        number
+    ];
+    /**
+     * Ceilingfinish
+     *
+     * The ceiling's finish (a material key).
+     */
+    ceilingFinish?: string | null;
+    /**
+     * Floor
+     *
+     * A floor key.
+     */
+    floor: string;
+    /**
+     * Floorfinish
+     *
+     * The floor's finish (a material key).
+     */
+    floorFinish?: string | null;
+    /**
+     * Wallfinish
+     *
+     * The walls' finish (a material key).
+     */
+    wallFinish?: string | null;
 };
 
 /**
@@ -2546,6 +3584,88 @@ export type SaveBuildRequest = {
 };
 
 /**
+ * SavedView
+ *
+ * A saved view (step FV, FV-5): the Camera tool's settings; at most 50, in tour order.
+ */
+export type SavedView = {
+    /**
+     * At
+     *
+     * The eye: x, y in the drawing frame, z above the view's floor level (metres).
+     */
+    at: [
+        number,
+        number,
+        number
+    ];
+    /**
+     * Eye
+     *
+     * The eye height in Walk, metres.
+     */
+    eye?: number | null;
+    /**
+     * Floor
+     *
+     * The floor walked or looked at (a floor key).
+     */
+    floor: string;
+    /**
+     * Floors
+     *
+     * Which floors showed: 'all' or a floor key.
+     */
+    floors: string;
+    /**
+     * Id
+     *
+     * 'v<n>'.
+     */
+    id: string;
+    /**
+     * Lens
+     *
+     * mm.
+     */
+    lens: number;
+    /**
+     * Mode
+     */
+    mode: 'orbit' | 'walk' | 'ghost';
+    /**
+     * Name
+     *
+     * 1 - 60 characters (untrusted text).
+     */
+    name: string;
+    /**
+     * Pitch
+     */
+    pitch: number;
+    /**
+     * Straight
+     *
+     * The straight-verticals tick.
+     */
+    straight?: true | null;
+    /**
+     * Target
+     *
+     * The Orbit point, drawing frame.
+     */
+    target?: [
+        number,
+        number,
+        number
+    ] | null;
+    /**
+     * Yaw
+     */
+    yaw: number;
+};
+
+/**
  * SetAside
  */
 export type SetAside = {
@@ -2614,7 +3734,7 @@ export type SourceFile = {
     /**
      * Kind
      */
-    kind: 'dwg' | 'dxf';
+    kind: 'dwg' | 'dxf' | 'pdf';
     /**
      * Name
      */
@@ -2638,13 +3758,17 @@ export type SourceSetting = {
     /**
      * Kind
      */
-    kind: 'dwg' | 'dxf';
+    kind: 'dwg' | 'dxf' | 'pdf';
     /**
      * Name
      *
      * The uploaded file's own name (untrusted; goes into model.source as it is).
      */
     name: string;
+    /**
+     * Step FV (FV-6): only on a PDF source: the plan pages staff ticked and the scale they confirmed. Absent: none chosen yet.
+     */
+    pdf?: PdfSetting | null;
     /**
      * Sha1
      *
@@ -3067,6 +4191,358 @@ export type HealthResponses = {
 };
 
 export type HealthResponse = HealthResponses[keyof HealthResponses];
+
+export type ListLibraryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/library';
+};
+
+export type ListLibraryResponses = {
+    /**
+     * The library.
+     */
+    200: LibraryIndex;
+};
+
+export type ListLibraryResponse = ListLibraryResponses[keyof ListLibraryResponses];
+
+export type GetLibraryBlobData = {
+    body?: never;
+    path: {
+        /**
+         * Sha1
+         *
+         * The blob's sha1 (40 hex, lower case).
+         */
+        sha1: string;
+    };
+    query?: never;
+    url: '/api/library/blobs/{sha1}';
+};
+
+export type GetLibraryBlobErrors = {
+    /**
+     * blob_not_found: no such file, or an original (originals are never served)
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetLibraryBlobError = GetLibraryBlobErrors[keyof GetLibraryBlobErrors];
+
+export type GetLibraryBlobResponses = {
+    /**
+     * The file.
+     */
+    200: Blob | File;
+};
+
+export type GetLibraryBlobResponse = GetLibraryBlobResponses[keyof GetLibraryBlobResponses];
+
+export type PutLibraryBlobData = {
+    /**
+     * Body
+     *
+     * The bytes of the file (at most 64 MiB); their sha1 must equal the path.
+     */
+    body: Blob | File;
+    path: {
+        /**
+         * Sha1
+         *
+         * The blob's sha1 (40 hex, lower case).
+         */
+        sha1: string;
+    };
+    query?: never;
+    url: '/api/library/blobs/{sha1}';
+};
+
+export type PutLibraryBlobErrors = {
+    /**
+     * length_required: a blob needs Content-Length (the body guard)
+     */
+    411: ErrorResponse;
+    /**
+     * body_too_large: above 64 MiB (the body guard)
+     */
+    413: ErrorResponse;
+    /**
+     * blob_mismatch: the bytes do not hash to the sha1 in the path (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError).
+     */
+    422: ErrorResponse | HttpValidationError;
+};
+
+export type PutLibraryBlobError = PutLibraryBlobErrors[keyof PutLibraryBlobErrors];
+
+export type PutLibraryBlobResponses = {
+    /**
+     * The file as stored.
+     */
+    200: LibraryBlobAnswer;
+};
+
+export type PutLibraryBlobResponse = PutLibraryBlobResponses[keyof PutLibraryBlobResponses];
+
+export type CreateLibraryMaterialData = {
+    body: LibraryMaterialBody;
+    path?: never;
+    query?: never;
+    url: '/api/library/materials';
+};
+
+export type CreateLibraryMaterialErrors = {
+    /**
+     * revision_conflict: If-Match names an older revision (details.revision)
+     */
+    412: ErrorResponse;
+    /**
+     * invalid_library_entry (details.problems: the first 20, details.count) (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError).
+     */
+    422: ErrorResponse | HttpValidationError;
+};
+
+export type CreateLibraryMaterialError = CreateLibraryMaterialErrors[keyof CreateLibraryMaterialErrors];
+
+export type CreateLibraryMaterialResponses = {
+    /**
+     * The new finish and the library's new revision.
+     */
+    201: LibraryMaterialAnswer;
+};
+
+export type CreateLibraryMaterialResponse = CreateLibraryMaterialResponses[keyof CreateLibraryMaterialResponses];
+
+export type DeleteLibraryMaterialData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         *
+         * A finish's key (a slug).
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/library/materials/{key}';
+};
+
+export type DeleteLibraryMaterialErrors = {
+    /**
+     * material_not_found
+     */
+    404: ErrorResponse;
+    /**
+     * revision_conflict: If-Match names an older revision (details.revision)
+     */
+    412: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteLibraryMaterialError = DeleteLibraryMaterialErrors[keyof DeleteLibraryMaterialErrors];
+
+export type DeleteLibraryMaterialResponses = {
+    /**
+     * The library's new revision.
+     */
+    200: LibraryRevision;
+};
+
+export type DeleteLibraryMaterialResponse = DeleteLibraryMaterialResponses[keyof DeleteLibraryMaterialResponses];
+
+export type PutLibraryMaterialData = {
+    body: LibraryMaterialBody;
+    path: {
+        /**
+         * Key
+         *
+         * A finish's key (a slug).
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/library/materials/{key}';
+};
+
+export type PutLibraryMaterialErrors = {
+    /**
+     * material_not_found
+     */
+    404: ErrorResponse;
+    /**
+     * revision_conflict: If-Match names an older revision (details.revision)
+     */
+    412: ErrorResponse;
+    /**
+     * invalid_library_entry (details.problems: the first 20, details.count) (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError).
+     */
+    422: ErrorResponse | HttpValidationError;
+};
+
+export type PutLibraryMaterialError = PutLibraryMaterialErrors[keyof PutLibraryMaterialErrors];
+
+export type PutLibraryMaterialResponses = {
+    /**
+     * The finish as saved and the library's new revision.
+     */
+    200: LibraryMaterialAnswer;
+};
+
+export type PutLibraryMaterialResponse = PutLibraryMaterialResponses[keyof PutLibraryMaterialResponses];
+
+export type CreateLibraryModelData = {
+    body: LibraryModelCreate;
+    path?: never;
+    query?: never;
+    url: '/api/library/models';
+};
+
+export type CreateLibraryModelErrors = {
+    /**
+     * already_in_library (details.key: the entry with the same original) or family_taken (details.holder: the model that holds a family)
+     */
+    409: ErrorResponse;
+    /**
+     * revision_conflict: If-Match names an older revision (details.revision)
+     */
+    412: ErrorResponse;
+    /**
+     * invalid_library_entry (details.problems: the first 20, details.count) (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError).
+     */
+    422: ErrorResponse | HttpValidationError;
+};
+
+export type CreateLibraryModelError = CreateLibraryModelErrors[keyof CreateLibraryModelErrors];
+
+export type CreateLibraryModelResponses = {
+    /**
+     * The new entry and the library's new revision.
+     */
+    201: LibraryModelAnswer;
+};
+
+export type CreateLibraryModelResponse = CreateLibraryModelResponses[keyof CreateLibraryModelResponses];
+
+export type DeleteLibraryModelData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         *
+         * A library model's key: m + 12 hex.
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/library/models/{key}';
+};
+
+export type DeleteLibraryModelErrors = {
+    /**
+     * model_not_found
+     */
+    404: ErrorResponse;
+    /**
+     * revision_conflict: If-Match names an older revision (details.revision)
+     */
+    412: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteLibraryModelError = DeleteLibraryModelErrors[keyof DeleteLibraryModelErrors];
+
+export type DeleteLibraryModelResponses = {
+    /**
+     * The library's new revision.
+     */
+    200: LibraryRevision;
+};
+
+export type DeleteLibraryModelResponse = DeleteLibraryModelResponses[keyof DeleteLibraryModelResponses];
+
+export type PutLibraryModelData = {
+    body: LibraryModelUpdate;
+    path: {
+        /**
+         * Key
+         *
+         * A library model's key: m + 12 hex.
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/library/models/{key}';
+};
+
+export type PutLibraryModelErrors = {
+    /**
+     * model_not_found
+     */
+    404: ErrorResponse;
+    /**
+     * family_taken (details.holder: the model that holds a family)
+     */
+    409: ErrorResponse;
+    /**
+     * revision_conflict: If-Match names an older revision (details.revision)
+     */
+    412: ErrorResponse;
+    /**
+     * invalid_library_entry (details.problems: the first 20, details.count) (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError).
+     */
+    422: ErrorResponse | HttpValidationError;
+};
+
+export type PutLibraryModelError = PutLibraryModelErrors[keyof PutLibraryModelErrors];
+
+export type PutLibraryModelResponses = {
+    /**
+     * The entry as saved and the library's new revision.
+     */
+    200: LibraryModelAnswer;
+};
+
+export type PutLibraryModelResponse = PutLibraryModelResponses[keyof PutLibraryModelResponses];
+
+export type PutNameRulesData = {
+    body: NameRulesBody;
+    path?: never;
+    query?: never;
+    url: '/api/library/name-rules';
+};
+
+export type PutNameRulesErrors = {
+    /**
+     * revision_conflict: If-Match names an older revision (details.revision)
+     */
+    412: ErrorResponse;
+    /**
+     * invalid_library_entry (details.problems: the first 20, details.count) (ErrorResponse), or a malformed request (FastAPI's HTTPValidationError).
+     */
+    422: ErrorResponse | HttpValidationError;
+};
+
+export type PutNameRulesError = PutNameRulesErrors[keyof PutNameRulesErrors];
+
+export type PutNameRulesResponses = {
+    /**
+     * The library's new revision.
+     */
+    200: LibraryRevision;
+};
+
+export type PutNameRulesResponse = PutNameRulesResponses[keyof PutNameRulesResponses];
 
 export type ListOfficesData = {
     body?: never;
@@ -4364,6 +5840,48 @@ export type DownloadOfflineHtmlResponses = {
 
 export type DownloadOfflineHtmlResponse = DownloadOfflineHtmlResponses[keyof DownloadOfflineHtmlResponses];
 
+export type GetFinishSurfacesData = {
+    body?: never;
+    path: {
+        /**
+         * Projectid
+         *
+         * Project id (kebab-case slug).
+         */
+        projectId: string;
+        /**
+         * Version
+         *
+         * Version number, from 1.
+         */
+        version: number;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/versions/{version}/finish-surfaces';
+};
+
+export type GetFinishSurfacesErrors = {
+    /**
+     * project_not_found, version_not_found, no_rooms: the version has no rooms (built before 11 Nov)
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetFinishSurfacesError = GetFinishSurfacesErrors[keyof GetFinishSurfacesErrors];
+
+export type GetFinishSurfacesResponses = {
+    /**
+     * The surfaces, by room.
+     */
+    200: FinishSurfaces;
+};
+
+export type GetFinishSurfacesResponse = GetFinishSurfacesResponses[keyof GetFinishSurfacesResponses];
+
 export type GetFurnitureHeightsData = {
     body?: never;
     path: {
@@ -4541,6 +6059,48 @@ export type GetModelResponses = {
 };
 
 export type GetModelResponse = GetModelResponses[keyof GetModelResponses];
+
+export type GetPlacementsData = {
+    body?: never;
+    path: {
+        /**
+         * Projectid
+         *
+         * Project id (kebab-case slug).
+         */
+        projectId: string;
+        /**
+         * Version
+         *
+         * Version number, from 1.
+         */
+        version: number;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/versions/{version}/placements';
+};
+
+export type GetPlacementsErrors = {
+    /**
+     * project_not_found, version_not_found, no_placements: the version has no block placements (a version built before 9 Nov, or seeded)
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPlacementsError = GetPlacementsErrors[keyof GetPlacementsErrors];
+
+export type GetPlacementsResponses = {
+    /**
+     * The placements, by piece id.
+     */
+    200: Placements;
+};
+
+export type GetPlacementsResponse = GetPlacementsResponses[keyof GetPlacementsResponses];
 
 export type GetStagesData = {
     body?: never;

@@ -15,13 +15,18 @@ as BX filters them, rewritten and added box lines, added kinds, colours, caption
 start values); a stored script whose anchors are not there exactly once is 500 store_error. A version without furniture
 (the bank's v1) gets the stored file as before. The CSV is the derived view's list (furniture_csv.record_csv_bytes: the
 exact old path while the record holds nothing beyond deletions). The offline file: unchanged.
+
+The rest of the first working version (step FV, docs/fv/FV-DESIGN.md FV-2.9, FV-3.8, FV-4; the scaffold FV0, 10 Dec 2026):
+max_fv.rewrite is called after max_edits.rewrite, on a version with furniture, and on a version without furniture only when
+its saved record holds a member the script reads (max_fv.wants). It is the identity until step FV6: every download stays byte
+for byte as before, and a record with no FV member never reaches it. The route texts are frozen.
 """
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 
-from .. import furniture_csv, max_edits, max_send_block, offline, views
+from .. import furniture_csv, max_edits, max_fv, max_send_block, offline, views
 from ..deps import get_settings, get_store
 from ..errors import ApiError
 from ..settings import Settings
@@ -53,8 +58,16 @@ def download_max_script(project_id: ProjectId, version: VersionNo, store: Store 
     if not name or not attachment:
         raise ApiError(404, 'no_max_script', f'{project_id} v{version} has no 3ds Max script')
     if not views.has_furniture(v):
-        # no furniture boxes (the bank's v1): the stored file, byte for byte; its attachment name carries the version
-        return views.attachment_blob(store.download(project_id, version, name), attachment, views.MAX_SCRIPT_MEDIA)
+        # no furniture boxes (the bank's v1): the stored file, byte for byte; its attachment name carries the version. Step FV:
+        # unless the saved record holds a member the script reads (looks, finishes): then the additions of max_fv
+        saved = store.read_overrides(project_id, version)
+        if not max_fv.wants(saved):
+            return views.attachment_blob(store.download(project_id, version, name), attachment, views.MAX_SCRIPT_MEDIA)
+        model = views.model_of(store, v)
+        record = views.live_record(saved, model)
+        data = max_fv.rewrite(store.download_bytes(project_id, version, name), model, record, saved, store=store,
+                              project_id=project_id, version=version)
+        return views.attachment_bytes(data, attachment, views.MAX_SCRIPT_MEDIA)
     # step BE: B, the Send additions, then A, the saved edits; transformed, never regenerated; the prefix is the
     # model's (never project-settings.json's)
     model = views.model_of(store, v)
@@ -66,8 +79,10 @@ def download_max_script(project_id: ProjectId, version: VersionNo, store: Store 
                                        v.model_sha1, v.stamp)
     except ValueError as exc:                                   # ScriptMismatch, or an identity without its pattern
         raise StoreError(f'the 3ds Max script does not match its model: {exc}') from exc
-    record = views.live_record(store.read_overrides(project_id, version), model)
+    saved = store.read_overrides(project_id, version)
+    record = views.live_record(saved, model)
     data = max_edits.rewrite(data, model, record)
+    data = max_fv.rewrite(data, model, record, saved, store=store, project_id=project_id, version=version)      # step FV: C
     return views.attachment_bytes(data, attachment, views.MAX_SCRIPT_MEDIA)
 
 

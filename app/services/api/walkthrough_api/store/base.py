@@ -22,6 +22,12 @@ HeightOverridesFile.piece_edits, write_overrides' `piece_edits` and `download_by
 
 Step BE (box editing and the 3ds Max round trip, 24 Nov 2026; docs/contract-issues/BE0.md), authorised and additive: the
 record fields kind_edits, added_kinds, added_boxes, last_added, max_scenes and write_overrides' `edits`.
+
+Step FV (the rest of the first working version, 10 Dec 2026; docs/fv/FV-DESIGN.md FV-8, docs/contract-issues/FV0.md),
+authorised and additive: the record fields model_choices, looks, finishes, light, light_kind_edits and views (each absent
+when empty or off); SourceRecord's kind and file gain 'pdf' / 'original.pdf' (the one recorded widening); and `LibraryStore`,
+the company furniture library's side of a store (the index and its blobs), with its record `LibraryIndexFile`. LocalStore
+implements them in step FV3 (the scaffold only declares them).
 """
 from __future__ import annotations
 
@@ -81,6 +87,17 @@ class PathTooLong(StoreError):
     def __init__(self, length: int) -> None:
         super().__init__(f'{self.MESSAGE} (a path of {length} characters would be needed; at most 259 work)')
         self.length = length
+
+
+class LibraryRevisionConflict(StoreConflict):
+    """write_library was asked to replace revision `expected` of the library index, but it is at another one now (a save from
+    another tab or person came first). `current` is what is saved now (None: no index file yet)."""
+
+    def __init__(self, expected: int, current: LibraryIndexFile | None) -> None:
+        now = current.revision if current else 0
+        super().__init__(f'the library is at revision {now}, not {expected}: it was changed elsewhere')
+        self.expected = expected
+        self.current = current
 
 
 class RevisionConflict(StoreConflict):
@@ -228,9 +245,15 @@ class HeightOverridesFile(Record):
     `pieceEdits`, `kindEdits`, `addedKinds`, `addedBoxes`, `lastAdded`, `maxScenes`, each absent when empty, so a file
     without them keeps its bytes. As for `pieceEdits`, the file level takes any JSON value inside them (an object or a
     list as the key needs); readers keep what furniture_edits accepts. Code from before step BE cannot read a file holding
-    them (extra='forbid'): see docs/contract-issues/BE0.md."""
+    them (extra='forbid'): see docs/contract-issues/BE0.md.
 
-    OPTIONAL: ClassVar[tuple[str, ...]] = ('pieceEdits', 'kindEdits', 'addedKinds', 'addedBoxes', 'lastAdded', 'maxScenes')
+    Step FV (10 Dec 2026, docs/fv/FV-DESIGN.md FV-2.5, FV-3.4, FV-4, FV-5; authorised, additive; the scaffold FV0): six more
+    sibling keys after `maxScenes`, `modelChoices`, `looks`, `finishes`, `light`, `lightKindEdits`, `views`, each absent when
+    empty or off, so a file without them keeps its bytes; the file level takes any JSON value inside them, as for step BE.
+    Code from before step FV cannot read a file holding them (extra='forbid'): see docs/contract-issues/FV0.md."""
+
+    OPTIONAL: ClassVar[tuple[str, ...]] = ('pieceEdits', 'kindEdits', 'addedKinds', 'addedBoxes', 'lastAdded', 'maxScenes',
+                                           'modelChoices', 'looks', 'finishes', 'light', 'lightKindEdits', 'views')
     format: Literal['walkthrough-overrides/1'] = OVERRIDES_FORMAT
     heights: dict[str, int]
     piece_edits: dict[str, Any] | None = None
@@ -240,6 +263,13 @@ class HeightOverridesFile(Record):
     added_boxes: list[Any] | None = None
     last_added: dict[str, Any] | None = None
     max_scenes: dict[str, Any] | None = None
+    # step FV (FV-2.5, FV-3.4, FV-4, FV-5), in this order in the file
+    model_choices: dict[str, Any] | None = None
+    looks: dict[str, Any] | None = None
+    finishes: dict[str, Any] | None = None
+    light: dict[str, Any] | None = None
+    light_kind_edits: dict[str, Any] | None = None
+    views: list[Any] | None = None
     revision: int
     updated_at: str
 
@@ -310,10 +340,10 @@ class SourceRecord(Record):
     sha1: str
     name: str
     bytes: int
-    kind: Literal['dwg', 'dxf']
+    kind: Literal['dwg', 'dxf', 'pdf']                                   # step FV: 'pdf' joins (a layered PDF, FV-6)
     format_version: str | None
     uploaded_at: str
-    file: Literal['original.dwg', 'original.dxf']
+    file: Literal['original.dwg', 'original.dxf', 'original.pdf']
 
 
 class UploadSessionFile(Record):
@@ -370,6 +400,44 @@ class BuildSettingsFile(Record):
     revision: int
     updated_at: str
     settings: BuildSettings
+
+
+# ------------------------------------------------------------------ the company furniture library (step FV, FV-2.2)
+LIBRARY_FORMAT = 'walkthrough-library/1'
+
+
+class LibraryIndexFile(Record):
+    """data/library/index.json (step FV, FV-2.2): the company-wide furniture library, one for every project and office. The
+    entries stay JSON (the file level takes any JSON value inside the three lists, as `piece_edits` does); the routes' models
+    (models.py) and the library code (step FV3) check them. `revision` +1 per save (If-Match, as the heights); the files the
+    entries name live under data/library/blobs/<sha1> (content-addressed: originals, copies, textures)."""
+
+    format: Literal['walkthrough-library/1'] = LIBRARY_FORMAT
+    revision: int
+    updated_at: str
+    models: list[Any]
+    materials: list[Any]
+    name_rules: list[Any]
+
+
+class LibraryStore(Protocol):
+    """The library's side of a store (step FV, FV-2.2, FV-2.7), a separate protocol from `Store` so the cloud store of decision
+    H can serve it from rows and objects later: nothing here hands out a local path but through `BlobRef`. LocalStore
+    implements it in step FV3; every method of the library routes goes through it."""
+
+    # the saved index, None when no index file exists yet (the route then answers the built-in defaults; nothing is written
+    # on a read)
+    def read_library(self) -> LibraryIndexFile | None: ...
+    # replaces the three lists (revision + 1, atomic, under the store's lock); with if_revision, LibraryRevisionConflict
+    # unless the saved library is at that revision now (0: no index file yet)
+    def write_library(self, models: list[Any], materials: list[Any], name_rules: list[Any],
+                      if_revision: int | None = None) -> LibraryIndexFile: ...
+    # a blob by its sha1 (40 hex); the bytes must hash to it (the route checks first). Writing a blob that exists is a no-op.
+    def put_library_blob(self, sha1: str, data: bytes) -> None: ...
+    # NotFound('blob_not_found'); the route decides which blobs are served (copies and textures, never an original)
+    def library_blob(self, sha1: str) -> BlobRef: ...
+    def library_blob_bytes(self, sha1: str) -> bytes: ...
+    def has_library_blob(self, sha1: str) -> bool: ...
 
 
 StoreFileName = Literal['meta.json', 'version.json', 'overrides.json', 'model.json', 'stages.json']

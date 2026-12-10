@@ -4,7 +4,8 @@
 // never copies; dispose() deletes each property that is still this viewer's.
 //   __viewer      the modes: mode, state, probe, setMode, goToFloor, takePhoto, lock
 //   __host        FL (MODEL levels, the prototypes' records), floors (the FloorRecords: WALK levels), model, openings,
-//                 probes, labels, the read-outs, furniture, camera, controls, pictures, rise, plinths, groups, fitted
+//                 probes, labels, the read-outs, furniture, camera, controls, pictures, rise, plinths, groups, fitted;
+//                 step FV: models and scenery (the two new modules, null until FV1 / FV2 write them)
 //   __build       the replay (or null)
 //   __walkthrough a three.js subset (the bundle has no import map), the Viewer, the version, live(), created(), gpu()
 import { Box3, Color, Euler, MathUtils, Matrix4, Plane, Quaternion, Raycaster, Vector2, Vector3, type Group, type Mesh } from 'three';
@@ -54,6 +55,8 @@ export const installTestHook: InstallTestHook = (ctx, viewer) => {
     rayHit: (...a) => ctx.readouts.rayHit(...a),
     cast: (...a) => ctx.readouts.cast(...a),
     get furniture() { return ctx.furniture; },
+    get models() { return ctx.models ?? null; },
+    get scenery() { return ctx.scenery ?? null; },
     camera: ctx.camera,
     controls: ctx.controls,
     pictures: pictures ? { objs: pictures.sheets as Mesh[], ready: pictures.ready, src: pictures.src, show: () => pictures.sync() } : null,

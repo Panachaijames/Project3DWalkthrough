@@ -9,7 +9,8 @@ uploads, builds and offices, POST and DELETE to CORS, the body guard and `app.st
 `deps.get_jobs`); step U5 made it the LocalJobRunner (jobs/local.py; a test passes its own runner) and added the start-up
 work of docs/upload/DESIGN.md U-13.5: runs whose worker is gone marked interrupted (U-3.4), then the clean-up (U-4.1).
 The start-up work runs in the app's lifespan, so `create_app()` alone (openapi_export, a TestClient used without
-`with`) touches no store.
+`with`) touches no store. Step FV (the scaffold FV0, 10 Dec 2026) added the router of `library` (the company furniture
+library: docs/fv/FV-DESIGN.md FV-2.7), whose bodies answer 501 until step FV3.
 """
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ from .drafts import cleanup
 from .errors import install_error_handlers
 from .jobs.base import JobRunner
 from .jobs.local import LocalJobRunner
-from .routes import builds, downloads, furniture, offices, projects, uploads, versions
+from .routes import builds, downloads, furniture, library, offices, projects, uploads, versions
 from .settings import Settings
 from .store.local import LocalStore
 
@@ -73,7 +74,7 @@ def create_app(settings: Settings | None = None, jobs: JobRunner | None = None) 
         return response
 
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts), www_redirect=False)
-    for module in (projects, versions, downloads, furniture, uploads, builds, offices):
+    for module in (projects, versions, downloads, furniture, uploads, builds, offices, library):
         app.include_router(module.router)
     return app
 

@@ -57,6 +57,42 @@ describe('the additive rule for the generated client', () => {
   });
 });
 
+// Step FV's one widening (docs/fv/FV-DESIGN.md FV-8, FV-14 item 4; docs/contract-issues/FV0.md): a layered PDF is a third kind
+// of source file, so an enum PROPERTY of a schema may gain values and a string-literal union MEMBER of the generated client may
+// gain literals. Nothing else about either may move, and a top-level enum or union alias stays 'changed' (pinned above).
+describe("the step FV widening: an enum may gain values, a string-literal union member may gain literals", () => {
+  const SRC = {
+    type: 'object', title: 'SourceFile', additionalProperties: false, required: ['kind', 'name'],
+    properties: { kind: { enum: ['dwg', 'dxf'], title: 'Kind', type: 'string' }, name: { type: 'string', title: 'Name' } },
+  };
+  const withKind = (kind: Record<string, unknown>) => ({ ...SRC, properties: { ...SRC.properties, kind } });
+
+  it('passes an enum property that gained values and fails one that lost a value or changed anything else', () => {
+    expect(schemaChange(SRC, withKind({ enum: ['dwg', 'dxf', 'pdf'], title: 'Kind', type: 'string' }))).toBeNull();
+    expect(schemaChange(SRC, withKind({ enum: ['pdf', 'dxf', 'dwg'], title: 'Kind', type: 'string' }))).toBeNull();
+    expect(schemaChange(SRC, withKind({ enum: ['dwg'], title: 'Kind', type: 'string' }))).toBe('property kind changed');
+    expect(schemaChange(SRC, withKind({ enum: ['dwg', 'dxf', 'pdf'], title: 'Kind', type: 'integer' }))).toBe('property kind changed');
+    expect(schemaChange(SRC, withKind({ enum: ['dwg', 'dxf', 'pdf'], title: 'Other', type: 'string' }))).toBe('property kind changed');
+    expect(schemaChange(SRC, withKind({ title: 'Kind', type: 'string' }))).toBe('property kind changed');
+    expect(schemaChange({ type: 'string', enum: ['a'] }, { type: 'string', enum: ['a', 'b'] })).toBe('changed');
+  });
+
+  it('passes a member whose string-literal union gained literals and fails any other change of it', () => {
+    const old = "export type SourceFile = {\n    /**\n     * Kind\n     */\n    kind: 'dwg' | 'dxf';\n    name: string;\n}";
+    const kind = (type: string, optional = '') => old.replace("kind: 'dwg' | 'dxf';", `kind${optional}: ${type};`);
+    expect(symbolChange(old, kind("'dwg' | 'dxf' | 'pdf'"))).toBeNull();
+    expect(symbolChange(old, kind("'dwg' | 'pdf' | 'dxf'"))).toBeNull();
+    expect(symbolChange(old, kind("'dwg'"))).toBe('member kind changed');
+    expect(symbolChange(old, kind("'dwg' | 'dxf' | number"))).toBe('member kind changed');
+    expect(symbolChange(old, kind("'dwg' | 'dxf' | null"))).toBe('member kind changed');
+    expect(symbolChange(old, kind("'dwg' | 'dxf' | 'pdf'", '?'))).toBe('member kind changed');
+    expect(symbolChange(old, kind('string'))).toBe('member kind changed');
+    expect(symbolChange('export interface A { a: string | null; b: \'x\' | \'y\' }',
+      'export interface A { a: string | number | null; b: \'x\' | \'y\' }')).toBe('member a changed');
+    expect(symbolChange("export type Units = 'mm' | 'm';", "export type Units = 'mm' | 'm' | 'cm';")).toBe('changed');
+  });
+});
+
 describe('the tool itself on the real document', { timeout: 120_000 }, () => {
   const doc = () => JSON.parse(readFileSync(path.join(APP, 'apps/web/openapi.json'), 'utf8'));
   const run = (file: string) => spawnSync(process.execPath, [TOOL, '--openapi', file], { cwd: APP, encoding: 'utf8' });

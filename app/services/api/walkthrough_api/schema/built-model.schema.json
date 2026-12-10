@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://walkthrough.local/schemas/built-model-2.json",
   "title": "BuiltModel v2",
-  "description": "The one model format the viewer reads (app/docs/DESIGN.md section 5). It is the format of bank_test/src/bank_model.json and hotel_test/src/hotel_model.json, which are valid v1 byte for byte; the suite and the house are converted to it by the seed. Plan coordinates are metres in the model frame (drawing coordinates minus `offset`); three.js maps plan (x, y) to (x, z = -y). Heights z0 / z1 are metres above the level of the part's floor. The format carries no version field: the version lives in the version sidecar (version.json: modelFormat 'built-model/1' or 'built-model/2'). v2 (the rooms milestone, app/docs/rooms/DESIGN.md R-12.1) only adds optional things, and no v1 field changes meaning, so every v1 model is a valid v2 model: the part kinds tread, landing and ceiling, the part fit 'storey' and the part's `stair`, the top-level `stairways` and `spaces`, and `rooms[].space`. A model is v2 when it has the `stairways` key (an empty list when no stair climbs): that key switches the viewer's foot-based walker on. Cross-references (floor keys, furniture kinds, supports, approach ids) are checked by the parsers (parseBuiltModel in the viewer, hand-written TypeScript with no validator library at run time; walkthrough_api.builtmodel in the API), not by this schema: DESIGN.md 5.6. The schema compiles with ajv 8 in strict mode (Ajv2020) and with Python jsonschema (Draft 2020-12).",
+  "description": "The one model format the viewer reads (app/docs/DESIGN.md section 5). It is the format of bank_test/src/bank_model.json and hotel_test/src/hotel_model.json, which are valid v1 byte for byte; the suite and the house are converted to it by the seed. Plan coordinates are metres in the model frame (drawing coordinates minus `offset`); three.js maps plan (x, y) to (x, z = -y). Heights z0 / z1 are metres above the level of the part's floor. The format carries no version field: the version lives in the version sidecar (version.json: modelFormat 'built-model/1' or 'built-model/2'). v2 (the rooms milestone, app/docs/rooms/DESIGN.md R-12.1) only adds optional things, and no v1 field changes meaning, so every v1 model is a valid v2 model: the part kinds tread, landing and ceiling, the part fit 'storey' and the part's `stair`, the top-level `stairways` and `spaces`, and `rooms[].space`. Step FV (docs/fv/FV-DESIGN.md FV-3.7, 10 Dec 2026) adds, again optional, the top-level `lights` and `lightKinds` (the light fittings read from the drawing's lighting layer). A model is v2 when it has the `stairways` key (an empty list when no stair climbs): that key switches the viewer's foot-based walker on. Cross-references (floor keys, furniture kinds, supports, approach ids) are checked by the parsers (parseBuiltModel in the viewer, hand-written TypeScript with no validator library at run time; walkthrough_api.builtmodel in the API), not by this schema: DESIGN.md 5.6. The schema compiles with ajv 8 in strict mode (Ajv2020) and with Python jsonschema (Draft 2020-12).",
   "type": "object",
   "additionalProperties": false,
   "required": ["project", "shortName", "source", "units", "offset", "photoName", "maxPrefix", "floors", "railingHeight", "singleLineHeight", "doorHeadDefault", "parts", "stairs", "voids", "closures", "stairOutlines", "rooms", "openings", "probes", "colliderSkins"],
@@ -38,7 +38,9 @@
     "furnitureKinds": { "type": "array", "items": { "$ref": "#/$defs/furnitureKind" }, "description": "Only the kinds that occur, in the kinds table's order (furniture/README.md)." },
     "furniture": { "type": "array", "items": { "$ref": "#/$defs/furniturePiece" } },
     "stairways": { "type": "array", "items": { "$ref": "#/$defs/stairway" }, "description": "v2 (optional): the stairs that can be climbed in Walk. Present in every model built with the new rule (empty when no stair climbs): its presence marks a v2 model. Ids unique." },
-    "spaces": { "type": "array", "items": { "$ref": "#/$defs/space" }, "description": "v2 (optional): the rooms with their outlines, named or not. `rooms` stays what it is in v1: the drawn names, one label each. Ids unique." }
+    "spaces": { "type": "array", "items": { "$ref": "#/$defs/space" }, "description": "v2 (optional): the rooms with their outlines, named or not. `rooms` stays what it is in v1: the drawn names, one label each. Ids unique." },
+    "lights": { "type": "array", "items": { "$ref": "#/$defs/lightFitting" }, "description": "v2 (optional, step FV, docs/fv/FV-DESIGN.md FV-3.7): the light fittings the builder read from the drawing's lighting layer. Written only when at least one fitting was read (BuildSettings.options.lights 'read'); a model without it is every model of before. Ids unique; each `kind` is a key of `lightKinds`." },
+    "lightKinds": { "type": "array", "items": { "$ref": "#/$defs/lightKind" }, "description": "v2 (optional, step FV): the kinds of light fitting, in legend order. Keys unique." }
   },
   "$defs": {
     "floorKey": { "type": "string", "pattern": "^[A-Za-z0-9_]{1,32}$", "description": "Letters, digits and underscore only: replay captions name floors as {<key>level} / {<key>height}." },
@@ -273,6 +275,39 @@
         "n": { "type": "integer", "minimum": 1 },
         "note": { "type": "string" }
       }
+    },
+    "lightFitting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "floor", "kind", "x", "y", "w", "d", "rot", "block", "layer", "handle", "n"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "description": "Unique in the model." },
+        "floor": { "$ref": "#/$defs/floorKey" },
+        "kind": { "type": "string", "minLength": 1, "description": "A key of lightKinds." },
+        "x": { "type": "number" }, "y": { "type": "number" },
+        "w": { "type": "number", "exclusiveMinimum": 0 },
+        "d": { "type": "number", "exclusiveMinimum": 0 },
+        "rot": { "type": "number", "description": "Degrees." },
+        "block": { "type": "string", "description": "The INSERT's block name; '' for a loose shape. Drawing text: shown as text only." },
+        "layer": { "type": "string" },
+        "handle": { "type": "string" },
+        "n": { "type": "integer", "minimum": 1, "description": "How many drawing items the fitting is made of." }
+      },
+      "description": "One light fitting, plan metres in the model frame (step FV, FV-3.7)."
+    },
+    "lightKind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "colour", "mount", "z", "count"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "colour": { "$ref": "#/$defs/colour" },
+        "mount": { "enum": ["ceiling", "wall"], "description": "Where z is measured from: below the ceiling, or above the floor." },
+        "z": { "type": "number", "minimum": 0, "description": "mm: hanging below the ceiling (mount 'ceiling'), or above the floor (mount 'wall'). Defaults: downlight 0, pendant 600, chandelier 800, wall light 1800." },
+        "count": { "type": "integer", "minimum": 0 }
+      },
+      "description": "A kind of light fitting (step FV, FV-3.7)."
     }
   }
 }

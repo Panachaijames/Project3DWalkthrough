@@ -7,8 +7,21 @@
 // architect (DESIGN.md section 18) and goes to app/docs/contracts.ts first.
 //
 // Sections: 1 BuiltModel v1 / v2 . 2 ReplayData v1 . 3 Presentation v1 . 4 store files . 5 viewer public API .
-//           6 context and core . 7 UI . 8 modes . 9 furniture . 10 replay . 11 offline payload . 12 test hook
+//           6 context and core . 7 UI . 8 modes . 9 furniture (9b: the two modules of step FV) . 10 replay . 11 offline
+//           payload . 12 test hook
 // Units: metres; plan (x, y) maps to three.js (x, z = -y); heights z0 / z1 above the floor level unless said otherwise.
+//
+// Step FV (the rest of the first working version, 10 Dec 2026; docs/fv/FV-DESIGN.md FV-8; its scaffold FV0, docs/contract-
+// issues/FV0.md) added, every member OPTIONAL and nothing renamed, retyped or made required: ModelChoices, LookGroup, Looks,
+// RoomFinish, FaceFinish, Finishes, LightSetting, LightKindEdit, SavedView, ViewPose, SceneEdits (the record's new keys,
+// on FurnitureEdits, HeightOverridesFile and ViewerProject); ViewerLibrary, LibraryModelView, LibraryCopyView,
+// LibraryMaterialView, NameRule, Placement, FinishSurfaces (FinishRoom, FinishFace); BuiltModel.lights / lightKinds
+// (LightFitting, LightKind); the Viewer members getSceneEdits, setSceneEdits, getView, goToView, present, presenting,
+// setLibrary; the events scenechange, roompick, presentchange; FurnitureApi.budget (FurnitureBudget); the panel slots
+// 'views' and 'lights'; ModelsApi, SceneApi, InstallModels, InstallScene, ViewerContext.models and .scenery (named so
+// because ViewerContext.scene is three's Scene); TestHookHost.models / .scenery; OfflinePayload.library / placements /
+// surfaces. As in step BE, the new members of Viewer, FurnitureApi, ViewerContext and TestHookHost are optional in the
+// type only, so that the typed literals of the other steps still compile; the viewer of step FV has every one.
 // =====================================================================================================================
 
 import type {
@@ -190,7 +203,30 @@ export interface BuiltModel {
   stairways?: Stairway[];
   /** v2. */
   spaces?: Space[];
+  /**
+   * v2, optional (step FV, FV-3.7): the light fittings the builder read from the drawing's lighting layer, and their kinds.
+   * Written only when at least one fitting was read (BuildSettings.options.lights 'read'); a model without them is every
+   * model of before, byte for byte. The viewer ignores them until its fittings module reads them.
+   */
+  lights?: LightFitting[];
+  lightKinds?: LightKind[];
 }
+
+/**
+ * One light fitting (step FV, FV-3.7), plan metres in the MODEL frame (as the furniture's x, y): `kind` a key of
+ * BuiltModel.lightKinds; `w`, `d` its size and `rot` its turn (degrees); `block`, `layer`, `handle` where it came from in the
+ * drawing ('' for a loose shape; untrusted text); `n` how many drawing items it is made of.
+ */
+export interface LightFitting {
+  id: string; floor: FloorKey; kind: string; x: number; y: number; w: number; d: number; rot: number;
+  block: string; layer: string; handle: string; n: number;
+}
+/**
+ * A kind of light fitting (step FV, FV-3.7): `colour` '#rrggbb'; `mount` where `z` is measured from: 'ceiling' = mm hanging
+ * below the ceiling, 'wall' = mm above the floor (defaults: downlight 0, pendant 600, chandelier 800, wall light 1,800);
+ * `count` the fittings of the kind.
+ */
+export interface LightKind { key: string; label: string; colour: string; mount: 'ceiling' | 'wall'; z: number; count: number }
 
 // =====================================================================================================================
 // 2. ReplayData v1 (versions/<n>/stages.json; DESIGN.md section 7). bank_stages.json is valid v1 as it is.
@@ -369,9 +405,12 @@ export type HeightMap = Record<string, number>;
 /**
  * Where a furniture box stands instead of the model's place (step BE, 24 Nov 2026; docs/boxes/BE-DESIGN.md BE-3.2).
  * `x`, `y`: metres in the DRAWING frame (model + `offset`, as the CSV's x_m / y_m), to the mm. `rot`: degrees from +x to the
- * long side, to 0.01, in [0, 180), in [0, 90) when w - d < 1 mm. `w` >= `d` (when d > w they swap and rot gains 90), each
- * 0.01 - 30 m, to the mm. `floor`: only when it differs from the piece's own floor. A place equal to the model's (1 mm,
- * 0.01 degree), or for a piece that follows its support to where it follows to, is dropped.
+ * long side, to 0.01, in [0, 360) (FV-7; the rule built on 8 Dec 2026, WO-4: a place keeps its real turn, so a chair turned
+ * 180 degrees faces the other way; a record saved before holds turns in [0, 180), which stay valid and derive the same
+ * places). `w` >= `d` (when d > w they swap and rot gains 90), each 0.01 - 30 m, to the mm. `floor`: only when it differs
+ * from the piece's own floor. A place equal to the model's (1 mm, 0.01 degree, the turn modulo 360), or for a piece that
+ * follows its support to where it follows to, is dropped. The furniture list and the 3ds Max script fold the turn when they
+ * write a box (180, or 90 for a square box); nothing else does.
  */
 export interface PiecePlace { x: number; y: number; rot: number; w: number; d: number; floor?: FloorKey }
 
@@ -437,6 +476,90 @@ export interface FurnitureEdits {
   /** '<floor>-<kind>' -> the highest n handed out for that id prefix, and 'custom' -> the highest custom-<n>; never lower. */
   lastAdded?: Record<string, number>;
   maxScenes?: Record<string, MaxScene>;
+  /** Step FV (FV-2.5): which library model each box shows. Travels with the furniture edits (undo, boxeschange, the saver). */
+  modelChoices?: ModelChoices;
+}
+
+/**
+ * Which model a furniture box shows instead of its coloured box (step FV, FV-2.5). Each map absent when empty, the whole
+ * member absent when every map is. A value is a library model's key ('m' + 12 hex) or 'box' (show the box, and stop the
+ * search). Resolution for a live piece P, the first that applies: pieces[P.id]; families[form(P.family)] (this version's
+ * choice); the library model whose `families` hold P's family; kinds[P's effective kind]; the box. A key the library lacks
+ * counts as 'box'. `form` is the one family form (build/furniture.py:43-48, apps/web/src/build/settingsEdit.ts). The same
+ * function in both languages (src/models/resolve.ts, fv_models.resolve) passes fixtures/fv/choices.cases.json.
+ */
+export interface ModelChoices {
+  /** Piece id (a model piece or an added box) -> model key or 'box'. */
+  pieces?: Record<string, string>;
+  /** Family form -> model key or 'box'. */
+  families?: Record<string, string>;
+  /** Effective kind key -> model key or 'box'. */
+  kinds?: Record<string, string>;
+  /** Piece id -> true: its model is mirrored against the automatic rule of FV-2.4 (y -> -y in the block's frame). */
+  flips?: Record<string, true>;
+}
+
+/**
+ * A colour per kind of structure (step FV, FV-4): walls = wall, sill, parapet, low, builtin; glass = glass, pane; columns =
+ * column, post, mullion; lintels = lintel; slabs = slab, deck; railings = railing, balustrade; stairs = step, tread, landing.
+ * `single` (a check cue) and `ceiling` (a finish) are not in a group.
+ */
+export type LookGroup = 'walls' | 'glass' | 'columns' | 'lintels' | 'slabs' | 'railings' | 'stairs';
+/** Absent: as the drawing's own colours. '#rrggbb', lower case, never the selection colour '#ff2bd6'; carried as it is. */
+export type Looks = Partial<Record<LookGroup, string>>;
+
+/**
+ * A room's own finishes (step FV, FV-3.4), found again in a new version by `at` (the room that contains it; entries that
+ * match nothing are kept and listed). `floor` a floor key; `at` a point inside the room, drawing frame, to the mm. A finish
+ * is a key of the library's materials; a member absent = "as its name says" (the library's name rules).
+ */
+export interface RoomFinish { floor: FloorKey; at: Vec2; floorFinish?: string; wallFinish?: string; ceilingFinish?: string }
+/**
+ * A feature wall (FV-3.4): one wall face of a room. `at` the face's middle 3 mm into the room, `n` its inward normal (to
+ * 0.001), drawing frame; matched to the face within 5 cm whose normal is within 5 degrees.
+ */
+export interface FaceFinish { floor: FloorKey; at: Vec2; n: Vec2; finish: string }
+/**
+ * Finishes per room (FV-3.4). Absent: off, as built. At most 500 rooms and 1,000 faces. Matching (both languages,
+ * finish-match.cases.json): a room entry belongs to the room containing `at`.
+ */
+export interface Finishes { on: true; rooms?: RoomFinish[]; faces?: FaceFinish[] }
+
+/**
+ * The light (step FV, FV-3.4, FV-3.6). Absent: as built (today's hemisphere light and sun, exactly). `mode` 'day' or
+ * 'night'; `north` the compass bearing of the drawing's up, 0 - 359.99 degrees; `hour` 6 - 18 in quarters (Daylight only);
+ * `shadows` the sun-shadows tick.
+ */
+export interface LightSetting { mode: 'day' | 'night'; north: number; hour: number; shadows?: true }
+/**
+ * Staff's edit of one light-fitting kind (FV-3.4; keys of BuiltModel.lightKinds): `label` 1 - 40 characters, `colour`
+ * '#rrggbb', `z` mm (hanging below the ceiling, or above the floor for a wall light), `model` a library model's key.
+ */
+export interface LightKindEdit { label?: string; colour?: string; z?: number; model?: string }
+
+/**
+ * A saved view (step FV, FV-5): the Camera tool's settings. `id` 'v<n>'; `name` 1 - 60 characters (untrusted text);
+ * `mode` the mode it was saved in; `floor` the floor walked or looked at; `floors` which floors showed ('all' or a key); `at`
+ * the eye, x and y in the DRAWING frame, z above the view's floor level; `yaw`, `pitch` degrees; `target` the Orbit point
+ * (same frame); `lens` mm; `eye` the eye height in Walk (m); `straight` the straight-verticals tick. At most 50, in tour order.
+ */
+export interface SavedView {
+  id: string; name: string; mode: ViewMode; floor: FloorKey; floors: 'all' | FloorKey;
+  at: Vec3; yaw: number; pitch: number; target?: Vec3; lens: number; eye?: number; straight?: true;
+}
+/** What Viewer.getView answers and goToView takes: a saved view without its id and name. */
+export type ViewPose = Omit<SavedView, 'id' | 'name'>;
+
+/**
+ * The scene edits (step FV): the record's members that are not furniture edits (FV-3.4, FV-4, FV-5). Each absent when empty
+ * or off; the viewer, the staff app's saver and overrides.json carry the same keys. Not on the furniture's undo stack.
+ */
+export interface SceneEdits {
+  looks?: Looks;
+  finishes?: Finishes;
+  light?: LightSetting;
+  lightKindEdits?: Record<string, LightKindEdit>;
+  views?: SavedView[];
 }
 
 export interface HeightOverridesFile {
@@ -451,6 +574,13 @@ export interface HeightOverridesFile {
   addedBoxes?: AddedBox[];
   lastAdded?: Record<string, number>;
   maxScenes?: Record<string, MaxScene>;
+  /** Step FV (FV-2.5, FV-3.4, FV-4, FV-5), each key absent when empty or off. */
+  modelChoices?: ModelChoices;
+  looks?: Looks;
+  finishes?: Finishes;
+  light?: LightSetting;
+  lightKindEdits?: Record<string, LightKindEdit>;
+  views?: SavedView[];
   revision: number;
   updatedAt: string;
 }
@@ -506,6 +636,58 @@ export interface AddressOptions {
   test?: boolean;
 }
 
+/**
+ * The company furniture library as a viewer reads it (step FV, FV-2.2; the API's index.json without the originals, which are
+ * never served). `models` the entries, `materials` the finishes, `nameRules` the room-name rules. Every URL is http(s):,
+ * data: or blob:. Texts (names, families, notes) are untrusted: DOM text only.
+ */
+export interface ViewerLibrary { models: LibraryModelView[]; materials: LibraryMaterialView[]; nameRules: NameRule[] }
+/** A served model copy: a plain GLB at `url`, with its triangle count (FV-2.3 step 8). */
+export interface LibraryCopyView { url: string; triangles: number; bytes?: number }
+/**
+ * One library model (FV-2.2): `key` 'm' + 12 hex; `kind` a built-in kind key (its triangle budget); `families` the CAD
+ * families it stands for (as drawings write them); `origin` 'insertion' (the file's origin is the block's insertion point) or
+ * 'centre' (exported in place, centred on import); `size` [w, h, d] mm (w along plan x, d along plan y, h up); `copies` the
+ * every-piece copy and the close-up copy (twice the detail); `review` and `notes` as the Library page shows them.
+ */
+export interface LibraryModelView {
+  key: string; name: string; kind: string; families: string[]; origin: 'insertion' | 'centre';
+  size: [number, number, number];
+  copies: { piece: LibraryCopyView; close?: LibraryCopyView };
+  review?: 'new' | 'ok' | 'flagged'; notes?: string[];
+}
+/**
+ * One finish (FV-3.1): a `colour` '#rrggbb', a `roughness` 0 - 1 and optionally a photo `texture` at its real size in metres
+ * (JPEG or PNG, at most 1,024 px on its long side).
+ */
+export interface LibraryMaterialView {
+  key: string; name: string; colour: string; roughness: number;
+  texture?: { url: string; width: number; height: number };
+}
+/**
+ * A room-name rule (FV-3.1): a row of `words` (matched against a room's name, lower case) -> floor, walls and ceiling
+ * finishes (keys of the materials). The last rule, with no words, is the default.
+ */
+export interface NameRule { words: string[]; floor?: string; walls?: string; ceiling?: string }
+/**
+ * Where a furniture box's block stood in the drawing (FV-2.4, FV-2.7 getPlacements; versions built through the upload only):
+ * `x`, `y` the INSERT's insertion point in the DRAWING frame (metres), `turn` degrees, `flip` 'x' or 'y' for the mirrored
+ * sign of the INSERT's scale, `variant` the block variant's mirror against the family's first piece ('mirrorX', 'mirrorY') or
+ * 'turned180'. By piece id; pieces without an INSERT are left out.
+ */
+export interface Placement { x: number; y: number; turn: number; flip?: 'x' | 'y'; variant?: 'mirrorX' | 'mirrorY' | 'turned180' }
+/**
+ * The finish surfaces of a version (FV-3.3, `finish-surfaces/1`), computed once per model by the API (surfaces.py): per
+ * room a floor (its rings `o`, `h`; level + 3 mm), a ceiling at `ceilingZ` (m above the floor level; null: none) and the
+ * wall `faces` along structure, each cut into `pieces` [s0, s1, z0, z1] (metres along a -> b, and heights above the floor).
+ * Model frame, except the keys `at` (drawing frame, to the mm).
+ */
+export interface FinishFace { at: Vec2; n: Vec2; a: Vec2; b: Vec2; pieces: [number, number, number, number][] }
+export interface FinishRoom {
+  id: string; floor: FloorKey; name: string; at: Vec2; o: Ring; h: Ring[]; ceilingZ: number | null; faces: FinishFace[];
+}
+export interface FinishSurfaces { format: 'finish-surfaces/1'; rooms: FinishRoom[] }
+
 export interface ViewerProject {
   model: BuiltModel;
   /** Raw or resolved presentation; createViewer resolves defaults. */
@@ -524,6 +706,18 @@ export interface ViewerProject {
   lastAdded?: Record<string, number> | null;
   /** Passed through untouched (the next save carries it). */
   maxScenes?: Record<string, MaxScene> | null;
+  /** Step FV: the saved record's new members (overrides.json), read leniently like the rest; null = none. */
+  modelChoices?: ModelChoices | null;
+  looks?: Looks | null;
+  finishes?: Finishes | null;
+  light?: LightSetting | null;
+  lightKindEdits?: Record<string, LightKindEdit> | null;
+  views?: SavedView[] | null;
+  /** Step FV: the company library (models, finishes, name rules), the block placements of the version's furniture (piece
+   *  id -> Placement) and its finish surfaces. Absent: boxes only, no finishes (every version of before). */
+  library?: ViewerLibrary | null;
+  placements?: Record<string, Placement> | null;
+  surfaces?: FinishSurfaces | null;
   /** 12 hex model-data stamp. */
   stamp: string;
   /** For storage keys and messages. */
@@ -551,7 +745,9 @@ export interface ViewerOptions {
   download?: (blob: Blob, fileName: string) => void;
   /**
    * The staff app's version page only (docs/boxes/DESIGN.md 2.1): furniture boxes can be selected, deleted and restored.
-   * Default false: no control appears; saved deletions (project.pieceEdits) are applied all the same.
+   * Default false: no control appears; saved deletions (project.pieceEdits) are applied all the same. Step FV (FV-8): this is
+   * the staff switch for EVERY edit, the model, finish, look, light and view edits too (no second flag); a client's offline
+   * file shows what was saved and changes nothing.
    */
   editBoxes?: boolean;
   /**
@@ -582,6 +778,12 @@ export interface ViewerEvents {
   replayphase: { phase: ReplayPhase };
   photo: PhotoResult;
   error: { message: string };
+  /** Step FV (FV-3.4, FV-4, FV-5): a scene edit was made in the viewer (looks, finishes, light, views); `edits` = all of them. */
+  scenechange: { edits: SceneEdits };
+  /** Step FV (FV-3.5): staff picked a room (or one of its wall faces) in Orbit; `at` and the face in the drawing frame. */
+  roompick: { floor: FloorKey; at: Vec2; face?: { at: Vec2; n: Vec2 } };
+  /** Step FV (FV-5): presentation mode went on or off. */
+  presentchange: { on: boolean };
 }
 
 export interface Viewer {
@@ -622,6 +824,21 @@ export interface Viewer {
    * BX's getPieceEdits / setPieceEdits stay and touch pieceEdits only. Optional as getFurnitureEdits.
    */
   setFurnitureEdits?(e: FurnitureEdits, o?: { undoable?: true }): void;
+  // ---- Step FV (FV-8). Optional in this contract only, as getFurnitureEdits above (docs/contract-issues/FV0.md); the
+  // viewer of step FV has every one.
+  /** The scene edits (looks, finishes, light, light-kind edits, views), canonical (each key absent when empty); {} without them. */
+  getSceneEdits?(): SceneEdits;
+  /** Scene edits from the host (replaces the viewer's; odd entries ignored; no scenechange event). */
+  setSceneEdits?(e: SceneEdits): void;
+  /** The view on screen as a saved view's settings (any mode); null when the viewer has no scene module or is disposed. */
+  getView?(): ViewPose | null;
+  /** Goes to a view (a cut, no glide); false when refused (the build replay plays, a bad view). */
+  goToView?(v: ViewPose): boolean;
+  /** Presentation mode on or off: panel, hints and card hidden, full screen asked for (FV-5). */
+  present?(on: boolean): void;
+  readonly presenting?: boolean;
+  /** The company library changed while the page is open (FV-2.6): swaps what changed; null = no library. */
+  setLibrary?(lib: ViewerLibrary | null): void;
   on<E extends keyof ViewerEvents>(event: E, fn: (payload: ViewerEvents[E]) => void): () => void;
   /** Leaves nothing behind: DOM, listeners, timers, GPU memory, the WebGL context, window hooks. Idempotent. */
   dispose(): void;
@@ -870,6 +1087,13 @@ export interface ViewerContext {
   furniture: FurnitureApi | null;
   replay: ReplayApi | null;
   labels: LabelsApi;
+  /**
+   * Step FV (FV-8): the two new modules, set by viewer.ts after the furniture and before the replay. Optional in this
+   * contract (a context built by a test need not have them). `scenery` is the scene module (FV-8 calls it `scene`, which is
+   * already three's Scene above).
+   */
+  models?: ModelsApi | null;
+  scenery?: SceneApi | null;
 }
 
 /** core/context.ts: renderer, scene, lights, camera, controls, root, resize; floors come from BuildScene. */
@@ -907,8 +1131,12 @@ export interface RootApi {
 }
 export type CreateRoot = (container: HTMLElement, accent: string, stamp: string, disposer: Disposer) => RootApi;
 
-/** Panel slots, in order; 'floors' only with more than one floor; 'modes' follows 'floors', or 'shows' when there is none. */
-export type PanelSlot = 'title' | 'intro' | 'floors' | 'modes' | 'shows' | 'legend' | 'build' | 'furniture';
+/**
+ * Panel slots, in order; 'floors' only with more than one floor; 'modes' follows 'floors', or 'shows' when there is none.
+ * Step FV: 'views' (saved views and Present) and 'lights' (the light fittings' legend) come last; step FV2 gives them their
+ * place in ui/panel.ts.
+ */
+export type PanelSlot = 'title' | 'intro' | 'floors' | 'modes' | 'shows' | 'legend' | 'build' | 'furniture' | 'views' | 'lights';
 export interface PanelApi {
   /** [data-wt=panel] */
   readonly el: HTMLDivElement;
@@ -1125,8 +1353,49 @@ export interface FurnitureApi {
   moveMode?(on?: boolean): boolean;
   /** Dashed magenta outlines at these places (the From 3ds Max panel's 3ds Max places); null clears them. */
   preview?(places: readonly BoxOutline[] | null): void;
+  // ---- Step FV (FV-2.6). Optional in this contract only, as the members above; the viewer of step FV has it.
+  /** The triangle budget line: the structure, the shown boxes and the resolved model copies (FV-2.1 item 6). */
+  budget?(): FurnitureBudget;
 }
 export type InstallFurniture = (ctx: ViewerContext) => FurnitureApi | null;
+
+/**
+ * Step FV: FurnitureApi.budget's answer: triangles of the structure (`structure`), of the shown boxes and the resolved model
+ * copies (`furniture`), the budget (`limit`, 2,000,000: amber from 1,500,000, red above) and the heaviest model on screen.
+ */
+export interface FurnitureBudget {
+  structure: number; furniture: number; limit: number; heaviest: { name: string; triangles: number } | null;
+}
+
+// =====================================================================================================================
+// 9b. The two modules of step FV (docs/fv/FV-DESIGN.md FV-2.6, FV-3.5; packages/viewer/src/models and src/scene)
+//     Their seams only: the scaffold FV0 installs stubs that answer null, so ctx.models and ctx.scenery are null until
+//     steps FV1 (models) and FV2 (scene) write them. A module reads the fields set after its own install step only inside
+//     handlers and tick functions, as everywhere (section 6).
+// =====================================================================================================================
+
+/** The model layer (FV-2.6): real furniture models in place of the boxes. Owner: FV1. */
+export interface ModelsApi {
+  /** The library changed while the page is open: swaps what changed. null = no library. */
+  setLibrary(lib: ViewerLibrary | null): void;
+  /** Triangles of the model copies on screen now and the heaviest model by name (the budget line's part). */
+  shown(): { triangles: number; heaviest: { name: string; triangles: number } | null };
+}
+/** The scene module (FV-3.5, FV-4, FV-5): looks, finishes, light, fittings, saved views, presentation mode. Owner: FV2. */
+export interface SceneApi {
+  /** Every scene edit, canonical (each key absent when empty or off). */
+  edits(): SceneEdits;
+  /** Replaces the scene edits (plain: no scenechange event); odd entries ignored. */
+  setEdits(e: SceneEdits): void;
+  /** The view on screen as a saved view's settings. */
+  view(): ViewPose | null;
+  /** A cut to the view; false when refused. */
+  goToView(v: ViewPose): boolean;
+  present(on: boolean): void;
+  readonly presenting: boolean;
+}
+export type InstallModels = (ctx: ViewerContext) => ModelsApi | null;
+export type InstallScene = (ctx: ViewerContext) => SceneApi | null;
 
 /** Pure helpers (furniture/logic.ts), Node-testable, the CSV byte-identical to furniture_kit.csv_text. */
 export type WholeMm = (v: number) => number;                                  // Math.floor(v + 0.5)
@@ -1231,6 +1500,14 @@ export interface OfflinePayload {
   /** Floor key -> data:image/...;base64 URL. */
   pictures: Record<FloorKey, string>;
   overrides: HeightOverridesFile | null;
+  /**
+   * Step FV (FV-2.9, FV-3.8): only what this version shows, each key present only when not empty, so a version without
+   * them gives today's bytes. `library`: the models, finishes and name rules it uses, copies and textures as data: URLs;
+   * `placements`: only the pieces that show a model; `surfaces`: when finishes are on.
+   */
+  library?: ViewerLibrary;
+  placements?: Record<string, Placement>;
+  surfaces?: FinishSurfaces;
 }
 
 // =====================================================================================================================
@@ -1275,6 +1552,9 @@ export interface TestHookHost {
   groups: Record<FloorKey, Group>;
   /** BuiltScene.fitted (meshes with fit 'top' / 'clip' per floor); replaces the house page's __host.pieces. */
   fitted: Record<FloorKey, Mesh[]>;
+  /** Step FV: the two new modules (null until their steps write them); optional, a page of before has neither. */
+  models?: ModelsApi | null;
+  scenery?: SceneApi | null;
 }
 export interface TestHookBuild {
   readonly phase: ReplayPhase;

@@ -4,14 +4,15 @@
 //  2. createContext: root, renderer, scene, lights, camera (a fixed start), controls, resize
 //  3. buildScene -> floors and groups in the scene, the ground plane; pictures; visibility; heights; readouts
 //  4. panel (C); then the fitSlabs camera start (it needs the panel)
-//  5. modes (B)    6. furniture (C)    7. replay (D) when there are stages
+//  5. modes (B)    6. furniture (C), then the two modules of step FV (models, scene: tracers that answer null until FV1 /
+//     FV2 write them)    7. replay (D) when there are stages
 //  8. labels; the test hook when asked; then the start-up in the prototypes' order: replay.start (else applyFloor),
 //     applyToggles, modes.applyAddress, the four loop hooks (registered here and only here), loop.start
 // Any throw after step 1 tears down whatever exists (root, context, listeners, timers, stylesheet, window hooks) and is
 // rethrown; testFailAt (with testHook) throws at the start of a named step for the leak checks.
 import type {
-  CreateViewer, EventBus, FloorKey, FurnitureApi, FurnitureEdits, HeightMap, InternalEvents, PieceEditMap, ToggleName, Viewer,
-  ViewerEvents, ViewerOptions, ViewMode,
+  CreateViewer, EventBus, FloorKey, FurnitureApi, FurnitureEdits, HeightMap, InternalEvents, PieceEditMap, SceneEdits, ToggleName,
+  Viewer, ViewerEvents, ViewerLibrary, ViewerOptions, ViewMode, ViewPose,
 } from './contracts';
 import { applyCameraStart, createContext, type CoreContext } from './core/context';
 import { buildScene } from './core/build';
@@ -25,8 +26,10 @@ import { installFurniture } from './furniture/index';
 import { parseBuiltModel, parseReplayData } from './model/parse';
 import { parsePresentation, resolvePresentation } from './model/presentation';
 import { upgradeModel, upgradePresentation } from './model/upgrade';
+import { installModels } from './models/index';
 import { installModes } from './modes/index';
 import { installReplay } from './replay/index';
+import { installScene } from './scene/index';
 import { installTestHook } from './testhook/hook';
 import { createPanel } from './ui/panel';
 
@@ -79,6 +82,8 @@ export const createViewer: CreateViewer = (container, project, options) => {
     c.modes = installModes(c);
     failAt('furniture');
     c.furniture = installFurniture(c);
+    c.models = installModels(c);                                    // step FV (FV-8): tracers, null until FV1 / FV2
+    c.scenery = installScene(c);
     failAt('replay');
     c.replay = stages ? installReplay(c) : null;
 
@@ -184,6 +189,8 @@ export function guardFurniture(api: FurnitureApi | null, isDisposed: () => boole
     addBox: box => (live() ? api.addBox?.(box) ?? null : null),
     moveMode: on => live() && (api.moveMode?.(on) ?? false),
     preview: places => { if (live()) api.preview?.(places); },
+    // step FV (FV-2.6): the budget line's numbers; the viewer of step FV1 answers them, before it nothing is counted
+    budget: () => api.budget?.() ?? { structure: 0, furniture: 0, limit: 2_000_000, heaviest: null },
   };
 }
 
@@ -222,6 +229,15 @@ function makeViewer(c: CoreContext): Viewer {
     // boxeschange 'edited')
     getFurnitureEdits(): FurnitureEdits { return c.furniture?.edits ? deepCopy(c.furniture.edits()) : {}; },
     setFurnitureEdits(e: FurnitureEdits, o?: { undoable?: true }) { if (!disposed && c.furniture?.setEdits) c.furniture.setEdits(e ?? {}, o); },
+    // step FV (FV-8): the scene module's and the model layer's seams; with the tracers (no module) the reads answer empty
+    // and the writes do nothing
+    getSceneEdits(): SceneEdits { return c.scenery ? deepCopy(c.scenery.edits()) : {}; },
+    setSceneEdits(e: SceneEdits) { if (!disposed && c.scenery) c.scenery.setEdits(e ?? {}); },
+    getView(): ViewPose | null { return !disposed && c.scenery ? c.scenery.view() : null; },
+    goToView(v: ViewPose) { return !disposed && c.scenery ? c.scenery.goToView(v) : false; },
+    present(on: boolean) { if (!disposed && c.scenery) c.scenery.present(on); },
+    get presenting() { return !disposed && c.scenery ? c.scenery.presenting : false; },
+    setLibrary(lib: ViewerLibrary | null) { if (!disposed && c.models) c.models.setLibrary(lib); },
     on<E extends keyof ViewerEvents>(event: E, fn: (payload: ViewerEvents[E]) => void) {
       return disposed ? () => {} : c.events.on(event, fn);
     },

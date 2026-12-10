@@ -28,9 +28,21 @@
 // BuilderOptions.openings, BuildSettings.wallsWithFurniture, RoomFix.of (RoomFixMemory), Fixes.addedOpenings
 // (AddedOpening), three flag kinds, Flag.ref.across, BuildResultInfo.doorFinder, and the two finder sets OLD_FINDER and
 // NEW_FINDER, run-time values like the rule sets.
+//
+// The rest of the first working version (docs/fv/FV-DESIGN.md FV-8; its scaffold FV0, 10 Dec 2026) added, every member
+// OPTIONAL except one recorded widening (docs/contract-issues/FV0.md): SourceKind (the alias of the three file kinds) gains
+// 'pdf' (a layered PDF, tier 2; SourceRecord.file gains 'original.pdf'), SourceSetting.pdf (PdfSetting), ConversionReport.pdf
+// (PdfPage), BuilderOptions.lights (a missing key or null: no light fittings are read), BuildResultInfo.lights, and the two
+// light sets OLD_LIGHTS and NEW_LIGHTS, run-time values like the rule sets and the finder sets.
 // =====================================================================================================================
 
 import type { FloorKey, PartKind, Vec2, VersionCounts } from '@walkthrough/viewer';
+
+/**
+ * The kind of an uploaded drawing file. Step FV: 'pdf' joins 'dwg' and 'dxf' (a PDF printed from CAD with its layers; tier 2,
+ * FV-6). Not the viewer's SourceKind ('cad' | 'pictures'), which is about a whole project.
+ */
+export type SourceKind = 'dwg' | 'dxf' | 'pdf';
 
 /** [x0, y0, x1, y1], x0 <= x1, y0 <= y1. */
 export type Bbox = [number, number, number, number];
@@ -61,14 +73,19 @@ export interface SourceSetting {
   sha1: Sha1;
   /** The uploaded file's own name (untrusted; goes into model.source as it is). */
   name: string;
-  kind: 'dwg' | 'dxf';
+  kind: SourceKind;
   /** Starts as the reader's `used` units (U-7.4); staff confirm or change them on the Files step (a change rescales this
    *  source's boxes and points and re-reads it, U-7.4). null only in revision-0 settings, before the prepare's proposal is
    *  adopted (U-3.3); every later revision has a value. */
   units: Units | null;
   /** false while the reader's verdict was 'votes-win' or 'unknown' and staff have not confirmed: runBuild refuses. */
   unitsConfirmed: boolean;
+  /** Step FV (FV-6): only on a PDF source: the plan pages staff ticked and the scale they confirmed. Absent: none chosen yet. */
+  pdf?: PdfSetting | null;
 }
+/** The Files step's choices for a PDF (FV-6 point 3): `pages` 1-based page numbers (the chosen plan pages), `scale` the
+ *  drawing scale's denominator, 20 - 1000 (1:100 is 100). */
+export interface PdfSetting { pages: number[]; scale: number }
 
 export type FloorArea =
   | { kind: 'wholeFile' }
@@ -168,6 +185,10 @@ export interface BuilderOptions {
   /** The door finder's second round (DR-3.1). The door finder. 'v2': detector/openings_v2.py with the floors rules that
    *  read it. Missing or null: 'v1', the 28 Oct finder. */
   openings?: 'v1' | 'v2' | null;
+  /** Step FV (FV-3.7): light fittings. 'read': the fittings are read from the drawing's lighting layers (a block by its name,
+   *  loose circles and shapes by their size) and written to the model as `lights` and `lightKinds`. Missing or null: none are
+   *  read, today's build byte for byte. */
+  lights?: 'read' | null;
 }
 
 /** The three rooms-milestone options at their old values: what a missing key means (R-1.2). */
@@ -179,6 +200,11 @@ export const NEW_RULES = { slabs: 'network', ceilings: 'auto', stairs: 'climb' }
 export const OLD_FINDER = { openings: 'v1' } as const;
 /** Door finder 2, as every new draft gets it (DR-3.1.2); the new rules write it together with NEW_RULES. */
 export const NEW_FINDER = { openings: 'v2' } as const;
+/** Step FV (FV-3.7): what a missing or null `lights` means, no fittings read; the earlier way writes it. A pair of its own,
+ *  like the finder sets: the rule sets and the finder sets stay as pinned. */
+export const OLD_LIGHTS = { lights: null } as const;
+/** Fittings read from the lighting layers, as every new draft gets it. */
+export const NEW_LIGHTS = { lights: 'read' } as const;
 
 /** A drawing item, as staff picked it on the plan (U-7.2 for the key and signatures, U-10.6 for matching). Every field is
  *  copied from the plan geometry's entry for the key (PlanGeometry.items: sig, rsig, eid), never derived in the browser. */
@@ -303,12 +329,13 @@ export interface SourceRecord {
   sha1: Sha1;
   name: string;
   bytes: number;
-  kind: 'dwg' | 'dxf';
-  /** DWG: the version string of its first 6 bytes (AC1032 ...); DXF: $ACADVER when found, else null. */
+  kind: SourceKind;
+  /** DWG: the version string of its first 6 bytes (AC1032 ...); DXF: $ACADVER when found, else null; PDF: the %PDF-x.y
+   *  header's number, else null. */
   formatVersion: string | null;
   uploadedAt: string;
   /** The stored file's name inside the folder. */
-  file: 'original.dwg' | 'original.dxf';
+  file: 'original.dwg' | 'original.dxf' | 'original.pdf';
 }
 
 /** data/.uploads/<uploadId>/session.json */
@@ -383,7 +410,7 @@ export interface VersionInputs {
   runId: string;
   settingsRevision: number;
   builtAt: string;
-  sources: { sha1: Sha1; name: string; bytes: number; kind: 'dwg' | 'dxf'; units: Units; verdict: ConversionVerdict; dxfSha1: Sha1 | null }[];
+  sources: { sha1: Sha1; name: string; bytes: number; kind: SourceKind; units: Units; verdict: ConversionVerdict; dxfSha1: Sha1 | null }[];
   converter: { name: 'libredwg'; version: string; exeSha1: Sha1 } | null;
   builder: { version: string; python: string; packages: Record<string, string>; vendor: Record<string, Sha1> };
   seconds: Record<string, number>;
@@ -407,7 +434,7 @@ export interface JobSpec {
   settings: BuildSettings;
   settingsRevision: number;
   /** Absolute paths of the stored originals. */
-  sources: { sha1: Sha1; name: string; kind: 'dwg' | 'dxf'; path: string; units: Units | null }[];
+  sources: { sha1: Sha1; name: string; kind: SourceKind; path: string; units: Units | null }[];
   /** prepare only: the sources to (re-)read after a units change (U-3.1, U-7.4); null: every source, then `suggest`. */
   only: Sha1[] | null;
   /** The office's memory at the time (prepare only; null otherwise). */
@@ -483,8 +510,8 @@ export type ConversionVerdict = 'ok' | 'minor' | 'loss' | 'failed' | 'not-conver
 /** out/sources/<sha1>/conversion.json (prepare). U-6.3. */
 export interface ConversionReport {
   format: 'conversion-report/1';
-  source: { sha1: Sha1; name: string; bytes: number; kind: 'dwg' | 'dxf'; formatVersion: string | null };
-  /** null for a DXF upload (verdict 'not-converted'). */
+  source: { sha1: Sha1; name: string; bytes: number; kind: SourceKind; formatVersion: string | null };
+  /** null for a DXF upload (verdict 'not-converted'), and for a PDF (no LibreDWG run: its pages are read by pypdf, `pdf`). */
   converter: { name: 'libredwg'; version: string; exeSha1: Sha1 } | null;
   dxf: { sha1: Sha1; bytes: number; acadVersion: string | null; insUnits: number | null; auditErrors: number; auditFixes: number } | null;
   seconds: number;
@@ -508,7 +535,15 @@ export interface ConversionReport {
   verdict: ConversionVerdict;
   /** Plain sentences for the Files step. */
   notes: string[];
+  /** Step FV (FV-6 point 2): only for a PDF source: the page list the prepare run's scan found. */
+  pdf?: { pages: PdfPage[] };
 }
+/**
+ * One page of an uploaded PDF as the prepare run's scan found it (FV-6): `n` the 1-based page number; `title` the largest
+ * words on the page ('' when none; drawing text, untrusted); `size` [width, height] in points; `paths` the drawn paths and
+ * `layers` the optional-content layers on the page; `scaleText` the scale its text says, such as '1:100', else null.
+ */
+export interface PdfPage { n: number; title: string; size: [number, number]; paths: number; layers: number; scaleText: string | null }
 
 /** out/sources/<sha1>/drawing.json (prepare): what the layer-mapping and floors screens show. U-7.3. */
 export interface DrawingRead {
@@ -847,7 +882,7 @@ export interface UploadSession {
   url: string;
 }
 export interface UploadPartResult { part: number; bytes: number }
-export interface SourceFile { sha1: Sha1; name: string; bytes: number; kind: 'dwg' | 'dxf'; formatVersion: string | null; uploadedAt: string }
+export interface SourceFile { sha1: Sha1; name: string; bytes: number; kind: SourceKind; formatVersion: string | null; uploadedAt: string }
 
 export interface NewBuildRequest {
   /** null: the sources of the version or build named by `from` (a rebuild of the same files). */
@@ -880,7 +915,7 @@ export interface BuildSourceInfo {
   sha1: Sha1;
   name: string;
   bytes: number;
-  kind: 'dwg' | 'dxf';
+  kind: SourceKind;
   /** null until the prepare run has read it. */
   conversion: { verdict: ConversionVerdict; notes: string[]; lostInModelSpace: number } | null;
   units: { declared: Units | null; used: Units; verdict: string; note: string } | null;
@@ -903,6 +938,8 @@ export interface BuildResultInfo {
   /** The door finder's second round (DR-3.1.4): the door finder the run used, from its spec ('v1' when the spec names
    *  none); null before a run. */
   doorFinder?: 'v1' | 'v2' | null;
+  /** Step FV (FV-3.7): how many light fittings the run read (the model's `lights`); absent when none were read. */
+  lights?: number | null;
 }
 
 export interface BuildSummary {

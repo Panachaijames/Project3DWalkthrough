@@ -15,7 +15,7 @@ from kit import BASE_URL, FIXTURES, PROTOTYPES, VERSION_IDS, VERSIONS, make_clie
 from walkthrough_api import max_send_block
 from walkthrough_api import routes as routes_pkg
 from walkthrough_api.deps import get_store
-from walkthrough_api.routes import builds, downloads, furniture, offices, projects, uploads, versions
+from walkthrough_api.routes import builds, downloads, furniture, library, offices, projects, uploads, versions
 from walkthrough_api.jsonio import sha1_hex
 from walkthrough_api.main import create_app
 from walkthrough_api.seed.sources import SEED_TABLE
@@ -318,10 +318,11 @@ def test_heights_validation(client: TestClient) -> None:
 def test_routes_are_plain_def_and_take_the_store_from_the_dependency() -> None:
     # 13 of the foundation + 24 of the upload milestone over 7 modules (docs/upload/DESIGN.md U-13.1, U-15.1), + the two
     # deletes of 12 Nov 2026 (deleteProject, deleteVersion; docs/contract-issues/DEL.md), + readMaxSend in furniture.py
-    # (box editing, docs/boxes/BE-DESIGN.md BE-7.2; the scaffold BE0, 24 Nov 2026)
-    modules = (projects, versions, downloads, furniture, uploads, builds, offices)
+    # (box editing, docs/boxes/BE-DESIGN.md BE-7.2; the scaffold BE0, 24 Nov 2026), + the library's ten (routes/library.py, a
+    # new module) and getPlacements, getFinishSurfaces in versions.py (docs/fv/FV-DESIGN.md FV-8; the scaffold FV0, 10 Dec 2026)
+    modules = (projects, versions, downloads, furniture, uploads, builds, offices, library)
     routes = [r for m in modules for r in m.router.routes if isinstance(r, APIRoute)]
-    assert len(routes) == 40 and len(modules) == 7
+    assert len(routes) == 52 and len(modules) == 8
     on_disk = {p.stem for p in Path(routes_pkg.__file__).parent.glob('*.py')} - {'__init__', 'params'}
     assert {Path(m.__file__).stem for m in modules} == on_disk
     assert {r.operation_id for r in routes} == {op['operationId'] for p in create_app().openapi()['paths'].values()

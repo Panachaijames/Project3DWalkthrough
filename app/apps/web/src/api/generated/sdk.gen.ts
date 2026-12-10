@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CancelBuildRunData, CancelBuildRunErrors, CancelBuildRunResponses, CancelUploadData, CancelUploadErrors, CancelUploadResponses, CompleteUploadData, CompleteUploadErrors, CompleteUploadResponses, CreateBuildData, CreateBuildErrors, CreateBuildResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateUploadData, CreateUploadErrors, CreateUploadResponses, DeleteBuildData, DeleteBuildErrors, DeleteBuildResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteVersionData, DeleteVersionErrors, DeleteVersionResponses, DownloadBuildMaxScriptData, DownloadBuildMaxScriptErrors, DownloadBuildMaxScriptResponses, DownloadFurnitureCsvData, DownloadFurnitureCsvErrors, DownloadFurnitureCsvResponses, DownloadMaxScriptData, DownloadMaxScriptErrors, DownloadMaxScriptResponses, DownloadOfflineHtmlData, DownloadOfflineHtmlErrors, DownloadOfflineHtmlResponses, GetAssetData, GetAssetErrors, GetAssetResponses, GetBuildConversionData, GetBuildConversionErrors, GetBuildConversionResponses, GetBuildData, GetBuildDiffData, GetBuildDiffErrors, GetBuildDiffResponses, GetBuildDrawingData, GetBuildDrawingErrors, GetBuildDrawingResponses, GetBuildErrors, GetBuildModelData, GetBuildModelErrors, GetBuildModelResponses, GetBuildOverlayData, GetBuildOverlayErrors, GetBuildOverlayResponses, GetBuildPlanData, GetBuildPlanErrors, GetBuildPlanResponses, GetBuildResponses, GetBuildStagesData, GetBuildStagesErrors, GetBuildStagesResponses, GetBuildTopviewData, GetBuildTopviewErrors, GetBuildTopviewResponses, GetFurnitureHeightsData, GetFurnitureHeightsErrors, GetFurnitureHeightsResponses, GetModelData, GetModelErrors, GetModelResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetStagesData, GetStagesErrors, GetStagesResponses, GetThumbnailData, GetThumbnailErrors, GetThumbnailResponses, GetUploadData, GetUploadErrors, GetUploadResponses, GetVersionData, GetVersionErrors, GetVersionResponses, HealthData, HealthResponses, ListBuildsData, ListBuildsErrors, ListBuildsResponses, ListOfficesData, ListOfficesResponses, ListProjectsData, ListProjectsResponses, PutBuildSettingsData, PutBuildSettingsErrors, PutBuildSettingsResponses, PutFurnitureHeightsData, PutFurnitureHeightsErrors, PutFurnitureHeightsResponses, PutUploadPartData, PutUploadPartErrors, PutUploadPartResponses, ReadMaxSendData, ReadMaxSendErrors, ReadMaxSendResponses, RunBuildData, RunBuildErrors, RunBuildResponses, SaveBuildData, SaveBuildErrors, SaveBuildResponses } from './types.gen';
+import type { CancelBuildRunData, CancelBuildRunErrors, CancelBuildRunResponses, CancelUploadData, CancelUploadErrors, CancelUploadResponses, CompleteUploadData, CompleteUploadErrors, CompleteUploadResponses, CreateBuildData, CreateBuildErrors, CreateBuildResponses, CreateLibraryMaterialData, CreateLibraryMaterialErrors, CreateLibraryMaterialResponses, CreateLibraryModelData, CreateLibraryModelErrors, CreateLibraryModelResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateUploadData, CreateUploadErrors, CreateUploadResponses, DeleteBuildData, DeleteBuildErrors, DeleteBuildResponses, DeleteLibraryMaterialData, DeleteLibraryMaterialErrors, DeleteLibraryMaterialResponses, DeleteLibraryModelData, DeleteLibraryModelErrors, DeleteLibraryModelResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteVersionData, DeleteVersionErrors, DeleteVersionResponses, DownloadBuildMaxScriptData, DownloadBuildMaxScriptErrors, DownloadBuildMaxScriptResponses, DownloadFurnitureCsvData, DownloadFurnitureCsvErrors, DownloadFurnitureCsvResponses, DownloadMaxScriptData, DownloadMaxScriptErrors, DownloadMaxScriptResponses, DownloadOfflineHtmlData, DownloadOfflineHtmlErrors, DownloadOfflineHtmlResponses, GetAssetData, GetAssetErrors, GetAssetResponses, GetBuildConversionData, GetBuildConversionErrors, GetBuildConversionResponses, GetBuildData, GetBuildDiffData, GetBuildDiffErrors, GetBuildDiffResponses, GetBuildDrawingData, GetBuildDrawingErrors, GetBuildDrawingResponses, GetBuildErrors, GetBuildModelData, GetBuildModelErrors, GetBuildModelResponses, GetBuildOverlayData, GetBuildOverlayErrors, GetBuildOverlayResponses, GetBuildPlanData, GetBuildPlanErrors, GetBuildPlanResponses, GetBuildResponses, GetBuildStagesData, GetBuildStagesErrors, GetBuildStagesResponses, GetBuildTopviewData, GetBuildTopviewErrors, GetBuildTopviewResponses, GetFinishSurfacesData, GetFinishSurfacesErrors, GetFinishSurfacesResponses, GetFurnitureHeightsData, GetFurnitureHeightsErrors, GetFurnitureHeightsResponses, GetLibraryBlobData, GetLibraryBlobErrors, GetLibraryBlobResponses, GetModelData, GetModelErrors, GetModelResponses, GetPlacementsData, GetPlacementsErrors, GetPlacementsResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetStagesData, GetStagesErrors, GetStagesResponses, GetThumbnailData, GetThumbnailErrors, GetThumbnailResponses, GetUploadData, GetUploadErrors, GetUploadResponses, GetVersionData, GetVersionErrors, GetVersionResponses, HealthData, HealthResponses, ListBuildsData, ListBuildsErrors, ListBuildsResponses, ListLibraryData, ListLibraryResponses, ListOfficesData, ListOfficesResponses, ListProjectsData, ListProjectsResponses, PutBuildSettingsData, PutBuildSettingsErrors, PutBuildSettingsResponses, PutFurnitureHeightsData, PutFurnitureHeightsErrors, PutFurnitureHeightsResponses, PutLibraryBlobData, PutLibraryBlobErrors, PutLibraryBlobResponses, PutLibraryMaterialData, PutLibraryMaterialErrors, PutLibraryMaterialResponses, PutLibraryModelData, PutLibraryModelErrors, PutLibraryModelResponses, PutNameRulesData, PutNameRulesErrors, PutNameRulesResponses, PutUploadPartData, PutUploadPartErrors, PutUploadPartResponses, ReadMaxSendData, ReadMaxSendErrors, ReadMaxSendResponses, RunBuildData, RunBuildErrors, RunBuildResponses, SaveBuildData, SaveBuildErrors, SaveBuildResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -24,6 +24,119 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * Liveness and the number of projects in the store.
  */
 export const health = <ThrowOnError extends boolean = false>(options?: Options<HealthData, ThrowOnError>): RequestResult<HealthResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HealthResponses, unknown, ThrowOnError>({ url: '/api/health', ...options });
+
+/**
+ * Get the furniture library
+ *
+ * The company furniture library: the models, the finishes and the room-name rules, one for every project and office. With no library saved yet, the built-in defaults at revision 0 (nothing is written by a read). knownFamilies lists each furniture family of every project's latest version with its kind and count.
+ */
+export const listLibrary = <ThrowOnError extends boolean = false>(options?: Options<ListLibraryData, ThrowOnError>): RequestResult<ListLibraryResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListLibraryResponses, unknown, ThrowOnError>({ url: '/api/library', ...options });
+
+/**
+ * Get a library file
+ *
+ * A model copy or a texture, as stored. An original model file is never served: it stays in the library for 3ds Max.
+ */
+export const getLibraryBlob = <ThrowOnError extends boolean = false>(options: Options<GetLibraryBlobData, ThrowOnError>): RequestResult<GetLibraryBlobResponses, GetLibraryBlobErrors, ThrowOnError> => (options.client ?? client).get<GetLibraryBlobResponses, GetLibraryBlobErrors, ThrowOnError>({ url: '/api/library/blobs/{sha1}', ...options });
+
+/**
+ * Put a library file
+ *
+ * The bytes of one library file (an original model, a model copy or a texture; application/octet-stream), named by its sha1. Idempotent: the same bytes put again change nothing. The file belongs to no model until createLibraryModel or a finish names it.
+ */
+export const putLibraryBlob = <ThrowOnError extends boolean = false>(options: Options<PutLibraryBlobData, ThrowOnError>): RequestResult<PutLibraryBlobResponses, PutLibraryBlobErrors, ThrowOnError> => (options.client ?? client).put<PutLibraryBlobResponses, PutLibraryBlobErrors, ThrowOnError>({
+    bodySerializer: null,
+    url: '/api/library/blobs/{sha1}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/octet-stream',
+        ...options.headers
+    }
+});
+
+/**
+ * Add a finish to the library
+ *
+ * A finish: a name, a colour, a roughness and optionally a photo texture (a JPEG or PNG put with putLibraryBlob, at most 2 MiB and 1,024 px) with its real size in metres.
+ */
+export const createLibraryMaterial = <ThrowOnError extends boolean = false>(options: Options<CreateLibraryMaterialData, ThrowOnError>): RequestResult<CreateLibraryMaterialResponses, CreateLibraryMaterialErrors, ThrowOnError> => (options.client ?? client).post<CreateLibraryMaterialResponses, CreateLibraryMaterialErrors, ThrowOnError>({
+    url: '/api/library/materials',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a finish
+ *
+ * Removes the finish. A room that used it takes its name rule's finish again; a name rule that used it is left without one for that surface. Cannot be undone.
+ */
+export const deleteLibraryMaterial = <ThrowOnError extends boolean = false>(options: Options<DeleteLibraryMaterialData, ThrowOnError>): RequestResult<DeleteLibraryMaterialResponses, DeleteLibraryMaterialErrors, ThrowOnError> => (options.client ?? client).delete<DeleteLibraryMaterialResponses, DeleteLibraryMaterialErrors, ThrowOnError>({ url: '/api/library/materials/{key}', ...options });
+
+/**
+ * Change a finish
+ *
+ * Replaces the whole finish (name, colour, roughness, texture).
+ */
+export const putLibraryMaterial = <ThrowOnError extends boolean = false>(options: Options<PutLibraryMaterialData, ThrowOnError>): RequestResult<PutLibraryMaterialResponses, PutLibraryMaterialErrors, ThrowOnError> => (options.client ?? client).put<PutLibraryMaterialResponses, PutLibraryMaterialErrors, ThrowOnError>({
+    url: '/api/library/materials/{key}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Add a model to the library
+ *
+ * Makes the entry for a model whose original and two copies were put with putLibraryBlob: its key is m + the first 12 hex of the original's sha1, its review state 'new'. Checks what is cheap (the GLBs parse, the triangle counts and bounds match the claim); the geometric check was the browser's.
+ */
+export const createLibraryModel = <ThrowOnError extends boolean = false>(options: Options<CreateLibraryModelData, ThrowOnError>): RequestResult<CreateLibraryModelResponses, CreateLibraryModelErrors, ThrowOnError> => (options.client ?? client).post<CreateLibraryModelResponses, CreateLibraryModelErrors, ThrowOnError>({
+    url: '/api/library/models',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a library model
+ *
+ * Removes the model and its files from the library. A version's choice of a deleted model counts as the box and is listed on its page. Cannot be undone.
+ */
+export const deleteLibraryModel = <ThrowOnError extends boolean = false>(options: Options<DeleteLibraryModelData, ThrowOnError>): RequestResult<DeleteLibraryModelResponses, DeleteLibraryModelErrors, ThrowOnError> => (options.client ?? client).delete<DeleteLibraryModelResponses, DeleteLibraryModelErrors, ThrowOnError>({ url: '/api/library/models/{key}', ...options });
+
+/**
+ * Change a library model
+ *
+ * Changes the name, kind, families or review of a model (a member left out stays). A family belongs to at most one model. A model flagged for the 3D team stays usable.
+ */
+export const putLibraryModel = <ThrowOnError extends boolean = false>(options: Options<PutLibraryModelData, ThrowOnError>): RequestResult<PutLibraryModelResponses, PutLibraryModelErrors, ThrowOnError> => (options.client ?? client).put<PutLibraryModelResponses, PutLibraryModelErrors, ThrowOnError>({
+    url: '/api/library/models/{key}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Replace the room-name rules
+ *
+ * The rows of words that give a room its finishes by its name (bathroom: tiles; bedroom: wood ...). Replaces the whole list; the last row, with no words, is the default.
+ */
+export const putNameRules = <ThrowOnError extends boolean = false>(options: Options<PutNameRulesData, ThrowOnError>): RequestResult<PutNameRulesResponses, PutNameRulesErrors, ThrowOnError> => (options.client ?? client).put<PutNameRulesResponses, PutNameRulesErrors, ThrowOnError>({
+    url: '/api/library/name-rules',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * List offices
@@ -271,6 +384,13 @@ export const downloadMaxScript = <ThrowOnError extends boolean = false>(options:
 export const downloadOfflineHtml = <ThrowOnError extends boolean = false>(options: Options<DownloadOfflineHtmlData, ThrowOnError>): RequestResult<DownloadOfflineHtmlResponses, DownloadOfflineHtmlErrors, ThrowOnError> => (options.client ?? client).get<DownloadOfflineHtmlResponses, DownloadOfflineHtmlErrors, ThrowOnError>({ url: '/api/projects/{projectId}/versions/{version}/downloads/offline-html', ...options });
 
 /**
+ * Get a version's finish surfaces
+ *
+ * The floors, ceilings and wall faces that finishes apply to, per room, computed once per model and kept: each room with its outline, its ceiling height and its wall faces cut at the doors and windows.
+ */
+export const getFinishSurfaces = <ThrowOnError extends boolean = false>(options: Options<GetFinishSurfacesData, ThrowOnError>): RequestResult<GetFinishSurfacesResponses, GetFinishSurfacesErrors, ThrowOnError> => (options.client ?? client).get<GetFinishSurfacesResponses, GetFinishSurfacesErrors, ThrowOnError>({ url: '/api/projects/{projectId}/versions/{version}/finish-surfaces', ...options });
+
+/**
  * Get the saved furniture heights
  *
  * The kinds whose saved height differs from the model's ({} / 0 / null when nothing was saved).
@@ -311,6 +431,13 @@ export const readMaxSend = <ThrowOnError extends boolean = false>(options: Optio
  * model.json as stored: BuiltModel v1 (built-model.schema.json).
  */
 export const getModel = <ThrowOnError extends boolean = false>(options: Options<GetModelData, ThrowOnError>): RequestResult<GetModelResponses, GetModelErrors, ThrowOnError> => (options.client ?? client).get<GetModelResponses, GetModelErrors, ThrowOnError>({ url: '/api/projects/{projectId}/versions/{version}/model', ...options });
+
+/**
+ * Get a version's furniture block placements
+ *
+ * Where each furniture box's block stood in the drawing: its insertion point, turn and mirror, in the drawing frame, so a library model can be placed as the drawing placed the block. Pieces without an INSERT are left out. Read from the version's source/pieces.json.
+ */
+export const getPlacements = <ThrowOnError extends boolean = false>(options: Options<GetPlacementsData, ThrowOnError>): RequestResult<GetPlacementsResponses, GetPlacementsErrors, ThrowOnError> => (options.client ?? client).get<GetPlacementsResponses, GetPlacementsErrors, ThrowOnError>({ url: '/api/projects/{projectId}/versions/{version}/placements', ...options });
 
 /**
  * Get a version's build replay data
