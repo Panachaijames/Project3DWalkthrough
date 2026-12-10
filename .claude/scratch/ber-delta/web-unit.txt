@@ -1,0 +1,13 @@
+
+ RUN  v5.0.5 C:/Users/DWP2/Desktop/Project walkthrough/app
+
+
+ Test Files  57 passed (57)
+      Tests  625 passed | 1 skipped (626)
+   Start at  11:24:52
+   Duration  26.94s (tests 61%, environment 22%, import 14%, transform 3%)
+
+    Isolate  57 workers spawned · ~1.41s startup each (spawn + environment, per file)
+             at least ~5.89s faster with isolate: false — reuses workers across files instead of one per file
+
+exit 0

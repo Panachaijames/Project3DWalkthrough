@@ -1,0 +1,4 @@
+
+> walkthrough-app@0.1.0 typecheck
+> tsc -p packages/viewer && tsc -p packages/viewer/tsconfig.test.json && tsc -p apps/web && tsc -p apps/web/tsconfig.test.json && tsc -p tests/e2e
+

@@ -1,0 +1,91 @@
+{
+  "format": "walkthrough-version/1",
+  "projectId": "test2",
+  "version": 1,
+  "label": "24 Nov 2026: built from Pres-3.dwg",
+  "createdAt": "2026-11-24T03:23:29Z",
+  "sourceKind": "cad",
+  "sourceFiles": [
+    "Pres-3.dwg"
+  ],
+  "modelFormat": "built-model/2",
+  "modelSha1": "ea05083aa3bbebde772b980d00cc5b5f947d81b0",
+  "stamp": "ea05083aa3bb",
+  "stampSource": "model.json",
+  "counts": {
+    "floors": 1,
+    "parts": 62,
+    "openings": 38,
+    "furniture": 92,
+    "furnitureKinds": 12,
+    "rooms": 14
+  },
+  "floors": [
+    {
+      "key": "L1",
+      "name": "Level 1",
+      "level": 0.0
+    }
+  ],
+  "hasStages": true,
+  "assets": [
+    {
+      "name": "topview.png",
+      "role": "thumbnail",
+      "mediaType": "image/png",
+      "bytes": 62639,
+      "sha1": "db30217777beb96577c09826cd1641e4053406b3"
+    }
+  ],
+  "downloads": {
+    "maxScript": "TEST2.ms",
+    "furnitureCsv": true
+  },
+  "presentation": {
+    "documentTitle": "TEST2",
+    "heading": "TEST2",
+    "intro": [
+      {
+        "text": "Built from 1 drawing (Pres-3.dwg): walls from the wall layers, glass from the glass layers, and 18 doors, 15 windows and 5 passages from the openings detector. 92 furniture boxes in 12 kinds. Levels +0.00 m. No AI used."
+      }
+    ],
+    "accent": "#2f6f8f",
+    "legend": {
+      "layout": "inline",
+      "items": [
+        {
+          "colour": "#e3ddd3",
+          "text": "Walls and lintels"
+        },
+        {
+          "colour": "#9cc3d5",
+          "text": "Glass"
+        },
+        {
+          "colour": "#b9c7b4",
+          "text": "Stairs"
+        },
+        {
+          "colour": "#e0a458",
+          "text": "Single-line items"
+        },
+        {
+          "colour": "#d4d8d2",
+          "text": "Floor plates"
+        }
+      ]
+    },
+    "camera": {
+      "kind": "fitSlabs",
+      "away": [
+        18.964,
+        19.329,
+        22.976
+      ],
+      "targetY": 2.5,
+      "panForPanel": true,
+      "far": 600.0
+    },
+    "groundPlane": null
+  }
+}

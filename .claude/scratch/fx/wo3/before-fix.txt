@@ -1,0 +1,36 @@
+
+ RUN  v5.0.5 C:/Users/DWP2/Desktop/Project walkthrough/app
+
+ ❯ |web| test/MaxSendPanel.test.tsx (14 tests | 1 failed | 13 skipped) 1010ms
+   ❯ the stopped check's scenario, 8 Dec: the line follows Ctrl+Z, not a hand edit (1)
+     × after the line's Undo, a box the file deleted is deleted by hand: the file's heights stay out, the line stays undone 1009ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |web| test/MaxSendPanel.test.tsx > the stopped check's scenario, 8 Dec: the line follows Ctrl+Z, not a hand edit > after the line's Undo, a box the file deleted is deleted by hand: the file's heights stay out, the line stays undone
+AssertionError: expected {} to deeply equal { seat: 300 }
+
+- Expected
++ Received
+
+- {
+-   "seat": 300,
+- }
++ {}
+
+ ❯ test/MaxSendPanel.test.tsx:469:35
+    467|     await act(async () => { viewer().furniture!.removePiece!('L1-seat-…
+    468|     await waitFor(() => statusText() === 'Furniture saved');
+    469|     expect(viewer().getHeights()).toEqual(h0);                        …
+       |                                   ^
+    470|     expect(text(q('[data-testid=max-send-applied-text]'))).toBe(undone…
+    471|     expect(q('[data-testid=max-send-undo]')).toBeNull();              …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 13 skipped (14)
+   Start at  13:17:38
+   Duration  2.87s (tests 39%, environment 25%, import 23%, transform 13%)
+

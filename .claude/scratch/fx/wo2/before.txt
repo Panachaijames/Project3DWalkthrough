@@ -1,0 +1,71 @@
+
+ RUN  v5.0.5 C:/Users/DWP2/Desktop/Project walkthrough/app
+
+ ❯ |viewer| test/unit/furniture/select.test.ts (56 tests | 3 failed | 53 skipped) 99ms
+   ❯ the stopped check's scenarios, 8 Dec: the card follows what stands on the box (3)
+     × Ctrl+Z brings the computer back onto the selected desk: the card says it is deleted with it 63ms
+     × a record from elsewhere moves the computer off the selected desk: the card no longer says it goes with it 20ms
+     × the desk a selected computer stands on goes to another kind of support: its "Stands on" and "from" lines follow 13ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |viewer| test/unit/furniture/select.test.ts > the stopped check's scenarios, 8 Dec: the card follows what stands on the box > Ctrl+Z brings the computer back onto the selected desk: the card says it is deleted with it
+AssertionError: expected null to be '1 piece stands on it (Computer / moni…' // Object.is equality
+
+- Expected:
+"1 piece stands on it (Computer / monitor): it is deleted with it."
+
++ Received:
+null
+
+ ❯ test/unit/furniture/select.test.ts:1306:38
+    1304|     expect(F.pieces().find(p => p.id === PC)!.on).toBe(T2);
+    1305|     expect(be(F).selected()).toEqual([T2]);
+    1306|     expect(text(ctx, 'box-cascade')).toBe(ON);
+       |                                      ^
+    1307|   });
+    1308|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |viewer| test/unit/furniture/select.test.ts > the stopped check's scenarios, 8 Dec: the card follows what stands on the box > a record from elsewhere moves the computer off the selected desk: the card no longer says it goes with it
+AssertionError: expected '1 piece stands on it (Computer / moni…' to be null
+
+- Expected:
+null
+
++ Received:
+"1 piece stands on it (Computer / monitor): it is deleted with it."
+
+ ❯ test/unit/furniture/select.test.ts:1317:38
+    1315|     be(F).setEdits({ pieceEdits: { [PC]: { place: { x: pc.x + ox + 3, …
+    1316|     expect(F.pieces().find(p => p.id === PC)!.on ?? null).toBeNull();
+    1317|     expect(text(ctx, 'box-cascade')).toBeNull();
+       |                                      ^
+    1318|   });
+    1319|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |viewer| test/unit/furniture/select.test.ts > the stopped check's scenarios, 8 Dec: the card follows what stands on the box > the desk a selected computer stands on goes to another kind of support: its "Stands on" and "from" lines follow
+AssertionError: expected 'Stands on Table / desk L2-table-001' to be 'Stands on Cabinet / casework L2-table…' // Object.is equality
+
+Expected: "Stands on Cabinet / casework L2-table-001"
+Received: "Stands on Table / desk L2-table-001"
+
+ ❯ test/unit/furniture/select.test.ts:1329:33
+    1327|     expect(be(F).selected()).toEqual([PC]);
+    1328|     expect(F.pieces().find(p => p.id === PC)!.on).toBe(T2);
+    1329|     expect(text(ctx, 'box-on')).toBe(`Stands on Cabinet / casework ${T…
+       |                                 ^
+    1330|     expect(text(ctx, 'box-size')).toContain(', from 0.90 m');
+    1331|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 53 skipped (56)
+   Start at  13:18:30
+   Duration  866ms (environment 46%, transform 22%, import 17%, tests 15%, worker 1%)
+

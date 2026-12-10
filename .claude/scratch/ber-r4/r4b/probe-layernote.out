@@ -1,0 +1,5 @@
+the file row of L1-seat-006: layer BB_L1_Furn_Seat | furnKind (as built) seat
+notes with no app edit: 0
+PUT re-kind of L1-seat-006 to sofa (in the app only): 200
+notes after the app re-kind: ["L1-seat-006 is on the BB_L1_Furn_Seat layer in 3ds Max, still a Sofa / armchair: change kinds in the app."]
+reset: 200

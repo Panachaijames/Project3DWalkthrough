@@ -1,0 +1,14 @@
+PUT 200 revision 7
+CSV columns 19 last column name | rows 185
+  L1-seat-024 => L1-seat-024,L1,custom-1,Visitor chair,mollie_chair_a685_revit - A685 2,mollie_chair_a685_revit - A685 2-2278197-LEVEL 1 GENERAL ARRANGEMENT,I-FURN,1AF0,2.306,-2.932,599,563,450,0,93.0,,1,,
+  L1-seat-006 => L1-seat-006,L1,sofa,Sofa / armchair,CHAIR_STOOL LOW_VITRA_VISIONA STOOL - 500W GRAY,CHAIR_STOOL LOW_VITRA_VISIONA STOOL - 500W GRAY-2278169-LEVEL 1 GENERAL ARRANGEMENT,I-FURN,1BED,-0.614,-4.612,500,500,800,0,49.3,,1,,
+  L1-table-005 => L1-computer-001,L1,computer,Computer / monitor,Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003,Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003-2278189-LEVEL 1 GENERAL ARRANGEMENT,I-FURN,E28,-1.508,4.692,737,428,450,750,114.0,L1-table-005,1,,
+  L1-table-001 => L1-computer-002,L1,computer,Computer / monitor,Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003,Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003-2278189-LEVEL 1 GENERAL ARRANGEMENT,I-FURN,1C2C,0.112,-3.821,737,428,450,750,24.0,L1-table-001,1,,
+  L1-phone-001 => L1-phone-001,L1,phone,Telephone,TELEPHONE_HANDSET_DESKTOP_HTH_ITNE-049 - Type 1,TELEPHONE_HANDSET_DESKTOP_HTH_ITNE-049 - Type 1-2278177-LEVEL 1 GENERAL ARRANGEMENT,E-COMM,1C2B,-0.984,-3.848,225,213,150,750,0.0,L1-table-001,1,,
+  L1-sofa-901 => L1-sofa-901,L1,sofa,Sofa / armchair,,,,,2.961,-5.358,1427,943,800,0,0.0,,0,added by hand,
+  L1-plant-001 => (no row)
+  L1-seat-001 => L1-seat-001,L1,seat,Guest chair,HermanMiller_Seating_AER1A_NewAeron_WorkChair_ASize - SE101_Size Low-Hgt Range,HermanMiller_Seating_AER1A_NewAeron_WorkChair_ASize - SE101_Size Low-Hgt Range-2299212-LEVEL 1 GENERAL ARRANGEMENT,I-FURN,1BEE,-2.147,-4.239,613,535,450,0,90.0,,1,in the approach of L1-003,
+Max line 3: -- Walkthrough furniture edits: 1 box left out (BB_L1_Furn_plant_001_POTTED PLANT - STOOL LOW_VITRA_VISIONA S), 7 changed, 1 added, 1 kind renamed, 1 kind recoloured, 1 kind added.
+Max: "Guest chair" caption true | "Visitor chair" true | L1-sofa-901 line true | Manager name true
+offline 200 1464085 bytes; embeds addedBoxes true | kindEdits true
+reset 200 (revision before the probe 6)

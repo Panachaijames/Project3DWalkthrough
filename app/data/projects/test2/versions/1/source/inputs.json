@@ -1,0 +1,55 @@
+{
+  "format": "version-inputs/1",
+  "buildId": "20261124T032032-b93e23",
+  "runId": "0002-build",
+  "settingsRevision": 3,
+  "builtAt": "2026-11-24T03:22:42Z",
+  "sources": [
+    {
+      "sha1": "6a99866a724527b8c6c065fe99b0faa1e9f20172",
+      "name": "Pres-3.dwg",
+      "bytes": 1049710,
+      "kind": "dwg",
+      "units": "mm",
+      "verdict": "ok",
+      "dxfSha1": "291b13a9ab264edff81fbc0958ed8866fb6ca452"
+    }
+  ],
+  "converter": {
+    "name": "libredwg",
+    "version": "0.14",
+    "exeSha1": "07f9c8d95dc0209675c6d8dece4beaab8494d2c1"
+  },
+  "builder": {
+    "version": "1",
+    "python": "3.14.3",
+    "packages": {
+      "ezdxf": "1.4.4",
+      "shapely": "2.1.2",
+      "numpy": "2.4.4",
+      "matplotlib": "3.11.2",
+      "pillow": "12.2.0"
+    },
+    "vendor": {
+      "openings.py": "14a570251f6d0af4e92037db2db69322b31cc065",
+      "geomkit.py": "6d4f8178794ea90821632b945c36d2b4cc25625e",
+      "tools/prims.py": "0e5566a0cf5bf0767cf7c76845aae47316fcbc7a",
+      "merge_cad.py": "9bc684cc0efd48a18b87d404c6c4ae3faee2768f",
+      "geom.py": "e0cc10922e169695daf5970f04ee5b2bcc177d65",
+      "furniture_kit.py": "8b28cc66f05b4b5fb559e960f8b3b936b5fbb252",
+      "furniture_max.py": "53481725317480cf545d62e94379c4dfd358ddbd",
+      "openings_v2.py": "0b9b7f77f77add1ec66ec8ab43f0345ce94f191d"
+    }
+  },
+  "seconds": {
+    "read": 0.24,
+    "align": 0.0,
+    "detect:L1": 2.06,
+    "walls": 0.96,
+    "openings": 4.77,
+    "furniture": 4.18,
+    "build": 9.91,
+    "total": 13.6,
+    "outputs": 2.43
+  }
+}

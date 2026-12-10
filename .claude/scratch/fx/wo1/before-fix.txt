@@ -1,0 +1,14 @@
+E       AssertionError: the deleted box comes back as a new box
+E       assert (1 == 0)
+E       AssertionError: the carried added box on Level 2 is not applied
+E       assert ([{'key': 'L2-seat-901', 'id': 'L2-seat-901', 'group': 'not-applied', 'what': ['not-applied'], ...}] and 'not-applied' == 'change'
+E         
+E         - change
+E         + not-applied)
+E       AssertionError: {"error":{"code":"max_send_refused","message":"This scene holds 88 of v2's 185 furniture boxes, and nothing in it says which were built: it was most likely built without them (\"Build furniture boxes\" unticked), for another version, or is another project's scene. Run \"Furniture boxes only\" in it,
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+FAILED services\api\tests\test_be_review.py::test_h1_f5_a_box_deleted_in_the_app_is_not_new_when_the_scene_was_not_saved
+FAILED services\api\tests\test_be_review.py::test_h2_f1_level_corrected_added_box_of_an_earlier_version
+FAILED services\api\tests\test_be_review.py::test_h4_f4_a_pre_button_scene_whose_level_2_was_cleared_is_read_with_a_note
+3 failed, 20 deselected, 1 xfailed in 1.36s

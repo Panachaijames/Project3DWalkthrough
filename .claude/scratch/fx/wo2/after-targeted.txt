@@ -1,0 +1,9 @@
+
+ RUN  v5.0.5 C:/Users/DWP2/Desktop/Project walkthrough/app
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed | 52 skipped (56)
+   Start at  13:19:07
+   Duration  921ms (environment 42%, transform 22%, tests 20%, import 16%, worker 1%)
+

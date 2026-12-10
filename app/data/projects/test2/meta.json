@@ -1,0 +1,14 @@
+{
+  "format": "walkthrough-project/1",
+  "id": "test2",
+  "name": "TEST2",
+  "shortName": "TEST2",
+  "projectNo": null,
+  "sourceKind": "cad",
+  "createdAt": "2026-11-24T03:20:28Z",
+  "updatedAt": "2026-11-24T03:23:29Z",
+  "latestVersion": 1,
+  "versions": [
+    1
+  ]
+}

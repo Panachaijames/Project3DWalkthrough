@@ -1,0 +1,682 @@
+{
+  "format": "build-flags/1",
+  "flags": [
+    {
+      "id": "opening:L1:19d94d4b1acb",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-004: passage to check",
+      "detail": "Check this opening: a passage, confidence 0.5.",
+      "at": [
+        161.096,
+        -112.299
+      ],
+      "bbox": [
+        161.096,
+        -112.799,
+        161.096,
+        -111.799
+      ],
+      "ref": {
+        "openingId": "L1-004"
+      }
+    },
+    {
+      "id": "opening:L1:ce47e0a927fd",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-006: passage to check",
+      "detail": "Check this opening: a passage, confidence 0.5.",
+      "at": [
+        161.116,
+        -107.899
+      ],
+      "bbox": [
+        161.116,
+        -108.374,
+        161.116,
+        -107.424
+      ],
+      "ref": {
+        "openingId": "L1-006"
+      }
+    },
+    {
+      "id": "opening:L1:dbec9261aa51",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-011: passage to check",
+      "detail": "Check this opening: a passage.",
+      "at": [
+        160.008,
+        -112.899
+      ],
+      "bbox": [
+        159.008,
+        -112.899,
+        161.008,
+        -112.899
+      ],
+      "ref": {
+        "openingId": "L1-011"
+      }
+    },
+    {
+      "id": "opening:L1:696f66c5f562",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-012: passage to check",
+      "detail": "Check this opening: a passage, confidence 0.5.",
+      "at": [
+        163.784,
+        -116.674
+      ],
+      "bbox": [
+        163.383,
+        -116.674,
+        164.184,
+        -116.674
+      ],
+      "ref": {
+        "openingId": "L1-012"
+      }
+    },
+    {
+      "id": "opening:L1:411b9987e6a9",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-014: passage to check",
+      "detail": "Check this opening: a passage, confidence 0.5.",
+      "at": [
+        171.444,
+        -113.01
+      ],
+      "bbox": [
+        171.444,
+        -113.459,
+        171.444,
+        -112.561
+      ],
+      "ref": {
+        "openingId": "L1-014"
+      }
+    },
+    {
+      "id": "opening:L1:16a320a4b221",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-024: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        154.18,
+        -105.105
+      ],
+      "bbox": [
+        153.566,
+        -105.46,
+        154.793,
+        -104.751
+      ],
+      "ref": {
+        "openingId": "L1-024"
+      }
+    },
+    {
+      "id": "opening:L1:c0623512a708",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-025: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        155.234,
+        -104.857
+      ],
+      "bbox": [
+        154.845,
+        -104.961,
+        155.624,
+        -104.752
+      ],
+      "ref": {
+        "openingId": "L1-025"
+      }
+    },
+    {
+      "id": "opening:L1:e1d93e34c4df",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-026: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        153.64,
+        -105.949
+      ],
+      "bbox": [
+        153.536,
+        -106.339,
+        153.744,
+        -105.559
+      ],
+      "ref": {
+        "openingId": "L1-026"
+      }
+    },
+    {
+      "id": "opening:L1:95b66a65d143",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-027: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        158.555,
+        -105.105
+      ],
+      "bbox": [
+        157.941,
+        -105.46,
+        159.168,
+        -104.751
+      ],
+      "ref": {
+        "openingId": "L1-027"
+      }
+    },
+    {
+      "id": "opening:L1:d943d3a9ef1b",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-028: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        159.612,
+        -104.848
+      ],
+      "bbox": [
+        159.222,
+        -104.953,
+        160.002,
+        -104.744
+      ],
+      "ref": {
+        "openingId": "L1-028"
+      }
+    },
+    {
+      "id": "opening:L1:4f51cbf9c768",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-029: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        157.804,
+        -105.892
+      ],
+      "bbox": [
+        157.699,
+        -106.282,
+        157.908,
+        -105.502
+      ],
+      "ref": {
+        "openingId": "L1-029"
+      }
+    },
+    {
+      "id": "opening:L1:d70cf4b5c6fb",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-030: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        162.93,
+        -105.105
+      ],
+      "bbox": [
+        162.316,
+        -105.46,
+        163.543,
+        -104.751
+      ],
+      "ref": {
+        "openingId": "L1-030"
+      }
+    },
+    {
+      "id": "opening:L1:96135daa72cb",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-031: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        163.987,
+        -104.848
+      ],
+      "bbox": [
+        163.597,
+        -104.953,
+        164.377,
+        -104.744
+      ],
+      "ref": {
+        "openingId": "L1-031"
+      }
+    },
+    {
+      "id": "opening:L1:fd9f3b9e9251",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-032: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        162.179,
+        -105.892
+      ],
+      "bbox": [
+        162.074,
+        -106.282,
+        162.283,
+        -105.502
+      ],
+      "ref": {
+        "openingId": "L1-032"
+      }
+    },
+    {
+      "id": "opening:L1:00a5a2f9f2e7",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-033: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        167.305,
+        -105.105
+      ],
+      "bbox": [
+        166.691,
+        -105.46,
+        167.918,
+        -104.751
+      ],
+      "ref": {
+        "openingId": "L1-033"
+      }
+    },
+    {
+      "id": "opening:L1:f3b8b31fd2c7",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-034: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        168.362,
+        -104.848
+      ],
+      "bbox": [
+        167.972,
+        -104.953,
+        168.752,
+        -104.744
+      ],
+      "ref": {
+        "openingId": "L1-034"
+      }
+    },
+    {
+      "id": "opening:L1:684ca1ae52cc",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-035: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        166.554,
+        -105.892
+      ],
+      "bbox": [
+        166.449,
+        -106.282,
+        166.658,
+        -105.502
+      ],
+      "ref": {
+        "openingId": "L1-035"
+      }
+    },
+    {
+      "id": "opening:L1:e83707031530",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-036: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        171.68,
+        -105.105
+      ],
+      "bbox": [
+        171.066,
+        -105.46,
+        172.293,
+        -104.751
+      ],
+      "ref": {
+        "openingId": "L1-036"
+      }
+    },
+    {
+      "id": "opening:L1:c3a3c577d7a8",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-037: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        172.737,
+        -104.848
+      ],
+      "bbox": [
+        172.347,
+        -104.953,
+        173.127,
+        -104.744
+      ],
+      "ref": {
+        "openingId": "L1-037"
+      }
+    },
+    {
+      "id": "opening:L1:688f14db6db7",
+      "kind": "opening",
+      "floor": "L1",
+      "severity": "check",
+      "title": "L1-038: window to check",
+      "detail": "Check this opening: confidence 0.4, a door or a window.",
+      "at": [
+        170.929,
+        -105.892
+      ],
+      "bbox": [
+        170.824,
+        -106.282,
+        171.033,
+        -105.502
+      ],
+      "ref": {
+        "openingId": "L1-038"
+      }
+    },
+    {
+      "id": "single-line:L1:1061b1c4a1cf",
+      "kind": "single-line",
+      "floor": "L1",
+      "severity": "check",
+      "title": "Single line on A-WALL",
+      "detail": "A line on A-WALL with no partner face was built as a 1.00 m single-line item: a wall, a railing or an edge? Set it aside if it is none of them.",
+      "at": [
+        170.283,
+        -107.138
+      ],
+      "bbox": [
+        170.283,
+        -107.254,
+        170.283,
+        -107.021
+      ],
+      "ref": {
+        "keys": [
+          "49F"
+        ]
+      }
+    },
+    {
+      "id": "single-line:L1:63904140d50d",
+      "kind": "single-line",
+      "floor": "L1",
+      "severity": "check",
+      "title": "Single line on A-WALL",
+      "detail": "A line on A-WALL with no partner face was built as a 1.00 m single-line item: a wall, a railing or an edge? Set it aside if it is none of them.",
+      "at": [
+        170.283,
+        -106.7
+      ],
+      "bbox": [
+        170.283,
+        -106.98,
+        170.283,
+        -106.419
+      ],
+      "ref": {
+        "keys": [
+          "49F"
+        ]
+      }
+    },
+    {
+      "id": "door-symbol:L1:2b10d8501b30",
+      "kind": "door-symbol",
+      "floor": "L1",
+      "severity": "info",
+      "title": "2 door symbols stand in no wall",
+      "detail": "2 door symbols stand in no wall: no wall is read where they stand (which way it closes cannot be told). If they are doors whose wall is on a layer set to other or ignore, set that layer to wall on the Layers step; if they are cabinets or fittings on a layer mapped as door, set that layer to furniture; a symbol cut by the drawing's edge needs nothing.",
+      "at": null,
+      "bbox": [
+        172.922,
+        -117.818,
+        175.922,
+        -113.331
+      ],
+      "ref": {
+        "keys": [
+          "86/30F/312",
+          "86/340/350"
+        ]
+      }
+    },
+    {
+      "id": "grey-furniture:L1:8e0228cbe6c8",
+      "kind": "grey-furniture",
+      "floor": "L1",
+      "severity": "info",
+      "title": "Gruppo-19: 14 grey boxes",
+      "detail": "The furniture kit does not know what Gruppo-19 is, so its 14 pieces are grey. Pick a kind for the family.",
+      "at": [
+        152.347,
+        -112.556
+      ],
+      "bbox": [
+        152.347,
+        -113.192,
+        173.362,
+        -105.757
+      ],
+      "ref": {
+        "family": "Gruppo-19"
+      }
+    },
+    {
+      "id": "grey-furniture:L1:3002d098f2fd",
+      "kind": "grey-furniture",
+      "floor": "L1",
+      "severity": "info",
+      "title": "loose shapes on I-FURN: 11 grey boxes",
+      "detail": "The furniture kit does not know what loose shapes on I-FURN is, so its 11 pieces are grey. Pick a kind for the family.",
+      "at": [
+        152.683,
+        -115.534
+      ],
+      "bbox": [
+        152.683,
+        -115.534,
+        164.415,
+        -106.568
+      ],
+      "ref": {
+        "family": "loose shapes on I-FURN"
+      }
+    },
+    {
+      "id": "grey-furniture:L1:45e5aee28ea7",
+      "kind": "grey-furniture",
+      "floor": "L1",
+      "severity": "info",
+      "title": "loose shapes on I-FURN-FREE: 1 grey box",
+      "detail": "The furniture kit does not know what loose shapes on I-FURN-FREE is, so its 1 piece is grey. Pick a kind for the family.",
+      "at": [
+        156.814,
+        -108.76
+      ],
+      "bbox": [
+        156.814,
+        -108.76,
+        156.814,
+        -108.76
+      ],
+      "ref": {
+        "family": "loose shapes on I-FURN-FREE"
+      }
+    },
+    {
+      "id": "grey-furniture:L1:dd97dd72d88f",
+      "kind": "grey-furniture",
+      "floor": "L1",
+      "severity": "info",
+      "title": "Gruppo-16: 2 grey boxes",
+      "detail": "The furniture kit does not know what Gruppo-16 is, so its 2 pieces are grey. Pick a kind for the family.",
+      "at": [
+        158.763,
+        -106.224
+      ],
+      "bbox": [
+        158.763,
+        -106.224,
+        160.034,
+        -106.221
+      ],
+      "ref": {
+        "family": "Gruppo-16"
+      }
+    },
+    {
+      "id": "room-open:L1:f8a81caa5798",
+      "kind": "room-open",
+      "floor": "L1",
+      "severity": "check",
+      "title": "PRESIDENTIAL SUITE: its room is not closed",
+      "detail": "PRESIDENTIAL SUITE: its room is not closed (a gap in its walls). Close the gap or place the name.",
+      "at": [
+        147.475,
+        -120.501
+      ],
+      "bbox": null,
+      "ref": {}
+    },
+    {
+      "id": "room-open:L1:abacd2153229",
+      "kind": "room-open",
+      "floor": "L1",
+      "severity": "check",
+      "title": "Option 3: its room is not closed",
+      "detail": "Option 3: its room is not closed (a gap in its walls). Close the gap or place the name.",
+      "at": [
+        173.987,
+        -120.501
+      ],
+      "bbox": null,
+      "ref": {}
+    },
+    {
+      "id": "room-names:L1:2a81b3914b6a",
+      "kind": "room-names",
+      "floor": "L1",
+      "severity": "info",
+      "title": "6 names in one room",
+      "detail": "6 names in one room (WORKING AREA, LIVING AREA, CL., DINING AREA, POWDER ROOM, BAR): an open-plan room, or a wall between them is missing.",
+      "at": [
+        156.166,
+        -111.13
+      ],
+      "bbox": null,
+      "ref": {
+        "room": "L1-R003"
+      }
+    },
+    {
+      "id": "doorway:L1:3444eaafbfe0",
+      "kind": "doorway",
+      "floor": "L1",
+      "severity": "info",
+      "title": "A gap closed as a doorway",
+      "detail": "A gap of 0.95 m between two wall ends was closed as a doorway: no door was found here.",
+      "at": [
+        161.421,
+        -107.899
+      ],
+      "bbox": null,
+      "ref": {
+        "a": [
+          161.421,
+          -108.374
+        ],
+        "b": [
+          161.421,
+          -107.424
+        ]
+      }
+    },
+    {
+      "id": "doorway:L1:701ef7a26037",
+      "kind": "doorway",
+      "floor": "L1",
+      "severity": "info",
+      "title": "A gap closed as a doorway",
+      "detail": "A gap of 2.00 m between two wall ends was closed as a doorway: no door was found here.",
+      "at": [
+        170.008,
+        -115.574
+      ],
+      "bbox": null,
+      "ref": {
+        "a": [
+          170.008,
+          -116.574
+        ],
+        "b": [
+          170.008,
+          -114.574
+        ]
+      }
+    },
+    {
+      "id": "stair:L1:c1ad8af8a125",
+      "kind": "stair",
+      "floor": "L1",
+      "severity": "info",
+      "title": "Stair kept as lines",
+      "detail": "Stair at (163.0, -117.7): turning or curved steps: not built yet.",
+      "at": [
+        163.013,
+        -117.675
+      ],
+      "bbox": null,
+      "ref": {
+        "stair": "L1-ST1"
+      }
+    }
+  ]
+}

@@ -1,0 +1,315 @@
+##### from transcript agent-ac0883faf31d3016b.jsonl
+[06:03:50 +3.2s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/00-projects.png
+[06:03:50 +3.2s] cards ["Hotel ground floor and floor 2 (from two pictures)Pictures2 floors: Floor 1, Floor 2159 furniture pieces·20 openings1 ve","Sukhumvit houseTest Sukhumvit ResidenceCAD2 floors: Ground floor, Upper floor76 furniture pieces·86 openings1 version·Up","Presidential suiteCAD1 floor: Suite (FL-01)120 furniture pieces·22 openings1 version·Updated 29 Oct 2026Stamp f1b95c53eb","Bangkok Bank, Sampeng BranchCAD2 floors: Level 1, Level 2185 furniture pieces·49 openings2 versions·Updated 29 Oct 2026S"]
+[06:03:51 +3.3s] url after card click http://127.0.0.1:5786/projects/bank-sampeng
+[06:03:51 +4.0s] viewer ready in 3.963 s
+[06:03:52 +4.6s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/01-version-page.png
+[06:03:52 +4.6s] bar {"status":"Furniture saved","deleted":null,"edited":null}
+[06:03:52 +4.6s] mode orbit
+[06:03:52 +4.6s] legend {"hint":"Click a box to edit it · Shift+click: add · Alt+drag: frame · Double-click a kind to rename · Walk: aim, Delete","rows":["atm: ATM / kiosk (3)","computer: Computer / monitor (16)","printer: Printer / copier (7)","phone: Telephone (9)","tv: TV / wall screen (2)","partition: Privacy screen / panel (4)","plant: Plant (7)","sanitary: Sanitary fitting (10)","seat: Chair / stool (75)","sofa: Sofa / armchair (10)","table: Table / desk (12)","coffee-table: Coffee / side table (13)","cabinet: Cabinet / casework (12)","tall-cabinet: Tall cabinet / wardrobe (5)"],"add":true,"maxOpen":"From 3ds Max…","picker":"v2 · 29 Oct 2026 · c3a9408304a2"}
+[06:03:52 +4.7s] saved record {"heights":{},"pieceEdits":{},"revision":0,"updatedAt":null}
+[06:07:08 +0.5s] label title Double-click to rename text Chair / stool (75)
+[06:07:09 +1.2s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/10-legend-hover.png
+[06:07:09 +1.4s] rename focused true value Chair / stool
+[06:07:09 +1.9s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/11-rename-input.png
+[06:07:09 +2.1s] label now Guest chair (75)
+[06:07:11 +3.6s] bar after rename {"status":"Furniture saved","deleted":null,"edited":null}
+[06:07:11 +3.6s] swatch title Click to change the colour
+[06:07:11 +3.8s] palette visible true Colour of Guest chair
+[06:07:12 +4.2s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/12-palette.png
+[06:07:12 +4.2s] magenta note Magenta marks the selected boxes: choose another colour. still open true
+[06:07:12 +4.4s] palette after pick visible false
+[06:07:12 +4.4s] seat colour now 16a085
+[06:07:13 +5.9s] bar after colour {"status":"Furniture saved","deleted":null,"edited":null}
+[06:07:14 +6.3s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/13-after-colour.png
+[06:07:14 +6.3s] puts [{"at":2683,"body":{"heights":{},"pieceEdits":{},"kindEdits":{"seat":{"label":"Guest chair"}},"addedKinds":[],"addedBoxes":[],"lastAdded":{},"maxScenes":{}},"ifMatch":"\"0\""},{"at":2760,"status":200,"answer":1},{"at":4991,"body":{"heights":{},"pieceEdits":{},"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":[],"addedBoxes":[],"lastAdded":{},"maxScenes":{}},"ifMatch":"\"1\""},{"at":5069,"status":200,"answer":2}]
+[06:07:14 +6.4s] saved kindEdits {"seat":{"label":"Guest chair","colour":"#16a085"}} revision 2 lastAdded 
+[06:07:14 +6.4s] part 1 machine time 6.26 s
+[06:10:26 +0.9s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/x-top-L1.png
+[06:10:26 +1.0s] atm 3 L1-atm-001@903,616 | L1-atm-002@903,579
+[06:10:26 +1.0s] computer 7 L1-computer-001@592,192 on L1-table-005 | L1-computer-002@593,550 on L1-table-001 | L1-computer-003@594,471 on L1-table-002 | L1-computer-004@594,393 on L1-table-003 | L1-computer-005@595,314 on L1-table-004 | L1-computer-006@753,319 on L1-table-006 | L1-computer-007@813,319 on L1-table-007
+[06:10:26 +1.0s] printer 2 L1-printer-002@530,547
+[06:10:26 +1.0s] phone 4 L1-phone-001@595,597 on L1-table-001 | L1-phone-002@596,518 on L1-table-002 | L1-phone-003@596,441 on L1-table-003 | L1-phone-004@597,362 on L1-table-004
+[06:10:26 +1.0s] tv 2 L1-tv-001@687,191 | L1-tv-002@689,173
+[06:10:26 +1.0s] partition 4 L1-partition-001@595,527 | L1-partition-002@595,448 | L1-partition-003@596,371 | L1-partition-004@795,321
+[06:10:26 +1.0s] plant 3 L1-plant-001@686,661 | L1-plant-002@689,634 | L1-plant-003@692,656
+[06:10:26 +1.0s] sanitary 4 L1-sanitary-001@448,721
+[06:10:26 +1.0s] seat 37 L1-seat-001@564,572 | L1-seat-002@565,495 | L1-seat-003@566,419 | L1-seat-004@567,345 | L1-seat-005@568,220 | L1-seat-006@629,588 | L1-seat-007@630,511 | L1-seat-008@630,435 | L1-seat-009@631,360 | L1-seat-010@631,236 | L1-seat-011@631,557 | L1-seat-012@631,480 | L1-seat-013@632,405 | L1-seat-014@632,330 | L1-seat-015@633,203 | L1-seat-016@692,565 | L1-seat-017@692,511 | L1-seat-018@692,481 | L1-seat-019@692,416 | L1-seat-020@733,431 | L1-seat-021@747,358 | L1-seat-022@749,188 | L1-seat-023@747,218 | L1-seat-024@753,516 | L1-seat-025@763,295 | L1-seat-026@768,411 | L1-seat-027@781,360 | L1-seat-028@788,466 | L1-seat-029@792,188 | L1-seat-030@795,218 | L1-seat-031@799,518 | L1-seat-032@806,358 | L1-seat-033@813,408 | L1-seat-034@822,295 | L1-seat-035@835,501 | L1-seat-036@836,433 | L1-seat-037@840,360
+[06:10:26 +1.0s] sofa 4 L1-sofa-001@899,528 | L1-sofa-002@898,485 | L1-sofa-003@897,442 | L1-sofa-004@897,399
+[06:10:26 +1.0s] table 7 L1-table-001@596,567 | L1-table-002@597,489 | L1-table-003@597,412 | L1-table-004@598,336 | L1-table-005@598,216 | L1-table-006@779,324 | L1-table-007@839,324
+[06:10:26 +1.0s] coffee-table 7 L1-coffee-table-001@753,491 | L1-coffee-table-002@756,434 | L1-coffee-table-003@771,209 | L1-coffee-table-004@814,434 | L1-coffee-table-005@815,495 | L1-coffee-table-006@874,507 | L1-coffee-table-007@873,423
+[06:10:26 +1.0s] cabinet 2 L1-cabinet-001@696,199
+[06:10:26 +1.0s] tall-cabinet 2 L1-tall-cabinet-001@509,222 | L1-tall-cabinet-002@506,448
+[06:13:57 +0.8s] card after one click: Guest chair | ATM / kiosk | Computer / monitor | Printer / copier | Telephone | TV / wall screen | Privacy screen / panel | Plant | Sanitary fitting | Guest chair | Sofa / armchair | Table / desk | Coffee / side table | Cabinet / casework | Tall cabinet / wardrobe | Curtain | Lamp | Appliance | Bed | Seat back | Bar table | Counter top | Other furniture | New kind… | CHAIR_STOOL LOW_VITRA_VISIONA STOOL - 500W GRAY | 0.50 × 0.50 × 0.45 m · Level 1 | L1-seat-006 | Move (M) | Turn −90° | +90° | ° | Long side | × short side | mm | Delete box (Del) | ×
+[06:13:57 +1.5s] selected ["L1-seat-006","L1-seat-007","L1-seat-008"]
+[06:13:57 +1.5s] card: 3 boxes · Guest chair 3 | ATM / kiosk | Computer / monitor | Printer / copier | Telephone | TV / wall screen | Privacy screen / panel | Plant | Sanitary fitting | Guest chair | Sofa / armchair | Table / desk | Coffee / side table | Cabinet / casework | Tall cabinet / wardrobe | Curtain | Lamp | Appliance | Bed | Seat back | Bar table | Counter top | Other furniture | New kind… | Move (M) | Delete 3 boxes (Del) | ×
+[06:13:58 +2.0s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/20-three-selected.png
+[06:13:58 +2.1s] kind options ATM / kiosk, Computer / monitor, Printer / copier, Telephone, TV / wall screen, Privacy screen / panel, Plant, Sanitary fitting, Guest chair, Sofa / armchair, Table / desk, Coffee / side table, Cabinet / casework, Tall cabinet / wardrobe, [other] Curtain, [other] Lamp, [other] Appliance, [other] Bed, [other] Seat back, [other] Bar table, [other] Counter top, [other] Other furniture, New kind…
+[06:13:58 +2.6s] card after re-kind: 3 boxes · Sofa / armchair 3 | ATM / kiosk | Computer / monitor | Printer / copier | Telephone | TV / wall screen | Privacy screen / panel | Plant | Sanitary fitting | Guest chair | Sofa / armchair | Table / desk | Coffee / side table | Cabinet / casework | Tall cabinet / wardrobe | Curtain | Lamp | Appliance | Bed | Seat back | Bar table | Counter top | Other furniture | New kind… | Move (M) | Delete 3 boxes (Del) | ×
+[06:13:58 +2.6s] rows ATM / kiosk (3), Computer / monitor (16), Printer / copier (7), Telephone (9), TV / wall screen (2), Privacy screen / panel (4), Plant (7), Sanitary fitting (10), Guest chair (72), Sofa / armchair (13), Table / desk (12), Coffee / side table (13), Cabinet / casework (12), Tall cabinet / wardrobe (5)
+[06:14:00 +3.8s] bar {"status":"Furniture saved","deleted":null,"edited":"· 3 changed"}
+[06:14:01 +5.6s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/21-frame-drawing.png
+[06:14:02 +6.1s] framed ["L1-seat-024","L1-seat-026","L1-seat-028","L1-seat-031","L1-seat-033","L1-seat-035","L1-seat-036","L1-coffee-table-001","L1-coffee-table-002","L1-coffee-table-004","L1-coffee-table-005"]
+[06:14:02 +6.1s] card: 11 boxes · Guest chair 7, Coffee / side table 4 | Kind… | ATM / kiosk | Computer / monitor | Printer / copier | Telephone | TV / wall screen | Privacy screen / panel | Plant | Sanitary fitting | Guest chair | Sofa / armchair | Table / desk | Coffee / side table | Cabinet / casework | Tall cabinet / wardrobe | Curtain | Lamp | Appliance | Bed | Seat back | Bar table | Counter top | Other furniture | New kind… | Move (M) | Delete 11 boxes (Del) | ×
+[06:14:02 +6.4s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/22-framed.png
+[06:14:03 +7.5s] after taking out the non-seats ["L1-seat-024","L1-seat-026","L1-seat-031","L1-seat-033","L1-seat-035","L1-seat-036","L1-coffee-table-001"]
+[06:14:03 +7.5s] card: 7 boxes · Guest chair 6, Coffee / side table 1 | Kind… | ATM / kiosk | Computer / monitor | Printer / copier | Telephone | TV / wall screen | Privacy screen / panel | Plant | Sanitary fitting | Guest chair | Sofa / armchair | Table / desk | Coffee / side table | Cabinet / casework | Tall cabinet / wardrobe | Curtain | Lamp | Appliance | Bed | Seat back | Bar table | Counter top | Other furniture | New kind… | Move (M) | Delete 7 boxes (Del) | ×
+[06:14:04 +7.8s] card with the new-kind form: 7 boxes · Guest chair 6, Coffee / side table 1 | Kind… | ATM / kiosk | Computer / monitor | Printer / copier | Telephone | TV / wall screen | Privacy screen / panel | Plant | Sanitary fitting | Guest chair | Sofa / armchair | Table / desk | Coffee / side table | Cabinet / casework | Tall cabinet / wardrobe | Curtain | Lamp | Appliance | Bed | Seat back | Bar table | Counter top | Other furniture | New kind… | Make | Cancel | Move (M) | Delete 7 boxes (Del) | ×
+[06:14:04 +8.4s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/23-newkind-form.png
+[06:14:04 +8.4s] new kind name focused true colour #c9a0dc
+[06:14:05 +9.2s] card after Make: 7 boxes · Visitor chair 7 | ATM / kiosk | Computer / monitor | Printer / copier | Telephone | TV / wall screen | Privacy screen / panel | Plant | Sanitary fitting | Guest chair | Sofa / armchair | Table / desk | Coffee / side table | Cabinet / casework | Tall cabinet / wardrobe | Visitor chair | Curtain | Lamp | Appliance | Bed | Seat back | Bar table | Counter top | Other furniture | New kind… | Move (M) | Delete 7 boxes (Del) | ×
+[06:14:05 +9.3s] rows ATM / kiosk (3), Computer / monitor (16), Printer / copier (7), Telephone (9), TV / wall screen (2), Privacy screen / panel (4), Plant (7), Sanitary fitting (10), Guest chair (66), Sofa / armchair (13), Table / desk (12), Coffee / side table (12), Cabinet / casework (12), Tall cabinet / wardrobe (5), +Visitor chair (7)
+[06:14:05 +9.6s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/24-after-newkind.png
+[06:14:07 +11.1s] bar {"status":"Furniture saved","deleted":null,"edited":"· 10 changed"}
+[06:14:07 +11.1s] puts [{"at":2798,"keys":["heights","pieceEdits","kindEdits","addedKinds","addedBoxes","lastAdded","maxScenes"],"pieceEdits":3,"addedKinds":[],"lastAdded":{}},{"at":2863,"status":200,"answer":3},{"at":9417,"keys":["heights","pieceEdits","kindEdits","addedKinds","addedBoxes","lastAdded","maxScenes"],"pieceEdits":10,"addedKinds":[{"key":"custom-1","label":"Visitor chair","colour":"#c9a0dc","height":450,"base":0,"onTop":false,"support":false,"blocks":true}],"lastAdded":{"custom":1}},{"at":9480,"status":200,"answer":4}]
+[06:14:07 +11.2s] saved {"pieceEdits":{"L1-seat-006":{"kind":"sofa"},"L1-seat-007":{"kind":"sofa"},"L1-seat-008":{"kind":"sofa"},"L1-coffee-table-001":{"kind":"custom-1"},"L1-seat-024":{"kind":"custom-1"},"L1-seat-026":{"kind":"custom-1"},"L1-seat-031":{"kind":"custom-1"},"L1-seat-033":{"kind":"custom-1"},"L1-seat-035":{"kind":"custom-1"},"L1-seat-036":{"kind":"custom-1"}},"addedKinds":[{"key":"custom-1","label":"Visitor chair","colour":"#c9a0dc","height":450,"base":0,"onTop":false,"support":false,"blocks":true}],"lastAdded":{"custom":1},"revision":4}
+[06:14:07 +11.2s] part 2 machine time 11.053 s
+[06:17:27 +0.8s] card: Table / desk[select:atm]IA_J15_WORKING TABLE - 1800W 1000D 750H1.80 × 1.00 × 0.75 m · Level 1L1-table-0051 piece stands on it (Computer / monitor): it is deleted with it.Move (M)Turn −90°+90°°Long side  × short side  mmDelete box (Del)×
+[06:17:27 +0.9s] name placeholder IA_J15_WORKING TABLE - 1800W 1000D 750H
+[06:17:28 +1.6s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/30-typing-name.png
+[06:17:28 +2.0s] card after Enter: Table / desk[select:atm]IA_J15_WORKING TABLE - 1800W 1000D 750H1.80 × 1.00 × 0.75 m · Level 1L1-table-0051 piece stands on it (Computer / monitor): it is deleted with it.Move (M)Turn −90°+90°°Long side  × short side  mmDelete box (Del)×
+[06:17:30 +3.2s] bar {"status":"Furniture saved","deleted":null,"edited":"· 11 changed"}
+[06:17:31 +4.5s] tip {"shown":"none","text":""}
+[06:17:31 +5.0s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/31-tip.png
+[06:17:31 +5.0s] puts [{"at":2241,"pieceEdits":{"name":"Manager's desk"}},{"at":2305,"status":200,"answer":5}]
+[06:17:31 +5.0s] saved L1-table-005 {"name":"Manager's desk"}
+[06:17:31 +5.0s] part 3 machine time 4.895 s
+[06:21:06 +0.2s] before {"active":"BODY[]","card":"block","selected":["L1-table-005"]}
+[06:21:06 +0.5s] after Esc {"active":"BODY[]","card":"none","selected":[]}
+[06:22:53 +1.6s] after Enter in the name field, active = INPUT[box-name] value=Test name
+[06:22:54 +1.6s] saved name 
+[06:22:55 +3.2s] after Ctrl+Z (keys still in the field?) active = INPUT[box-name] value=Test name viewer name = Test name
+[06:22:56 +3.6s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/32-after-ctrlz-in-field.png
+[06:22:56 +3.9s] after Delete key, active = INPUT[box-name] value=Test name removed? {"name":"Test name"}
+[06:22:56 +4.1s] after Esc, active = BODY[] value= card block
+[06:22:57 +4.8s] after a second Ctrl+Z, viewer name = null
+[06:22:58 +6.4s] saved L1-seat-016 null
+[06:24:53 +1.5s] tip {"shown":"block","text":"Manager's desk | Table / desk | IA_J15_WORKING TABLE - 1800W 1000D 750H | 1.80 × 1.00 × 0.75 m · Level 1 | Click to select"}
+[06:24:54 +1.9s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/33-tip-name.png
+[06:24:54 +2.5s] add hint Click a floor to place a Visitor chair box · drag for its size · Shift+click to place more · Esc to stop cursor crosshair
+[06:24:55 +3.0s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/40-add-mode.png
+[06:24:55 +3.0s] plate spot {"at":[876,138],"x":4.236191738929016,"y":6.074686046511621}
+[06:24:55 +3.5s] added L1-custom-1-901 {"id":"L1-custom-1-901","floor":"L1","kind":"custom-1","family":"","block":"","layer":"","handle":"","x":4.236000000000001,"y":6.075,"w":0.6,"d":0.6,"rot":0,"on":null,"approach":[],"n":0,"note":"added by hand","z0":0,"z1":0.45,"visible":true,"blocks":true,"blocking":true,"added":"app"}
+[06:24:55 +3.5s] card: Visitor chair | [kinds] | Added by hand | 0.60 × 0.60 × 0.45 m · Level 1 | added by hand | L1-custom-1-901 | Move (M) | Turn −90° | +90° | ° | Long side | × short side | mm | Delete box (Del) | ×
+[06:24:55 +3.5s] add mode still on? false
+[06:24:56 +3.9s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/41-added-click.png
+[06:24:56 +4.2s] after Tab, active = INPUT[box-short]
+[06:24:56 +4.7s] after sides [1.4,0.7,0] active INPUT[box-short]
+[06:24:57 +5.3s] after +90 [1.4,0.7,90]
+[06:24:58 +5.8s] after kind ["sofa",1.4,0.7,90]
+[06:24:58 +5.8s] card: Sofa / armchair | [kinds] | Added by hand | 1.40 × 0.70 × 0.80 m · Level 1 | added by hand | L1-custom-1-901 | Move (M) | Turn −90° | +90° | ° | Long side | × short side | mm | Delete box (Del) | ×
+[06:24:58 +6.2s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/42-added-edited.png
+[06:24:59 +6.8s] add hint (2) Click a floor to place a Sofa / armchair box · drag for its size · Shift+click to place more · Esc to stop
+[06:24:59 +6.8s] drag spot {"at":[780,618],"x":1.750679253881597,"y":-5.706720843672452}
+[06:25:00 +7.9s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/43-add-drag.png
+[06:25:00 +8.4s] added by drag L1-sofa-901 {"id":"L1-sofa-901","floor":"L1","kind":"sofa","family":"","block":"","layer":"","handle":"","x":1.7489999999999999,"y":-5.7059999999999995,"w":1.427,"d":0.943,"rot":0,"on":null,"approach":[],"n":0,"note":"added by hand","z0":0,"z1":0.8,"visible":true,"blocks":true,"blocking":true,"added":"app"}
+[06:25:00 +8.4s] card: Sofa / armchair | [kinds] | Added by hand | 1.43 × 0.94 × 0.80 m · Level 1 | added by hand | L1-sofa-901 | Move (M) | Turn −90° | +90° | ° | Long side | × short side | mm | Delete box (Del) | ×
+[06:25:02 +10.0s] bar {"status":"Furniture saved","deleted":null,"edited":"· 11 changed · 2 added"}
+[06:25:02 +10.0s] puts [{"at":3635,"addedBoxes":[{"id":"L1-custom-1-901","floor":"L1","kind":"custom-1","x":5.448,"y":6.423,"rot":0,"w":0.6,"d":0.6,"by":"app"}],"lastAdded":{"custom":1,"L1-custom-1":901}},{"at":3731,"status":200,"answer":8},{"at":5947,"addedBoxes":[{"id":"L1-custom-1-901","floor":"L1","kind":"sofa","x":5.448,"y":6.423,"rot":90,"w":1.4,"d":0.7,"by":"app"}],"lastAdded":{"custom":1,"L1-custom-1":901}},{"at":6062,"status":200,"answer":9},{"at":8590,"addedBoxes":[{"id":"L1-custom-1-901","floor":"L1","kind":"sofa","x":5.448,"y":6.423,"rot":90,"w":1.4,"d":0.7,"by":"app"},{"id":"L1-sofa-901","floor":"L1","kind":"sofa","x":2.961,"y":-5.358,"rot":0,"w":1.427,"d":0.943,"by":"app"}],"lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":901}},{"at":8672,"status":200,"answer":10}]
+[06:25:02 +10.0s] saved addedBoxes [{"id":"L1-custom-1-901","floor":"L1","kind":"sofa","x":5.448,"y":6.423,"rot":90,"w":1.4,"d":0.7,"by":"app"},{"id":"L1-sofa-901","floor":"L1","kind":"sofa","x":2.961,"y":-5.358,"rot":0,"w":1.427,"d":0.943,"by":"app"}] lastAdded {"L1-custom-1":901,"L1-sofa":901,"custom":1} addedKinds ["custom-1"]
+[06:25:02 +10.0s] part 4 machine time 7.938 s
+[06:28:53 +1.1s] move button Moving… (M)
+[06:28:54 +1.9s] card while dragging: Computer / monitor | [kinds] | Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003 | 0.74 × 0.43 × 0.45 m · Level 1, from 0.75 m | L1-computer-002 | Stands on Table / desk L1-table-001 | Moving… (M) | Turn −90° | +90° | ° | Long side | × short side | mm | Delete box (Del) | ×
+[06:28:54 +2.3s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/50-move-drag.png
+[06:28:55 +2.7s] after move ["L1-table-001 (-2.59, -4.44) rot 90","L1-computer-002 (-2.62, -4.03) rot 113.99 on L1-table-001","L1-phone-001 (-2.60, -5.12) rot 90 on L1-table-001"]
+[06:28:55 +2.7s] card: Computer / monitor | [kinds] | Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003 | 0.74 × 0.43 × 0.45 m · Level 1, from 0.75 m | L1-computer-002 | Stands on Table / desk L1-table-001 | Moving… (M) | Turn −90° | +90° | ° | Long side | × short side | mm | Delete box (Del) | ×
+[06:28:55 +3.2s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/51-moved.png
+[06:28:56 +3.8s] after +90 ["L1-table-001 (-2.59, -4.44) rot 90","L1-computer-002 (-2.62, -4.03) rot 23.99 placed on L1-table-001","L1-phone-001 (-2.60, -5.12) rot 90 on L1-table-001"]
+[06:28:56 +4.3s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/52-turned.png
+[06:28:57 +4.7s] computer card: Computer / monitor | [kinds] | Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003 | 0.74 × 0.43 × 0.45 m · Level 1, from 0.75 m | L1-computer-002 | Stands on Table / desk L1-table-001 | Move (M) | Turn −90° | +90° | ° | Back to the drawing | Long side | × short side | mm | Delete box (Del) | ×
+[06:28:57 +5.0s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/53-computer-card.png
+[06:28:58 +6.2s] bar {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"}
+[06:28:58 +6.3s] saved table  computer {"place":{"x":-1.411,"y":-3.677,"rot":23.99,"w":0.737,"d":0.428}}
+[06:28:59 +6.7s] card (table, placed): Table / desk | [kinds] | IA_J15_WORKING TABLE - 1800W 1000D 750H | 1.80 × 1.00 × 0.75 m · Level 1 | L1-table-001 | 1 piece stands on it (Telephone): it is deleted with it. | 1 piece placed on it stays (Computer / monitor) when it is deleted. | Move (M) | Turn −90° | +90° | ° | Long side | × short side | mm | Delete box (Del) | ×
+[06:28:59 +6.7s] Back button there? 0
+[06:30:25 +0.5s] before ["L1-table-001 (-2.59, -4.44) rot 90","L1-computer-002 (-2.62, -4.03) rot 23.99 placed on L1-table-001","L1-phone-001 (-2.60, -5.12) rot 90 on L1-table-001"]
+[06:30:26 +0.8s] card: Table / desk | [kinds] | IA_J15_WORKING TABLE - 1800W 1000D 750H | 1.80 × 1.00 × 0.75 m · Level 1 | L1-table-001 | 1 piece stands on it (Telephone): it is deleted with it. | 1 piece placed on it stays (Computer / monitor) when it is deleted. | Move (M) | Turn −90° | +90° | ° | Long side | × short side | mm | Delete box (Del) | ×
+[06:30:26 +1.1s] move button Moving… (M)
+[06:30:27 +1.9s] card while dragging: Table / desk | [kinds] | IA_J15_WORKING TABLE - 1800W 1000D 750H | 1.80 × 1.00 × 0.75 m · Level 1 | L1-table-001 | 1 piece stands on it (Telephone): it is deleted with it. | 1 piece placed on it stays (Computer / monitor) when it is deleted. | 1 piece on it will stand on the floor | Moving… (M) | Turn −90° | +90° | ° | Long side | × short side | mm | Delete box (Del) | ×
+[06:30:27 +2.3s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/50-move-drag.png
+[06:30:28 +2.8s] after move ["L1-table-001 (-1.51, -4.20) rot 90 placed","L1-computer-002 (-2.62, -4.03) rot 23.99 placed","L1-phone-001 (-1.52, -4.88) rot 90 follows L1-table-001 on L1-table-001"]
+[06:30:28 +2.8s] card: Table / desk | [kinds] | IA_J15_WORKING TABLE - 1800W 1000D 750H | 1.80 × 1.00 × 0.75 m · Level 1 | L1-table-001 | 1 piece stands on it (Telephone): it is deleted with it. | Moving… (M) | Turn −90° | +90° | ° | Back to the drawing | Long side | × short side | mm | Delete box (Del) | ×
+[06:30:28 +3.2s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/51-moved.png
+[06:30:29 +3.8s] after +90 ["L1-table-001 (-1.51, -4.20) rot 0 placed","L1-computer-002 (-2.62, -4.03) rot 23.99 placed","L1-phone-001 (-2.20, -4.20) rot 0 follows L1-table-001 on L1-table-001"]
+[06:30:29 +4.3s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/52-turned.png
+[06:30:29 +4.6s] computer card: Computer / monitor | [kinds] | Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003 | 0.74 × 0.43 × 0.45 m · Level 1 | L1-computer-002 | Move (M) | Turn −90° | +90° | ° | Back to the drawing | Long side | × short side | mm | Delete box (Del) | ×
+[06:30:30 +5.0s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/53-computer-card.png
+[06:30:31 +6.2s] bar {"status":"Furniture saved","deleted":null,"edited":"· 13 changed · 2 added"}
+[06:30:31 +6.3s] saved table {"place":{"x":-0.301,"y":-3.852,"rot":0,"w":1.8,"d":1}} computer {"place":{"x":-1.411,"y":-3.677,"rot":23.99,"w":0.737,"d":0.428}}
+[06:30:31 +6.6s] card (table, placed): Table / desk | [kinds] | IA_J15_WORKING TABLE - 1800W 1000D 750H | 1.80 × 1.00 × 0.75 m · Level 1 | L1-table-001 | 1 piece stands on it (Telephone): it is deleted with it. | Move (M) | Turn −90° | +90° | ° | Back to the drawing | Long side | × short side | mm | Delete box (Del) | ×
+[06:30:31 +6.6s] Back button there? 1
+[06:30:32 +7.2s] after Back ["L1-table-001 (-2.59, -4.44) rot 90","L1-computer-002 (-2.62, -4.03) rot 23.99 placed on L1-table-001","L1-phone-001 (-2.60, -5.12) rot 90 on L1-table-001"]
+[06:30:32 +7.2s] card: Table / desk | [kinds] | IA_J15_WORKING TABLE - 1800W 1000D 750H | 1.80 × 1.00 × 0.75 m · Level 1 | L1-table-001 | 1 piece stands on it (Telephone): it is deleted with it. | 1 piece placed on it stays (Computer / monitor) when it is deleted. | Move (M) | Turn −90° | +90° | ° | Long side | × short side | mm | Delete box (Del) | ×
+[06:30:32 +7.6s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/54-back.png
+[06:30:34 +8.8s] saved table after Back null bar {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"}
+[06:30:34 +8.8s] puts [{"at":2936,"table":{"place":{"x":-0.301,"y":-3.852,"rot":90,"w":1.8,"d":1}}},{"at":3949,"table":{"place":{"x":-0.301,"y":-3.852,"rot":0,"w":1.8,"d":1}}},{"at":7395,"table":null}]
+[06:30:34 +8.8s] parts 5-6 machine time 8.746 s
+[06:33:59 +1.0s] card before delete: Sofa / armchair | [kinds] | Added by hand | 1.43 × 0.94 × 0.80 m · Level 1 | added by hand | L1-sofa-901 | Move (M) | Turn −90° | +90° | ° | Long side | × short side | mm | Delete box (Del) | ×
+[06:33:59 +1.4s] card after Delete: Deleted: Sofa / armchair | Undo | ×
+[06:34:00 +2.0s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/70-deleted.png
+[06:34:01 +3.5s] bar {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 1 added"}
+[06:34:01 +3.6s] saved after delete: addedBoxes ["L1-custom-1-901"] lastAdded {"L1-custom-1":901,"L1-sofa":901,"custom":1} revision 15
+[06:34:01 +3.6s] part 7 machine time 3.426 s
+[06:34:01 +3.6s] before undo {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":901}}
+[06:34:03 +5.2s] Ctrl+Z #1: changed {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:03 +5.7s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/80-undo-1.png
+[06:34:05 +6.8s] Ctrl+Z #2: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:06 +8.0s] Ctrl+Z #3: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:07 +9.1s] Ctrl+Z #4: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:08 +10.3s] Ctrl+Z #5: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:09 +11.4s] Ctrl+Z #6: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:10 +12.6s] Ctrl+Z #7: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:11 +13.7s] Ctrl+Z #8: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:13 +14.9s] Ctrl+Z #9: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:14 +16.0s] Ctrl+Z #10: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:15 +17.2s] Ctrl+Z #11: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:16 +18.3s] Ctrl+Z #12: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:17 +19.5s] Ctrl+Z #13: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:18 +20.6s] Ctrl+Z #14: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:19 +21.8s] Ctrl+Z #15: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:21 +22.9s] Ctrl+Z #16: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:22 +24.1s] Ctrl+Z #17: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:23 +25.3s] Ctrl+Z #18: NOTHING CHANGED {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":["custom-1:Visitor chair"],"addedBoxes":["L1-custom-1-901(sofa,1.4x0.7,90)","L1-sofa-902(sofa,1.427x0.943,0)"],"pieces":"L1-coffee-table-001:kind L1-computer-002:place L1-seat-006:kind L1-seat-007:kind L1-seat-008:kind L1-seat-024:kind L1-seat-026:kind L1-seat-031:kind L1-seat-033:kind L1-seat-035:kind L1-seat-036:kind L1-table-005:name","lastAdded":{"custom":1,"L1-custom-1":901,"L1-sofa":902}}
+[06:34:23 +25.7s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/81-undo-end.png
+[06:34:23 +25.7s] PUT answers 200:15 200:16
+[06:34:23 +25.7s] saved at the end {"kindEdits":{"seat":{"label":"Guest chair","colour":"#16a085"}},"addedKinds":[{"key":"custom-1","label":"Visitor chair","colour":"#c9a0dc","height":450,"base":0,"onTop":false,"support":false,"blocks":true}],"addedBoxes":[{"id":"L1-custom-1-901","floor":"L1","kind":"sofa","x":5.448,"y":6.423,"rot":90,"w":1.4,"d":0.7,"by":"app"},{"id":"L1-sofa-902","floor":"L1","kind":"sofa","x":2.961,"y":-5.358,"rot":0,"w":1.427,"d":0.943,"by":"app"}],"pieceEdits":{"L1-computer-002":{"place":{"x":-1.411,"y":-3.677,"rot":23.99,"w":0.737,"d":0.428}},"L1-seat-006":{"kind":"sofa"},"L1-seat-007":{"kind":"sofa"},"L1-seat-008":{"kind":"sofa"},"L1-table-005":{"name":"Manager's desk"},"L1-coffee-table-001":{"kind":"custom-1"},"L1-seat-024":{"kind":"custom-1"},"L1-seat-026":{"kind":"custom-1"},"L1-seat-031":{"kind":"custom-1"},"L1-seat-033":{"kind":"custom-1"},"L1-seat-035":{"kind":"custom-1"},"L1-seat-036":{"kind":"custom-1"}},"lastAdded":{"L1-custom-1":901,"L1-sofa":902,"custom":1},"revision":16}
+[06:34:23 +25.7s] part 8 machine time 22.059 s
+[06:39:48 +4.0s] reload + ready 3.898 s
+[06:39:48 +4.0s] bar before {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"} after {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"}
+[06:39:48 +4.0s] kinds same
+[06:39:48 +4.0s] legend rows DIFFERS: only before ["custom-1=Visitor chair (7)||rgb(201, 160, 220)"] only after ["custom-1=Visitor chair (7)|450|rgb(201, 160, 220)"]
+[06:39:48 +4.0s] edited pieces same
+[06:39:48 +4.0s] kind of every piece same
+[06:39:48 +4.0s] legend rows after reload ["seat=Guest chair (66)|450|rgb(22, 160, 133)","sofa=Sofa / armchair (15)|800|rgb(255, 179, 71)","custom-1=Visitor chair (7)|450|rgb(201, 160, 220)"]
+[06:39:49 +5.2s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/90-after-reload.png
+##### from transcript agent-a4f909fd0d3d363b2.jsonl
+[07:28:12 +0.1s] url now http://127.0.0.1:5786/projects/bank-sampeng/v/2
+[07:28:29 +16.7s] url after goto http://127.0.0.1:5786/projects/bank-sampeng/v/2 title Bangkok Bank, Sampeng Branch · v2 · Walkthrough
+[07:28:29 +16.7s] hook {"wt":false,"viewer":false,"host":false}
+[07:28:29 +16.7s] body Projects | Bangkok Bank, Sampeng Branch | New version | v2 · 29 Oct 2026 · c3a9408304a2 | Downloads | From 3ds Max… | Furniture saved | · 12 changed · 2 added | Drag to orbit · right-drag to pan · scroll to zoom · double-click a floor to walk there · 1 / 2 / 3: Orbit / Walk / Ghost · P: photo | Bangkok Bank, Sampeng Branch (test): CAD → 3D | Built automatically from the 2 Revit-exported DWGs of Bangkok Bank, Sampeng Branch: walls from the wall layers, glass from the curtain-wall layers and from the glass wall types Revit names on its wall blocks, and the 39 doors, 7 windows and 3 passages from the openings detec
+[07:28:29 +17.5s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/p-diag.png
+[07:28:29 +17.5s] console ["debug: [vite] connecting...","debug: [vite] connected.","info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold","warning: [.WebGL-0x694400610c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"]
+[07:30:20 +1.3s] --- x-pick: page ready
+[07:30:26 +7.6s] L1-coffee-table-001 spot [753,491] tip: Visitor chair | TABLE_BEDSIDE_VITRA_OCCASIONAL - TA104 600W 400H | 0.50 × 0.50 × 0.45 m · Level 1 | Click to select
+[07:30:28 +9.6s] L1-coffee-table-001 goodSpot [754,495] tip: Visitor chair | TABLE_BEDSIDE_VITRA_OCCASIONAL - TA104 600W 400H | 0.50 × 0.50 × 0.45 m · Level 1 | Click to select
+[07:30:28 +9.6s]    expected L1-coffee-table-001 TABLE_BEDSIDE_VITRA_OCCASIONAL - TA104 600W 400H
+[07:30:30 +11.6s] L1-seat-028 spot [788,466] tip: Guest chair | CHAIR_BENCH BACK - SE107 STOOL LOW_VITRA_VISIONA STOOL | 1.90 × 1.18 × 0.45 m · Level 1 | Click to select
+[07:30:32 +13.7s] L1-seat-028 goodSpot [788,466] tip: Guest chair | CHAIR_BENCH BACK - SE107 STOOL LOW_VITRA_VISIONA STOOL | 1.90 × 1.18 × 0.45 m · Level 1 | Click to select
+[07:30:32 +13.7s]    expected L1-seat-028 CHAIR_BENCH BACK - SE107 STOOL LOW_VITRA_VISIONA STOOL
+[07:30:34 +15.7s] L1-seat-024 spot [753,516] tip: Visitor chair | mollie_chair_a685_revit - A685 2 | 0.60 × 0.56 × 0.45 m · Level 1 | Click to select
+[07:30:36 +17.7s] L1-seat-024 goodSpot [753,516] tip: Visitor chair | mollie_chair_a685_revit - A685 2 | 0.60 × 0.56 × 0.45 m · Level 1 | Click to select
+[07:30:36 +17.7s]    expected L1-seat-024 mollie_chair_a685_revit - A685 2
+[07:30:38 +19.8s] L1-table-001 spot [596,567] tip: Table / desk | IA_J15_WORKING TABLE - 1800W 1000D 750H | 1.80 × 1.00 × 0.75 m · Level 1 | Click to select
+[07:30:40 +21.8s] L1-table-001 goodSpot [596,567] tip: Table / desk | IA_J15_WORKING TABLE - 1800W 1000D 750H | 1.80 × 1.00 × 0.75 m · Level 1 | Click to select
+[07:30:40 +21.8s]    expected L1-table-001 IA_J15_WORKING TABLE - 1800W 1000D 750H
+[07:30:42 +23.8s] L1-computer-002 spot [593,550] tip: Computer / monitor | Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003 | 0.74 × 0.43 × 0.45 m, from 0.75 m · Level 1 | Click to select
+[07:30:44 +25.9s] L1-computer-002 goodSpot [593,550] tip: Computer / monitor | Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003 | 0.74 × 0.43 × 0.45 m, from 0.75 m · Level 1 | Click to select
+[07:30:44 +25.9s]    expected L1-computer-002 Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003
+[07:30:47 +27.9s] L1-phone-001 spot [595,597] tip: Telephone | TELEPHONE_HANDSET_DESKTOP_HTH_ITNE-049 - Type 1 | 0.23 × 0.21 × 0.15 m, from 0.75 m · Level 1 | Click to select
+[07:30:49 +29.9s] L1-phone-001 goodSpot [595,597] tip: Telephone | TELEPHONE_HANDSET_DESKTOP_HTH_ITNE-049 - Type 1 | 0.23 × 0.21 × 0.15 m, from 0.75 m · Level 1 | Click to select
+[07:30:49 +29.9s]    expected L1-phone-001 TELEPHONE_HANDSET_DESKTOP_HTH_ITNE-049 - Type 1
+[07:31:04 +45.3s] framed ["L1-seat-024","L1-seat-026","L1-seat-028","L1-seat-031","L1-seat-033","L1-seat-035","L1-seat-036","L1-coffee-table-001","L1-coffee-table-002","L1-coffee-table-004","L1-coffee-table-005"]
+[07:31:04 +45.6s] Shift+click aimed at L1-coffee-table-001 at [753,491] tip null selection now ["L1-seat-024","L1-seat-026","L1-seat-031","L1-seat-033","L1-seat-035","L1-seat-036","L1-coffee-table-001","L1-coffee-table-002","L1-coffee-table-004","L1-coffee-table-005"] camera still
+[07:31:05 +45.9s] Shift+click aimed at L1-coffee-table-002 at [756,434] tip null selection now ["L1-seat-024","L1-seat-026","L1-seat-031","L1-seat-033","L1-seat-035","L1-seat-036","L1-coffee-table-001","L1-coffee-table-004","L1-coffee-table-005"] camera still
+[07:31:05 +46.2s] Shift+click aimed at L1-coffee-table-004 at [814,434] tip null selection now ["L1-seat-024","L1-seat-026","L1-seat-031","L1-seat-033","L1-seat-035","L1-seat-036","L1-coffee-table-001","L1-coffee-table-005"] camera still
+[07:31:05 +46.5s] Shift+click aimed at L1-coffee-table-005 at [815,495] tip null selection now ["L1-seat-024","L1-seat-026","L1-seat-031","L1-seat-033","L1-seat-035","L1-seat-036","L1-coffee-table-001"] camera still
+[07:31:13 +54.8s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/p0-after-shift-clicks.png
+[07:34:54 +0.1s] piece {"id":"L1-seat-028","kind":"seat","x":1.916,"y":-2.08,"w":1.9,"d":1.182,"rot":0,"z0":0,"z1":0.45,"n":1,"worldTop":0.45,"worldMin":[0.966,1.489],"worldMax":[2.866,2.671]}
+[07:34:54 +0.1s] piece {"id":"L1-coffee-table-001","kind":"custom-1","x":1.086,"y":-2.679,"w":0.5,"d":0.5,"rot":42.4,"z0":0,"z1":0.45,"n":1,"worldTop":0.45,"worldMin":[0.733,2.326],"worldMax":[1.439,3.032]}
+[07:34:54 +0.1s] piece {"id":"L1-seat-024","kind":"custom-1","x":1.094,"y":-3.28,"w":0.599,"d":0.563,"rot":93.04,"z0":0,"z1":0.45,"n":1,"worldTop":0.45,"worldMin":[0.797,2.966],"worldMax":[1.391,3.594]}
+[07:34:54 +0.1s] piece {"id":"L1-seat-031","kind":"custom-1","x":2.182,"y":-3.316,"w":0.599,"d":0.563,"rot":56.91,"z0":0,"z1":0.45,"n":1,"worldTop":0.45,"worldMin":[1.783,2.911],"worldMax":[2.581,3.721]}
+[07:34:54 +0.1s] side table centre inside the bench rectangle? false
+[07:34:54 +0.1s] model kind heights seat / coffee-table / custom 450 450
+[07:34:54 +0.1s] model pieces [{"id":"L1-seat-028","kind":"seat","x":1.916,"y":-2.08,"w":1.9,"d":1.182,"rot":0,"n":1,"on":null,"note":""},{"id":"L1-coffee-table-001","kind":"coffee-table","x":1.086,"y":-2.679,"w":0.5,"d":0.5,"rot":42.4,"n":1,"on":null,"note":""}]
+[07:35:49 +55.1s] tips over the side table (5 x 5 points, 4 px apart, around its centre on screen [752,491] ) {"null":3,"CHAIR_BENCH BACK - SE107 STOOL LOW_VITRA_VISIONA STOOL":8,"TABLE_BEDSIDE_VITRA_OCCASIONAL - TA104 600W 400H":14}
+[07:39:46 +4.1s] --- part 11 (table-moved-without-computer): before ["L1-table-001 (-2.592, -4.438) rot 90 z0 0","L1-computer-002 (-2.623, -4.025) rot 23.99 placed on L1-table-001 z0 0.75","L1-phone-001 (-2.596, -5.121) rot 90 on L1-table-001 z0 0.75"] {"table":null,"computer":{"place":{"x":-1.411,"y":-3.677,"rot":23.99,"w":0.737,"d":0.428}},"phone":null,"scenes":[],"revision":16} bar {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"}
+[07:39:46 +4.2s] From 3ds Max button From 3ds Max… title Read a "Send to walkthrough" file written by the 3ds Max script, see what changed and apply it to this version
+[07:39:48 +6.2s] panel open {"phase":"pick","summary":[],"readAs":[],"status":[],"sections":[],"apply":{"disabled":true,"title":""},"error":[]}
+[07:39:49 +7.5s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/b0-panel-open-table-moved-without-computer.png
+[07:39:52 +10.5s] answer in 3.056 s
+[07:39:52 +10.6s] panel answer {"phase":"answer","summary":["From 3ds Max, sent 25 Nov 09:28, scene bank_send_test.max, read as v2: 1 moved"],"readAs":["Read as v2: the scene's hidden point BB_WALKTHROUGH names v2"],"status":[],"sections":["max-send-changes: CHANGES | Box\tFloor\tWhat | Table / desk · IA_J15_WORKING TABLE - 1800W 1000D 750H | L1-table-001 | \tLevel 1\tmoved 0.72 m | Computer / monitor · Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003 | L1-computer-002 | \tLevel 1\tstays where it was; its table / desk moved | Telephone · TELEPHONE_HANDSET_DESKTOP_HTH_ITNE-049 - Type 1 | L1-phone-001 | \tLevel 1\tstays where it was; its table / desk moved","max-send-kept: KEPT FROM THE APP | Box\tFloor\tWhat | Computer / monitor · Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003 | L1-computer-002 | \tLevel 1\tchanged in the app since: kept","max-send-notes: NOTES | L1-coffee-table-001 is on the BB_L1_Furn_CoffeeTable layer in 3ds Max, still a Visitor chair: change kinds in the app. | L1-seat-006 is on the BB_L1_Furn_Seat layer in 3ds Max, still a Sofa / armchair: change kinds in the app. | L1-seat-007 is on the BB_L1_Furn_Seat layer in 3ds Max, still a Sofa / armchair: change kinds in the app. | L1-seat-008 is on the BB_L1_Furn_Seat layer in 3ds Max, still a Sofa / armchair: change kinds in the app. | L1-seat-024 is on the BB_L1_Furn_Seat layer in 3ds Max, still a Visitor chair: change kinds in the app. | L1-seat-026 is on the BB_L1_Furn_Seat layer in 3ds Max, still a Visitor chair: change kinds in the app. | L1-seat-031 is on the BB_L1_Furn_Seat layer in 3ds Max, still a Visitor chair: change kinds in the app. | L1-seat-033 is on the BB_L1_Furn_Seat layer in 3ds Max, still a Visitor chair: change kinds in the app. | L1-seat-035 is on the B"],"apply":{"disabled":false,"title":""},"error":[]}
+[07:39:52 +10.9s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/b1-panel-answer-table-moved-without-computer.png
+[07:39:52 +10.9s] outlines in the scene 0
+[07:39:55 +13.5s] after the row click: selected ["L1-table-001"] focus BODY/
+[07:39:55 +13.8s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/b2-row-click-table-moved-without-computer.png
+[07:39:58 +16.1s] applied line Applied the 3ds Max file of 25 Nov 09:28: 3 changes | Undo
+[07:39:58 +16.1s] after Apply (viewer) ["L1-table-001 (-1.992, -4.838) rot 90 placed z0 0","L1-computer-002 (-2.623, -4.025) rot 113.99 placed z0 0","L1-phone-001 (-2.596, -5.121) rot 90 placed z0 0"] bar {"status":"Furniture saved","deleted":null,"edited":"· 14 changed · 2 added"}
+[07:39:58 +16.4s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/b3-applied-table-moved-without-computer.png
+[07:39:59 +17.2s] bar {"status":"Furniture saved","deleted":null,"edited":"· 14 changed · 2 added"}
+[07:39:59 +17.2s] after Apply (saved) {"table":{"place":{"x":-0.78,"y":-4.49,"rot":90,"w":1.8,"d":1}},"computer":{"place":{"x":-1.411,"y":-3.677,"rot":113.99,"w":0.737,"d":0.428}},"phone":{"place":{"x":-1.384,"y":-4.773,"rot":90,"w":0.225,"d":0.213}},"scenes":["k5f3a9c2e1b7d4"],"revision":17} Apply to saved 3.455 s
+[07:39:59 +17.2s] computer-002 rot: app had 23.99 now 113.99
+[07:40:00 +19.0s] line after Undo The 3ds Max file of 25 Nov 09:28 is undone
+[07:40:00 +19.0s] after Undo (viewer) ["L1-table-001 (-2.592, -4.438) rot 90 z0 0","L1-computer-002 (-2.623, -4.025) rot 23.99 placed on L1-table-001 z0 0.75","L1-phone-001 (-2.596, -5.121) rot 90 on L1-table-001 z0 0.75"]
+[07:40:00 +19.0s] bar {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"}
+[07:40:01 +19.8s] after Undo (saved) {"table":null,"computer":{"place":{"x":-1.411,"y":-3.677,"rot":23.99,"w":0.737,"d":0.428}},"phone":null,"scenes":[],"revision":18} Undo to saved 2.559 s
+[07:40:01 +19.8s] record after Undo equals the record before the file? true
+[07:40:01 +20.0s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/b4-undone-table-moved-without-computer.png
+[07:40:01 +20.0s] PUTs 200:17 200:18 posts [{"at":1796024391486,"body":["file"],"keepApp":null},{"at":1796024391514,"status":200,"counts":{"moved":1,"turned":0,"resized":0,"deleted":0,"added":0,"copies":0,"otherFloor":0,"conflicts":0,"kept":1,"follows":2,"notApplied":0,"heights":0}}]
+[07:40:01 +20.0s] part 11 (table-moved-without-computer) machine time 19.989 s
+[07:43:29 +4.2s] --- part 11b (table-moved-with-computer): before ["L1-table-001 (-2.592, -4.438) rot 90 z0 0","L1-computer-002 (-2.623, -4.025) rot 23.99 placed on L1-table-001 z0 0.75","L1-phone-001 (-2.596, -5.121) rot 90 on L1-table-001 z0 0.75"] {"table":null,"computer":{"place":{"x":-1.411,"y":-3.677,"rot":23.99,"w":0.737,"d":0.428}},"phone":null,"scenes":[],"revision":18}
+[07:43:34 +9.2s] conflicts section CONFLICTS: CHANGED IN 3DS MAX AND IN THE APP | 3ds Max's change is applied unless "App's" is ticked. | App's	Box	Floor	What | 	 | Computer / monitor · Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003 | L1-computer-002 | 	Level 1	3ds Max: moved 0.72 m; the app: turned 90 degrees
+[07:43:34 +9.2s] changes section CHANGES | Box	Floor	What | Table / desk · IA_J15_WORKING TABLE - 1800W 1000D 750H | L1-table-001 | 	Level 1	moved 0.72 m | Computer / monitor · Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003 | L1-computer-002 | 	Level 1	moves with its table / desk | Telephone · TELEPHONE_HANDSET_DESKTOP_HTH_ITNE-049 - Type 1 | L1-phone-001 | 	Level 1	moves with its table / desk
+[07:43:36 +11.5s] phase after the tick answer
+[07:43:36 +11.5s] tick now checked conflicts CONFLICTS: CHANGED IN 3DS MAX AND IN THE APP | 3ds Max's change is applied unless "App's" is ticked. | App's	Box	Floor	What | 	 | Computer / monitor · Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003 | L1-computer-002 | 	Level 1	3ds Max: moved 0.72 m; the app: turned 90 degrees
+[07:43:36 +11.5s] changes after the tick CHANGES | Box	Floor	What | Table / desk · IA_J15_WORKING TABLE - 1800W 1000D 750H | L1-table-001 | 	Level 1	moved 0.72 m | Computer / monitor · Enscape AssetDefinition - Computer 003 - Enscape AssetDefinition - Computer 003 | L1-computer-002 | 	Level 1	moves with its table / desk | Telephone · TELEPHONE_HANDSET_DESKTOP_HTH_ITNE-049 - Type 1 | L1-phone-001 | 	Level 1	moves with its table / desk
+[07:43:37 +12.5s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/c0-conflict-ticked.png
+[07:43:39 +14.8s] c1-applied-0.3s canvas {"w":1366,"h":688,"left":0,"top":80}
+[07:43:39 +15.0s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/c1-applied-0.3s.png
+[07:43:40 +15.7s] c2-applied-1s canvas {"w":1366,"h":688,"left":0,"top":80}
+[07:43:40 +16.0s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/c2-applied-1s.png
+[07:43:42 +17.5s] c3-applied-2.5s canvas {"w":1366,"h":688,"left":0,"top":80}
+[07:43:42 +17.7s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/c3-applied-2.5s.png
+[07:43:42 +17.7s] line Applied the 3ds Max file of 25 Nov 09:26: 2 changes | Undo
+[07:43:42 +17.7s] after Apply with "App's" ticked (viewer) ["L1-table-001 (-1.992, -4.838) rot 90 placed z0 0","L1-computer-002 (-2.023, -4.425) rot 113.99 follows L1-table-001 on L1-table-001 z0 0.75","L1-phone-001 (-1.996, -5.521) rot 90 follows L1-table-001 on L1-table-001 z0 0.75"]
+[07:43:42 +17.7s] bar {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"}
+[07:43:43 +18.3s] after Apply (saved) {"table":{"place":{"x":-0.78,"y":-4.49,"rot":90,"w":1.8,"d":1}},"computer":null,"phone":null,"scenes":["k5f3a9c2e1b7d4"],"revision":19}
+[07:43:43 +18.3s] computer-002: the app had {"place":{"x":-1.411,"y":-3.677,"rot":23.99,"w":0.737,"d":0.428}} now "(no place: follows its table)"
+[07:43:43 +18.3s] focus before Ctrl+Z BODY/
+[07:43:43 +18.8s] after Ctrl+Z (viewer) ["L1-table-001 (-2.592, -4.438) rot 90 z0 0","L1-computer-002 (-2.623, -4.025) rot 23.99 placed on L1-table-001 z0 0.75","L1-phone-001 (-2.596, -5.121) rot 90 on L1-table-001 z0 0.75"] line Applied the 3ds Max file of 25 Nov 09:26: 2 changes | Undo
+[07:43:43 +19.1s] bar {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"}
+[07:43:44 +19.8s] after Ctrl+Z (saved) {"table":null,"computer":{"place":{"x":-1.411,"y":-3.677,"rot":23.99,"w":0.737,"d":0.428}},"phone":null,"scenes":[],"revision":20}
+[07:43:44 +19.8s] record after Ctrl+Z equals before? true
+[07:43:44 +20.0s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/c4-after-ctrlz.png
+[07:43:44 +20.0s] line Undo still offered after Ctrl+Z? 1
+[07:43:47 +22.5s] line after its Undo The 3ds Max file of 25 Nov 09:26 is undone · 2 boxes changed since: kept viewer ["L1-table-001 (-2.592, -4.438) rot 90 z0 0","L1-computer-002 (-2.623, -4.025) rot 23.99 placed on L1-table-001 z0 0.75","L1-phone-001 (-2.596, -5.121) rot 90 on L1-table-001 z0 0.75"]
+[07:43:47 +22.5s] bar {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"}
+[07:43:48 +23.2s] after the line Undo (saved) {"table":null,"computer":{"place":{"x":-1.411,"y":-3.677,"rot":23.99,"w":0.737,"d":0.428}},"phone":null,"scenes":[],"revision":20} equals before? true
+[07:43:48 +23.2s] PUTs 200:19 200:20
+[07:43:48 +23.2s] part 11b machine time 23.174 s
+[07:46:56 +13.3s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/d0-row-clicked.png
+[07:46:56 +13.6s] row clicked; png bytes of the view 21101
+[07:46:59 +16.0s] after Apply +100 ms: png bytes of the view 20557
+[07:46:59 +16.3s] after Apply +300 ms: png bytes of the view 20557
+[07:46:59 +16.7s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/d1-applied-300ms.png
+[07:47:00 +17.0s] after Apply +1000 ms: png bytes of the view 20557
+[07:47:01 +18.9s] after Apply +3000 ms: png bytes of the view 20557
+[07:47:04 +21.9s] after Apply +6000 ms: png bytes of the view 20557
+[07:47:05 +22.3s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/d1-applied-6000ms.png
+[07:47:07 +24.8s] after a mouse move: png bytes 20557
+[07:47:08 +25.1s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/d2-after-mouse-move.png
+[07:47:12 +29.5s] record back after the line Undo? true revision 22
+[07:50:34 +0.1s] --- part 12: v2 record revision 22 pieceEdits 12 addedBoxes ["L1-custom-1-901","L1-sofa-902"]
+[07:50:37 +3.6s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/e0-upload-page.png
+[07:50:37 +3.6s] upload page Projects | Bangkok Bank, Sampeng Branch · upload drawings | Upload drawings | DWG files, or DXF exported from AutoCAD; several at once (one per floor, or one sheet with every floor). | Drop .dwg or .dxf files here, or | Choose files | Continue
+[07:50:39 +4.9s] time upload 4.8 s
+[07:50:41 +7.1s] draft 20261130T075041-759a09
+[07:50:57 +23.4s] time reading 18.4 s
+[07:50:57 +23.5s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/e1-files-read.png
+[07:50:58 +23.9s] settings PUT 200
+[07:50:58 +23.9s] settings PUT 200 
+[07:51:04 +29.9s] rules earlier
+[07:51:04 +29.9s] time layers+floors 6.4 s
+[07:51:16 +42.4s] time build 12.4 s
+[07:51:16 +42.4s] result counts {"floors":2,"parts":124,"openings":49,"furniture":185,"furnitureKinds":14,"rooms":18} stamp c3a9408304a2
+[07:51:18 +43.9s] build page text (edits line) []
+[07:51:18 +44.0s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/e2-built.png
+[07:51:18 +44.1s] carry tick checked | Carry the furniture heights and edits of v2 (deleted, moved, renamed and added boxes) where the new drawing has the same box in the same place; boxes added by hand are kept
+[07:51:18 +44.2s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/e3-save-step.png
+[07:51:20 +45.9s] time save+open v3 1.8 s
+[07:51:21 +47.4s] v3 carried-edits note null
+[07:51:21 +47.4s] v3 bar {"status":"Furniture saved","deleted":null,"edited":"· 12 changed · 2 added"}
+[07:51:21 +47.4s] v3 legend rows ["atm=ATM / kiosk (3)|1500","computer=Computer / monitor (16)|450","printer=Printer / copier (7)|300","phone=Telephone (9)|150","tv=TV / wall screen (2)|600","partition=Privacy screen / panel (4)|1200","plant=Plant (7)|600","sanitary=Sanitary fitting (10)|850","seat=Guest chair (66)|450","sofa=Sofa / armchair (15)|800","table=Table / desk (12)|750","coffee-table=Coffee / side table (12)|450","cabinet=Cabinet / casework (12)|900","tall-cabinet=Tall cabinet / wardrobe (5)|2100","+custom-1=Visitor chair (7)|450"]
+[07:51:25 +50.9s] shot C:/Users/DWP2/AppData/Local/Temp/wt-ber/R4/shots/e4-v3-page.png
+[07:51:25 +50.9s] v3 stamp c3a9408304a2 modelSha1 c3a9408304a240b83c36f5c5c53db56b50a72c64 carriedEdits null
+[07:51:25 +50.9s] v3 record equals v2 record (no revision, updatedAt, maxScenes)? true
+[07:51:25 +50.9s] times {"upload":4.8,"reading":18.4,"layers+floors":6.4,"build":12.4,"save+open v3":1.8}

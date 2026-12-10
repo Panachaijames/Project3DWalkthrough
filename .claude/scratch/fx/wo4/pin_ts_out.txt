@@ -1,0 +1,2 @@
+{"id":"L1-computer-002","floor":"L1","kind":"computer","family":"Monitor 24","block":"MON24","layer":"A-FURN","handle":"1A2","x":6.199999999999999,"y":1,"w":0.5,"d":0.2,"rot":0,"on":"L1-table-002","approach":[],"n":1,"note":"","follows":"L1-table-002"}
+{"id":"L1-table-002","floor":"L1","kind":"table","family":"Desk 1200","block":"DESK12","layer":"A-FURN","handle":"1A7","x":6,"y":1,"w":1.2,"d":0.6,"rot":0,"on":null,"approach":[],"n":1,"note":"","placed":true}

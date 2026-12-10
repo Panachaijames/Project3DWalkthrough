@@ -1,0 +1,18 @@
+saved app edit of L1-computer-002: {"place":{"x":-1.411,"y":-3.677,"rot":23.99,"w":0.737,"d":0.428}}
+
+=== table-moved-without-computer (no tick) -> 200
+summary counts {"moved":1,"turned":0,"resized":0,"deleted":0,"added":0,"copies":0,"otherFloor":0,"conflicts":0,"kept":1,"follows":2,"notApplied":0,"heights":0}
+rows of L1-computer-002: ["kept: changed in the app since: kept","follow: stays where it was; its table / desk moved"]
+proposed L1-computer-002: {"place":{"x":-1.411,"y":-3.677,"rot":113.99,"w":0.737,"d":0.428}}
+
+=== table-moved-with-computer (no tick) -> 200
+summary counts {"moved":1,"turned":0,"resized":0,"deleted":0,"added":0,"copies":0,"otherFloor":0,"conflicts":1,"kept":0,"follows":2,"notApplied":0,"heights":0}
+rows of L1-computer-002: ["conflict: 3ds Max: moved 0.72 m; the app: turned 90 degrees","follow: moves with its table / desk"]
+proposed L1-computer-002: null
+--- table-moved-with-computer with "App's" ticked (keepApp=[L1-computer-002]) -> 200
+rows of L1-computer-002: ["conflict: 3ds Max: moved 0.72 m; the app: turned 90 degrees [App's ticked]","follow: moves with its table / desk"]
+proposed L1-computer-002: null
+
+=== control, no app edit: table-moved-without-computer -> 200; proposed L1-computer-002: {"place":{"x":-1.411,"y":-3.677,"rot":113.99,"w":0.737,"d":0.428}}
+
+=== control, no app edit: table-moved-with-computer -> 200; proposed L1-computer-002: null
