@@ -43,10 +43,17 @@ BODIES: dict[str, tuple[str, str, dict]] = {
 }
 
 
+#: the library's six model operations, written by work order M1a (11 Dec 2026; docs/contract-issues/M1a.md): they no longer
+#: answer 501 (the four finishes operations and getFinishSurfaces still do)
+BUILT_BY_M1A = {'listLibrary', 'putLibraryBlob', 'getLibraryBlob', 'createLibraryModel', 'putLibraryModel', 'deleteLibraryModel'}
+
+
 def test_the_twelve_new_operations_answer_501_until_fv3(client) -> None:
     from test_openapi import FV_OPERATION_IDS
     assert set(BODIES) == FV_OPERATION_IDS
     for op, (method, url, kw) in BODIES.items():
+        if op in BUILT_BY_M1A:                     # built by M1a (11 Dec 2026): test_fv_library.py answers for them
+            continue
         r = client.request(method, url, **kw)
         if op == 'getPlacements':                  # built by M1b (11 Dec 2026): a seeded version has no source/pieces.json
             assert r.status_code == 404 and r.json()['error']['code'] == 'no_placements', (op, r.status_code, r.text)

@@ -8,6 +8,7 @@
     (stage() writes there); <root>/mappings/, <root>/.uploads/, projects/<id>/{project-settings.json, sources/,
     builds/}: the upload milestone's files (store/drafts.py, docs/upload/DESIGN.md U-4.1)
     <root>/.lock: the cross-process lock (store/filelock.py), an empty file
+    <root>/library/{index.json, blobs/<sha1>}: the company furniture library (step FV, store/library.py)
 
 meta.json and version.json are parsed into the records of store/base.py and cached by the file's mtime, size and id;
 every write is atomic (temp file, then os.replace). A version folder is written whole into versions/.staging-<uuid>/ and
@@ -50,6 +51,7 @@ from .base import (DELETED_VERSION_FILE, DELETED_VERSION_FORMAT, FILE_NAME_PATTE
                    UploadSessionFile, VersionDraft, VersionMeta)
 from .drafts import DraftFiles, rmtree
 from .filelock import store_file_lock
+from .library import LibraryFiles
 
 log = logging.getLogger('walkthrough_api.store')
 
@@ -99,7 +101,7 @@ def _rename_dir(src: Path, dst: Path, tries: int = 25) -> None:
             time.sleep(0.2)
 
 
-class LocalStore(DraftFiles):
+class LocalStore(DraftFiles, LibraryFiles):
     def __init__(self, root: Path) -> None:
         self.root = Path(root)
         self._lock = threading.RLock()

@@ -6747,7 +6747,7 @@
             "description": "The file.",
             "headers": {
               "Cache-Control": {
-                "description": "public, max-age=31536000, immutable: a blob never changes (its name is its sha1).",
+                "description": "private, max-age=31536000, immutable: a blob never changes (its name is its sha1); private: staff files, kept out of shared caches.",
                 "schema": {
                   "type": "string"
                 }
