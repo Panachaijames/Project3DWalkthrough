@@ -70,6 +70,13 @@ Agent time, from the past rounds (10-16 % of the hands-on hours): about 4-6 hour
 4. The four projects for client links: Sukhumvit house, the Sampeng bank, the presidential suite, the hotel lobby, each
    only when its link is switched on. Client links are open links ("anyone with the link").
 
+**11 Dec: the address is Tailscale Funnel.** The owner chose the cheapest way: Tailscale's free Personal plan includes Funnel,
+which gives the PC a public `https://<pc>.<tailnet>.ts.net` address with no domain to buy (non-commercial plan; an
+unpublished bandwidth limit). Cloudflare with a domain of the owner's (about USD 11 a year for a .com) is the upgrade path, kept
+as an appendix of the runbook. **No code change between the two:** only the address in `vercel.json` changes, and the server's
+list of allowed host names (`set-password.mjs --public-host`) when the Host header is passed on. Where this plan says "tunnel"
+and "Cloudflare", read "Funnel" until the owner moves.
+
 ## How it fits together (planner's decisions)
 
 - **One address for everything:** the Vercel site serves the screens and forwards `/api/...` and the client links

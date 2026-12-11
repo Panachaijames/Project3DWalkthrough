@@ -10,17 +10,35 @@
 // It refuses to start when hosting.env is missing, has no password hash or no session secret (the server would then
 // run without a sign-in), has a hash or secret of the wrong format, when the store folder is missing, or when something
 // already listens on the port (the owner's `npm run dev`, or a second copy of this program: two servers on one store
-// must never run together). Built-in Node modules only.
+// must never run together). It only WARNS (11 Dec 2026, Tailscale Funnel) when WALKTHROUGH_ALLOWED_HOSTS names nothing but
+// 127.0.0.1 / localhost: the outside address would then answer 400 Invalid host header. Built-in Node modules only.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { portIsFree } from '../lib.mjs';
 import {
-  APP, COOKIE_KEY, DEFAULT_ENV_FILE, HASH_KEY, PART_BYTES_HOSTED, PART_KEY, SECRET_KEY, hashFormatProblem, isMain, readEnvFile,
-  secretProblem,
+  APP, COOKIE_KEY, DEFAULT_ENV_FILE, HASH_KEY, HOSTS_KEY, PART_BYTES_HOSTED, PART_KEY, SECRET_KEY, hashFormatProblem, isMain,
+  publicHostsIn, readEnvFile, secretProblem,
 } from './lib.mjs';
 
 export const HOSTED_PORT = 8710;
+
+/** What is printed when the server starts: the Funnel must be on, and where to look. */
+export const STARTUP_REMINDER = [
+  'run-hosted: REMINDER: the Tailscale Funnel must be on, or nobody outside this PC can reach the server. Check: tailscale funnel status',
+  'run-hosted: check from another network: https://<pc>.<tailnet>.ts.net/api/health should show {"status":"ok",...}',
+];
+
+/** A warning (not a refusal) when the allowed-hosts list the server will get has no name besides 127.0.0.1 and localhost, or
+ *  null. The list is the settings file's, else the shell's (the file wins, as it does for the server). A tunnel that rewrites
+ *  the Host header to 127.0.0.1 (the Cloudflare template) does not need a name, hence only a warning. */
+export function hostWarning(fileEnv, shellEnv = process.env) {
+  const value = fileEnv && Object.hasOwn(fileEnv, HOSTS_KEY) ? fileEnv[HOSTS_KEY] : shellEnv[HOSTS_KEY];
+  if (publicHostsIn(value).length) return null;
+  return `WARNING: ${HOSTS_KEY} names nothing but 127.0.0.1 and localhost. Set it with: node tools/hosting/set-password.mjs --public-host <pc>.<tailnet>.ts.net --host-only`
+    + ' (the name `tailscale funnel status` shows). Without it, the outside address answers 400 Invalid host header.'
+    + ' (Ignore this if your tunnel sends 127.0.0.1 as the Host header, as the Cloudflare template does.)';
+}
 
 /** Reads the env file and checks it. Returns { problems: string[], fileEnv } (fileEnv null when the file is missing).
  *  The messages never contain the hash or the secret. */
@@ -72,6 +90,9 @@ export async function main(args = process.argv.slice(2)) {
     return 1;
   }
 
+  const warning = hostWarning(fileEnv);
+  if (warning) console.error(`run-hosted: ${warning}`);
+
   // the settings file's values win over the shell's; the two hosted settings get their hosted values when the file has none
   const env = { ...process.env, ...fileEnv };
   env[COOKIE_KEY] = fileEnv[COOKIE_KEY] || '1';
@@ -86,8 +107,7 @@ export async function main(args = process.argv.slice(2)) {
   }
 
   console.log(`run-hosted: starting the hosted server on http://127.0.0.1:${port} (store ${dataDir}), sign-in ON`);
-  console.log('run-hosted: REMINDER: the Cloudflare tunnel (the "cloudflared" Windows service) must be running, or nobody outside this PC can reach it.');
-  console.log('run-hosted: check from any computer: https://<your-api-host>/api/health should show {"ok":true}');
+  for (const line of STARTUP_REMINDER) console.log(line);
   console.log('run-hosted: leave this window open. Ctrl+C stops the server.');
   const child = spawn(process.execPath, runArgs, { cwd: APP, env, stdio: 'inherit' });
   // Ctrl+C reaches run-api and the API on the same console by itself: do not kill run-api here (that would skip its own

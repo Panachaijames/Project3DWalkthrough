@@ -1,5 +1,7 @@
 # cloudflared-config.yml: template for the Cloudflare Tunnel that reaches the hosted walkthrough server
-# (step H3, 10 Dec 2026; docs/hosting/RUNBOOK.md part c). Nothing in this file is secret, but it is the owner's own:
+# (step H3, 10 Dec 2026; docs/hosting/RUNBOOK.md, the appendix "Later: your own address (Cloudflare)" since 11 Dec, when the
+# address became Tailscale Funnel; the Host header is handled here by httpHostHeader below, or by WALKTHROUGH_ALLOWED_HOSTS).
+# Nothing in this file is secret, but it is the owner's own:
 # copy it, fill in the three <...> places, and keep the copy OUTSIDE the repository (see the runbook).
 #
 # Where the copy goes: cloudflared as a Windows service runs as the SYSTEM account and reads its settings from

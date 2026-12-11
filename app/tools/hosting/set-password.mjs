@@ -5,6 +5,14 @@
 //                                                       when there is one), WALKTHROUGH_COOKIE_SECURE=1 and
 //                                                       WALKTHROUGH_UPLOAD_PART_BYTES=4194304
 //   --new-secret                                        also make a new session secret: every sign-in ends at once
+//   --public-host <name>                                also write WALKTHROUGH_ALLOWED_HOSTS=127.0.0.1,localhost,<name>
+//                                                       (the public name of the PC, for Tailscale Funnel something like
+//                                                       mypc.tail1234.ts.net; the API answers only the Host names on that list).
+//                                                       The name is checked first: letters, digits, dots, hyphens, no scheme,
+//                                                       no slash, no port. The list is replaced, not added to.
+//   --public-host <name> --host-only                    only that line: no password is asked, the password hash, the session
+//                                                       secret and every other line stay as they are (the file must already
+//                                                       have a password hash)
 //   --settings <path>                                   another file than app/hosting.env (tests)
 //   --password-from-stdin                               read the password twice as two lines from a pipe, not a terminal
 //                                                       (tests; the terminal way is the one to use)
@@ -15,8 +23,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { StringDecoder } from 'node:string_decoder';
 import {
-  COOKIE_KEY, DEFAULT_ENV_FILE, HASH_BYTES, HASH_KEY, ITERATIONS, MIN_PASSWORD_CHARS, PART_BYTES_HOSTED, PART_KEY, SALT_BYTES,
-  SECRET_KEY, hashFormatProblem, isMain, makeHash, makeSecret, parseEnv, secretProblem, updateEnvText, writeFileAtomic,
+  COOKIE_KEY, DEFAULT_ENV_FILE, HASH_BYTES, HASH_KEY, HOSTS_KEY, ITERATIONS, MIN_PASSWORD_CHARS, PART_BYTES_HOSTED, PART_KEY,
+  SALT_BYTES, SECRET_KEY, allowedHostsValue, hashFormatProblem, hostNameProblem, isMain, makeHash, makeSecret, parseEnv, secretProblem, updateEnvText, writeFileAtomic,
 } from './lib.mjs';
 
 const HEADER = [
@@ -33,8 +41,11 @@ export function passwordProblem(password, again) {
 }
 
 /** Writes the hash (and the rest) into the env file. Returns what changed, never a secret:
- *  { file, hash: 'added'|'changed', secret: 'created'|'kept'|'replaced', cookie, part: 'added'|'changed'|'unchanged' }. */
-export function applyPassword({ envFile = DEFAULT_ENV_FILE, password, newSecret = false, salt, secret } = {}) {
+ *  { file, hash: 'added'|'changed', secret: 'created'|'kept'|'replaced', cookie, part: 'added'|'changed'|'unchanged',
+ *    hosts: 'added'|'changed'|'unchanged' when `publicHost` was given (else undefined: an allowed-hosts line already in the
+ *    file is left as it is), hostsValue: the line's value }. A `publicHost` that hostNameProblem refuses throws. */
+export function applyPassword({ envFile = DEFAULT_ENV_FILE, password, newSecret = false, salt, secret, publicHost } = {}) {
+  if (publicHost !== undefined) checkHost(publicHost);
   const old = existsSync(envFile) ? readFileSync(envFile, 'utf8') : null;
   const existing = old === null ? {} : parseEnv(old);
   const hadSecret = !!existing[SECRET_KEY] && secretProblem(existing[SECRET_KEY]) === null;
@@ -45,6 +56,7 @@ export function applyPassword({ envFile = DEFAULT_ENV_FILE, password, newSecret 
     [COOKIE_KEY]: '1',
     [PART_KEY]: String(PART_BYTES_HOSTED),
   };
+  if (publicHost !== undefined) updates[HOSTS_KEY] = allowedHostsValue(publicHost);
   const base = old === null || old.trim() === '' ? HEADER : old;
   const { text, changes } = updateEnvText(base, updates);
   writeFileAtomic(envFile, text);
@@ -54,7 +66,29 @@ export function applyPassword({ envFile = DEFAULT_ENV_FILE, password, newSecret 
     secret: keepSecret ? 'kept' : hadSecret ? 'replaced' : 'created',
     cookie: changes[COOKIE_KEY],
     part: changes[PART_KEY],
+    hosts: changes[HOSTS_KEY],
+    hostsValue: updates[HOSTS_KEY],
   };
+}
+
+function checkHost(name) {
+  const problem = hostNameProblem(name);
+  if (problem) throw new Error(`--public-host ${JSON.stringify(String(name))}: ${problem}`);
+}
+
+/** Only the allowed-hosts line: `127.0.0.1,localhost,<name>` replaces what the file has for it (anything else, the password
+ *  hash and the session secret included, stays byte for byte). The file must exist and hold a password hash (else this is not
+ *  the file the hosted server reads, and nothing is written). Returns { file, hosts: 'added'|'changed'|'unchanged', hostsValue }.
+ *  Throws (nothing written) for a name hostNameProblem refuses. */
+export function applyPublicHost({ envFile = DEFAULT_ENV_FILE, host } = {}) {
+  checkHost(host);
+  if (!existsSync(envFile)) throw new Error(`${envFile} does not exist: set the password first (run this again without --host-only)`);
+  const old = readFileSync(envFile, 'utf8');
+  if (!parseEnv(old)[HASH_KEY]) throw new Error(`${HASH_KEY} is missing in ${envFile}: set the password first (run this again without --host-only)`);
+  const value = allowedHostsValue(host);
+  const { text, changes } = updateEnvText(old, { [HOSTS_KEY]: value });
+  if (changes[HOSTS_KEY] !== 'unchanged') writeFileAtomic(envFile, text);
+  return { file: envFile, hosts: changes[HOSTS_KEY], hostsValue: value };
 }
 
 /** Reads one line from a terminal without echo (raw mode). Backspace works; Ctrl+C cancels. */
@@ -106,7 +140,8 @@ function takeValue(args, flag) {
 
 export async function main(args = process.argv.slice(2)) {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('node tools/hosting/set-password.mjs [--new-secret] [--settings <path>]\n'
+    console.log('node tools/hosting/set-password.mjs [--new-secret] [--public-host <name>] [--settings <path>]\n'
+      + 'node tools/hosting/set-password.mjs --public-host <name> --host-only   (only the allowed-hosts line; no password asked)\n'
       + 'node tools/hosting/set-password.mjs --check-format <hash>');
     return 0;
   }
@@ -117,6 +152,30 @@ export async function main(args = process.argv.slice(2)) {
     return 0;
   }
   const envFile = takeValue(args, '--settings') ?? DEFAULT_ENV_FILE;
+  const publicHost = takeValue(args, '--public-host');
+  const hostOnly = args.includes('--host-only');
+  if (hostOnly && publicHost === undefined) {
+    console.error('set-password: --host-only goes with --public-host <name>, for example --public-host mypc.tail1234.ts.net --host-only');
+    return 2;
+  }
+  if (hostOnly && (args.includes('--new-secret') || args.includes('--password-from-stdin'))) {
+    console.error('set-password: --host-only changes only the allowed-hosts line: it cannot be combined with --new-secret or --password-from-stdin');
+    return 2;
+  }
+  // the name is checked before anything is asked, so a mistyped name costs no typed password
+  if (publicHost !== undefined) {
+    const hostProblem = hostNameProblem(publicHost);
+    if (hostProblem) { console.error(`set-password: --public-host: ${hostProblem}; nothing was changed`); return 1; }
+  }
+  if (hostOnly) {
+    let h;
+    try { h = applyPublicHost({ envFile, host: publicHost }); } catch (err) { console.error(`set-password: ${err.message}; nothing was changed`); return 1; }
+    console.log(`set-password: wrote ${h.file}`);
+    console.log(`  allowed hosts    ${HOSTS_KEY}=${h.hostsValue} (${h.hosts})`);
+    console.log('  password hash, session secret and every other line: not touched');
+    console.log('A running hosted server keeps the old settings until it is stopped and started again (node tools/hosting/run-hosted.mjs).');
+    return 0;
+  }
   const fromPipe = args.includes('--password-from-stdin');
   let password;
   let again;
@@ -139,12 +198,13 @@ export async function main(args = process.argv.slice(2)) {
   }
   const problem = passwordProblem(password, again);
   if (problem) { console.error(`set-password: ${problem}; nothing was changed`); return 1; }
-  const r = applyPassword({ envFile, password, newSecret: args.includes('--new-secret') });
+  const r = applyPassword({ envFile, password, newSecret: args.includes('--new-secret'), publicHost });
   console.log(`set-password: wrote ${r.file}`);
   console.log(`  password hash    ${r.hash === 'added' ? 'added' : 'replaced'}`);
   console.log(`  session secret   ${r.secret}${r.secret === 'replaced' ? ' (every sign-in ends)' : ''}`);
   console.log(`  cookie secure    ${COOKIE_KEY}=1 (${r.cookie})`);
   console.log(`  upload part size ${PART_KEY}=${PART_BYTES_HOSTED} (${r.part})`);
+  if (r.hosts) console.log(`  allowed hosts    ${HOSTS_KEY}=${r.hostsValue} (${r.hosts})`);
   console.log('A running hosted server keeps the old password until it is stopped and started again (node tools/hosting/run-hosted.mjs).');
   return 0;
 }

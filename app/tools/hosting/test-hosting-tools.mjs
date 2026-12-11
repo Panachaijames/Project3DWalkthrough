@@ -14,9 +14,11 @@ import {
   backupName, listBackups, pruneBackups, runBackup, stampFor, tarProgram,
 } from './backup.mjs';
 import {
-  COOKIE_KEY, HASH_KEY, PART_KEY, SECRET_KEY, hashFormatProblem, makeHash, makeSecret, parseEnv, secretProblem, updateEnvText,
+  COOKIE_KEY, HASH_KEY, HOSTS_KEY, PART_KEY, SECRET_KEY, allowedHostsValue, hashFormatProblem, hostNameProblem, makeHash, makeSecret,
+  parseEnv, publicHostsIn, secretProblem, updateEnvText,
 } from './lib.mjs';
-import { applyPassword, passwordProblem, readHidden } from './set-password.mjs';
+import { STARTUP_REMINDER, hostWarning } from './run-hosted.mjs';
+import { applyPassword, applyPublicHost, passwordProblem, readHidden } from './set-password.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SET_PASSWORD = path.join(HERE, 'set-password.mjs');
@@ -325,6 +327,230 @@ describe('run-hosted refusals (always with --dry-run, never a real start)', () =
     assert.match(r.stdout, /dry run, all checks passed/);
     assert.match(r.stdout, /run-api\.mjs --port \d+ --data /);
     assert.ok(!r.stdout.includes(GOOD_SECRET) && !r.stdout.includes(GOOD_HASH));
+  });
+});
+
+describe('the public host name (Tailscale Funnel, 11 Dec)', () => {
+  const NAME = 'mypc.tail1234.ts.net';
+  const HOSTS_LINE = `${HOSTS_KEY}=127.0.0.1,localhost,${NAME}`;
+  /** a settings file the way set-password makes it, plus a comment and another key of the owner's */
+  const madeFile = () => {
+    const file = path.join(fresh('ph'), 'hosting.env');
+    applyPassword({ envFile: file, password: 'first password 123' });
+    writeFileSync(file, `${readFileSync(file, 'utf8')}# my own note\nWALKTHROUGH_CACHE_DIR=D:/cache\n`);
+    return file;
+  };
+
+  test('the name check accepts plain host names', () => {
+    for (const ok of [NAME, 'office-pc.tail-1234.ts.net', 'a.b', 'walkthrough-api.example.com', '  mypc.tail1234.ts.net  ', 'My-PC.Tail1234.TS.net']) {
+      assert.equal(hostNameProblem(ok), null, ok);
+    }
+  });
+  test('the name check refuses a scheme, a slash, a port, spaces and the rest, each with a reason', () => {
+    const bad = {
+      empty: '',
+      blanks: '   ',
+      scheme: `https://${NAME}`,
+      'scheme http': `http://${NAME}`,
+      'trailing slash': `${NAME}/`,
+      path: `${NAME}/api/health`,
+      'backslash': `${NAME}\\`,
+      query: `${NAME}?x=1`,
+      port: `${NAME}:443`,
+      'port 8710': `${NAME}:8710`,
+      wildcard: '*.ts.net',
+      'two names': `${NAME},other.ts.net`,
+      'a space inside': 'my pc.tail1234.ts.net',
+      underscore: 'my_pc.tail1234.ts.net',
+      'at sign': `me@${NAME}`,
+      'non-ASCII': 'm\u00fcpc.tail1234.ts.net',
+      'no dot': 'mypc',
+      localhost: 'localhost',
+      'trailing dot': `${NAME}.`,
+      'leading dot': `.${NAME}`,
+      'two dots in a row': 'mypc..ts.net',
+      'part starting with a hyphen': 'mypc.-tail.ts.net',
+      'part ending with a hyphen': 'mypc.tail-.ts.net',
+      'part over 63 characters': `${'a'.repeat(64)}.ts.net`,
+      'name over 253 characters': `${'a'.repeat(60)}.${'b'.repeat(60)}.${'c'.repeat(60)}.${'d'.repeat(60)}.${'e'.repeat(20)}.net`,
+    };
+    for (const [what, value] of Object.entries(bad)) {
+      const problem = hostNameProblem(value);
+      assert.equal(typeof problem, 'string', what);
+      assert.ok(problem.length > 5, what);
+    }
+    assert.notEqual(hostNameProblem(undefined), null);
+    assert.notEqual(hostNameProblem(8710), null);
+    assert.match(hostNameProblem(`https://${NAME}`), /scheme/);
+    assert.match(hostNameProblem(`${NAME}/`), /slash/);
+    assert.match(hostNameProblem(`${NAME}:443`), /port/);
+  });
+  test('the written value is 127.0.0.1,localhost,<name> in lower case; a local name is not added twice', () => {
+    assert.equal(allowedHostsValue(NAME), `127.0.0.1,localhost,${NAME}`);
+    assert.equal(allowedHostsValue(' My-PC.Tail1234.TS.net '), '127.0.0.1,localhost,my-pc.tail1234.ts.net');
+    assert.equal(allowedHostsValue('127.0.0.1'), '127.0.0.1,localhost');
+    assert.deepEqual(publicHostsIn('127.0.0.1, LOCALHOST,'), []);
+    assert.deepEqual(publicHostsIn(`127.0.0.1,localhost,${NAME.toUpperCase()}`), [NAME]);
+    assert.deepEqual(publicHostsIn(undefined), []);
+  });
+
+  test('with the password: the line is written; without --public-host an existing line is left alone', () => {
+    const file = path.join(fresh('ph'), 'hosting.env');
+    const r = applyPassword({ envFile: file, password: 'first password 123', publicHost: NAME });
+    assert.equal(r.hosts, 'added');
+    assert.equal(r.hostsValue, `127.0.0.1,localhost,${NAME}`);
+    assert.ok(readFileSync(file, 'utf8').split('\n').includes(HOSTS_LINE));
+    const again = applyPassword({ envFile: file, password: 'second password 456' });
+    assert.equal(again.hosts, undefined);
+    assert.equal(parseEnv(readFileSync(file, 'utf8'))[HOSTS_KEY], `127.0.0.1,localhost,${NAME}`);
+    const other = applyPassword({ envFile: file, password: 'second password 456', publicHost: 'other-pc.tail1234.ts.net' });
+    assert.equal(other.hosts, 'changed');
+    assert.equal(parseEnv(readFileSync(file, 'utf8'))[HOSTS_KEY], '127.0.0.1,localhost,other-pc.tail1234.ts.net');
+  });
+  test('without --public-host a first write has no allowed-hosts line at all (the server default stays)', () => {
+    const file = path.join(fresh('ph'), 'hosting.env');
+    applyPassword({ envFile: file, password: 'first password 123' });
+    assert.ok(!(HOSTS_KEY in parseEnv(readFileSync(file, 'utf8'))));
+  });
+  test('a bad name with the password throws and writes nothing', () => {
+    const file = path.join(fresh('ph'), 'hosting.env');
+    assert.throws(() => applyPassword({ envFile: file, password: 'first password 123', publicHost: `https://${NAME}` }), /--public-host/);
+    assert.ok(!existsSync(file));
+  });
+
+  test('--host-only: only the allowed-hosts line is added; password hash, secret, comment and other keys stay byte for byte', () => {
+    const file = madeFile();
+    const before1 = readFileSync(file, 'utf8');
+    const r = applyPublicHost({ envFile: file, host: NAME });
+    assert.equal(r.hosts, 'added');
+    assert.equal(readFileSync(file, 'utf8'), `${before1}${HOSTS_LINE}\n`);
+    const env = parseEnv(readFileSync(file, 'utf8'));
+    const old = parseEnv(before1);
+    assert.equal(env[HASH_KEY], old[HASH_KEY]);
+    assert.equal(env[SECRET_KEY], old[SECRET_KEY]);
+  });
+  test('--host-only again: a new name replaces the old one (changed), the same name changes nothing (unchanged)', () => {
+    const file = madeFile();
+    applyPublicHost({ envFile: file, host: NAME });
+    const same = applyPublicHost({ envFile: file, host: NAME.toUpperCase() });
+    assert.equal(same.hosts, 'unchanged');
+    const text1 = readFileSync(file, 'utf8');
+    const next = applyPublicHost({ envFile: file, host: 'new-pc.tail1234.ts.net' });
+    assert.equal(next.hosts, 'changed');
+    const text2 = readFileSync(file, 'utf8');
+    assert.equal(text2, text1.replace(HOSTS_LINE, `${HOSTS_KEY}=127.0.0.1,localhost,new-pc.tail1234.ts.net`));
+    assert.equal(text2.split('\n').filter(l => l.startsWith(`${HOSTS_KEY}=`)).length, 1);
+  });
+  test('--host-only refuses a missing file, a file without a password hash and a bad name, and writes nothing', () => {
+    const dir = fresh('ph');
+    const missing = path.join(dir, 'hosting.env');
+    assert.throws(() => applyPublicHost({ envFile: missing, host: NAME }), /does not exist/);
+    assert.ok(!existsSync(missing));
+    const noHash = path.join(dir, 'no-hash.env');
+    writeFileSync(noHash, `${SECRET_KEY}=${GOOD_SECRET}\n`);
+    assert.throws(() => applyPublicHost({ envFile: noHash, host: NAME }), new RegExp(`${HASH_KEY} is missing`));
+    assert.equal(readFileSync(noHash, 'utf8'), `${SECRET_KEY}=${GOOD_SECRET}\n`);
+    const file = madeFile();
+    const before1 = readFileSync(file, 'utf8');
+    assert.throws(() => applyPublicHost({ envFile: file, host: `${NAME}:443` }), /port/);
+    assert.equal(readFileSync(file, 'utf8'), before1);
+  });
+
+  test('as a program: --public-host <name> --host-only prints the line, asks for no password, shows no secret', () => {
+    const file = madeFile();
+    const before1 = readFileSync(file, 'utf8');
+    const env = parseEnv(before1);
+    const r = node(SET_PASSWORD, ['--public-host', NAME, '--host-only', '--settings', file]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(r.stdout.includes(`${HOSTS_LINE} (added)`), r.stdout);
+    for (const secret of [env[HASH_KEY], env[SECRET_KEY]]) assert.ok(!r.stdout.includes(secret) && !r.stderr.includes(secret));
+    assert.equal(readFileSync(file, 'utf8'), `${before1}${HOSTS_LINE}\n`);
+    const second = node(SET_PASSWORD, ['--host-only', '--public-host', NAME, '--settings', file]);
+    assert.equal(second.status, 0, second.stderr);
+    assert.ok(second.stdout.includes(`${HOSTS_LINE} (unchanged)`), second.stdout);
+  });
+  test('as a program: a bad name is refused before any password is read, exit 1, nothing written', () => {
+    const dir = fresh('ph');
+    const file = path.join(dir, 'hosting.env');
+    for (const bad of [`https://${NAME}`, `${NAME}/`, `${NAME}:443`, 'no-dot']) {
+      const r = node(SET_PASSWORD, ['--public-host', bad, '--password-from-stdin', '--settings', file], 'long enough one\nlong enough one\n');
+      assert.equal(r.status, 1, bad);
+      assert.match(r.stderr, /--public-host/);
+      assert.match(r.stderr, /nothing was changed/);
+      const host = node(SET_PASSWORD, ['--public-host', bad, '--host-only', '--settings', madeFile()]);
+      assert.equal(host.status, 1, bad);
+    }
+    assert.deepEqual(readdirSync(dir), []);
+  });
+  test('as a program: --host-only on its own, without a value, or with --new-secret is a usage error; with no file it refuses', () => {
+    const file = madeFile();
+    const before1 = readFileSync(file, 'utf8');
+    assert.equal(node(SET_PASSWORD, ['--host-only', '--settings', file]).status, 2);
+    assert.equal(node(SET_PASSWORD, ['--public-host', '--host-only', '--settings', file]).status, 2);
+    assert.equal(node(SET_PASSWORD, ['--public-host', NAME, '--host-only', '--new-secret', '--settings', file]).status, 2);
+    const none = node(SET_PASSWORD, ['--public-host', NAME, '--host-only', '--settings', path.join(fresh('ph'), 'hosting.env')]);
+    assert.equal(none.status, 1);
+    assert.match(none.stderr, /does not exist/);
+    assert.equal(readFileSync(file, 'utf8'), before1);
+  });
+  test('as a program: --public-host with the password writes both', () => {
+    const file = path.join(fresh('ph'), 'hosting.env');
+    const r = node(SET_PASSWORD, ['--public-host', NAME, '--password-from-stdin', '--settings', file], 'long enough one\nlong enough one\n');
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(r.stdout.includes(`${HOSTS_LINE} (added)`), r.stdout);
+    const env = parseEnv(readFileSync(file, 'utf8'));
+    assert.equal(hashFormatProblem(env[HASH_KEY]), null);
+    assert.equal(env[HOSTS_KEY], `127.0.0.1,localhost,${NAME}`);
+  });
+});
+
+describe('run-hosted: the Funnel reminder and the host warning (dry runs only)', () => {
+  const NAME = 'mypc.tail1234.ts.net';
+  const dry = async hostsLine => {
+    const dir = fresh('rw');
+    const file = path.join(dir, 'hosting.env');
+    mkdirSync(path.join(dir, 'store'));
+    writeFileSync(file, goodEnvText() + hostsLine);
+    return nodeAsync(RUN_HOSTED, ['--dry-run', '--settings', file, '--data', path.join(dir, 'store'), '--port', String(await freePort())]);
+  };
+
+  test('the reminder names the Tailscale Funnel and its status command, and the real health answer', () => {
+    const text = STARTUP_REMINDER.join('\n');
+    assert.ok(text.includes('Tailscale Funnel'));
+    assert.ok(text.includes('tailscale funnel status'));
+    assert.ok(text.includes('/api/health'));
+    assert.ok(text.includes('{"status":"ok"'));
+    assert.ok(!/cloudflare/i.test(text));
+    assert.ok(!text.includes('{"ok":true}'));
+  });
+  test('the warning appears when the list names only 127.0.0.1 / localhost (or nothing), in any case or spacing', () => {
+    for (const [file, shell] of [[{}, {}], [{ [HOSTS_KEY]: '127.0.0.1,localhost' }, {}], [{ [HOSTS_KEY]: ' 127.0.0.1 , LocalHost ' }, {}],
+      [{ [HOSTS_KEY]: '' }, { [HOSTS_KEY]: NAME }], [null, {}]]) {
+      const w = hostWarning(file, shell);
+      assert.equal(typeof w, 'string', JSON.stringify([file, shell]));
+      assert.ok(w.includes('--public-host'));
+      assert.ok(w.includes('400 Invalid host header'));
+      assert.ok(w.includes(HOSTS_KEY));
+    }
+  });
+  test('no warning once a public name is listed, from the file or (when the file has no such line) the shell', () => {
+    assert.equal(hostWarning({ [HOSTS_KEY]: `127.0.0.1,localhost,${NAME}` }, {}), null);
+    assert.equal(hostWarning({ [HOSTS_KEY]: NAME }, {}), null);
+    assert.equal(hostWarning({}, { [HOSTS_KEY]: `localhost,${NAME}` }), null);
+  });
+  test('a dry run with only the local names still passes (a warning, not a refusal) and says how to fix it', async () => {
+    const r = await dry(`${HOSTS_KEY}=127.0.0.1,localhost\n`);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /dry run, all checks passed/);
+    assert.match(r.stderr, /WARNING/);
+    assert.match(r.stderr, /set-password\.mjs --public-host <pc>\.<tailnet>\.ts\.net --host-only/);
+    assert.match(r.stderr, /400 Invalid host header/);
+    assert.ok(!r.stderr.includes(GOOD_SECRET) && !r.stderr.includes(GOOD_HASH));
+  });
+  test('a dry run with a public name listed prints no warning', async () => {
+    const r = await dry(`${HOSTS_KEY}=127.0.0.1,localhost,${NAME}\n`);
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(!/WARNING/.test(r.stderr), r.stderr);
   });
 });
 

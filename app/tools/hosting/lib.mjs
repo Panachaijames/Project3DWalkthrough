@@ -15,6 +15,9 @@ export const HASH_KEY = 'WALKTHROUGH_STAFF_PASSWORD_HASH';
 export const SECRET_KEY = 'WALKTHROUGH_SESSION_SECRET';
 export const COOKIE_KEY = 'WALKTHROUGH_COOKIE_SECURE';
 export const PART_KEY = 'WALKTHROUGH_UPLOAD_PART_BYTES';
+/** The Host names the API answers (services/api settings.py; default `127.0.0.1, localhost`). */
+export const HOSTS_KEY = 'WALKTHROUGH_ALLOWED_HOSTS';
+export const LOCAL_HOSTS = ['127.0.0.1', 'localhost'];
 
 export const HASH_SCHEME = 'pbkdf2_sha256';
 export const ITERATIONS = 600000;
@@ -58,6 +61,45 @@ export function secretProblem(value) {
 
 export function makeSecret() {
   return randomBytes(SECRET_BYTES).toString('base64url');
+}
+
+/** null when `value` looks like a plain host name (letters, digits, dots, hyphens; at least one dot; no scheme, path, port,
+ *  wildcard or spaces), else the reason. Surrounding white space is ignored. Tailscale Funnel's name looks like
+ *  `<pc>.<tailnet>.ts.net`. */
+export function hostNameProblem(value) {
+  if (typeof value !== 'string' || value.trim() === '') return 'the host name is empty';
+  const name = value.trim();
+  if (name.includes('://')) return 'give the name only, without https:// or any other scheme in front';
+  if (/[/\\?#]/.test(name)) return 'give the name only, with no slash or path after it';
+  if (name.includes(':')) return 'give the name only, with no port after it (the server answers on any port)';
+  if (name.includes('*')) return 'no wildcard: give the one full name';
+  if (/[\s,]/.test(name)) return 'one name only, with no spaces or commas';
+  if (!/^[A-Za-z0-9.-]+$/.test(name)) return 'only letters, digits, dots and hyphens are allowed';
+  if (name.length > 253) return 'the name is longer than 253 characters';
+  const labels = name.split('.');
+  if (labels.length < 2) return 'a full name with at least one dot is expected, like mypc.tail1234.ts.net';
+  for (const label of labels) {
+    if (label === '') return 'no empty part (two dots in a row, or a dot at the start or the end)';
+    if (label.length > 63) return 'a part between two dots is longer than 63 characters';
+    if (label.startsWith('-') || label.endsWith('-')) return 'a part between two dots must not start or end with a hyphen';
+  }
+  return null;
+}
+
+/** Host names are not case sensitive; the server compares them as written, and the browser sends them in lower case. */
+export function normalizeHost(value) {
+  return String(value).trim().toLowerCase();
+}
+
+/** `127.0.0.1,localhost,<name>`: the value of WALKTHROUGH_ALLOWED_HOSTS for a public name (the name checked by the caller). */
+export function allowedHostsValue(name) {
+  const host = normalizeHost(name);
+  return [...LOCAL_HOSTS, ...(LOCAL_HOSTS.includes(host) ? [] : [host])].join(',');
+}
+
+/** The names in a WALKTHROUGH_ALLOWED_HOSTS value (comma separated) other than 127.0.0.1 and localhost, in lower case. */
+export function publicHostsIn(value) {
+  return String(value ?? '').split(',').map(s => s.trim().toLowerCase()).filter(s => s && !LOCAL_HOSTS.includes(s));
 }
 
 /** KEY=VALUE lines: blank lines and # comments skipped, a BOM and CR ignored, the value is everything after the first =. */
