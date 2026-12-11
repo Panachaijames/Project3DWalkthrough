@@ -23,6 +23,7 @@ import { ImportRefused, readModel, type ModelFormat, type SourceImage, type Sour
 
 export { ImportRefused };
 export type { ModelFormat, SourceImage, SourceMaterial, SourcePart };
+export { createModelPreview, type ModelPreview, type ModelPreviewOptions, type PreviewInfo, type PreviewRenderer } from './preview';
 
 /** The most a model file may weigh (FV-2.1 item 1; the API's blob limit). */
 export const IMPORT_MAX_BYTES = 64 * 1024 * 1024;
