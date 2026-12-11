@@ -13,8 +13,8 @@ R3  A chosen key the library lacks counts as 'box' where it is the answer (the n
 R4  Only live pieces are given (the caller leaves removed ones out and applies the record's changes first).
 R5  The frame I = T(at) . R(turn) . diag(mx, my) in the DRAWING frame (the model frame plus `offset`). With a placement p:
     at0 = p's point for a model whose origin is 'insertion', the box's drawn centre for 'centre'; turn0 = p.turn (+ 180 for
-    the variant 'turned180'); mx = -1 for flip 'x' or 'mirrorX', my = -1 for flip 'y' or 'mirrorY' (two cancel); my once
-    more for a staff flip. No placement: at0 = the drawn centre, turn0 = the drawn turn, `by` 'box' (else 'insert').
+    the variant 'turned180'); mx = -1 for flip 'x' or 'mirrorX', my = -1 for flip 'y' or 'mirrorY' (two cancel); mx once
+    more for a staff flip (left-right: the front stays the front; FV1, 11 Dec 2026). No placement: at0 = the drawn centre, turn0 = the drawn turn, `by` 'box' (else 'insert').
     An INSERT point more than 0.5 m from the box's drawn footprint (the block's base point lies away from its drawing) is
     not used: at0 = the drawn centre, whatever the origin; turn and mirrors still come from the INSERT.
 R6  A moved or turned box carries its model: delta = Tn - Td, at = N + R(delta) . (at0 - D), turn = turn0 + delta in
@@ -145,8 +145,8 @@ def frame(drawn: Any, now: Any, offset: tuple[float, float] | list[float], place
     else:
         ax, ay = dx, dy
         turn0 = float(_get(drawn, 'rot'))
-    if flipped:
-        my = -my
+    if flipped:                                                     # the staff flip: left-right, the front kept (FV1)
+        mx = -mx
     delta = float(_get(now, 'rot')) - float(_get(drawn, 'rot'))             # R6
     nx, ny = float(_get(now, 'x')) + ox, float(_get(now, 'y')) + oy
     c, s = math.cos(math.radians(delta)), math.sin(math.radians(delta))

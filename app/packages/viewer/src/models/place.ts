@@ -5,9 +5,10 @@
 //   R5  the model's frame I = T(at) . R(turn) . diag(mx, my) (the model's own axes mapped by diag first). With a placement
 //       p (the INSERT, from the API's getPlacements): at0 = p's point when the library model's origin is 'insertion', the
 //       box's DRAWN centre when 'centre'; turn0 = p.turn, + 180 for the variant 'turned180'; mx = -1 for a flip 'x' or the
-//       variant 'mirrorX', my = -1 for a flip 'y' or the variant 'mirrorY' (two reflections on one axis cancel); my is
-//       negated once more when staff flipped the piece. No placement (a seeded version, a loose-line piece, an added box):
-//       at0 = the drawn centre, turn0 = the drawn turn, mx = my = 1 (my -1 when flipped); `by` 'box', else 'insert'.
+//       variant 'mirrorX', my = -1 for a flip 'y' or the variant 'mirrorY' (two reflections on one axis cancel); mx is
+//       negated once more when staff flipped the piece (left-right: the front, CAD -Y, stays the front; FV1 11 Dec: it was
+//       my, which turned a chair round too). No placement (a seeded version, a loose-line piece, an added box): at0 = the
+//       drawn centre, turn0 = the drawn turn, mx = my = 1 (mx -1 when flipped); `by` 'box', else 'insert'.
 //       An INSERT point more than 0.5 m from the box's drawn footprint (the block's base point lies away from its drawing:
 //       13 of the fixtures' 212 INSERTs, 1.16 - 6.39 m off, the rest within 0.39 m; the import's own 0.5 m) is not used:
 //       at0 = the drawn centre, whatever the origin; turn and mirrors still come from the INSERT.
@@ -71,7 +72,7 @@ export function modelFrame(i: FrameInput): ModelFrame {
     [ax, ay] = [dx, dy];
     turn0 = i.drawn.rot;
   }
-  if (i.flipped) my = -my as 1 | -1;
+  if (i.flipped) mx = -mx as 1 | -1;                             // the staff flip: left-right, the front kept
   const delta = i.now.rot - i.drawn.rot;                              // R6
   const nx = i.now.x + ox, ny = i.now.y + oy;
   const c = Math.cos(delta * D2R), s = Math.sin(delta * D2R);

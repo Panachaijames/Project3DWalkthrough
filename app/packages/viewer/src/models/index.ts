@@ -20,16 +20,20 @@
 //             has one and it has loaded; the every-piece copy until then), checked every 10 frames; Orbit: every-piece.
 //   Budget    shown(): the every-piece copies' triangles (the library's counts) of the boxes that show a model or wait for
 //             one, and the heaviest model by its total (FurnitureApi.budget adds the structure and the plain boxes).
-//   Card      infoOf(id): the Model row's facts. The legend's "Models" tick: setVisible (not saved).
+//   Card      infoOf(id): the Model row's facts; library(): its list; drawnLike(id): "Mirror like this one"'s boxes. After
+//             every refresh the card is asked to look again (select.ts refresh: drawn only when what it says changed).
+//   Tick      the legend's "Models" tick (setVisible, not saved), in the legend's title bar, only while a box resolves to a
+//             library model.
 // Texts from the library (names, families) are untrusted: none goes into the DOM here.
 import { Group, LineBasicMaterial, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import type { InstallModels, LibraryModelView, ModelInfo, ModelsApi, Placement, ViewerContext, ViewerLibrary } from '../contracts';
 import { dress } from '../furniture/boxes';
 import { furnitureHooks } from '../furniture/index';
+import { el } from '../ui/dom';
 import type { FurnitureState, ItemState } from '../furniture/types';
 import { makeCopyCache, readGlb, type ReadCopy } from './load';
 import { modelFrame } from './place';
-import { BOX, resolveModels, type Resolution } from './resolve';
+import { BOX, familyForm, resolveModels, type Resolution } from './resolve';
 
 /** The close-up copy shows within this many metres of the eye (Walk and Ghost). */
 export const NEAR_M = 2;
@@ -129,6 +133,26 @@ export function makeModels(ctx: ViewerContext, st: FurnitureState, read: ReadCop
     }
     if (on) for (const [id, w] of want) if (!hung.has(id)) hang(id, w.item, w.key, w.url);
     place();
+    showTick();
+    st.select?.refresh?.();                                          // the card says what the boxes show now
+  }
+
+  // ---------------------------------------------------------------- the legend's "Models" tick (FV-2.1 item 3)
+  let tickBox: HTMLInputElement | null = null, tickLine: HTMLLabelElement | null = null;
+  function showTick(): void {
+    const any = [...res.models.values()].some(k => k !== BOX && byKey.has(k));
+    if (!any && !tickLine) return;
+    if (!tickLine) {
+      const box = el('input', { wt: 'furniture-models-tick', attrs: { type: 'checkbox', 'aria-label': 'Show the models' } });
+      const line = el('label', { wt: 'furniture-models', title: "The library's models in place of the boxes (not saved)" }, [box, ' Models']);
+      const slot = ctx.panel.slot('furniture');
+      (slot.querySelector('[data-wt=furniture-titlebar]') ?? slot).append(line);
+      ctx.disposer.listen(box, 'change', () => api.setVisible?.(box.checked));
+      ctx.disposer.add(() => line.remove());
+      tickBox = box; tickLine = line;
+    }
+    tickBox!.checked = visible;
+    tickLine.style.display = any ? '' : 'none';
   }
 
   const M = new Matrix4(), inv = new Matrix4(), pos = new Vector3(), quat = new Quaternion(), scl = new Vector3();
@@ -220,6 +244,17 @@ export function makeModels(ctx: ViewerContext, st: FurnitureState, read: ReadCop
       refresh();
     },
     get visible() { return visible; },
+    library: () => [...byKey.values()],
+    drawnLike(id) {
+      const p = st.itemOf.get(id);
+      const form = p && !p.removed ? familyForm(p.e.family) : '';
+      if (!p || !form) return [];
+      // the same way: the same block variant and INSERT mirror (none: drawn like the family's first piece); boxes without
+      // a placement are one way of their own
+      const way = (q: ItemState) => { const pl = placements.get(q.e.id); return pl ? `${pl.variant ?? ''}/${pl.flip ?? ''}` : 'box'; };
+      const mine = way(p);
+      return st.items.filter(q => !q.removed && familyForm(q.e.family) === form && way(q) === mine).map(q => q.e.id);
+    },
     infoOf(id): ModelInfo | null {
       const p = st.itemOf.get(id);
       if (!p || p.removed) return null;

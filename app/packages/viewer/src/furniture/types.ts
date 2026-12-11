@@ -137,6 +137,11 @@ export interface SelectHooks {
   moveMode(on?: boolean): boolean;
   /** Add mode (add.ts) is on: hover shows no "Click to select" for the floor. */
   adding(): boolean;
+  /**
+   * Step FV1: the card again when what it shows changed elsewhere (the model layer: a model loaded or failed, the library
+   * changed, its own resolution after an edit); nothing when the card would read the same.
+   */
+  refresh?(): void;
 }
 
 /** The legend's actions (index.ts): what typing, the ticks and the buttons do. */

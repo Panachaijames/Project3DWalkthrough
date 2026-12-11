@@ -5,14 +5,16 @@
 //                 3ds Max cannot write it) box-family box-size (long x short x h m · floor) box-note box-id box-on (what it
 //                 stands on / moves with) box-cascade (BX: what goes with it) box-support (what a change would do: asked
 //                 first) box-place [Move (M) · Turn -90 · +90 · direction · Back to the drawing] box-dims [long x short mm]
-//                 box-fold (a folded size said so) box-buttons [Delete box (Del)] box-close.
+//                 box-fold (a folded size said so) box-model (step FV1: card-model.ts, only with a library) box-buttons
+//                 [Delete box (Del)] box-close.
 //   Several:      box-many ("7 boxes · Chair / stool 5, Table / desk 2") box-kind-select box-support box-place [Move (M)]
-//                 box-buttons [Delete 7 boxes (Del)] box-close.
+//                 box-model box-buttons [Delete 7 boxes (Del)] box-close.
 //   The kind select lists the version's kinds in legend order, then "Other kinds" (the built-in kinds the version does
 //   not use), then "New kind…" (a small form: name and colour).
 import type { ViewerContext } from '../contracts';
 import { el } from '../ui/dom';
 import { BUILTIN_KINDS } from './builtin';
+import { modelBlock, type ModelTarget } from './card-model';
 import { PALETTE } from './legend';
 import type { DryRun, FurnitureState, ItemState } from './types';
 
@@ -106,6 +108,8 @@ export interface CardState {
   newKind: boolean;
   /** The last typed size was folded: the words, until the next change. */
   fold: string;
+  /** Step FV1: the level the Model row's choice goes to (This box, its family, its kind), until the selection changes. */
+  modelTarget: ModelTarget;
 }
 
 /**
@@ -123,7 +127,6 @@ export function boxAround(st: FurnitureState, p: ItemState): { goes: ItemState[]
 
 /** The one-box card's lines. */
 export function pieceLines(ctx: ViewerContext, st: FurnitureState, p: ItemState, c: CardState): (Node | null)[] {
-  void ctx;                                                          // (the card's place is the root's: nothing of the context is read)
   const e = p.e, h = p.kind.height / 1000, z0 = p.z0mm / 1000;
   const long = Math.max(e.w, e.d), short = Math.min(e.w, e.d);
   const { goes, stays, onText } = boxAround(st, p);
@@ -166,13 +169,14 @@ export function pieceLines(ctx: ViewerContext, st: FurnitureState, p: ItemState,
     ]),
     el('div', { wt: 'box-dims' }, [el('span', { text: 'Long side ' }), longIn, el('span', { text: ' × short side ' }), shortIn, el('span', { text: ' mm' })]),
     c.fold ? el('div', { wt: 'box-fold', text: c.fold }) : null,
+    modelBlock(ctx, st, [p], c.modelTarget),
     el('div', { wt: 'box-buttons' }, [el('button', { wt: 'box-delete', attrs: { type: 'button' }, text: deleteText(1, c.armed) })]),
     closeButton(),
   ];
 }
 
 /** The card of several boxes. */
-export function manyLines(st: FurnitureState, sel: readonly ItemState[], c: CardState): (Node | null)[] {
+export function manyLines(ctx: ViewerContext, st: FurnitureState, sel: readonly ItemState[], c: CardState): (Node | null)[] {
   const count = new Map<string, number>();
   for (const p of sel) count.set(p.kind.key, (count.get(p.kind.key) ?? 0) + 1);
   const parts = [...count].map(([k, n]) => `${label(st, k)} ${n}`).join(', ');
@@ -190,6 +194,7 @@ export function manyLines(st: FurnitureState, sel: readonly ItemState[], c: Card
     el('div', { wt: 'box-place' }, [
       el('button', { wt: 'box-move', attrs: { type: 'button', 'aria-pressed': c.moving ? 'true' : 'false' }, title: 'Then drag one of the boxes on its floor; Esc or M ends it', text: c.moving ? MOVING_TEXT : MOVE_TEXT }),
     ]),
+    modelBlock(ctx, st, sel, c.modelTarget),
     el('div', { wt: 'box-buttons' }, [el('button', { wt: 'box-delete', attrs: { type: 'button' }, text: deleteText(sel.length, c.armed) })]),
     closeButton(),
   ];

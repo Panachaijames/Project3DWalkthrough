@@ -175,7 +175,7 @@ in the browser [inferred: no FBX file exists in PROJECT to test it, checked; FV0
   'turned180'`); `S` = the signs of the INSERT's `sx`, `sy` (a mirrored insert: 8 of the suite layout's 74 pieces, none of the
   test-bank's 173 [checked]);
   `V` = the variant's mirror against the family's first piece (`mirrorX`: x → −x, `mirrorY`: y → −y; the port of
-  `block_variants.py`, `furniture.py:294-390` via M1); `F` = the staff flip (y → −y), all in the block's frame. The
+  `block_variants.py`, `furniture.py:294-390` via M1); `F` = the staff flip (x → −x: left-right, so the front stays the front; FV1 11 Dec 2026, it was y → −y, which turned a chair round as well), all in the block's frame. The
   first piece is taken as drawn like the model; when it is not, "Mirror like this one" flips the others in one click.
 - **Edited boxes carry their model**: `Mrel = Bdrawn⁻¹ · I` once per piece; the model's frame now is `Bnow · Mrel`,
   `B` = T(box centre) · R(box turn). A moved, turned, refloored or followed box takes its model with it.

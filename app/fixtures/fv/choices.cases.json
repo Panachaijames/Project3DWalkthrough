@@ -12,14 +12,14 @@
     "R2 Family form. form(s) removes every run of white space (as Python's str.split() sees it) and lower-cases: services/builder/walkthrough_builder/build/furniture.py family_form, apps/web/src/build/settingsEdit.ts familyForm. It is applied to P.family, to the keys of choices.families (which are forms already) and to every entry of a library model's `families`. A piece whose family is empty (an added box that was not copied in 3ds Max) has no family level: only (1), (4) and (5) apply to it.",
     "R3 A key the library lacks. A model key (not \"box\") that no entry of the library has counts as \"box\" where it is the answer (it stops the search: the next level is NOT tried), and is listed in `gone`: every distinct such key found in choices.pieces, choices.families and choices.kinds of a live piece's record entry, sorted. (Q5, settled by FV1 on 11 Dec 2026: only a key that is the answer for a live piece is listed; a key on a removed piece, on an id that is no piece, on a kind no live piece has, or below a higher level's answer is not.)",
     "R4 Live pieces. A removed piece (in `removed`) has no model and is not in `expect.models`; a choice naming an id that is no piece of the model is ignored. `now` changes the live piece before anything else: x, y, rot move or turn the box, kind re-kinds it (R1 (4) reads it).",
-    "R5 The frame of a piece whose model is not \"box\" (all in plan metres in the DRAWING frame: the model frame plus `offset`; degrees counter-clockwise; matrix I = T(at) . R(turn) . diag(mx, my), the model's own axes mapped by diag first). With a placement p (the INSERT): at0 = p (x, y) when the library model's origin is \"insertion\", the box's DRAWN centre when it is \"centre\"; turn0 = p.turn, plus 180 for p.variant \"turned180\"; mx = -1 for p.flip \"x\" or p.variant \"mirrorX\", my = -1 for p.flip \"y\" or p.variant \"mirrorY\" (a reflection on the same axis twice cancels: the product of the reflections); then my is multiplied by -1 once more when choices.flips[P.id] is true (the staff flip F: y -> -y in the block's frame). With no placement: at0 = the box's drawn centre, turn0 = its drawn turn, mx = 1, my = 1 (-1 when flipped), and `by` is \"box\" (the card says \"placed by its box\"); otherwise `by` is \"insert\". An INSERT point more than 0.5 m from the box's drawn footprint (the distance outside its w x d rectangle, box-local; the block's base point lies away from its drawing: 13 of the FV fixtures' 212 INSERTs, 1.16 - 6.39 m off, none between 0.39 and 1.16 m; the import's own 0.5 m) is not used: at0 = the box's drawn centre, whatever the origin; turn0, mx and my still come from p and `by` stays \"insert\" (FV1, 11 Dec 2026).",
+    "R5 The frame of a piece whose model is not \"box\" (all in plan metres in the DRAWING frame: the model frame plus `offset`; degrees counter-clockwise; matrix I = T(at) . R(turn) . diag(mx, my), the model's own axes mapped by diag first). With a placement p (the INSERT): at0 = p (x, y) when the library model's origin is \"insertion\", the box's DRAWN centre when it is \"centre\"; turn0 = p.turn, plus 180 for p.variant \"turned180\"; mx = -1 for p.flip \"x\" or p.variant \"mirrorX\", my = -1 for p.flip \"y\" or p.variant \"mirrorY\" (a reflection on the same axis twice cancels: the product of the reflections); then mx is multiplied by -1 once more when choices.flips[P.id] is true (the staff flip F: x -> -x in the block's frame, a left-right mirror that keeps the model's front, CAD -Y; FV1, 11 Dec 2026: it was y -> -y, which also turned the model to face backwards). With no placement: at0 = the box's drawn centre, turn0 = its drawn turn, mx = 1 (-1 when flipped), my = 1, and `by` is \"box\" (the card says \"placed by its box\"); otherwise `by` is \"insert\". An INSERT point more than 0.5 m from the box's drawn footprint (the distance outside its w x d rectangle, box-local; the block's base point lies away from its drawing: 13 of the FV fixtures' 212 INSERTs, 1.16 - 6.39 m off, none between 0.39 and 1.16 m; the import's own 0.5 m) is not used: at0 = the box's drawn centre, whatever the origin; turn0, mx and my still come from p and `by` stays \"insert\" (FV1, 11 Dec 2026).",
     "R6 A moved or turned box carries its model (Mrel = Bdrawn^-1 . I, the model's frame now is Bnow . Mrel, B = T(centre) . R(turn)): with D the box's drawn centre and Td its drawn turn, N the centre now and Tn the turn now (all in the drawing frame), delta = Tn - Td: at = N + R(delta) . (at0 - D), turn = turn0 + delta; mx, my are unchanged. The turn is then taken into [0, 360) (a negative turn gains 360; 360 is 0)."
   ],
   "open": [
     "Q1 Two library models whose `families` hold the same form (the PUT refuses it with a 409; a damaged library file could hold it): which one a piece takes. Settled by FV1 (11 Dec 2026): the first in library order (the order of the API's library list; here the order of the case's `library`). Cases: two-library-models-one-family-first-in-library-order, two-library-models-one-family-other-order.",
     "Q2 An INSERT scaled negative on both axes (sx < 0 and sy < 0): `Placement.flip` allows only \"x\" or \"y\", so it is either a turn by 180 folded into `turn` or a missing \"xy\". No case (no drawing of ours has one: the suite's eight mirrored inserts are all sx 10, sy -10).",
     "Q3 A reflection by the INSERT (`flip`) and by the variant (`variant`) on the same axis: R5 multiplies them (they cancel). Whether the family's FIRST piece, which FV-2.4 takes \"as drawn like the model\", should have its own flip factored out of the others' variant is not settled. Only the staff flip against a variant is pinned (frame-staff-flip).",
-    "Q4 \"Mirror like this one\" (FV-2.1 item 5, \"flips every box of the family drawn the same way (same drawnVariant)\"): the members when the card's piece has no drawnVariant (no INSERT, loose lines: null); whether removed pieces and pieces of other floors are members; whether each member is toggled, set to true, or set to the state of the card's piece. No case until FV1 settles it; then it grows this file with an `action`.",
+    "Q4 \"Mirror like this one\" (FV-2.1 item 5). Settled by FV1 (11 Dec 2026), in the viewer only (the API never computes it, so no case here; packages/viewer/test/unit/models/card.test.ts pins it): the members are the LIVE boxes of every floor whose family has the card's piece's form and which are drawn the same way: the same placement `variant` and INSERT `flip` (absent counts as one value); the boxes without a placement (no INSERT, loose lines, added boxes) are one way of their own. Each member whose flip differs is SET to the card's piece's flip (not toggled): one undo step.",
     "Q5 A missing key chosen only for a removed piece, for an id that is no piece, or for a kind no live piece has: listed in `gone` or not. Settled by FV1 (11 Dec 2026): not listed; `gone` lists a key only where it is the answer for a live piece (where a box shows instead of the chosen model), also not when a higher level's answer hides it. Case: missing-key-listed-only-where-it-is-the-answer."
   ],
   "models": {
@@ -464,7 +464,7 @@
     },
     {
       "name": "frame-staff-flip",
-      "why": "R5: the staff flip is one more y -> -y against the automatic rule. seat-001 (variant mirrorY, my = -1) flipped again: my = 1. seat-004 (no variant) flipped: my = -1. seat-002 not flipped: my = -1, as without a record.",
+      "why": "R5: the staff flip is one more x -> -x (left-right, keeping the front) against the automatic rule. seat-001 (variant mirrorY, my = -1) flipped: mx = -1, my = -1. seat-004 (no variant) flipped: mx = -1, my = 1. seat-002 not flipped: my = -1, as without a record.",
       "model": "office",
       "library": ["mollie"],
       "choices": { "flips": { "L1-seat-001": true, "L1-seat-004": true } },
@@ -484,15 +484,15 @@
         },
         "gone": [],
         "frames": {
-          "L1-seat-001": { "at": [12.1, -3.8], "turn": 153.398, "mx": 1, "my": 1, "by": "insert" },
+          "L1-seat-001": { "at": [12.1, -3.8], "turn": 153.398, "mx": -1, "my": -1, "by": "insert" },
           "L1-seat-002": { "at": [13.1, -3.9], "turn": 153.398, "mx": 1, "my": -1, "by": "insert" },
-          "L1-seat-004": { "at": [15.2, -4.1], "turn": 299.635, "mx": 1, "my": -1, "by": "insert" }
+          "L1-seat-004": { "at": [15.2, -4.1], "turn": 299.635, "mx": -1, "my": 1, "by": "insert" }
         }
       }
     },
     {
       "name": "frame-no-placement-placed-by-the-box",
-      "why": "R5: no placement (the sofa is a loose-line piece, the other box was added by hand): the model stands on its box. sofa: centre (5, 5) + offset = (15, 0), its turn 90, flipped by staff: my = -1, by \"box\". added-1: (17, 2), turn 0.",
+      "why": "R5: no placement (the sofa is a loose-line piece, the other box was added by hand): the model stands on its box. sofa: centre (5, 5) + offset = (15, 0), its turn 90, flipped by staff: mx = -1, by \"box\". added-1: (17, 2), turn 0.",
       "model": "office",
       "library": ["generic"],
       "choices": { "pieces": { "L1-sofa-001": "mfeedfacecafe", "added-1": "mfeedfacecafe" }, "flips": { "L1-sofa-001": true } },
@@ -511,7 +511,7 @@
           "added-1": "mfeedfacecafe"
         },
         "gone": [],
-        "frames": { "L1-sofa-001": { "at": [15, 0], "turn": 90, "mx": 1, "my": -1, "by": "box" }, "added-1": { "at": [17, 2], "turn": 0, "mx": 1, "my": 1, "by": "box" } }
+        "frames": { "L1-sofa-001": { "at": [15, 0], "turn": 90, "mx": -1, "my": 1, "by": "box" }, "added-1": { "at": [17, 2], "turn": 0, "mx": 1, "my": 1, "by": "box" } }
       }
     },
     {

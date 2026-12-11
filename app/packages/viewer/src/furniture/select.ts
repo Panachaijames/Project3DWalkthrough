@@ -17,7 +17,8 @@
 //              (onBeforeRender). They are the viewer's, not the model's: no photo shows them (below).
 //   Card       [data-wt=box-card] at the top right (the Camera panel's place; never both): one box (card.ts pieceLines:
 //              kind and the kind select, name, family, size, floor, note, id, support, Move / turn / direction / Back
-//              to the drawing, long and short side, Delete box (Del), ×), several boxes (card.ts manyLines), "Deleted: ..."
+//              to the drawing, long and short side, the Model row of step FV1 (card-model.ts: the model, the level its
+//              choice goes to, Mirror, Mirror like this one), Delete box (Del), ×), several boxes (card.ts manyLines), "Deleted: ..."
 //              with Undo after a delete, where a restored box is when it is not showing. A re-kind that changes what stands
 //              on what says so first (box-support with Change it / Cancel); a drag in Move mode says it live.
 //   Keys       Delete (armed only while the last pointerdown was on the canvas or the card), Ctrl+Z (undo), Esc (add
@@ -30,6 +31,7 @@ import { ours, typing } from '../modes/input';
 import { clear, el } from '../ui/dom';
 import { installAdd, type AddApi } from './add';
 import { boxAround, CLICK_SLOP, closeButton, deleteText, manyLines, NEW_KIND, pieceLines, supportText, type CardState } from './card';
+import { chooseArgs, likeThis, mirrorArgs, modelSig, type ModelTarget } from './card-model';
 import { normalisePlace } from './effective';
 import { installFrame } from './frame';
 import type { HoverApi } from './hover';
@@ -174,7 +176,7 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
   let shown: 'piece' | 'many' | 'deleted' | 'back' | null = null, shownEntry: UndoEntry | null = null;
   // Delete is armed only while the last pointerdown was on the canvas or the card (the listener below)
   let armed = false;
-  const cs: CardState = { armed: false, confirm: null, moving: false, live: '', newKind: false, fold: '' };
+  const cs: CardState = { armed: false, confirm: null, moving: false, live: '', newKind: false, fold: '', modelTarget: 'pieces' };
   /** The change waiting for "Change it" (a re-kind that changes what stands on what). */
   let pending: (() => void) | null = null;
   /** The card's Delete button says "(Del)" only while the key would act; the button itself always works. */
@@ -203,13 +205,13 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
     resetCardState();
     card.style.display = 'none';
   }
-  function resetCardState(): void { cs.confirm = null; cs.live = ''; cs.newKind = false; cs.fold = ''; pending = null; }
+  function resetCardState(): void { cs.confirm = null; cs.live = ''; cs.newKind = false; cs.fold = ''; cs.modelTarget = 'pieces'; pending = null; }
   /** The card of the selection now: one box, several, or none. */
   function drawSelection(): void {
     cs.armed = armed;
     cs.moving = moveApi?.on() ?? false;
     if (sel.length === 1) showCard('piece', pieceLines(ctx, st, sel[0]!, cs));
-    else if (sel.length > 1) showCard('many', manyLines(st, sel, cs));
+    else if (sel.length > 1) showCard('many', manyLines(ctx, st, sel, cs));
     else if (shown === 'piece' || shown === 'many') hideCard();
     drawnSig = cardSig();
   }
@@ -226,7 +228,7 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
   };
   const cardSig = () => JSON.stringify([shown, sel.map(p => [p.e, p.kind.key, p.kind.label, p.kind.height, p.removed]),
     st.legendKinds().map(k => [k.key, k.label]), cs.confirm?.text ?? null, cs.live, cs.newKind, cs.fold, moveApi?.on() ?? false,
-    sel.length === 1 ? aroundSig(sel[0]!) : null]);
+    sel.length === 1 ? aroundSig(sel[0]!) : null, modelSig(ctx, st, sel, cs.modelTarget)]);
   function deletedCard(text: string, entry: UndoEntry | null): void {
     resetCardState();
     showCard('deleted', [
@@ -523,6 +525,11 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
     else if (wt === 'box-support-cancel') { pending = null; cs.confirm = null; drawSelection(); }
     else if (wt === 'box-newkind-ok') makeNewKind();
     else if (wt === 'box-newkind-cancel') { cs.newKind = false; drawSelection(); }
+    else if (wt === 'box-mirror') { const m = mirrorArgs(ctx, sel); if (m) act.flipModels(m.ids, m.on); }
+    else if (wt === 'box-mirror-like') {
+      const p = sel[0], i = p ? ctx.models?.infoOf?.(p.e.id) : null;
+      if (sel.length === 1 && p && i) act.flipModels(likeThis(ctx, st, p, i.flipped), i.flipped);
+    }
   });
   ctx.disposer.listen(card, 'change', e => {
     const t = e.target as HTMLElement | null;
@@ -535,6 +542,12 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
       if (v) chooseKind(v);
     } else if (wt === 'box-name') commitName();
     else if (wt === 'box-rot') commitRot();
+    else if (wt === 'box-model-target') { cs.modelTarget = (t as HTMLSelectElement).value as ModelTarget; drawSelection(); }
+    else if (wt === 'box-model-select') {
+      // a pick that writes nothing (Mixed…, refused, unchanged) shows the saved choice again
+      const args = chooseArgs(st, sel, cs.modelTarget, (t as HTMLSelectElement).value);
+      if (!args || !act.chooseModel(args.target, args.value)) drawSelection();
+    }
   });
   // the two sides are one size: kept on Enter, or when the focus leaves both (moving from one to the other keeps nothing yet)
   const isSide = (t: EventTarget | null) => t instanceof Element && /^box-(long|short)$/.test(t.getAttribute('data-wt') ?? '');
@@ -649,6 +662,7 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
     select: (list, frame) => selectIds(list, frame),
     moveMode: on => moveApi.set(on === undefined ? !moveApi.on() : on),
     adding: () => addApi?.on() ?? false,
+    refresh: () => prune(),
   };
   return { selected: () => sel[0]?.e.id ?? null, marker };
 }

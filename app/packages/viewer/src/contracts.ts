@@ -1397,6 +1397,14 @@ export interface ModelsApi {
   readonly visible?: boolean;
   /** What the card's Model row says of a box (null: no such live box). */
   infoOf?(id: string): ModelInfo | null;
+  /** The card's list of models: the library's usable models (each key once, with a copy), in the library's order. */
+  library?(): readonly LibraryModelView[];
+  /**
+   * "Mirror like this one" (FV-2.1 item 5): the live boxes of this box's family (in its form) drawn the same way (the same
+   * block variant in the version's placements; the boxes without a placement count as one way), this one included, in the
+   * furniture list's order; [] for no such live box or a box without a family.
+   */
+  drawnLike?(id: string): string[];
 }
 /**
  * Step FV1: a box's model as the card says it. `key` the resolved model ('box' when none); `name` the library model's name

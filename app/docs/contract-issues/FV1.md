@@ -43,7 +43,7 @@ Decisions (written into the case file's rules and `open` list):
    FV-2.4's text needs the same clause (and M1b's note that `ins` is in sheet metres, brought to the drawing frame by
    the floor's `sheetShift`: checked against `build/__init__.py:165-175` and `build/furniture.py:272-292`).
 
-Q3 (the family's first piece and its own flip) and Q4 ("Mirror like this one") stay open for the card (FV1's UI part).
+Q3 (the family's first piece and its own flip) stays open. Q4 ("Mirror like this one") is settled in section 4 (decision 23).
 
 ## 2. The model layer (11 Dec)
 
@@ -162,3 +162,44 @@ Open, for later parts of FV:
 - **The Library page** (FV4) calls these steps in order, shows the numbers and notes, offers Scale / quarter turns / plain,
   sends `blobsToSend` (PUT) then `libraryEntry` (POST). `browserCodec` is the page's; the tests use a stand-in codec.
 - **An FBX's textures** are not carried (decision 11): the team exports GLB; to revisit if FBX with textures turns up.
+
+## 4. The card's Model row, Mirror, the Models tick (11 Dec)
+
+| File | What |
+|---|---|
+| `packages/viewer/src/furniture/card-model.ts` (new) | the Model row of the card of one box and of several: the line, the level a choice goes to, the model list, the notes, Mirror, Mirror like this one |
+| `packages/viewer/src/furniture/{card,select,types,css}.ts` | the row on both cards; its changes and clicks (`chooseModel`, `flipModels`: one undo step each); `CardState.modelTarget`; the card's signature gains the row's facts; `SelectHooks.refresh` |
+| `packages/viewer/src/models/index.ts` | `library()`, `drawnLike(id)`; after every refresh the card is asked to look again; the legend's Models tick |
+| `packages/viewer/src/models/place.ts`, `services/api/walkthrough_api/fv_models.py`, `fixtures/fv/choices.cases.json` | the staff flip mirrors x, not y (decision 21): R5's text, the two cases with flips (three frames), Q4 settled |
+| `packages/viewer/test/unit/models/card.test.ts` (new) | 17 tests on the model layer with a fake reader |
+
+Contract (additive, optional; both copies): `ModelsApi.library?()`, `ModelsApi.drawnLike?(id)`.
+
+21. **Mirror is left-right** (x -> -x in the block's frame; FV-2.4's F was y -> -y). A y mirror also turns the model round
+    (y -> -y = a 180 deg turn after a left-right mirror), so a chair "mirrored" faced backwards; the staff flip exists to put
+    a model of the other hand right (the family's first piece not drawn like the model), which is x alone. The Max swap
+    follows (it places with `fv_models.frame`). FV-DESIGN.md FV-2.4 says so now.
+22. **The levels**: the card writes at the level its first select names: This box (the selection's pieces), Its family (the
+    box's family, in its form; only when the boxes share one), Its kind (the box's effective kind; only when they share
+    one), with the number of live boxes at that level. The model select shows the choice saved AT that level, so
+    "Automatic" takes that level's choice away and the next level decides; Box is a choice ("box" stops the search); a key
+    the library lacks is listed as "<key> (gone from the library)"; several boxes whose own choices differ show "Mixed…".
+    The level goes back to This box when the selection changes. A pick that writes nothing shows the saved choice again.
+23. **Mirror like this one** (Q4): the live boxes of every floor with the card's box's family form drawn the same way (the
+    same placement `variant` and INSERT `flip`; the boxes without a placement are one way of their own) whose flip differs
+    are set to its flip: one undo step. The button shows only when there is such a box, with their number.
+24. **The notes**: "Placed by its box: the drawing's block turn is not known for this version." (no placement), "Placed by
+    its box (an added box has no block in the drawing).", "The chosen model is gone from the library: the box shows.",
+    "Its model file did not load: the box shows.", "Loading its model…".
+25. **The card follows the layer**: the layer's refresh runs after the card's own edit listener (it is installed later), and
+    file loads come later still, so the layer asks the card to look again after every refresh (`SelectHooks.refresh`,
+    select.ts `prune`); the card is drawn again only when its signature (now with the row's facts) changed, so a field
+    being typed in stays.
+26. **The Models tick** sits in the legend's title bar ("Furniture boxes  [x] show  [x] Models"), only while a box resolves
+    to a library model; off shows the boxes (not saved).
+27. **No library, no choice: no row.** Without the model layer, or with a library holding no model and no choice made,
+    the card is exactly as before step FV.
+
+Open, for later parts of FV: the staff app's "Use Mollie chair for this family in every project? [Yes]" line (FV-2.1 item
+4) is the version page's (it sees the family choice in the record it saves).
+

@@ -50,7 +50,7 @@ describe('modelFrame (R5, R6)', () => {
   it('cancels two reflections on one axis (the INSERT and the variant)', () => {
     const f = modelFrame({ drawn: { x: 0, y: 0, rot: 0, w: 1, d: 1 }, now: { x: 0, y: 0, rot: 0 }, offset: [0, 0],
       placement: { x: 0.2, y: 0.3, turn: 10, flip: 'y', variant: 'mirrorY' }, origin: 'insertion', flipped: true });
-    expect([f.at[0], f.at[1], f.mx, f.my, f.by]).toEqual([0.2, 0.3, 1, -1, 'insert']);
+    expect([f.at[0], f.at[1], f.mx, f.my, f.by]).toEqual([0.2, 0.3, -1, 1, 'insert']);   // the staff flip: left-right
   });
 
   it('uses an INSERT point up to 0.5 m from the drawn box, and the box centre beyond', () => {
