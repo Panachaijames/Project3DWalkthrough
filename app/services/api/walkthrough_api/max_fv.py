@@ -1,28 +1,208 @@
 """The 3ds Max download's additions of step FV (docs/fv/FV-DESIGN.md FV-2.9, FV-3.8, FV-4; the scaffold FV0, 10 Dec 2026).
-Pure: bytes in, bytes out. TRACER: thin but working. `rewrite` is the identity; step FV6 writes the additions into it:
+Pure but for what it reads through the store (the library, the placements). C, after B and A (routes/downloads.py):
 
-* a material per structure group with the app's colours (FV-4: after the last `append <PX>_mats` line, and the case lines of
-  `#column: #("Columns", "Column")` ... changed; each anchor found exactly once, else 500 store_error, as max_edits does);
-* thin finish objects (FV-3.8: a closed spline and an Extrude of 5 mm, output Mesh, never Editable Poly) on
-  `<PX>_<floor>_Finishes`, each with a Standard material named `<PX> <finish name>`, unique, in ASCII form;
-* each box's model file name and block frame as user properties, and the "Swap in models" button and function (FV-2.9);
-  nothing converts, collapses or adds a modifier to the boxes, which stay Box primitives.
-Nothing of it has run in 3ds Max 2025 (FV-11 risk 16): the 3D team's run decides (FVA-23, step FVM).
+    script = rewrite(script, model, record, saved, store=store, project_id=..., version=...)
 
-It is called by the download of a version's 3ds Max script after `max_edits.rewrite` (routes/downloads.py), with the script
-as B and A left it, the version's model, the live furniture record, the saved overrides file (its FV members are read from
-it: model_choices, looks, finishes) and the store with the project and version, which step FV6 reads the library, the
-placements and the finish surfaces through. With no FV member in the record every download is byte for byte as before:
-`wants` says so, and the identity returns the same bytes in any case.
+Written so far (step FV1, the main session, 11 Dec 2026): the furniture MODELS (FV-2.9). When some live box of the version
+shows a library model (fv_models.shown_models: the saved record's choices and the library's families, as the viewer resolves
+them), the script gains, each at an anchor B put there exactly once (else 500 store_error, as max_edits does):
+
+1. before `fn <PX>_furnAll =` (after B's block): MODELS_BLOCK, a note for the 3D team, the table of those boxes
+   (`<PX>_wtModelTable`: id, file, where, origin, the model's frame in its box's frame) and the functions;
+2. after B's `    <PX>_wtMarkAll()` (the last line of `<PX>_furnAll`'s body): `    <PX>_wtModelMarks <PX>_nodes`, so Build
+   (and "Furniture boxes only") gives each such box `<PX>_model` (the .max file) and `<PX>_ins` ("x,y,z,turn,mirror": the
+   model's point in the DWG frame, metres; z its base above the floor level; turn in degrees; mirror none, x or y);
+3. after B's "Send to walkthrough..." button: `button wtSwap "Swap in models..."`, and its handler after B's.
+
+"Swap in models..." asks for the 3D team's folder (getSavePath), merges each named .max file once (#renameMtlDups: a material
+of the file never takes a scene material of the same name), centres a 'centre' model on its plan centre and base first
+(as the import centred its copies), and puts an instance of it at every box that names it, on layer `<PX>_<floor>_Models`,
+in the box's frame as it stands now (moved or turned in 3ds Max too; its scale ignored) times the model's frame from the
+table (a box the table lacks: at its pivot). The boxes stay as they are: live Box primitives; nothing converts, collapses or
+adds a modifier. A second press first deletes the models the first put in (they carry `<PX>_modelOf`). Files it cannot
+find are named at the end. The team can point a box at another file by changing its `<PX>_model`.
+
+The file is ONE PER MODEL (a reading of FV-2.9's "once per family", recorded in docs/contract-issues/FV1.md): the base name
+of the file the 3D team sent for it (they were asked to name each after its family, furniture_test/FOR_3D_TEAM.md item 6),
+its characters \\ / : * ? " < > | as _, in ASCII (max_edits.ascii_name), else the model's name, else its key; + '.max'. A
+model holding several families is merged once.
+
+The model's frame: fv_models.frame (R5, R6: the INSERT point and turn when the version has placements, the box's centre and
+turn otherwise; mirrors; the staff flip) taken into the frame the box was BUILT in (its centre and the turn its furnBox line
+writes: folded for a placed, following or added box, max_edits.box_line), so the swap follows the box wherever it is now.
+
+Not written yet: the structure colours (FV-4) and the finish objects (FV-3.8). Nothing of it has run in 3ds Max 2025
+(FV-11 risk 16): the 3D team's run decides (FVA-23, step FVM). With no box showing a model, every download is byte for byte
+as before (`wants` keeps a version without furniture away; the rest returns the same bytes).
 """
 from __future__ import annotations
 
+import math
+import re
 from collections.abc import Mapping
 from typing import Any
+
+from . import furniture_edits, fv_models, offline_models, piece_edits
+from .max_edits import ascii_name, mismatch, num, numx, whole_mm
 
 #: The saved record's members the script reads (FV-2.9 modelChoices, FV-3.8 finishes, FV-4 looks). `light`, `lightKindEdits`
 #: and `views` never reach the script (no lights in the script, FV-1; the views' cameras are Phase 3).
 SCRIPT_MEMBERS = ('model_choices', 'finishes', 'looks')
+
+FILE_MAX = 120
+_FORBIDDEN = re.compile(r'[\\/:*?"<>|]')
+_EXTENSION = re.compile(r'\.[A-Za-z0-9]{1,5}$')
+
+SEND_BUTTON = '        button wtSend "Send to walkthrough..." width:300'
+SWAP_BUTTON = '        button wtSwap "Swap in models..." width:300'
+SEND_HANDLER = '    on wtSend pressed do __PX___wtSend()'
+SWAP_HANDLER = '    on wtSwap pressed do __PX___wtSwap()'
+MARK_LINE = '    __PX___wtMarkAll()'
+MODELS_MARK_LINE = '    __PX___wtModelMarks __PX___nodes'
+
+# ---- the MAXScript (prefix __PX__, the table __ROWS__); ASCII only, written with LF here and CRLF in the script -----------
+MODELS_BLOCK = r'''-- =====================================================================================================================
+-- Swap in models (added by the walkthrough app: __COUNT__ of this version's furniture boxes show a model of the company
+-- library, from __FILES__; 11 Dec 2026).
+--   * Build (and "Furniture boxes only") gives each of those boxes two user properties: __PX___model, the .max file of the
+--     3D team's model (named after the file they sent for it), and __PX___ins, where the model stands as the drawing placed
+--     its block: "x,y,z,turn,mirror" (DWG metres, z above the floor level, turn in degrees, mirror none, x or y).
+--   * "Swap in models..." asks for the folder of those .max files (one piece per file, at the origin, its front towards -Y,
+--     its base on z = 0, as for the .glb files), merges each file once and puts an instance of it at every box that names
+--     it, on layer __PX___<floor>_Models, following the box as it stands now (moved or turned here too). The boxes stay
+--     as they are: hide their furniture layers to see the models alone. Pressing it again first deletes the models it put
+--     in before. A file it cannot find is named at the end; its boxes get no model.
+--   * To use another file for a box: change its __PX___model (Object Properties > User Defined), then press it again.
+-- Nothing here converts, collapses or adds a modifier: the boxes stay live Box objects.
+-- =====================================================================================================================
+global __PX___wtModelIds = #()
+global __PX___wtModelRows = #()
+fn __PX___wtModelAdd pid file ins origin m =
+(
+    append __PX___wtModelIds pid
+    append __PX___wtModelRows #(file, ins, origin, m)
+)
+-- The boxes that show a model: id, file, where (DWG), the model's origin, the model's frame in its box's frame
+fn __PX___wtModelTable =
+(
+    __PX___wtModelIds = #()
+    __PX___wtModelRows = #()
+__ROWS__
+)
+-- A box of the table gets its two user properties
+fn __PX___wtModelMark o =
+(
+    local k = findItem __PX___wtModelIds ((getUserProp o "__PX___furnId") as string)
+    if k > 0 do
+    (
+        setUserProp o "__PX___model" __PX___wtModelRows[k][1]
+        setUserProp o "__PX___ins" __PX___wtModelRows[k][2]
+    )
+)
+fn __PX___wtModelMarks nodes =
+(
+    __PX___wtModelTable()
+    for o in nodes where isValidNode o and (getUserProp o "__PX___furnId") != undefined do __PX___wtModelMark o
+)
+-- The top nodes of a set (those whose parent is not in it)
+fn __PX___wtTops ns = (for n in ns where n.parent == undefined or (findItem ns n.parent) == 0 collect n)
+-- A 'centre' model: its plan centre and its base to the origin, as the import centred its copies
+fn __PX___wtCentre ns =
+(
+    local lo = undefined
+    local hi = undefined
+    for n in ns where superClassOf n == GeometryClass do
+    (
+        local a = n.min
+        local b = n.max
+        if lo == undefined then ( lo = [a.x, a.y, a.z]; hi = [b.x, b.y, b.z] )
+        else
+        (
+            lo = [amin lo.x a.x, amin lo.y a.y, amin lo.z a.z]
+            hi = [amax hi.x b.x, amax hi.y b.y, amax hi.z b.z]
+        )
+    )
+    if lo != undefined do
+    (
+        local t = transMatrix [0.0 - (lo.x + hi.x) / 2.0, 0.0 - (lo.y + hi.y) / 2.0, 0.0 - lo.z]
+        for n in (__PX___wtTops ns) do n.transform = n.transform * t
+    )
+)
+fn __PX___wtSwapRun =
+(
+    local dir = getSavePath caption:"Swap in models: the folder of the 3D team's .max files"
+    if dir == undefined then messageBox "No folder chosen: nothing in this scene has been changed." title:"Swap in models"
+    else
+    (
+        __PX___wtModelTable()
+        local boxes = for o in objects where isValidNode o and (getUserProp o "__PX___furnId") != undefined collect o
+        for o in boxes where (getUserProp o "__PX___model") == undefined do __PX___wtModelMark o
+        local old = for o in objects where (getUserProp o "__PX___modelOf") != undefined collect o
+        if old.count > 0 do delete old
+        local mfiles = #()
+        local msources = #()
+        local mmissing = #()
+        local placed = 0
+        for o in boxes where isValidNode o and (getUserProp o "__PX___model") != undefined do
+        (
+            local file = (getUserProp o "__PX___model") as string
+            local pid = (getUserProp o "__PX___furnId") as string
+            local k = findItem __PX___wtModelIds pid
+            local origin = if k > 0 then __PX___wtModelRows[k][3] else "insertion"
+            local f = findItem mfiles file
+            if f == 0 do
+            (
+                local got = #()
+                local full = dir + "\\" + file
+                clearSelection()
+                if (doesFileExist full) and (mergeMAXFile full #select #mergeDups #renameMtlDups #neverReparent quiet:true) then
+                (
+                    got = selection as array
+                    if origin == "centre" do __PX___wtCentre got
+                )
+                if got.count == 0 do append mmissing file
+                append mfiles file
+                append msources got
+                f = mfiles.count
+            )
+            local src = msources[f]
+            if src.count > 0 do
+            (
+                local bt = o.transform
+                bt = matrix3 (normalize bt.row1) (normalize bt.row2) (normalize bt.row3) bt.row4
+                local place = if k > 0 then (__PX___wtModelRows[k][4] * bt) else bt
+                local nn = #()
+                maxOps.cloneNodes src cloneType:#instance newNodes:&nn
+                for n in (__PX___wtTops nn) do n.transform = n.transform * place
+                local fi = __PX___wtIntOf (getUserProp o "__PX___floor")
+                local ly = if fi != undefined and fi >= 1 and fi <= __PX___furnFloors.count then (__PX___layer ("__PX___" + __PX___furnFloors[fi] + "_Models")) else (__PX___layer "__PX___Models")
+                for n in nn do
+                (
+                    ly.addNode n
+                    setUserProp n "__PX___modelOf" pid
+                )
+                placed += 1
+            )
+        )
+        for s in msources where s.count > 0 do delete s
+        clearSelection()
+        local text = (placed as string) + " furniture box(es) now have their model, from " + ((mfiles.count - mmissing.count) as string) + " file(s) in " + dir + "."
+        if mmissing.count > 0 do
+        (
+            text += "\nNot found (or empty), so their boxes have no model:"
+            for m in mmissing do text += "\n    " + m
+        )
+        messageBox text title:"Swap in models"
+    )
+)
+fn __PX___wtSwap =
+(
+    try (__PX___wtSwapRun())
+    catch (messageBox ("Swap in models stopped: " + (getCurrentException()) + "\nPlease send the text of the MAXScript Listener to the walkthrough team.") title:"Swap in models")
+)'''
+
+#: The functions MODELS_BLOCK defines (each exactly once), without the prefix.
+FUNCTIONS = ('wtModelAdd', 'wtModelTable', 'wtModelMark', 'wtModelMarks', 'wtTops', 'wtCentre', 'wtSwapRun', 'wtSwap')
 
 
 def wants(saved: Any) -> bool:
@@ -31,8 +211,137 @@ def wants(saved: Any) -> bool:
     return saved is not None and any(getattr(saved, name, None) for name in SCRIPT_MEMBERS)
 
 
+def model_file(m: Any) -> str:
+    """The .max file of a library model in the team's folder: the base name of the file they sent, else the model's name,
+    else its key; Windows' forbidden characters as _, ASCII, at most 120 characters before '.max'."""
+    original = getattr(getattr(m, 'original', None), 'name', '') or ''
+    for text in (_EXTENSION.sub('', original), getattr(m, 'name', ''), getattr(m, 'key', '')):
+        s = ascii_name(_FORBIDDEN.sub('_', text or ''))[:FILE_MAX].strip(' .')
+        if s:
+            return s + '.max'
+    return 'model.max'
+
+
+def _point(x: float, y: float, z: float = 0.0) -> str:
+    return f'[{numx(x)},{numx(y)},{num(z)}]'
+
+
+def _mirror_text(mx: int, my: int, turn: float) -> tuple[str, float]:
+    """`<PX>_ins`' mirror and turn: two mirrors are a half turn."""
+    if mx < 0 and my < 0:
+        return 'none', fv_models.wrap_turn(turn + 180.0)
+    return ('x' if mx < 0 else 'y' if my < 0 else 'none'), turn
+
+
+def model_rows(model: Mapping[str, Any], record: Mapping[str, Any], choices: Any, library: list[Any],
+               placements: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """One row per live box that shows a library model, in the furniture list's order: {'id', 'file', 'ins', 'origin',
+    'frame': (a, b, c, d, dx, dy)} with frame the model's 2-D frame in the box's built frame (rows (a, b) and (c, d), then
+    the shift). `record`: the live record with the saved heights (views.live_record); `choices`: the saved modelChoices."""
+    shown = fv_models.shown_models(model, {**record, 'modelChoices': choices}, library)['models']
+    if not shown:
+        return []
+    by_key = {m.key: m for m in library}
+    heights = record.get('heights') if isinstance(record.get('heights'), Mapping) else {}
+    live = {k: record.get(k) for k in furniture_edits.RECORD_KEYS}
+    view = furniture_edits.effective(model, {**live, 'heights': heights})
+    kinds = {k['key']: k for k in view['kinds']}
+    by_id = {p['id']: p for p in view['pieces']}
+    drawn = {p['id']: p for p in piece_edits.pieces_of(model)}
+    offset = furniture_edits.offset_of(model)
+    flips = choices.get('flips') if isinstance(choices, Mapping) and isinstance(choices.get('flips'), Mapping) else {}
+    rows = []
+    for p in view['pieces']:
+        key = shown.get(p['id'])
+        if p.get('removed') or key is None or key not in by_key:
+            continue
+        m = by_key[key]
+        f = fv_models.frame(drawn.get(p['id'], p), p, offset, placements.get(p['id']), m.origin, flips.get(p['id']) is True)
+        # the frame the box was built in (max_edits.box_line): its centre and its (folded) turn
+        rb = (furniture_edits.fold(p['w'], p['d'], p['rot']) if p.get('placed') or p.get('follows') or p.get('added')
+              else p['rot'])
+        cx, cy = p['x'] + offset[0], p['y'] + offset[1]
+        ca, sa = math.cos(math.radians(rb)), math.sin(math.radians(rb))
+        ux, uy = f['at'][0] - cx, f['at'][1] - cy
+        dt = math.radians(f['turn'] - rb)
+        cd, sd = math.cos(dt), math.sin(dt)
+        on = by_id.get(p['on']) if p.get('on') else None
+        sk = kinds.get(on['kind']) if on else None
+        base = (sk['base'] + whole_mm(sk['height'])) if sk else kinds[p['kind']]['base']
+        mirror, turn = _mirror_text(f['mx'], f['my'], f['turn'])
+        rows.append({
+            'id': p['id'], 'file': model_file(m), 'origin': m.origin,
+            'ins': f'{f["at"][0]:.4f},{f["at"][1]:.4f},{base / 1000:.4f},{turn:.2f},{mirror}',
+            'frame': (f['mx'] * cd, f['mx'] * sd, -f['my'] * sd, f['my'] * cd, ca * ux + sa * uy, -sa * ux + ca * uy),
+        })
+    return rows
+
+
+def _row_line(px: str, r: Mapping[str, Any]) -> str:
+    a, b, c, d, dx, dy = r['frame']
+    m = f'(matrix3 {_point(a, b)} {_point(c, d)} [0.0,0.0,1.0] {_point(dx, dy)})'
+    return f'    {px}_wtModelAdd "{ascii_name(r["id"])}" "{r["file"]}" "{r["ins"]}" "{r["origin"]}" {m}'
+
+
+def block_lines(px: str, rows: list[dict[str, Any]]) -> list[str]:
+    files = sorted({r['file'] for r in rows})
+    text = (MODELS_BLOCK.replace('__COUNT__', str(len(rows)))
+            .replace('__FILES__', f'{len(files)} file{"s" if len(files) != 1 else ""}')
+            .replace('__PX__', px))
+    head, tail = text.split('__ROWS__\n')
+    return head.split('\n') + [_row_line(px, r) for r in rows] + tail.split('\n')
+
+
+def _one(lines: list[str], line: str) -> int:
+    at = [i for i, x in enumerate(lines) if x == line]
+    if len(at) != 1:
+        raise mismatch(f'the line {line.strip()!r} is there {len(at)} times, not once')
+    return at[0]
+
+
+def add_models(script: bytes, px: str, rows: list[dict[str, Any]]) -> bytes:
+    """The script with the models' additions (1 - 3 above): every line kept, in order; ASCII; CRLF."""
+    try:
+        text = script.decode('ascii')
+    except UnicodeDecodeError as exc:
+        raise mismatch('it is not plain ASCII') from exc
+    if not text.endswith('\r\n'):
+        raise mismatch('it does not end with CRLF')
+    lines = text[:-2].split('\r\n')
+    if any(x.startswith(f'fn {px}_wtSwap') for x in lines):
+        raise mismatch('it has the models\' additions already')
+    fn_at = _one(lines, f'fn {px}_furnAll =')
+    mark_at = _one(lines, MARK_LINE.replace('__PX__', px))
+    button_at = _one(lines, SEND_BUTTON)
+    handler_at = _one(lines, SEND_HANDLER.replace('__PX__', px))
+    if not fn_at < mark_at < button_at < handler_at:
+        raise mismatch('the furniture function and the window are not in the order of the template')
+    out = (lines[:fn_at] + block_lines(px, rows) + lines[fn_at:mark_at + 1] + [MODELS_MARK_LINE.replace('__PX__', px)]
+           + lines[mark_at + 1:button_at + 1] + [SWAP_BUTTON] + lines[button_at + 1:handler_at + 1]
+           + [SWAP_HANDLER.replace('__PX__', px)] + lines[handler_at + 1:])
+    result = '\r\n'.join(out) + '\r\n'
+    if any(ord(ch) > 127 for ch in result):
+        raise mismatch('the script with the models is not plain ASCII')
+    return result.encode('ascii')
+
+
 def rewrite(script: bytes, model: Mapping[str, Any], record: Mapping[str, Any], saved: Any = None, *, store: Any = None,
             project_id: str = '', version: int = 0) -> bytes:
-    """The identity (the scaffold FV0): the script as it is. Step FV6 writes the additions above, from `saved` and what the
-    store gives (the library, the placements, the finish surfaces)."""
-    return script
+    """C: the models' additions when some live box shows a library model (the library and the placements read through
+    the store); else the script as it is."""
+    if store is None or not piece_edits.pieces_of(model) and not record.get('addedBoxes'):
+        return script
+    library = offline_models.library_models(store)
+    if not library:
+        return script
+    choices = getattr(saved, 'model_choices', None) if saved is not None else None
+    shown = fv_models.shown_models(model, {**record, 'modelChoices': choices}, library)['models']
+    if not shown:
+        return script
+    px = model.get('maxPrefix')
+    if not isinstance(px, str) or not px:
+        raise mismatch('the model has no maxPrefix')
+    placed = offline_models.placements_for(store, project_id, version, store.read_json_bytes(project_id, version, 'model.json'),
+                                           set(shown))
+    rows = model_rows(model, record, choices, library, placed)
+    return add_models(script, px, rows) if rows else script

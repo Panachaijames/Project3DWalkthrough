@@ -24,11 +24,17 @@ order, byte for byte the viewer's furnitureCsv on every case of effective.cases.
 column only when a live box has a name (the formula guard covers it), so a list without names keeps its 18 columns.
 `record_csv_bytes` is the download: a record holding nothing beyond deletions takes the exact old path above, so its
 bytes are today's (the goldens).
+
+Step FV (docs/fv/FV-DESIGN.md FV-2.9, rule R10m of fixtures/fv/csv-models.cases.json): when at least one live box shows a
+library model (fv_models.shown_models), the list is the derived view's list, even for a record that holds only deletions or
+nothing, with ONE more trailing column `model` (after `name` when that is there): the model's name for a box that shows one,
+'' for the others; a text column, so the formula guard and the quoting cover it as they cover `name`. No box shows a model
+(no library, or none of its models reached a box): exactly the bytes above. The viewer's furnitureCsv gives the same bytes.
 """
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Set
+from collections.abc import Iterable, Mapping, Set
 from typing import Any
 
 BOM = b'\xef\xbb\xbf'
@@ -107,22 +113,27 @@ def file_name(model: Mapping[str, Any]) -> str:
 
 # ---------------------------------------------------------------------------------------------------- step BE (BE-5.1)
 NAME_COLUMN = 'name'
+MODEL_COLUMN = 'model'                                              # step FV (FV-2.9): the library model a box shows
 
 
-def derived_csv_text(model: Mapping[str, Any], view: Mapping[str, Any]) -> str:
+def derived_csv_text(model: Mapping[str, Any], view: Mapping[str, Any], models: Mapping[str, str] | None = None) -> str:
     """The list of a derived view (furniture_edits.effective; rule R10 of effective.cases.json), no BOM: one row per live
     piece in the view's order; kind_label, height_mm and base_mm from the derived kinds (base_mm = the support's kind's
     base + its height when the piece stands on one); x_m, y_m in the drawing frame; an added box has empty block, layer
     and dxf_handle, merged 0 and its note ('added by hand', 'added in 3ds Max (copy of <id>)'); the trailing `name`
-    column only when some live piece has a name ('' for the others)."""
+    column only when some live piece has a name ('' for the others). Step FV (R10m): `models` = {piece id: the name of the
+    library model it shows}; when some live piece has one, a trailing `model` column follows (the model's name, '' for the
+    others; a text column, guarded and quoted like `name`)."""
     from . import furniture_edits                                   # noqa: PLC0415 (the writers' fold, R10)
     off = model.get('offset') or [0, 0]
     by = {k['key']: k for k in view['kinds']}
     ids = {p['id']: p for p in view['pieces']}
     rows = [p for p in view['pieces'] if not p.get('removed')]
     named = any(p.get('name') for p in rows)
-    cols = (*CSV_COLUMNS, NAME_COLUMN) if named else CSV_COLUMNS
-    text_at = tuple(c in TEXT_COLUMNS or c == NAME_COLUMN for c in cols)
+    shown = models or {}
+    modelled = any(shown.get(p['id']) for p in rows)
+    cols = (*CSV_COLUMNS, *((NAME_COLUMN,) if named else ()), *((MODEL_COLUMN,) if modelled else ()))
+    text_at = tuple(c in TEXT_COLUMNS or c in (NAME_COLUMN, MODEL_COLUMN) for c in cols)
     lines = [','.join(cols)]
     for p in rows:
         k = by[p['kind']]
@@ -139,22 +150,48 @@ def derived_csv_text(model: Mapping[str, Any], view: Mapping[str, Any]) -> str:
                whole(k['height']), whole(base), fixed(turn, 1), p['on'] or '', p['n'], p['note'] or '']
         if named:
             row.append(p.get('name') or '')
+        if modelled:
+            row.append(shown.get(p['id']) or '')
         lines.append(','.join(field(guard(v) if text else v) for v, text in zip(row, text_at, strict=True)))
     return '\r\n'.join(lines) + '\r\n'
 
 
-def record_csv_bytes(model: Mapping[str, Any], record: Mapping[str, Any] | None) -> bytes:
+def _member(obj: Any, name: str) -> Any:
+    """A member of a dict or of an object (the API's pydantic models), or None."""
+    return obj.get(name) if isinstance(obj, Mapping) else getattr(obj, name, None)
+
+
+def _model_names(model: Mapping[str, Any], record: Mapping[str, Any], library: Iterable[Any]) -> dict[str, str]:
+    """Step FV (FV-2.9): {piece id: the name of the library model it shows} for the live boxes that show one (the choices
+    resolved by fv_models.shown_models); {} without a library or when no box shows a model."""
+    from . import fv_models                                         # noqa: PLC0415 (it imports much of the API)
+    lib = list(library)
+    if not lib:
+        return {}
+    names: dict[str, str] = {}                                      # key -> name, a key's first entry (as the resolver's Q1)
+    for m in lib:                                                   # dicts and LibraryModel objects alike
+        key, name = _member(m, 'key'), _member(m, 'name')
+        if isinstance(key, str) and isinstance(name, str) and name:
+            names.setdefault(key, name)
+    shown = fv_models.shown_models(model, record, lib)['models']
+    return {pid: names[key] for pid, key in shown.items() if key in names}
+
+
+def record_csv_bytes(model: Mapping[str, Any], record: Mapping[str, Any] | None, library: Iterable[Any] = ()) -> bytes:
     """The download with the saved record (heights and furniture edits, as stored: read through furniture_edits.live).
     Nothing beyond deletions: the exact old path (csv_bytes with the removed ids), so the bytes are today's; else the
-    derived view's list. A model without furniture: ValueError."""
+    derived view's list. Step FV (R10m): `library` = the library's models in its order (dicts or LibraryModel); when a live
+    box shows one, the derived view's list with the trailing `model` column, whatever the record holds. A model without
+    furniture: ValueError."""
     from . import furniture_edits                                   # noqa: PLC0415 (furniture_edits imports the API's errors)
     if not model.get('furniture'):
         raise ValueError('the model has no furniture')
     rec = record or {}
     heights = rec.get('heights') if isinstance(rec.get('heights'), Mapping) else None
     live = furniture_edits.live(model, rec)
-    if furniture_edits.deletions_only(live):
+    names = _model_names(model, rec, library)
+    if not names and furniture_edits.deletions_only(live):
         removed = {pid for pid, e in live['pieceEdits'].items() if e.get('removed') is True}
         return csv_bytes(model, heights or None, removed=removed or None)
     view = furniture_edits.effective(model, {**live, 'heights': heights or {}})
-    return BOM + derived_csv_text(model, view).encode('utf-8')
+    return BOM + derived_csv_text(model, view, names).encode('utf-8')

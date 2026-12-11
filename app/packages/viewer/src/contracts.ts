@@ -1455,9 +1455,14 @@ export type CsvField = (v: unknown) => string;                                //
 /**
  * CSV text, CRLF, no BOM; the rows of the `removed` ids (the deleted boxes) are left out. Step BE (BE-5.1): with `edits`,
  * the rows are the derived view's live boxes (kinds, names, places, followers and added boxes applied; `removed` then
- * comes from edits.pieceEdits) and a trailing `name` column appears only when a live box has a name.
+ * comes from edits.pieceEdits) and a trailing `name` column appears only when a live box has a name. Step FV (FV-2.9, rule
+ * R10m of fixtures/fv/csv-models.cases.json): `models` = piece id -> the name of the library model the box shows (the model
+ * layer's infoOf(id).name; boxes that show none are left out); when it names a live box the list is the derived view's, even
+ * without `edits`, and ONE more trailing column `model` follows (after `name` when that is there): the model's name, '' for
+ * the other boxes, formula guard and RFC 4180 quoting as for `name`. Without it, or naming no live box: as before.
  */
-export type FurnitureCsv = (model: BuiltModel, heights: HeightMap, removed?: ReadonlySet<string>, edits?: FurnitureEdits) => string;
+export type FurnitureCsv = (model: BuiltModel, heights: HeightMap, removed?: ReadonlySet<string>, edits?: FurnitureEdits,
+  models?: Readonly<Record<string, string>>) => string;
 
 /**
  * Step BE (BE-3.7): the derived view of a version's furniture, model + record, that every output reads (the viewer, both

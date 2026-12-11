@@ -627,9 +627,17 @@ export const installFurniture: InstallFurniture = ctx => {
     },
   };
   st.actions = actions;
-  /** The family list: BX's text while the record holds deletions only (byte for byte as before), else the derived view's. */
+  /** The family list: BX's text while the record holds deletions only (byte for byte as before), else the derived view's.
+   *  Step FV (FV-2.9): a live box that shows a library model (the model layer's infoOf) brings the derived view's list with the
+   *  trailing `model` column, whatever the record holds. */
   const csv = () => {
     const h = Object.fromEntries(kinds.map(k => [k.key, k.height]));
+    const names: Record<string, string> = {};
+    for (const p of listed) {
+      const name = p.removed ? null : ctx.models?.infoOf?.(p.e.id)?.name;
+      if (name) names[p.e.id] = name;
+    }
+    if (Object.keys(names).length) return furnitureCsv(model, h, undefined, edits, names);
     return beyondDeletions(edits) ? furnitureCsv(model, h, undefined, edits) : furnitureCsv(model, h, removedIds());
   };
 

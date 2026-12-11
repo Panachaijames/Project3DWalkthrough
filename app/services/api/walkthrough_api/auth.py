@@ -1,8 +1,9 @@
 """The shared staff password, its session cookie and the guard in front of the API (step H1, 10 Dec 2026;
 docs/hosting/HOSTING-PLAN.md, record docs/contract-issues/H1.md).
 
-Hosted, the screens are on Vercel and forward `/api/...` to this PC through a tunnel, so the browser sees one origin and the
-sign-in is a first-party cookie. One password is shared by the staff (the owner's decision of 10 Dec). The API keeps no user
+Hosted (docs/hosting/RUNBOOK.md, since 11 Dec: this PC alone, no Vercel), the server serves the screens and the API on one
+address that a Tailscale Funnel carries to 127.0.0.1, so the browser sees one origin and the sign-in is a first-party cookie.
+One password is shared by the staff (the owner's decision of 10 Dec). The API keeps no user
 list: it holds a hash of the password and a secret that signs the cookie. **No hash set: sign-in is off**, no guard is
 installed and the API is exactly what it was (a local `npm run dev`, every test).
 

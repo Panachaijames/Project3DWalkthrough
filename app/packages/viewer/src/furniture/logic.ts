@@ -131,9 +131,17 @@ const csvText = (v: unknown): unknown => {
  * `heights` as the record's saved heights; `removed` then comes from edits.pieceEdits and the argument is not read), and a
  * trailing `name` column appears only when a live box has a name (effectiveCsv). Edits holding deletions only give the
  * text of the `removed` form byte for byte.
+ * Step FV (FV-2.9, rule R10m of fixtures/fv/csv-models.cases.json, the API's furniture_csv.record_csv_bytes with the
+ * library): `models` = piece id -> the name of the library model the box shows. When it names a live box, the list is the
+ * derived view's even without `edits` (the deleted boxes then come from `removed`) and gains a trailing `model` column
+ * (effectiveCsv); otherwise every path above is as it was.
  */
-export const furnitureCsv: FurnitureCsv = (model, heights, removed, edits) => {
-  if (edits !== undefined) return effectiveCsv(model, effectiveFurniture(model, { ...edits, heights }));
+export const furnitureCsv: FurnitureCsv = (model, heights, removed, edits, models) => {
+  if (edits !== undefined) return effectiveCsv(model, effectiveFurniture(model, { ...edits, heights }), models);
+  if (models && Object.entries(models).some(([id, name]) => !!name && !removed?.has(id))) {
+    const pieceEdits = Object.fromEntries([...(removed ?? [])].map(id => [id, { removed: true as const }]));
+    return effectiveCsv(model, effectiveFurniture(model, { pieceEdits, heights }), models);
+  }
   const data = furnitureData(model), off = model.offset ?? [0, 0];
   const height = heightFn(data, heights), base = baseFn(data);
   const lines = csvOrder(model, data).filter(d => !removed?.has(d.id)).map(d => {
@@ -153,12 +161,19 @@ export const furnitureCsv: FurnitureCsv = (model, heights, removed, edits) => {
  * when some live piece has a name ('' for the others); kind_label the derived label; height_mm the derived height;
  * base_mm the support's kind base + its height when `on` is set, else the kind's base; x_m, y_m the drawing frame; merged
  * = n; the text columns (name too) pass the formula guard, then RFC 4180 quoting; CRLF after every row.
+ * Step FV (R10m): `models` = piece id -> the name of the library model the box shows; when some live piece has one, a
+ * trailing `model` column follows (after `name` when that is there): the model's name, '' for the others; a text column.
  */
-export function effectiveCsv(model: BuiltModel, view: EffectiveFurniture): string {
+export function effectiveCsv(model: BuiltModel, view: EffectiveFurniture, models?: Readonly<Record<string, string>>): string {
   const off = model.offset ?? [0, 0];
   const by = new Map(view.kinds.map(k => [k.key, k])), ids = new Map(view.pieces.map(p => [p.id, p]));
   const live = view.pieces.filter(p => !p.removed), named = live.some(p => !!p.name);
-  const header = named ? [...CSV_COLUMNS, 'name'] : [...CSV_COLUMNS];
+  const modelName = (id: string): string => {
+    const n = models && hasOwn(models, id) ? models[id] : undefined;
+    return typeof n === 'string' ? n : '';
+  };
+  const modelled = live.some(p => modelName(p.id) !== '');
+  const header = [...CSV_COLUMNS, ...(named ? ['name'] : []), ...(modelled ? ['model'] : [])];
   const lines = live.map(p => {
     const k = by.get(p.kind)!, s = p.on ? ids.get(p.on) : undefined, sk = s ? by.get(s.kind) : undefined;
     const base = sk ? sk.base + wholeMm(sk.height) : k.base;
@@ -168,6 +183,7 @@ export function effectiveCsv(model: BuiltModel, view: EffectiveFurniture): strin
       csvText(p.layer), csvText(p.handle), fixedDecimals(p.x + off[0], 3), fixedDecimals(p.y + off[1], 3), wholeMm(p.w * 1000),
       wholeMm(p.d * 1000), wholeMm(k.height), wholeMm(base), fixedDecimals(turn, 1), csvText(p.on ?? ''), p.n === undefined ? 1 : p.n, csvText(p.note ?? '')];
     if (named) row.push(csvText(p.name ?? ''));
+    if (modelled) row.push(csvText(modelName(p.id)));
     return row.map(csvField).join(',');
   });
   return [header.join(','), ...lines].join('\r\n') + '\r\n';

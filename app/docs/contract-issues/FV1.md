@@ -203,3 +203,53 @@ Contract (additive, optional; both copies): `ModelsApi.library?()`, `ModelsApi.d
 Open, for later parts of FV: the staff app's "Use Mollie chair for this family in every project? [Yes]" line (FV-2.1 item
 4) is the version page's (it sees the family choice in the record it saves).
 
+## 5. The downloads carry the models (11 Dec)
+
+| File | What |
+|---|---|
+| `services/api/walkthrough_api/fv_models.py` | `shown_models(model, record, library)`: the live pieces and the models they show (the viewer's resolution, BOX answers left out) |
+| `services/api/walkthrough_api/offline_models.py` | the offline file's `"library"` and `"placements"`; `library_models(store)`, `placements_for(...)` (shared with the Max swap) |
+| `services/api/walkthrough_api/offline.py` | the payload's tail; `check_viewer(template, models=...)` |
+| `services/api/walkthrough_api/furniture_csv.py` | the CSV's `model` column (work order M1e, coded by Sonnet) |
+| `services/api/walkthrough_api/max_fv.py` | the 3ds Max script's "Swap in models..." (its docstring says what it writes) |
+| `packages/viewer/src/models/index.ts`, `furniture/index.ts`, `contracts.ts` | `ModelsApi.files?()`, `FurnitureApi.modelFiles?()`; `FurnitureCsv`'s optional `models` (the viewer's CSV) |
+| `apps/web/src/lib/viewerLibrary.ts`, `components/DownloadsMenu.tsx` | the Downloads menu's line under "Offline file" |
+| `services/api/tests/test_fv_offline.py`, `test_fv_csv.py`, `test_fv_max.py`; `fixtures/fv/csv-models.cases.json` | 8 + 19 + 9 tests; the CSV cases shared with `packages/viewer/test/unit/furniture/csv-models.test.ts` (15) |
+
+28. **Only what is shown travels.** The offline file, the CSV column and the Max table all take `shown_models`: the live
+    boxes' answers under the saved record's choices. A library model no box shows is not carried; a box whose answer is
+    'box' (or a key gone from the library) stays a box everywhere. A version with no box showing a model gives today's bytes
+    in all three (the offline payload's tail and the CSV column are each written only when not empty; the Max script is
+    returned as it came).
+29. **The offline file's library** keeps of each model: key, name, kind, families (cut to the forms of this version's live
+    pieces, so other projects' family names do not travel to a client), origin, size and the copies as `data:` URLs; no
+    original file, checks or notes. A missing piece copy drops the model (the box shows); a missing close-up copy drops the
+    close-up. Above 40 MiB of copies (`MODELS_MAX_BYTES`) every close-up copy is left out and the Downloads menu says so.
+    `materials` and `nameRules` are `[]` until the finishes (FV3).
+30. **The client link carries the models too**: `/api/share/<code>` serves the same offline page, so the models reach a
+    client as `data:` URLs in the page; no blob route is opened to clients.
+31. **An old offline template is refused only when the file carries models**: `check_viewer(template, models=True)` looks
+    for the word `furniture-models-tick` (in `packages/viewer/src/models/index.ts`), refusing with "the offline template
+    was built before the furniture models (it would show boxes where the models stand)". A file without models takes any
+    template as before (step BE's R4-2 test stands unedited). `modelChoices` could not be the word: the FV0 scaffold's
+    entry already had it. After pulling this batch the owner rebuilds the template (`npm run build:offline:template`).
+32. **The CSV's `model` column** (rules R10m, R10n, R10w of `csv-models.cases.json`): the model's library name (the first
+    name per key), after the `name` column, only when some live box shows a model; the API's download and the viewer's
+    `csv()` give the same text.
+33. **One .max file per model** (FV-2.9 says "once per family"): a model may hold several families and the swap merges a
+    file once, so the file is the model's. Its name is the base name of the file the 3D team sent (they were asked to name
+    each after its family), else the model's name, else its key; `\ / : * ? " < > |` become `_`, ASCII, at most 120
+    characters, + `.max`. The team can point one box at another file by changing its `<PX>_model` user property.
+34. **The swap follows the box as it stands in 3ds Max**: the table holds the model's frame in the frame the box was BUILT
+    in (its furnBox line's centre and turn), and the swap puts the model at the box's transform now times that frame. A box
+    moved or turned in Max carries its model; its scale is ignored. Mirrors: x and y together are a half turn (`ins` says
+    `none`, turn + 180). Nothing converts, collapses or adds a modifier (the boxes stay live Box primitives); a second press
+    deletes the models the first put in (`<PX>_modelOf`) before placing them again.
+35. **The anchors**: the additions go in only where B put its lines exactly once and in order (`fn <PX>_furnAll =`, the
+    `wtMarkAll()` line, the Send button, its handler); otherwise the download fails with 500 store_error, as step BE's
+    rewrites do. A script that already has `wtSwap` is refused the same way.
+
+Not yet run in 3ds Max 2025: the 3D team's run decides (FVA-23, step FVM). Open for the final review (FVR): the orphan
+blob sweeper (blobs no library entry names) is not written. Fixed with this batch: `main.py`'s docstring said the library
+answers 501; `auth.py`'s said the screens are hosted on Vercel.
+

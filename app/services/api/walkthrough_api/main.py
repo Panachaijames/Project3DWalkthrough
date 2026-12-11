@@ -10,7 +10,7 @@ uploads, builds and offices, POST and DELETE to CORS, the body guard and `app.st
 work of docs/upload/DESIGN.md U-13.5: runs whose worker is gone marked interrupted (U-3.4), then the clean-up (U-4.1).
 The start-up work runs in the app's lifespan, so `create_app()` alone (openapi_export, a TestClient used without
 `with`) touches no store. Step FV (the scaffold FV0, 10 Dec 2026) added the router of `library` (the company furniture
-library: docs/fv/FV-DESIGN.md FV-2.7), whose bodies answer 501 until step FV3.
+library: docs/fv/FV-DESIGN.md FV-2.7); its routes answer since step FV1 (work order M1a, 11 Dec 2026).
 
 Step H1 (putting the staff app online, 10 Dec 2026; auth.py, docs/contract-issues/H1.md): the routers of `session` (sign-in
 with the one shared staff password) and `share` (a version's client link), `app.state.auth`, the part size from the settings

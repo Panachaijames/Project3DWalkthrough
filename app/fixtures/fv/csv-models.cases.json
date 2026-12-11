@@ -1,0 +1,692 @@
+{
+  "format": "walkthrough-csv-models-cases/1",
+  "about": [
+    "The furniture list's trailing `model` column (step FV, docs/fv/FV-DESIGN.md FV-2.9, \"Furniture list\"): the name of the library model a live furniture box shows. The list exists twice and both copies must give every case's `expect.csv` byte for byte: TypeScript packages/viewer/src/furniture/logic.ts furnitureCsv (the staff app's list; the model layer, `infoOf(id).name`, says which box shows which model) and Python services/api/walkthrough_api/furniture_csv.py record_csv_bytes (the download; fv_models.shown_models says which box shows which model).",
+    "Written by work order M1e (the main session's plan, 11 Dec 2026). Each case: `name`, `why` (what it checks; rule numbers are the `rules` below and those of effective.cases.json), `model` (a key of `models`), `record` (an overrides.json without format, revision and updatedAt, as in effective.cases.json; `modelChoices` too), `library` (the library's models in its order: `key`, `name`, `families`) and `expect` {models, csv}.",
+    "Compare: Python resolves the record against `library` (fv_models.shown_models) and maps each shown key to its library entry's name: that must equal `expect.models` (piece id -> model name, only the boxes that show a model), and record_csv_bytes(model, record, library) must be the byte-order mark + `expect.csv`. TypeScript is given `expect.models` (what the model layer's infoOf names) and furnitureCsv(model, heights, undefined, record, models) must be `expect.csv`; the heights are the model's kinds' with the record's saved ones over them, as the viewer's csv() passes them. `csv` has no byte-order mark (the download puts it in front).",
+    "The expected text of each case was written from rule R10m: the base list is the `expect.csv` of the case of effective.cases.json named in `why` (the 18 columns, with `name` when a live box has one), with the model's name appended to every row as a last cell by a small script that shares no code with either implementation. The models here are `tiny` of effective.cases.json (a copy: that file is not changed)."
+  ],
+  "rules": [
+    "R10m When at least one LIVE box shows a library model, the list is the derived view's list (rule R10 of effective.cases.json; Python derived_csv_text, TypeScript effectiveCsv), even if the record holds only deletions or nothing, with ONE extra trailing column `model`, after the `name` column when that one is there: the model's name for a box that shows one, '' for the others. It is a text column: the formula guard (a value starting with = + - @ TAB or CR gets a leading ') then RFC 4180 quoting, exactly like the `name` column.",
+    "R10n When no live box shows a model (no library, no library model holds a live box's family, a choice of 'box', a chosen key the library lacks, or the boxes that would show it are deleted): exactly today's bytes: no `model` column, and a record with deletions only gives the text of the removed form.",
+    "R10w Which box shows which model, and under which name: R1 - R4 of choices.cases.json (fv_models.shown_models): a piece's choice, this version's choice for its family, the library's model holding its family (two models holding one form: the first in library order), the choice for its kind, else the box. The name is the `name` of the library entry with the chosen key."
+  ],
+  "models": {
+    "tiny": {
+      "photoName": "Tiny_Office",
+      "maxPrefix": "TO",
+      "offset": [
+        10,
+        -5
+      ],
+      "floors": [
+        {
+          "key": "L1",
+          "name": "Level 1",
+          "level": 0
+        },
+        {
+          "key": "L2",
+          "name": "Level 2",
+          "level": 3.7
+        }
+      ],
+      "furnitureKinds": [
+        {
+          "key": "computer",
+          "label": "Computer / monitor",
+          "colour": "#7b3fb5",
+          "height": 450,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "phone",
+          "label": "Telephone",
+          "colour": "#d1306a",
+          "height": 150,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "plant",
+          "label": "Plant",
+          "colour": "#2e9e4f",
+          "height": 600,
+          "base": 0,
+          "onTop": true,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "seat",
+          "label": "Chair / stool",
+          "colour": "#e07b00",
+          "height": 450,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "sofa",
+          "label": "Sofa / armchair",
+          "colour": "#ffb347",
+          "height": 800,
+          "base": 0,
+          "onTop": false,
+          "support": false,
+          "blocks": true,
+          "count": 1
+        },
+        {
+          "key": "table",
+          "label": "Table / desk",
+          "colour": "#8a5a2b",
+          "height": 750,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 2
+        },
+        {
+          "key": "cabinet",
+          "label": "Cabinet / casework",
+          "colour": "#2f7fc1",
+          "height": 900,
+          "base": 0,
+          "onTop": false,
+          "support": true,
+          "blocks": true,
+          "count": 1
+        }
+      ],
+      "furniture": [
+        {
+          "id": "L1-computer-001",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A1",
+          "x": 2.2,
+          "y": 1.1,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 0,
+          "on": "L1-table-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-computer-002",
+          "floor": "L1",
+          "kind": "computer",
+          "family": "Monitor 24",
+          "block": "MON24",
+          "layer": "A-FURN",
+          "handle": "1A2",
+          "x": 6,
+          "y": 1.2,
+          "w": 0.5,
+          "d": 0.2,
+          "rot": 90,
+          "on": "L1-table-002",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-plant-001",
+          "floor": "L1",
+          "kind": "plant",
+          "family": "Potted plant",
+          "block": "PLANT",
+          "layer": "A-PLNT",
+          "handle": "1A3",
+          "x": 4,
+          "y": 3,
+          "w": 0.4,
+          "d": 0.4,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-seat-001",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A4",
+          "x": 2,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [
+            "L1-D01"
+          ],
+          "n": 1,
+          "note": "in the approach of L1-D01"
+        },
+        {
+          "id": "L1-seat-002",
+          "floor": "L1",
+          "kind": "seat",
+          "family": "Task chair",
+          "block": "CHAIR",
+          "layer": "A-FURN",
+          "handle": "1A5",
+          "x": 6,
+          "y": 0.2,
+          "w": 0.6,
+          "d": 0.5,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-001",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1600",
+          "block": "DESK16",
+          "layer": "A-FURN",
+          "handle": "1A6",
+          "x": 2,
+          "y": 1,
+          "w": 1.6,
+          "d": 0.8,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L1-table-002",
+          "floor": "L1",
+          "kind": "table",
+          "family": "Desk 1200",
+          "block": "DESK12",
+          "layer": "A-FURN",
+          "handle": "1A7",
+          "x": 6,
+          "y": 1,
+          "w": 1.2,
+          "d": 0.6,
+          "rot": 90,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-phone-001",
+          "floor": "L2",
+          "kind": "phone",
+          "family": "Phone",
+          "block": "PHONE",
+          "layer": "A-EQPM",
+          "handle": "2B1",
+          "x": 1.5,
+          "y": 4.1,
+          "w": 0.2,
+          "d": 0.15,
+          "rot": 0,
+          "on": "L2-cabinet-001",
+          "approach": [],
+          "n": 1,
+          "note": ""
+        },
+        {
+          "id": "L2-sofa-001",
+          "floor": "L2",
+          "kind": "sofa",
+          "family": "Sofa, 3 seat",
+          "block": "SOFA3",
+          "layer": "A-FURN",
+          "handle": "2B2",
+          "x": 5,
+          "y": 5,
+          "w": 2,
+          "d": 0.9,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 2,
+          "note": "merged 2 parts"
+        },
+        {
+          "id": "L2-cabinet-001",
+          "floor": "L2",
+          "kind": "cabinet",
+          "family": "Credenza",
+          "block": "CRED",
+          "layer": "A-CASE",
+          "handle": "2B3",
+          "x": 1,
+          "y": 4,
+          "w": 2,
+          "d": 0.6,
+          "rot": 0,
+          "on": null,
+          "approach": [],
+          "n": 1,
+          "note": ""
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "family-shown",
+      "why": "R10m, R10w: no record. The library model A holds the family 'Task chair' (the two chairs): their rows carry its name, the other eight rows an empty cell; the list is the 'no-edits' text of effective.cases.json with the 19th column.",
+      "model": "tiny",
+      "record": {},
+      "library": [
+        {
+          "key": "m3a1c5e7b9d2f",
+          "name": "Mollie task chair",
+          "families": [
+            "Task chair"
+          ]
+        }
+      ],
+      "expect": {
+        "models": {
+          "L1-seat-001": "Mollie task chair",
+          "L1-seat-002": "Mollie task chair"
+        },
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note,model\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01,Mollie task chair\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,,Mollie task chair\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts,\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,,\r\n"
+      }
+    },
+    {
+      "name": "no-model-shown-choice-box",
+      "why": "R10n: the library has A, but this version chose 'box' for the family (the record's family key is in its form: 'taskchair'): no live box shows a model, so no column: exactly the 'no-edits' text.",
+      "model": "tiny",
+      "record": {
+        "modelChoices": {
+          "families": {
+            "taskchair": "box"
+          }
+        }
+      },
+      "library": [
+        {
+          "key": "m3a1c5e7b9d2f",
+          "name": "Mollie task chair",
+          "families": [
+            "Task chair"
+          ]
+        }
+      ],
+      "expect": {
+        "models": {},
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,\r\n"
+      }
+    },
+    {
+      "name": "no-model-shown-library-empty",
+      "why": "R10n: no library at all, a record with deletions only: today's removed form, the 'deleted-table' text, 18 columns.",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-table-001": {
+            "removed": true
+          }
+        }
+      },
+      "library": [],
+      "expect": {
+        "models": {},
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,\r\n"
+      }
+    },
+    {
+      "name": "no-model-shown-its-boxes-deleted",
+      "why": "R10n: the library model B holds the family 'Desk 1600' (the deleted table only); the table and the computer on it (R7: the closure) are not live, so no live box shows a model: today's removed form, no column.",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-table-001": {
+            "removed": true
+          }
+        }
+      },
+      "library": [
+        {
+          "key": "m7b2d9f04c8e1",
+          "name": "Oak desk 1600",
+          "families": [
+            "DESK 1600"
+          ]
+        }
+      ],
+      "expect": {
+        "models": {},
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,\r\n"
+      }
+    },
+    {
+      "name": "deletions-only-with-a-model",
+      "why": "R10m: a record with deletions only (the table, and by R7 the computer on it) and the chairs show A: the derived list (the same rows as the removed form) with the column; the deleted table is not a row, B's family stays unused.",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-table-001": {
+            "removed": true
+          }
+        }
+      },
+      "library": [
+        {
+          "key": "m3a1c5e7b9d2f",
+          "name": "Mollie task chair",
+          "families": [
+            "Task chair"
+          ]
+        },
+        {
+          "key": "m7b2d9f04c8e1",
+          "name": "Oak desk 1600",
+          "families": [
+            "DESK 1600"
+          ]
+        }
+      ],
+      "expect": {
+        "models": {
+          "L1-seat-001": "Mollie task chair",
+          "L1-seat-002": "Mollie task chair"
+        },
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note,model\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01,Mollie task chair\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,,Mollie task chair\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts,\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,,\r\n"
+      }
+    },
+    {
+      "name": "formula-guard-and-quoting",
+      "why": "R10m: the model column is a text column. A name with a comma and quotes (=Chair, \"big\") gets the guard first, then the RFC 4180 quoting: \"'=Chair, \"\"big\"\"\"; a name starting with - only the guard ('-Oak desk'). The table L1-table-001 shows B.",
+      "model": "tiny",
+      "record": {},
+      "library": [
+        {
+          "key": "m3a1c5e7b9d2f",
+          "name": "=Chair, \"big\"",
+          "families": [
+            "Task chair"
+          ]
+        },
+        {
+          "key": "m7b2d9f04c8e1",
+          "name": "-Oak desk",
+          "families": [
+            "DESK 1600"
+          ]
+        }
+      ],
+      "expect": {
+        "models": {
+          "L1-seat-001": "=Chair, \"big\"",
+          "L1-seat-002": "=Chair, \"big\"",
+          "L1-table-001": "-Oak desk"
+        },
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note,model\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01,\"'=Chair, \"\"big\"\"\"\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,,\"'=Chair, \"\"big\"\"\"\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,,'-Oak desk\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts,\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,,\r\n"
+      }
+    },
+    {
+      "name": "box-name-then-model-column",
+      "why": "R10m: a box with a name of its own (a Thai name, from 'name-thai') that also shows A: the name column comes first, the model column after it; the other chair shows A with no name (an empty name cell), the rest have two empty cells.",
+      "model": "tiny",
+      "record": {
+        "pieceEdits": {
+          "L1-seat-002": {
+            "name": "เก้าอี้ผู้จัดการ"
+          }
+        }
+      },
+      "library": [
+        {
+          "key": "m3a1c5e7b9d2f",
+          "name": "Mollie task chair",
+          "families": [
+            "Task chair"
+          ]
+        }
+      ],
+      "expect": {
+        "models": {
+          "L1-seat-001": "Mollie task chair",
+          "L1-seat-002": "Mollie task chair"
+        },
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note,name,model\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,,,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,,,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,,,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01,,Mollie task chair\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,,เก้าอี้ผู้จัดการ,Mollie task chair\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,,,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,,,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,,,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts,,\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,,,\r\n"
+      }
+    },
+    {
+      "name": "piece-choice-box-and-kind-choice",
+      "why": "R10m, R10w: a choice for one chair ('box': it shows the box and stops the search, although A holds its family) and a choice for the kind 'sofa' (C, a model with no family: level 4 of R1). The other chair shows A by the library's family; the phone, plant, desks, computers and credenza have no model.",
+      "model": "tiny",
+      "record": {
+        "modelChoices": {
+          "pieces": {
+            "L1-seat-001": "box"
+          },
+          "kinds": {
+            "sofa": "m1f6a8c0e2d49"
+          }
+        }
+      },
+      "library": [
+        {
+          "key": "m3a1c5e7b9d2f",
+          "name": "Mollie task chair",
+          "families": [
+            "Task chair"
+          ]
+        },
+        {
+          "key": "m1f6a8c0e2d49",
+          "name": "Club armchair",
+          "families": []
+        }
+      ],
+      "expect": {
+        "models": {
+          "L1-seat-002": "Mollie task chair",
+          "L2-sofa-001": "Club armchair"
+        },
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note,model\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01,\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,,Mollie task chair\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts,Club armchair\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,,\r\n"
+      }
+    },
+    {
+      "name": "saved-heights-and-a-model",
+      "why": "R10m with the heights of 'heights' (table 760, so the computers stand at 760; a seat height of 9 is out of range and ignored): the column on top of the derived list with its heights; B shows on the table L1-table-001 (its family 'Desk 1600' in the form 'desk1600').",
+      "model": "tiny",
+      "record": {
+        "heights": {
+          "table": 760,
+          "seat": 9,
+          "spaceship": 600
+        }
+      },
+      "library": [
+        {
+          "key": "m7b2d9f04c8e1",
+          "name": "Oak desk 1600",
+          "families": [
+            "DESK 1600"
+          ]
+        }
+      ],
+      "expect": {
+        "models": {
+          "L1-table-001": "Oak desk 1600"
+        },
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note,model\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,760,0.0,L1-table-001,1,,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,760,90.0,L1-table-002,1,,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01,\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,,\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,760,0,0.0,,1,,Oak desk 1600\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,760,0,90.0,,1,,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts,\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,,\r\n"
+      }
+    },
+    {
+      "name": "added-box-shows-the-family-model",
+      "why": "R10m: an added box (a 3ds Max copy of a monitor, family 'Monitor 24') shows the model of its family like the drawn monitors; the 'added-boxes' list has a name column (Extra chair), so the model column comes after it.",
+      "model": "tiny",
+      "record": {
+        "addedBoxes": [
+          {
+            "id": "L1-seat-901",
+            "floor": "L1",
+            "kind": "seat",
+            "x": 13,
+            "y": -2,
+            "rot": 0,
+            "w": 0.6,
+            "d": 0.6,
+            "by": "app",
+            "name": "Extra chair"
+          },
+          {
+            "id": "L1-computer-901",
+            "floor": "L1",
+            "kind": "computer",
+            "x": 11.8,
+            "y": -4,
+            "rot": 0,
+            "w": 0.5,
+            "d": 0.2,
+            "by": "max",
+            "family": "Monitor 24",
+            "copyOf": "L1-computer-001",
+            "maxKey": "k1a2b3c-1"
+          },
+          {
+            "id": "L1-seat-001",
+            "floor": "L1",
+            "kind": "seat",
+            "x": 13,
+            "y": -2,
+            "rot": 0,
+            "w": 0.6,
+            "d": 0.6,
+            "by": "app"
+          },
+          {
+            "id": "L1-ufo-901",
+            "floor": "L1",
+            "kind": "ufo",
+            "x": 13,
+            "y": -2,
+            "rot": 0,
+            "w": 0.6,
+            "d": 0.6,
+            "by": "app"
+          },
+          {
+            "id": "L1-seat-902",
+            "floor": "L1",
+            "kind": "seat",
+            "x": 13,
+            "y": -2,
+            "rot": 0,
+            "w": 0.6,
+            "d": 0.6,
+            "by": "hand"
+          }
+        ],
+        "lastAdded": {
+          "L1-seat": 902,
+          "L1-computer": 901
+        }
+      },
+      "library": [
+        {
+          "key": "m9c4e1a7d3b5f",
+          "name": "Monitor 24 inch",
+          "families": [
+            "Monitor 24",
+            "Monitor 27"
+          ]
+        }
+      ],
+      "expect": {
+        "models": {
+          "L1-computer-001": "Monitor 24 inch",
+          "L1-computer-002": "Monitor 24 inch",
+          "L1-computer-901": "Monitor 24 inch"
+        },
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note,name,model\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,,,Monitor 24 inch\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,,,Monitor 24 inch\r\nL1-computer-901,L1,computer,Computer / monitor,Monitor 24,,,,11.800,-4.000,500,200,450,750,0.0,L1-table-001,0,added in 3ds Max (copy of L1-computer-001),,Monitor 24 inch\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,,,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01,,\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,,,\r\nL1-seat-901,L1,seat,Chair / stool,,,,,13.000,-2.000,600,600,450,0,0.0,,0,added by hand,Extra chair,\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,,,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,,,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,,,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts,,\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,,,\r\n"
+      }
+    },
+    {
+      "name": "two-models-one-family-the-first-wins",
+      "why": "R10w (Q1): A and A2 hold the one family form 'taskchair' ('Task chair', 'TASK  CHAIR'); the first in library order is shown, so the name is A's.",
+      "model": "tiny",
+      "record": {},
+      "library": [
+        {
+          "key": "m3a1c5e7b9d2f",
+          "name": "Mollie task chair",
+          "families": [
+            "Task chair"
+          ]
+        },
+        {
+          "key": "m2e8b6d4f0a13",
+          "name": "Second import of the chair",
+          "families": [
+            "TASK  CHAIR"
+          ]
+        }
+      ],
+      "expect": {
+        "models": {
+          "L1-seat-001": "Mollie task chair",
+          "L1-seat-002": "Mollie task chair"
+        },
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note,model\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01,Mollie task chair\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,,Mollie task chair\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts,\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,,\r\n"
+      }
+    },
+    {
+      "name": "a-chosen-key-the-library-lacks-is-a-box",
+      "why": "R10w (R3 of choices.cases.json): a piece choice naming a key the library lacks counts as 'box' and the search stops: the first chair has no model (an empty cell) while the second shows A.",
+      "model": "tiny",
+      "record": {
+        "modelChoices": {
+          "pieces": {
+            "L1-seat-001": "mdeadbeef0000"
+          }
+        }
+      },
+      "library": [
+        {
+          "key": "m3a1c5e7b9d2f",
+          "name": "Mollie task chair",
+          "families": [
+            "Task chair"
+          ]
+        }
+      ],
+      "expect": {
+        "models": {
+          "L1-seat-002": "Mollie task chair"
+        },
+        "csv": "id,level,kind,kind_label,family,block,layer,dxf_handle,x_m,y_m,width_mm,depth_mm,height_mm,base_mm,rotation_deg,on_top_of,merged,note,model\r\nL1-computer-001,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A1,12.200,-3.900,500,200,450,750,0.0,L1-table-001,1,,\r\nL1-computer-002,L1,computer,Computer / monitor,Monitor 24,MON24,A-FURN,1A2,16.000,-3.800,500,200,450,750,90.0,L1-table-002,1,,\r\nL1-plant-001,L1,plant,Plant,Potted plant,PLANT,A-PLNT,1A3,14.000,-2.000,400,400,600,0,0.0,,1,,\r\nL1-seat-001,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A4,12.000,-4.800,600,500,450,0,0.0,,1,in the approach of L1-D01,\r\nL1-seat-002,L1,seat,Chair / stool,Task chair,CHAIR,A-FURN,1A5,16.000,-4.800,600,500,450,0,0.0,,1,,Mollie task chair\r\nL1-table-001,L1,table,Table / desk,Desk 1600,DESK16,A-FURN,1A6,12.000,-4.000,1600,800,750,0,0.0,,1,,\r\nL1-table-002,L1,table,Table / desk,Desk 1200,DESK12,A-FURN,1A7,16.000,-4.000,1200,600,750,0,90.0,,1,,\r\nL2-phone-001,L2,phone,Telephone,Phone,PHONE,A-EQPM,2B1,11.500,-0.900,200,150,150,900,0.0,L2-cabinet-001,1,,\r\nL2-sofa-001,L2,sofa,Sofa / armchair,\"Sofa, 3 seat\",SOFA3,A-FURN,2B2,15.000,0.000,2000,900,800,0,0.0,,2,merged 2 parts,\r\nL2-cabinet-001,L2,cabinet,Cabinet / casework,Credenza,CRED,A-CASE,2B3,11.000,-1.000,2000,600,900,0,0.0,,1,,\r\n"
+      }
+    }
+  ]
+}

@@ -18,15 +18,18 @@ exact old path while the record holds nothing beyond deletions). The offline fil
 
 The rest of the first working version (step FV, docs/fv/FV-DESIGN.md FV-2.9, FV-3.8, FV-4; the scaffold FV0, 10 Dec 2026):
 max_fv.rewrite is called after max_edits.rewrite, on a version with furniture, and on a version without furniture only when
-its saved record holds a member the script reads (max_fv.wants). It is the identity until step FV6: every download stays byte
-for byte as before, and a record with no FV member never reaches it. The route texts are frozen.
+its saved record holds a member the script reads (max_fv.wants). Since 11 Dec it adds the models (FV-2.9: each box that shows
+a library model gets its file and frame, and the "Swap in models..." button) when some box shows one; the structure colours
+and the finishes are still to come; a version whose boxes show no model downloads byte for byte as before. The route texts
+are frozen. The furniture list gets a trailing `model` column when a live box shows a library model (FV-2.9;
+furniture_csv.record_csv_bytes with the library). The offline file carries the models (offline_models.py).
 """
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 
-from .. import furniture_csv, max_edits, max_fv, max_send_block, offline, views
+from .. import furniture_csv, max_edits, max_fv, max_send_block, offline, offline_models, views
 from ..deps import get_settings, get_store
 from ..errors import ApiError
 from ..settings import Settings
@@ -107,7 +110,8 @@ def download_furniture_csv(project_id: ProjectId, version: VersionNo, store: Sto
     model = views.model_of(store, v)
     saved = store.read_overrides(project_id, version)
     # step BE: the derived view's list (deleted boxes left out, every edit applied); nothing beyond deletions: as before
-    data = furniture_csv.record_csv_bytes(model, views.record_json(saved))
+    # step FV (FV-2.9): a box that shows a library model adds the trailing `model` column
+    data = furniture_csv.record_csv_bytes(model, views.record_json(saved), offline_models.library_models(store))
     return views.attachment_bytes(data, furniture_csv.file_name(model), views.CSV_MEDIA)
 
 

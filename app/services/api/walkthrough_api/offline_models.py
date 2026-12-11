@@ -64,8 +64,9 @@ def _copy(data: bytes, copy: LibraryCopy) -> dict[str, Any]:
             'bytes': len(data)}
 
 
-def _placements(store: Store, project_id: str, n: int, model_raw: bytes, ids: set[str]) -> dict[str, Any]:
-    """The block placements of these pieces (getPlacements' reading), {} when the version has none or they do not read."""
+def placements_for(store: Store, project_id: str, n: int, model_raw: bytes, ids: set[str]) -> dict[str, Any]:
+    """The block placements of these pieces (getPlacements' reading), {} when the version has none or they do not read
+    (also the 3ds Max swap's, max_fv.py)."""
     try:
         data = read_bytes(store.version_file_path(project_id, n, placements.FILE))
         answer = placements.placements_of(data, placements.sheet_shifts(model_raw))
@@ -118,6 +119,6 @@ def payload_parts(store: Store, project_id: str, n: int, model: Mapping[str, Any
                       'families': [f for f in m.families if fv_models.family_form(f) in forms],
                       'origin': m.origin, 'size': list(m.size), 'copies': copies})
     ids = {pid for pid, key in shown['models'].items() if key in files}
-    placed = _placements(store, project_id, n, model_raw, ids)
+    placed = placements_for(store, project_id, n, model_raw, ids)
     return (_json({'models': views, 'materials': [], 'nameRules': []}),
             _json(placed) if placed else None)
