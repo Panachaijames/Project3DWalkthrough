@@ -103,6 +103,8 @@ export const createViewer: CreateViewer = (container, project, options) => {
     if (replay) c.loop.add('replay', now => replay.tick(now));     // d. the frame hooks, here and only here
     c.loop.add('modes', now => modes.tick(now));
     if (pictures) c.loop.add('sync', () => pictures.sync());
+    const models = c.models;                                        // step FV1: the close-up copies near the eye
+    if (models?.tick) c.loop.add('sync', now => models.tick!(now));
     c.loop.add('overlay', () => labels.place());
     c.loop.start();                                                 // e.
     counters.up();

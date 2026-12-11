@@ -10,7 +10,8 @@
 //   canonicalEdits       the live record: every member that passes its check, normalised, a place equal to the model's (or
 //                        to where a follower follows to) dropped unless the piece would then go with a removed support
 //                        (R6's kept places), the removed set closed, lastAdded never below a number in use; what the
-//                        viewer holds and sends (BE-8.1's one canonical form).
+//                        viewer holds and sends (BE-8.1's one canonical form). Step FV1 (FV-2.5): with `modelChoices`
+//                        (canonicalChoices).
 //   normalisePlace       R3; samePlace R4; nextAddedId / nextCustomKey: the counter of BE-3.6.
 // Viewer-only leniency (odd model files, DESIGN.md 5.6; the API validates its models, so it never meets them): a piece of a
 // kind or on a floor the model does not list is left out, and a model `on` naming no piece of the model counts as no
@@ -18,8 +19,9 @@
 // Drawing text, labels and names are untrusted: nothing here touches the DOM.
 import type {
   AddedBox, AddedKind, BuiltModel, EffectiveFurniture, EffectiveFurnitureFn, EffectiveKind, EffectivePiece, FurnitureEdits,
-  FurniturePiece, FurnitureRecord, KindEdit, PieceEdit, PiecePlace,
+  FurniturePiece, FurnitureRecord, KindEdit, ModelChoices, PieceEdit, PiecePlace,
 } from '../contracts';
+import { BOX, familyForm } from '../models/resolve';
 import { BUILTIN_KINDS } from './builtin';
 
 /** The selection's colour: never a kind's (BE-3.3). */
@@ -449,7 +451,46 @@ export function canonicalEdits(model: BuiltModel, record: FurnitureEdits | null 
   if (Object.keys(last).length) out.lastAdded = last;
   const scenes = members(record).maxScenes;
   if (scenes && Object.keys(scenes).length) out.maxScenes = JSON.parse(JSON.stringify(scenes)) as FurnitureEdits['maxScenes'];
+  const choices = canonicalChoices(record, view);
+  if (choices) out.modelChoices = choices;
   return out;
+}
+
+/** A library model's key ('m' + 12 hex). */
+export const MODEL_KEY = /^m[0-9a-f]{12}$/;
+/** A model choice's value: a library model's key or 'box'. */
+export const goodChoice = (v: unknown): v is string => v === BOX || (typeof v === 'string' && MODEL_KEY.test(v));
+
+/**
+ * Step FV1 (FV-2.5): the record's modelChoices as the viewer keeps and sends them. `pieces` and `flips` of this version's
+ * boxes (drawn or added; a deleted box's choice is kept, so a restore brings its model back); `families` keyed by the family
+ * form (another spelling is taken in its form, the first of one form kept); `kinds` of the kinds there are now; every value
+ * a model key or 'box' (a flip: true). Keys in code-point order; each map absent when empty, undefined when all are.
+ */
+export function canonicalChoices(record: unknown, view: Derived): ModelChoices | undefined {
+  const raw = isObj(record) && isObj(record.modelChoices) ? record.modelChoices : null;
+  if (!raw) return undefined;
+  const ids = new Set(view.pieces.map(p => p.id)), kinds = new Set(view.kinds.map(k => k.key));
+  const map = (m: unknown, keyOf: (k: string) => string | null, good: (v: unknown) => boolean): Record<string, any> | undefined => {
+    if (!isObj(m)) return undefined;
+    const kept = new Map<string, unknown>();
+    for (const [k, v] of Object.entries(m)) {
+      const key = keyOf(k);
+      if (key !== null && good(v) && !kept.has(key)) kept.set(key, v);
+    }
+    if (!kept.size) return undefined;
+    return Object.fromEntries([...kept.keys()].sort(byCodePoint).map(k => [k, kept.get(k)]));
+  };
+  const out: ModelChoices = {};
+  const pieces = map(raw.pieces, k => (ids.has(k) ? k : null), goodChoice);
+  const families = map(raw.families, k => familyForm(k) || null, goodChoice);
+  const kindMap = map(raw.kinds, k => (kinds.has(k) ? k : null), goodChoice);
+  const flips = map(raw.flips, k => (ids.has(k) ? k : null), v => v === true);
+  if (pieces) out.pieces = pieces;
+  if (families) out.families = families;
+  if (kindMap) out.kinds = kindMap;
+  if (flips) out.flips = flips;
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** A drawing-frame place as the record keeps it: `floor` only when it differs from the piece's own floor. */

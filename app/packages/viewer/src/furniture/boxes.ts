@@ -14,6 +14,8 @@
 //           gives the mesh its new kind's two materials (setKindOf); a new floor moves it to that floor's group, 'late'
 //           list and colliders (setFloorOf); an added box that goes leaves every list (dropBox). A kind's colour change
 //           recolours its two materials in place (paintKind).
+//   Step FV1 (FV-2.6): a box that shows a model wears the model layer's two unseen materials (its `veil`): one function,
+//           dress, gives a box its face and edge, the kind's or the veil's, so a re-kind goes through it too.
 import { BoxGeometry, Color, EdgesGeometry, FrontSide, LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial } from 'three';
 import type { FloorRecord, ViewerContext } from '../contracts';
 import type { ItemState, KindState } from './types';
@@ -80,11 +82,16 @@ export function setKindOf(p: ItemState, k: KindState): void {
   if (i >= 0) old.splice(i, 1);
   k.items.push(p);
   p.kind = k;
-  p.mesh.material = k.face!;
-  const line = p.mesh.children[0];
-  if (line instanceof LineSegments) line.material = k.edge!;
+  dress(p);
   p.mesh.name = `furn:${k.key}:${p.e.id}`;
   p.mesh.userData.kind = k.key;
+}
+
+/** The box's face and its outline (children[0]): its veil's while it shows a model (FV-2.6), else its kind's. */
+export function dress(p: ItemState): void {
+  p.mesh.material = p.veil?.face ?? p.kind.face!;
+  const line = p.mesh.children[0];
+  if (line instanceof LineSegments) line.material = p.veil?.edge ?? p.kind.edge!;
 }
 
 /** The box moves to another floor: that floor's group, 'late' list (while not deleted) and colliders (syncKind adds it). */

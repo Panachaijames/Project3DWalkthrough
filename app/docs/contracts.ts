@@ -919,7 +919,8 @@ export interface InternalEvents {
 export type TickPhase = 'replay' | 'modes' | 'sync' | 'overlay';
 /**
  * Only viewer.ts calls add(), at the end of init (DESIGN.md 11.4 step 8d): replay.tick, modes.tick, pictures.sync,
- * labels.place. Modules never register their own frame hooks (nothing may run twice a frame).
+ * labels.place (step FV1: models.tick, in 'sync'). Modules never register their own frame hooks (nothing may run twice a
+ * frame).
  */
 export interface LoopApi {
   add(phase: TickPhase, fn: (now: number) => void): () => void;
@@ -1356,6 +1357,14 @@ export interface FurnitureApi {
   // ---- Step FV (FV-2.6). Optional in this contract only, as the members above; the viewer of step FV has it.
   /** The triangle budget line: the structure, the shown boxes and the resolved model copies (FV-2.1 item 6). */
   budget?(): FurnitureBudget;
+  /**
+   * Step FV1 (FV-2.1 item 4, FV-2.5): the model choice of these boxes, of a family (any spelling: kept in its form) or of
+   * a kind: a library model's key, 'box', or null (no choice: the next level decides). One undo step; false when refused
+   * (no such box, family or kind, or a value that is no key) or when nothing changed.
+   */
+  chooseModel?(target: { pieces: readonly string[] } | { family: string } | { kind: string }, value: string | null): boolean;
+  /** Step FV1 (FV-2.1 item 5): these boxes' models mirrored against the automatic rule (on) or not. One undo step; the ids changed. */
+  flipModels?(ids: readonly string[], on: boolean): string[];
 }
 export type InstallFurniture = (ctx: ViewerContext) => FurnitureApi | null;
 
@@ -1380,6 +1389,25 @@ export interface ModelsApi {
   setLibrary(lib: ViewerLibrary | null): void;
   /** Triangles of the model copies on screen now and the heaviest model by name (the budget line's part). */
   shown(): { triangles: number; heaviest: { name: string; triangles: number } | null };
+  // ---- Step FV1 (docs/contract-issues/FV1.md). Optional in this contract only, as the members of section 9.
+  /** The frame hook (viewer.ts adds it to the loop's 'sync' phase): the close-up copies near the eye in Walk and Ghost. */
+  tick?(now: number): void;
+  /** The furniture legend's "Models" tick (FV-2.1 item 3; not saved): off shows the boxes instead. */
+  setVisible?(on: boolean): void;
+  readonly visible?: boolean;
+  /** What the card's Model row says of a box (null: no such live box). */
+  infoOf?(id: string): ModelInfo | null;
+}
+/**
+ * Step FV1: a box's model as the card says it. `key` the resolved model ('box' when none); `name` the library model's name
+ * (null for a box or a key the library lacks); `from` the level that chose it (FV-2.5: its own choice, this version's family
+ * choice, the library's family, the kind's choice, or none); `by` 'insert' (the drawing's block placement) or 'box'
+ * ("placed by its box"), null without a model; `state` 'box', 'loading', 'shown', 'failed' (its file did not load: the box
+ * shows) or 'gone' (a chosen key the library lacks: the box shows); `flipped` the staff flip.
+ */
+export interface ModelInfo {
+  key: string; name: string | null; from: 'piece' | 'family' | 'library' | 'kind' | 'none';
+  by: 'insert' | 'box' | null; state: 'box' | 'loading' | 'shown' | 'failed' | 'gone'; flipped: boolean;
 }
 /** The scene module (FV-3.5, FV-4, FV-5): looks, finishes, light, fittings, saved views, presentation mode. Owner: FV2. */
 export interface SceneApi {

@@ -24,16 +24,23 @@
 //   plain set clears the stack only when the edits really change (BX's setPieceEdits always did, and still does).
 //   With options.editBoxes (the staff app's version page) the boxes are edited on screen (select.ts, the card, move.ts,
 //   frame.ts, add.ts, the legend's rename and palette); without it there is no control, and the legend is the live kinds.
+// Step FV1 (docs/fv/FV-DESIGN.md FV-2.5, FV-2.6; docs/contract-issues/FV1.md): the record carries `modelChoices`
+//   (canonicalChoices); chooseModel / flipModels write them, one undo step each; the model layer (models/index.ts) reads
+//   this module's state through `furnitureHooks` (never exported from the package) and follows every placing (onPlaced);
+//   budget() is the triangle line (FV-2.1 item 6).
+import type { BufferGeometry, Material, Object3D } from 'three';
 import type {
-  AddedBox, AddedKind, BuiltModel, EffectiveKind, EffectivePiece, FurnitureApi, FurnitureEdits, FurnitureKindView, FurniturePiece,
-  FurniturePieceView, HeightMap, InstallFurniture, NewBox, PieceEdit, PieceEditMap, PlaceChange,
+  AddedBox, AddedKind, BuiltModel, EffectiveKind, EffectivePiece, FurnitureApi, FurnitureBudget, FurnitureEdits, FurnitureKindView,
+  FurniturePiece, FurniturePieceView, HeightMap, InstallFurniture, ModelChoices, NewBox, PieceEdit, PieceEditMap, PlaceChange,
+  ViewerContext,
 } from '../contracts';
+import { familyForm } from '../models/resolve';
 import { builtinKind, DEFAULT_ADD_KIND } from './builtin';
 import { dropBox, makeBox, makeBoxKit, makeKindLook, paintKind, placeBox, restoreLook, setFloorOf, setKindOf, setRemoved, syncKind } from './boxes';
 import { FURNITURE_CSS } from './css';
 import {
-  MAX_ADDED_BOXES, MAX_ADDED_KINDS, MAX_LABEL, MAX_NAME, canonicalEdits, copyEdits, derive, goodColour, goodText, maxCounters,
-  nextAddedId, nextCustomKey, normalisePlace, pyStrip, sameEdits, type Derived,
+  MAX_ADDED_BOXES, MAX_ADDED_KINDS, MAX_LABEL, MAX_NAME, canonicalEdits, copyEdits, derive, goodChoice, goodColour, goodText,
+  maxCounters, nextAddedId, nextCustomKey, normalisePlace, pyStrip, sameEdits, type Derived,
 } from './effective';
 import { installHover } from './hover';
 import { makeLegend } from './legend';
@@ -47,11 +54,19 @@ import type { DryRun, EditEvent, FurnitureState, ItemState, KindState, LegendAct
 const hasOwn = (o: object, key: string) => Object.prototype.hasOwnProperty.call(o, key);
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+/** The triangle budget (FV-2.1 item 6): amber from 1.5 M, red above. */
+export const TRIANGLE_LIMIT = 2_000_000;
+
+/** Step FV1: what the model layer reads of this module, by viewer context (set by installFurniture). */
+export const furnitureHooks = new WeakMap<ViewerContext, FurnitureState>();
+
 /** The record of a project: its furniture edits as given (read leniently by canonicalEdits). */
 const recordOf = (p: { [k: string]: unknown }): unknown => ({
   pieceEdits: p.pieceEdits, kindEdits: p.kindEdits, addedKinds: p.addedKinds, addedBoxes: p.addedBoxes, lastAdded: p.lastAdded,
-  maxScenes: p.maxScenes,
+  maxScenes: p.maxScenes, modelChoices: p.modelChoices,
 });
+const trianglesOf = (g: BufferGeometry): number => (g.index ? g.index.count : g.getAttribute('position')?.count ?? 0) / 3;
+const drawn = (m: Material | Material[]): boolean => (Array.isArray(m) ? m.some(x => x.visible) : m.visible);
 /** The record holds an edit beyond deletions (BE-8.1's body rule; the CSV keeps BX's text otherwise). */
 export function beyondDeletions(e: FurnitureEdits): boolean {
   if (e.kindEdits || e.addedKinds || e.addedBoxes || e.maxScenes) return true;
@@ -163,9 +178,11 @@ export const installFurniture: InstallFurniture = ctx => {
 
   // ---------------------------------------------------------------- placing and the colliders
   // the underside from the derived support (BE-3.7): its kind's base and height, else the piece's own kind's base (BX's rule)
+  const placedListeners: (() => void)[] = [];
   const placeAll = () => {
     const byId = new Map(listed.map(q => [q.e.id, q.e as FurniturePiece]));
     for (const p of items) placeBox(p, undersideOf(p.e, byId, kind => kindOf.get(kind)?.height ?? 0, kind => kindOf.get(kind)?.base ?? 0));
+    for (const fn of placedListeners.slice()) { try { fn(); } catch (err) { ctx.reportError(err); } }
   };
   const stops = (p: ItemState) => !p.removed && stopsWalk(p.kind, p.approach, keepDoorways);
   const sync = (k: KindState) => syncKind(k, stops);
@@ -381,6 +398,8 @@ export const installFurniture: InstallFurniture = ctx => {
     select: null,
     edits: () => edits,
     lastKind: () => lastKind,
+    onPlaced: fn => { placedListeners.push(fn); },
+    actions: null,
   };
   const state = st;
   orderKinds();
@@ -564,7 +583,50 @@ export const installFurniture: InstallFurniture = ctx => {
     },
     dryRun,
     plan,
+    chooseModel(target, value) {                                     // FV-2.5: a box's, a family's or a kind's choice
+      if (!isObj(target) || (value !== null && !goodChoice(value))) return false;
+      const next = draft(), mc: ModelChoices = next.modelChoices ?? {};
+      const put = (map: 'pieces' | 'families' | 'kinds', key: string) => {
+        const m: Record<string, string> = { ...(mc[map] ?? {}) };
+        if (value === null) delete m[key]; else m[key] = value;
+        if (Object.keys(m).length) mc[map] = m; else delete mc[map];
+      };
+      let first: string | undefined;
+      if ('pieces' in target) {
+        const ids = Array.isArray(target.pieces) ? target.pieces.filter(id => typeof id === 'string' && itemOf.has(id) && !itemOf.get(id)!.removed) : [];
+        if (!ids.length) return false;
+        for (const id of ids) put('pieces', id);
+        first = ids[0];
+      } else if ('family' in target) {
+        const form = typeof target.family === 'string' ? familyForm(target.family) : '';
+        if (!form || !view.pieces.some(p => familyForm(p.family) === form)) return false;
+        put('families', form);
+      } else if ('kind' in target) {
+        if (typeof target.kind !== 'string' || !view.kinds.some(k => k.key === target.kind)) return false;
+        put('kinds', target.kind);
+      } else return false;
+      if (Object.keys(mc).length) next.modelChoices = mc; else delete next.modelChoices;
+      const before = edits;
+      change(next, 'edited', { push: true, ...(first !== undefined ? { first } : {}) });
+      return edits !== before;
+    },
+    flipModels(ids, on) {                                            // FV-2.1 item 5: the staff flip
+      const next = draft(), mc: ModelChoices = next.modelChoices ?? {}, flips: Record<string, true> = { ...(mc.flips ?? {}) };
+      const changed: string[] = [];
+      for (const id of Array.isArray(ids) ? ids : []) {
+        const p = typeof id === 'string' ? itemOf.get(id) : undefined;
+        if (!p || p.removed || flips[id] === true === !!on || changed.includes(id)) continue;
+        if (on) flips[id] = true; else delete flips[id];
+        changed.push(id);
+      }
+      if (!changed.length) return [];
+      if (Object.keys(flips).length) mc.flips = flips; else delete mc.flips;
+      if (Object.keys(mc).length) next.modelChoices = mc; else delete next.modelChoices;
+      change(next, 'edited', { push: true, first: changed[0] });
+      return changed;
+    },
   };
+  st.actions = actions;
   /** The family list: BX's text while the record holds deletions only (byte for byte as before), else the derived view's. */
   const csv = () => {
     const h = Object.fromEntries(kinds.map(k => [k.key, k.height]));
@@ -580,6 +642,25 @@ export const installFurniture: InstallFurniture = ctx => {
   if (editBoxes) installSelect(ctx, st, actions, picker, hover, legend.addButton);
 
   placeAll(); for (const k of kindOf.values()) sync(k); for (const k of legendKinds()) legend.showRow(k); legend.showKeep(); legend.showRemoved();
+  furnitureHooks.set(ctx, st);
+
+  /** The structure's triangles (FV-2.1 item 6): every drawn mesh of the floors and the ground, the boxes and their models
+   *  left out; counted once (the structure does not change during a visit). */
+  let structure: number | null = null;
+  const structureTriangles = (): number => {
+    if (structure !== null) return structure;
+    let n = 0;
+    const boxes = new Set<Object3D>(items.map(p => p.mesh));
+    const walk = (o: Object3D) => {
+      if (boxes.has(o)) return;
+      const m = o as Object3D & { isMesh?: boolean; geometry?: BufferGeometry; material?: Material | Material[] };
+      if (m.isMesh && m.geometry && m.material && drawn(m.material)) n += trianglesOf(m.geometry);
+      for (const c of o.children) walk(c);
+    };
+    for (const f of ctx.floors) walk(f.group);
+    if (ctx.built.groundPlane) walk(ctx.built.groundPlane);
+    return (structure = Math.round(n));
+  };
 
   /** setFurnitureEdits / setEdits: plain from the host ('api'), or one undo step ('edited'). */
   const setFromHost = (e: FurnitureEdits, o?: { undoable?: true }) => {
@@ -649,6 +730,14 @@ export const installFurniture: InstallFurniture = ctx => {
     addBox: box => actions.addBox(box),
     moveMode: on => st.select?.moveMode(on) ?? false,
     preview: places => preview.show(places),
+    // ---- step FV1
+    budget(): FurnitureBudget {
+      const shown = ctx.models?.shown() ?? { triangles: 0, heaviest: null };
+      const boxes = items.reduce((n, p) => n + (!p.removed && p.kind.visible && !p.veil ? 12 : 0), 0);
+      return { structure: structureTriangles(), furniture: boxes + shown.triangles, limit: TRIANGLE_LIMIT, heaviest: shown.heaviest };
+    },
+    chooseModel: (target, value) => actions.chooseModel(target, value),
+    flipModels: (ids, on) => actions.flipModels(Array.isArray(ids) ? ids : [], on),
   };
   return api;
 };

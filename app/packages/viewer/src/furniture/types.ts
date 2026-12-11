@@ -1,6 +1,6 @@
 // The furniture module's own state (furniture_boxes.js's kinds and pieces), shared by index.ts, boxes.ts, legend.ts and
 // hover.ts. Owner: builder C; step BE (docs/boxes/BE-DESIGN.md BE-9): the viewer step BE1. Not exported from the package.
-import type { LineBasicMaterial, Mesh, MeshStandardMaterial } from 'three';
+import type { LineBasicMaterial, Material, Mesh, MeshStandardMaterial } from 'three';
 import type { AddedBox, EffectivePiece, FloorRecord, FurnitureEdits, FurniturePiece, PieceEdit } from '../contracts';
 import type { RemovedGroup } from './logic';
 
@@ -58,6 +58,11 @@ export interface ItemState {
   follows: string | null;
   /** Step BE: added by hand ('app') or in 3ds Max ('max'); null for a drawn box. */
   added: 'app' | 'max' | null;
+  /**
+   * Step FV1 (FV-2.6): the box shows a model, so it wears these two unseen materials (the model layer's) instead of its
+   * kind's: still a collider and pickable (boxes.ts dress). Absent or null: the kind's.
+   */
+  veil?: { face: Material; edge: Material } | null;
 }
 
 /**
@@ -115,6 +120,10 @@ export interface FurnitureState {
   edits(): FurnitureEdits;
   /** Step BE: the last kind used (a kind chosen on the card or for a new box): Add box's kind. */
   lastKind(): string;
+  /** Step FV1: called after every placing of the boxes (a change, a height, a reset): the models follow their boxes. */
+  onPlaced(fn: () => void): void;
+  /** Step FV1: the module's writes (the model layer's card row calls the model choices). */
+  actions: LegendActions | null;
 }
 
 /** What select.ts gives the other modules. */
@@ -159,6 +168,11 @@ export interface LegendActions {
   dryRun(next: FurnitureEdits): DryRun;
   /** The record after one of the writes above, without applying it (for dryRun). */
   plan: PlanApi;
+  // ---- step FV1 (FV-2.1 items 4, 5; FV-2.5)
+  /** The model choice of boxes, a family or a kind (a key, 'box', or null: none). One undo step; false when refused or unchanged. */
+  chooseModel(target: { pieces: readonly string[] } | { family: string } | { kind: string }, value: string | null): boolean;
+  /** These boxes' models mirrored against the automatic rule, or not. One undo step; the ids changed. */
+  flipModels(ids: readonly string[], on: boolean): string[];
 }
 
 /** The records a write would give (index.ts), for the card's dry runs. */

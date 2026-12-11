@@ -27,8 +27,13 @@ export const familyForm = (name: string | null | undefined): string =>
 export interface ResolvePiece { id: string; kind: string; family?: string | null }
 /** What the resolution reads of a library model. */
 export interface ResolveModel { key: string; families: readonly string[] }
-/** Every live piece's model key or 'box', and the chosen keys the library lacks (sorted). */
-export interface Resolution { models: Map<string, string>; gone: string[] }
+/** The level that chose a piece's model (the card's "by its family" and the like); 'none': nothing did (a box). */
+export type ChoiceLevel = 'piece' | 'family' | 'library' | 'kind' | 'none';
+/**
+ * Every live piece's model key or 'box', and the chosen keys the library lacks (sorted). For the card: `from` the level
+ * that answered for each piece, `missing` the chosen key the library lacks where it is a piece's answer.
+ */
+export interface Resolution { models: Map<string, string>; gone: string[]; from: Map<string, ChoiceLevel>; missing: Map<string, string> }
 
 export const BOX = 'box';
 
@@ -48,19 +53,22 @@ export function resolveModels(pieces: readonly ResolvePiece[], choices: ModelCho
   }
   const pieceChoice = choices?.pieces ?? {};
   const kindChoice = choices?.kinds ?? {};
-  const models = new Map<string, string>();
+  const models = new Map<string, string>(), from = new Map<string, ChoiceLevel>(), missing = new Map<string, string>();
   const gone = new Set<string>();
   for (const p of pieces) {
     const form = familyForm(p.family);
     let answer: string | undefined;
-    let fromRecord = false;                                             // R3: only a chosen key can be missing
-    if (Object.prototype.hasOwnProperty.call(pieceChoice, p.id)) { answer = pieceChoice[p.id]; fromRecord = true; }
-    else if (form && families.has(form)) { answer = families.get(form); fromRecord = true; }
-    else if (form && byFamily.has(form)) answer = byFamily.get(form);
-    else if (Object.prototype.hasOwnProperty.call(kindChoice, p.kind)) { answer = kindChoice[p.kind]; fromRecord = true; }
+    let level: ChoiceLevel = 'none';
+    if (Object.prototype.hasOwnProperty.call(pieceChoice, p.id)) { answer = pieceChoice[p.id]; level = 'piece'; }
+    else if (form && families.has(form)) { answer = families.get(form); level = 'family'; }
+    else if (form && byFamily.has(form)) { answer = byFamily.get(form); level = 'library'; }
+    else if (Object.prototype.hasOwnProperty.call(kindChoice, p.kind)) { answer = kindChoice[p.kind]; level = 'kind'; }
+    from.set(p.id, level);
     if (answer === undefined || answer === BOX) { models.set(p.id, BOX); continue; }
-    if (fromRecord && !keys.has(answer)) { gone.add(answer); models.set(p.id, BOX); continue; }
+    if (level !== 'library' && !keys.has(answer)) {                     // R3: only a chosen key can be missing
+      gone.add(answer); missing.set(p.id, answer); models.set(p.id, BOX); continue;
+    }
     models.set(p.id, answer);
   }
-  return { models, gone: [...gone].sort() };
+  return { models, gone: [...gone].sort(), from, missing };
 }
