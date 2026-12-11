@@ -392,7 +392,7 @@ def read_template(path: Path) -> str:
 def offline_page(store: Store, settings: Settings, project_id: str, version: int) -> bytes:
     """The version's offline single HTML (DESIGN.md 16) with the saved heights, UTF-8, and the refusals of its download:
     404 for the project or version first, 503 offline_template_missing, 503 offline_template_invalid (a template older than
-    box editing too). The download (downloadOfflineHtml) and a client's link (getSharedWalkthrough, step H1) both come
+    box editing too, and one older than the furniture models for a file that carries models: step FV). The download (downloadOfflineHtml) and a client's link (getSharedWalkthrough, step H1) both come
     through here, so a client is never given what the download would refuse."""
     store.get_version(project_id, version)                              # 404s first
     if not settings.offline_template.is_file():

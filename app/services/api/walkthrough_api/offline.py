@@ -15,6 +15,12 @@ only: each marker must occur exactly once (else OfflineTemplateError), __WTV_STA
 the stamped template is split on __WTV_DATA__ into two pieces: piece0 + payload + piece1. Python's str.replace would
 rewrite every occurrence (a drawing name containing a marker's text included) and JavaScript's would expand $' $& $` $$;
 splitting the template once avoids both.
+
+Step FV (docs/fv/FV-DESIGN.md FV-2.9; the main session, 11 Dec 2026): after "overrides" the payload may end with
+`,"library":{...}` and `,"placements":{...}` (offline_models.py: the library models the version's boxes show, their copies as
+data: URLs, and those boxes' block placements), each only when not empty, so a version whose boxes show no library model
+gives today's bytes (and make-offline.mjs, which knows no library, stays equal to this for such versions). A file that
+carries models wants a template whose viewer shows them (check_viewer's `models`).
 """
 from __future__ import annotations
 
@@ -24,6 +30,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from . import offline_models
 from .jsonio import JsonError, loads_strict, sha1_hex
 from .store.base import NotFound, Store, StoreError
 
@@ -56,12 +63,24 @@ def check_template(template: str) -> None:
 VIEWER_OF_BOX_EDITING = 'addedBoxes'
 
 
-def check_viewer(template: str) -> None:
-    """The template's viewer can show the furniture record (step BE), else OfflineTemplateError. A template without the
-    viewer's code (the tests' hand-made one) is not judged."""
-    if 'furnitureKinds' in template and VIEWER_OF_BOX_EDITING not in template:
+#: A word only the viewer of step FV1 (11 Dec 2026) holds: its model layer's "Models" tick (packages/viewer/src/models/
+#: index.ts, `furniture-models-tick`). A template without it (built before FV1, the scaffold FV0's included) would show
+#: boxes where the file's models stand.
+VIEWER_OF_MODELS = 'furniture-models-tick'
+
+
+def check_viewer(template: str, models: bool = False) -> None:
+    """The template's viewer can show the furniture record (step BE) and, with `models` (the file carries library models,
+    FV-2.9), the models (step FV1), else OfflineTemplateError. A template without the viewer's code (the tests' hand-made
+    one) is not judged."""
+    if 'furnitureKinds' not in template:
+        return
+    if VIEWER_OF_BOX_EDITING not in template:
         raise OfflineTemplateError('the offline template was built before box editing (it would leave out the deleted, '
                                    'renamed, moved and added boxes)')
+    if models and VIEWER_OF_MODELS not in template:
+        raise OfflineTemplateError('the offline template was built before the furniture models (it would show boxes '
+                                   'where the models stand)')
 
 
 def assemble(template: str, stamp: str, payload: str) -> str:
@@ -82,14 +101,17 @@ def escape_payload(raw: str) -> str:
 
 
 def payload_text(meta: str, version: str, model: str, stages: str | None, pictures: list[tuple[str, str, bytes]],
-                 overrides: str | None) -> str:
+                 overrides: str | None, library: str | None = None, placements: str | None = None) -> str:
     """The raw payload (before escaping): the files' text glued by plain concatenation. `pictures`: (floor, mediaType,
-    bytes) in the model's floor order."""
+    bytes) in the model's floor order. Step FV: `library` and `placements` (JSON texts, offline_models.payload_parts) end
+    it, each only when given."""
     pics = ','.join(f'{json.dumps(floor)}:"data:{media};base64,{base64.b64encode(data).decode("ascii")}"'
                     for floor, media, data in pictures)
+    tail = ((f',"library":{library}' if library is not None else '')
+            + (f',"placements":{placements}' if placements is not None else ''))
     return (f'{{"format":"{FORMAT}","project":{meta},"version":{version},"model":{model},'
             f'"stages":{stages if stages is not None else "null"},"pictures":{{{pics}}},'
-            f'"overrides":{overrides if overrides is not None else "null"}}}')
+            f'"overrides":{overrides if overrides is not None else "null"}{tail}}}')
 
 
 def _json_text(data: bytes, what: str) -> tuple[str, Any]:
@@ -115,6 +137,12 @@ def picture_assets(version_meta: Mapping[str, Any], model: Mapping[str, Any]) ->
 def build_payload(store: Store, project_id: str, n: int) -> tuple[str, str]:
     """(stamp, escaped payload) of a version, from the store's files as stored (with the current overrides.json).
     Store.read_file_bytes is the raw-text seam the payload needs (DESIGN.md 9.3 extension, docs/contract-issues/E.md)."""
+    stamp, payload, _models = _build(store, project_id, n)
+    return stamp, payload
+
+
+def _build(store: Store, project_id: str, n: int) -> tuple[str, str, bool]:
+    """build_payload's work, and whether the payload carries library models (step FV)."""
     where = f'{project_id} v{n}'
     meta, _ = _json_text(store.read_file_bytes(project_id, None, 'meta.json') or b'', f'{project_id} meta.json')
     version_text, version = _json_text(store.read_file_bytes(project_id, n, 'version.json') or b'', f'{where} version.json')
@@ -137,15 +165,19 @@ def build_payload(store: Store, project_id: str, n: int) -> tuple[str, str]:
         except NotFound as exc:                          # version.json lists it, the store does not have it
             raise StoreError(f'{where}: the plan picture {name} listed in version.json is missing') from exc
     overrides_raw = store.read_file_bytes(project_id, n, 'overrides.json', missing_ok=True)
-    overrides = _json_text(overrides_raw, f'{where} overrides.json')[0] if overrides_raw is not None else None
-    raw = payload_text(meta, version_text, model_text, stages, pictures, overrides)
-    return version['stamp'], escape_payload(raw)
+    overrides, record = _json_text(overrides_raw, f'{where} overrides.json') if overrides_raw is not None else (None, None)
+    library, placed = offline_models.payload_parts(store, project_id, n, model, model_raw, record)   # step FV (FV-2.9)
+    raw = payload_text(meta, version_text, model_text, stages, pictures, overrides, library, placed)
+    return version['stamp'], escape_payload(raw), library is not None
 
 
 def offline_html(store: Store, project_id: str, n: int, template: str) -> str:
-    """The offline single HTML of a version (DESIGN.md 16), with the current saved heights."""
+    """The offline single HTML of a version (DESIGN.md 16), with the current saved heights. A file that carries library
+    models (step FV) wants a template whose viewer shows them: else OfflineTemplateError."""
     check_template(template)
-    stamp, payload = build_payload(store, project_id, n)
+    stamp, payload, models = _build(store, project_id, n)
+    if models:
+        check_viewer(template, models=True)
     return assemble(template, stamp, payload)
 
 

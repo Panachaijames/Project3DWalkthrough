@@ -19,6 +19,9 @@ R5  The frame I = T(at) . R(turn) . diag(mx, my) in the DRAWING frame (the model
     not used: at0 = the drawn centre, whatever the origin; turn and mirrors still come from the INSERT.
 R6  A moved or turned box carries its model: delta = Tn - Td, at = N + R(delta) . (at0 - D), turn = turn0 + delta in
     [0, 360).
+
+`shown_models` (11 Dec 2026, for the downloads of FV-2.9) applies R1 - R4 to a stored record: its live boxes and saved
+choices as every reader takes them.
 """
 from __future__ import annotations
 
@@ -95,6 +98,31 @@ def resolve(pieces: Iterable[Any], choices: Any, library: Iterable[Any]) -> Reso
         else:
             models[pid] = answer
     return {'models': models, 'gone': sorted(gone)}
+
+
+class Shown(TypedDict):
+    models: dict[str, str]
+    pieces: list[dict[str, Any]]
+
+
+def shown_models(model: Mapping[str, Any], record: Any, library: Iterable[Any]) -> Shown:
+    """Which library model each live box of a stored record shows (R1 - R4 over the record as every reader takes it), for
+    the downloads (FV-2.9: the offline file, the furniture list): {'models': piece id -> model key, only the boxes that show
+    a library model, in the furniture list's order; 'pieces': the live boxes (furniture_edits' derived view without the
+    removed ones: id, effective kind, family, ...), [] when the library is empty}. `record` is the furniture record as
+    stored (overrides.json, any shape: read leniently; its modelChoices through fv_choices.live_choices), `library` the
+    library's models in its order (dicts or LibraryModel)."""
+    from . import furniture_edits, fv_choices                       # noqa: PLC0415 (both import much of the API)
+    lib = list(library)
+    if not lib:
+        return {'models': {}, 'pieces': []}
+    rec = record if isinstance(record, Mapping) else {}
+    live = furniture_edits.live(model, rec)
+    pieces = [p for p in furniture_edits.effective(model, {**live, 'heights': {}})['pieces'] if not p.get('removed')]
+    if not pieces:
+        return {'models': {}, 'pieces': []}
+    found = resolve(pieces, fv_choices.live_choices(model, live, rec.get('modelChoices')), lib)['models']
+    return {'models': {p['id']: found[p['id']] for p in pieces if found.get(p['id'], BOX) != BOX}, 'pieces': pieces}
 
 
 def wrap_turn(t: float) -> float:

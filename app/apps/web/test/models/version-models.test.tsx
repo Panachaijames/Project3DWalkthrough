@@ -12,9 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/api/client';
 import { listLibraryQueryKey } from '@/api/generated/@tanstack/react-query.gen';
 import { familyForm } from '@/build/settingsEdit';
-import { budgetOf, drawingFamily, millions, newFamilyChoice, toViewerPlacements } from '@/lib/viewerLibrary';
+import { budgetOf, drawingFamily, megabytes, millions, newFamilyChoice, offlineModelsNote, toViewerPlacements } from '@/lib/viewerLibrary';
 import { createRoutes } from '@/router';
-import { fakeViewerLog, resetFakeViewer, setFakeBudget } from '../fake-viewer';
+import { fakeViewerLog, resetFakeViewer, setFakeBudget, setFakeModelFiles } from '../fake-viewer';
 import { click, render, settle, stubWebGL, text, waitFor } from '../helpers';
 import { createMockApi, type MockApi } from '../mock-api/core';
 import { mockFetch } from '../mock-api/fetch';
@@ -183,5 +183,47 @@ describe('the budget line (FV-2.1 item 6)', () => {
     expect(newFamilyChoice({ modelChoices: { families: { a: M1 } } }, { modelChoices: { families: { a: M2 } } })).toEqual({ form: 'a', key: M2 });
     expect(drawingFamily([{ family: 'x' }, { family: 'TF2092 P' }], 'tf2092p')).toBe('TF2092 P');
     expect(drawingFamily([], 'tf2092p')).toBe('tf2092p');
+  });
+});
+
+describe("the offline file's models on the Downloads line (FV-2.9)", () => {
+  const openMenu = async () => {
+    const trigger = q('[data-testid=downloads-menu]')!;
+    await act(async () => { trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); });
+    return waitFor(() => q('[data-testid=downloads-list] [data-download=offlineHtml]'));
+  };
+  const closeMenu = async () => {
+    await act(async () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    await waitFor(() => !q('[data-testid=downloads-list]'));
+  };
+
+  it('says how many models the file carries and their size, asked again at every opening; nothing without models', async () => {
+    setFakeModelFiles({ models: 2, bytes: 3_250_000, closeBytes: 9_600_000 });
+    await openPage();
+    const offline = await openMenu();
+    expect(text(q('[data-testid=offline-models-note]'))).toBe('With 2 furniture models (12.3 MB)');
+    expect(text(offline).startsWith('Offline viewer (HTML)')).toBe(true);
+    await closeMenu();
+    setFakeModelFiles({ models: 0, bytes: 0, closeBytes: 0 });
+    await openMenu();
+    expect(q('[data-testid=offline-models-note]')).toBeNull();
+    expect(text(q('[data-testid=downloads-list] [data-download=offlineHtml]'))).toBe('Offline viewer (HTML)');
+  });
+
+  it('no line with a viewer that does not count them (before step FV)', async () => {
+    await openPage();
+    await openMenu();
+    expect(q('[data-testid=offline-models-note]')).toBeNull();
+  });
+
+  it('the words: one model, the size, and above 40 MiB the close-up copies left out', () => {
+    expect(offlineModelsNote(null)).toBeNull();
+    expect(offlineModelsNote({ models: 0, bytes: 0, closeBytes: 0 })).toBeNull();
+    expect(offlineModelsNote({ models: 1, bytes: 120_000, closeBytes: 0 })).toBe('With 1 furniture model (0.1 MB)');
+    const limit = 40 * 1024 * 1024;
+    expect(offlineModelsNote({ models: 3, bytes: limit / 2, closeBytes: limit / 2 })).toBe('With 3 furniture models (40.0 MB)');
+    expect(offlineModelsNote({ models: 9, bytes: 31 * 1024 * 1024, closeBytes: 20 * 1024 * 1024 }))
+      .toBe('With 9 furniture models (31.0 MB): the close-up copies are left out (over 40 MB)');
+    expect([megabytes(0), megabytes(1_048_576), megabytes(14_889_779)]).toEqual(['0.1 MB', '1.0 MB', '14.2 MB']);
   });
 });

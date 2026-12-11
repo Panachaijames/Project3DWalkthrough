@@ -738,6 +738,7 @@ export const installFurniture: InstallFurniture = ctx => {
     },
     chooseModel: (target, value) => actions.chooseModel(target, value),
     flipModels: (ids, on) => actions.flipModels(Array.isArray(ids) ? ids : [], on),
+    modelFiles: () => ctx.models?.files?.() ?? { models: 0, bytes: 0, closeBytes: 0 },
   };
   return api;
 };

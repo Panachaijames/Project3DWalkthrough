@@ -29,7 +29,8 @@
 // outlines preview() draws (data-count) and [data-wt=fake-selected] the selected ids (data-ids).
 // Step FV (docs/fv/FV-DESIGN.md FV-2.6, FV-2.8): the record's modelChoices are kept with the other edits (passed through),
 // every create records the project's library and placements, setLibrary records each library it is given (`libraries`),
-// and the FurnitureApi counts a budget only when a test set one (setFakeBudget) before the viewer was made.
+// and the FurnitureApi counts a budget only when a test set one (setFakeBudget) before the viewer was made; likewise
+// modelFiles (setFakeModelFiles: the offline file's models, FV-2.9), read at every call.
 import type {
   AddressOptions,
   BuiltModel,
@@ -38,6 +39,7 @@ import type {
   BoxOutline,
   FurnitureApi,
   FurnitureBudget,
+  ModelFiles,
   FurnitureEdits,
   FurnitureKindView,
   NewBox,
@@ -208,11 +210,15 @@ export function resetFakeViewer(): void {
   liveCount = 0;
   createdCount = 0;
   fakeBudget = null;
+  fakeModelFiles = null;
 }
 
 /** Step FV: what FurnitureApi.budget answers (viewers made while it is null have no budget()); read at every call. */
 let fakeBudget: FurnitureBudget | null = null;
 export function setFakeBudget(b: FurnitureBudget | null): void { fakeBudget = b ? { ...b } : null; }
+/** Step FV: what FurnitureApi.modelFiles answers (viewers made while it is null have no modelFiles()); read at every call. */
+let fakeModelFiles: ModelFiles | null = null;
+export function setFakeModelFiles(f: ModelFiles | null): void { fakeModelFiles = f ? { ...f } : null; }
 
 // ------------------------------------------------------------------------------------------------------------- styles
 const FAKE_CSS = `
@@ -712,6 +718,7 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
     moveMode: on => { moving = on ?? !moving; return moving; },
     preview: places => { outlines = places ? places.map(o => ({ ...o })) : []; showRemoved(); },
     ...(fakeBudget ? { budget: () => ({ ...(fakeBudget ?? { structure: 0, furniture: 0, limit: 2_000_000, heaviest: null }) }) } : {}),
+    ...(fakeModelFiles ? { modelFiles: () => ({ ...(fakeModelFiles ?? { models: 0, bytes: 0, closeBytes: 0 }) }) } : {}),
   } : null;
   showLegend();
   showRemoved();

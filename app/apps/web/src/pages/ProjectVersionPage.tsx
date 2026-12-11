@@ -66,7 +66,7 @@ import { checkProjectId, checkVersion, fetchOrCached, loadOr404 } from '@/lib/ro
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { useHeightsSaver } from '@/lib/useHeightsSaver';
 import { cn } from '@/lib/utils';
-import { toViewerLibrary, toViewerPlacements } from '@/lib/viewerLibrary';
+import { offlineModelsNote, toViewerLibrary, toViewerPlacements } from '@/lib/viewerLibrary';
 import { buildViewerProject, issueLines, viewerOptions } from '@/lib/viewerProject';
 
 /**
@@ -406,7 +406,12 @@ export function ProjectVersionPage() {
         <DraftsMenu projectId={detail.projectId} />
         <VersionPicker projectId={detail.projectId} versions={project.versions} current={detail.version} />
         <ProjectActionsMenu project={project} version={detail.version} />
-        <DownloadsMenu downloads={detail.downloads} heights={detail.hasFurniture ? saver.state : null} onOpen={saver.flush} />
+        <DownloadsMenu
+          downloads={detail.downloads}
+          heights={detail.hasFurniture ? saver.state : null}
+          onOpen={saver.flush}
+          offlineNote={() => offlineModelsNote(getViewer()?.furniture?.modelFiles?.())}
+        />
         <ClientLink projectId={detail.projectId} version={detail.version} />
         {detail.hasFurniture && (
           <Button

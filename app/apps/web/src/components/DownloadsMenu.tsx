@@ -14,6 +14,8 @@
 // them) and every furniture edit now, so it waits for any unsaved furniture change as the CSV and the offline file do:
 // with BX's tooltips while furniture edits are unsaved, with the heights' tooltips otherwise (BE-11.3 changes the pins
 // DownloadsMenu.test.tsx:78-89, 103, 105 and pages.test.tsx:360 on purpose).
+// Step FV (docs/fv/FV-DESIGN.md FV-2.9): when the version's boxes show library models, the offline item says how many and
+// their size on a second line (offlineNote, asked each time the menu opens: the boxes' models may have changed).
 import { Download, FileCode, FileSpreadsheet, FileText } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -60,10 +62,13 @@ export interface DownloadsMenuProps {
   onOpen?: () => void;
   /** Tests: the API check (default: GET /api/health). */
   probe?: () => Promise<boolean>;
+  /** Step FV: the offline item's second line (the models it carries and their size), asked when the menu opens; null: none. */
+  offlineNote?: () => string | null;
 }
 
-export function DownloadsMenu({ downloads, heights = null, onOpen, probe = apiAnswers }: DownloadsMenuProps) {
+export function DownloadsMenu({ downloads, heights = null, onOpen, probe = apiAnswers, offlineNote }: DownloadsMenuProps) {
   const [apiDown, setApiDown] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const down = apiDown || !!heights?.unreachable;
   const waitTitle = heights?.status === 'saving' ? HEIGHTS_PENDING_TITLE
     : heights?.status === 'error' ? heightsNotSavedTitle(heights.reason ?? 'unknown error') : null;
@@ -76,6 +81,7 @@ export function DownloadsMenu({ downloads, heights = null, onOpen, probe = apiAn
       onOpenChange={open => {
         if (!open) return;
         onOpen?.();
+        setNote(offlineNote?.() ?? null);
         void probe().then(ok => setApiDown(!ok), () => setApiDown(false));
       }}
     >
@@ -92,8 +98,16 @@ export function DownloadsMenu({ downloads, heights = null, onOpen, probe = apiAn
         data-api-down={down ? '' : undefined}
         onCloseAutoFocus={e => e.preventDefault()}
       >
-        {DOWNLOAD_ITEMS.map(({ key, text }) => {
+        {DOWNLOAD_ITEMS.map(({ key, text: label }) => {
           const info = downloads[key];
+          const text = key === 'offlineHtml' && note !== null
+            ? (
+              <span className="flex flex-col">
+                {label}
+                <span className="text-xs text-muted-foreground" data-testid="offline-models-note">{note}</span>
+              </span>
+            )
+            : label;
           const waiting = !!info && !down && titleOf(key) !== null;
           if (!info || waiting || down) {
             return (

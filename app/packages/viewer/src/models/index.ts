@@ -23,10 +23,13 @@
 //   Card      infoOf(id): the Model row's facts; library(): its list; drawnLike(id): "Mirror like this one"'s boxes. After
 //             every refresh the card is asked to look again (select.ts refresh: drawn only when what it says changed).
 //   Tick      the legend's "Models" tick (setVisible, not saved), in the legend's title bar, only while a box resolves to a
-//             library model.
+//             library model. Its data-wt word `furniture-models-tick` is also how the API tells an offline template that
+//             shows models (services/api walkthrough_api/offline.py VIEWER_OF_MODELS): keep the two the same.
+//   Files     files(): the library models the live boxes resolve to (each once, the show ticks aside) and their copies'
+//             bytes, for the Downloads line's size of the offline file (FV-2.9; FurnitureApi.modelFiles).
 // Texts from the library (names, families) are untrusted: none goes into the DOM here.
 import { Group, LineBasicMaterial, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
-import type { InstallModels, LibraryModelView, ModelInfo, ModelsApi, Placement, ViewerContext, ViewerLibrary } from '../contracts';
+import type { InstallModels, LibraryModelView, ModelFiles, ModelInfo, ModelsApi, Placement, ViewerContext, ViewerLibrary } from '../contracts';
 import { dress } from '../furniture/boxes';
 import { furnitureHooks } from '../furniture/index';
 import { el } from '../ui/dom';
@@ -232,6 +235,21 @@ export function makeModels(ctx: ViewerContext, st: FurnitureState, read: ReadCop
       let heaviest: { name: string; triangles: number } | null = null;
       for (const [key, n] of per) if (!heaviest || n > heaviest.triangles) heaviest = { name: String(byKey.get(key)?.name ?? key), triangles: n };
       return { triangles, heaviest };
+    },
+    files(): ModelFiles {
+      const keys = new Set<string>();
+      for (const p of st.items) {
+        const m = p.removed ? undefined : modelOf(p.e.id);
+        if (m) keys.add(m.key);
+      }
+      const size = (v: unknown) => (finite(v) && v > 0 ? Math.round(v) : 0);
+      let bytes = 0, closeBytes = 0;
+      for (const key of keys) {
+        const m = byKey.get(key)!;
+        bytes += size(m.copies.piece.bytes);
+        if (m.copies.close) closeBytes += size(m.copies.close.bytes);
+      }
+      return { models: keys.size, bytes, closeBytes };
     },
     tick() {
       if (gone || ++frames % NEAR_EVERY) return;

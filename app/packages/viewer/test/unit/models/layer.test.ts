@@ -356,6 +356,25 @@ describe('the build replay, failures, the close-up copy, the library, the Models
     expect(Number.isInteger(b.structure) && b.structure >= 0).toBe(true);
   });
 
+  it('the offline file\'s models (FV-2.9): each shown model once with its copies\' bytes, the Models tick aside', async () => {
+    const lib = library();
+    lib.models[0]!.copies.piece.bytes = 120_000;
+    lib.models[0]!.copies.close!.bytes = 340_000;
+    lib.models[1]!.copies.piece.bytes = 50_000;
+    const { F, M } = mount({ library: lib });
+    await flush();
+    expect(F.modelFiles()).toEqual({ models: 1, bytes: 120_000, closeBytes: 340_000 });     // two chairs, one model
+    M.setVisible(false);
+    expect(F.modelFiles()).toEqual({ models: 1, bytes: 120_000, closeBytes: 340_000 });     // the file does not follow the tick
+    M.setVisible(true);
+    expect(F.chooseModel({ kind: 'table' }, TABLE)).toBe(true);
+    expect(F.modelFiles()).toEqual({ models: 2, bytes: 170_000, closeBytes: 340_000 });     // a table copy has no close-up
+    expect(F.chooseModel({ pieces: ['L1-seat-001', 'L1-seat-002'] }, 'box')).toBe(true);
+    expect(F.modelFiles()).toEqual({ models: 1, bytes: 50_000, closeBytes: 0 });
+    const none = mount({ library: null });
+    expect(none.F.modelFiles()).toEqual({ models: 0, bytes: 0, closeBytes: 0 });
+  });
+
   it('dispose aborts what is loading and frees a late file at once', async () => {
     const reads = newReads();
     reads.hold.set('blob:piece-mollie', null);

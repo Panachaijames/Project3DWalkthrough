@@ -8,8 +8,11 @@
 //                         from 1.5 M, red above the limit, the heaviest model named
 //   * newFamilyChoice     the family choice an edit just made (for "Use <model> for this family in every project?")
 //   * drawingFamily       a family as the drawing writes it, from the family form a choice is keyed by
+//   * offlineModelsNote   the Downloads line under "Offline viewer (HTML)" (FV-2.9): how many models the file carries and
+//                         their size; above 40 MiB of copies the close-up copies are left out (the API's rule,
+//                         services/api walkthrough_api/offline_models.py MODELS_MAX_BYTES), and it says so
 // Library texts (model names, families) and drawing texts are untrusted: React text only where they are shown.
-import type { FurnitureBudget, FurnitureEdits, LibraryModelView, Placement, ViewerLibrary } from '@walkthrough/viewer';
+import type { FurnitureBudget, FurnitureEdits, LibraryModelView, ModelFiles, Placement, ViewerLibrary } from '@walkthrough/viewer';
 import { apiUrl } from '../api/client';
 import type { LibraryIndex, Placements } from '../api/generated/types.gen';
 import { familyForm } from '../build/settingsEdit';
@@ -92,3 +95,25 @@ export function drawingFamily(pieces: readonly { family?: string | null }[], for
 
 /** Whether a library model stands for this family already (its families, in the one family form). */
 export const holdsFamily = (families: readonly string[], form: string): boolean => families.some(f => familyForm(f) === form);
+
+/** Above this many bytes of model copies the offline file leaves the close-up copies out (FV-2.9; the API's MODELS_MAX_BYTES). */
+export const OFFLINE_MODELS_MAX = 40 * 1024 * 1024;
+
+/** Bytes as the file manager says them: '14.2 MB' (MiB, one decimal, at least 0.1). */
+export function megabytes(bytes: number): string {
+  return `${Math.max(0.1, Math.round(bytes / 104_857.6) / 10).toFixed(1)} MB`;
+}
+
+/**
+ * The Downloads line of the offline file (FV-2.9): null when its boxes show no library model; else 'With 3 furniture
+ * models (14.2 MB)', and above 40 MiB of copies 'With 9 furniture models (31.0 MB): the close-up copies are left out
+ * (over 40 MB)' (the size then without them).
+ */
+export function offlineModelsNote(f: ModelFiles | null | undefined): string | null {
+  if (!f || !(f.models > 0)) return null;
+  const n = `${f.models} furniture model${f.models === 1 ? '' : 's'}`;
+  const all = f.bytes + f.closeBytes;
+  return all > OFFLINE_MODELS_MAX
+    ? `With ${n} (${megabytes(f.bytes)}): the close-up copies are left out (over 40 MB)`
+    : `With ${n} (${megabytes(all)})`;
+}

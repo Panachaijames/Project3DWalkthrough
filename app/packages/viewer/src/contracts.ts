@@ -1365,6 +1365,12 @@ export interface FurnitureApi {
   chooseModel?(target: { pieces: readonly string[] } | { family: string } | { kind: string }, value: string | null): boolean;
   /** Step FV1 (FV-2.1 item 5): these boxes' models mirrored against the automatic rule (on) or not. One undo step; the ids changed. */
   flipModels?(ids: readonly string[], on: boolean): string[];
+  /**
+   * Step FV1 (FV-2.9, docs/contract-issues/FV1.md): the library models the live boxes resolve to, each once (the show ticks
+   * aside), and the bytes of their copies: the Downloads line's size of the offline file, which leaves the close-up copies
+   * out above 40 MiB of copies. Zeros without models.
+   */
+  modelFiles?(): ModelFiles;
 }
 export type InstallFurniture = (ctx: ViewerContext) => FurnitureApi | null;
 
@@ -1375,6 +1381,12 @@ export type InstallFurniture = (ctx: ViewerContext) => FurnitureApi | null;
 export interface FurnitureBudget {
   structure: number; furniture: number; limit: number; heaviest: { name: string; triangles: number } | null;
 }
+
+/**
+ * Step FV1: FurnitureApi.modelFiles' answer: how many library models the live boxes show (each once), and the bytes of their
+ * every-piece copies (`bytes`) and close-up copies (`closeBytes`), as the library counts them.
+ */
+export interface ModelFiles { models: number; bytes: number; closeBytes: number }
 
 // =====================================================================================================================
 // 9b. The two modules of step FV (docs/fv/FV-DESIGN.md FV-2.6, FV-3.5; packages/viewer/src/models and src/scene)
@@ -1405,6 +1417,8 @@ export interface ModelsApi {
    * furniture list's order; [] for no such live box or a box without a family.
    */
   drawnLike?(id: string): string[];
+  /** FurnitureApi.modelFiles' answer (FV-2.9). */
+  files?(): ModelFiles;
 }
 /**
  * Step FV1: a box's model as the card says it. `key` the resolved model ('box' when none); `name` the library model's name
