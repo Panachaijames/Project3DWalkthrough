@@ -8,6 +8,7 @@
 //   * any other answer:                                   status, code 'http_<status>', its text (or statusText)
 //   * no answer at all (fetch threw: the API is down):    status 0, code 'network_error'
 // An aborted request (a query cancelled, a loader interrupted) is passed through as it is.
+// Hosting (step H2): a 401 `signin_required` (the session ended) also tells the listeners registered with onSignInRequired.
 import type { PieceEditMap } from '@walkthrough/viewer';
 import { moreOf, type MoreEdits } from '../lib/furnitureEdits';
 import { editsOf } from '../lib/heightsOutbox';
@@ -39,9 +40,35 @@ export function isAbortError(err: unknown): boolean {
 
 export const API_NOT_ANSWERING = 'the API did not answer (is it running?)';
 
+/**
+ * Hosting (step H2): the server answers 401 `signin_required` to any call made without a valid session (the cookie ended
+ * after 12 hours, or the staff password changed). Every failure of the app's own calls is turned into an ApiError by
+ * `toApiError` below (the generated client's error interceptor, and the two raw fetches of the upload screens), so that
+ * is the one place that tells the listeners; the app registers one (lib/session.ts `connectSignInRedirect`) that sends the
+ * user to the sign-in page. A listener is told once per failed call; sign-in's own 401 is `wrong_password`, not this.
+ */
+const signInListeners = new Set<() => void>();
+
+/** Calls `listener` whenever an API call is answered 401 `signin_required`; returns the function that stops it. */
+export function onSignInRequired(listener: () => void): () => void {
+  signInListeners.add(listener);
+  return () => { signInListeners.delete(listener); };
+}
+
+/** A 401 `signin_required` (the session ended or was never there). */
+export function isSignInRequired(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 401 && err.code === 'signin_required';
+}
+
 /** The ApiError for whatever a generated call threw (`response` undefined: no answer). */
 export function toApiError(err: unknown, response: Response | undefined): ApiError {
   if (err instanceof ApiError) return err;
+  const apiError = convertError(err, response);
+  if (isSignInRequired(apiError)) for (const listener of [...signInListeners]) listener();
+  return apiError;
+}
+
+function convertError(err: unknown, response: Response | undefined): ApiError {
   if (!response) {
     return new ApiError(0, 'network_error', API_NOT_ANSWERING);
   }

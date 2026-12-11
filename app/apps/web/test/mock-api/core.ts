@@ -42,6 +42,7 @@ import type { BuiltModel, FurnitureEdits, HeightMap, PieceEditMap } from '../../
 import { createUploadMock, type UploadMock } from './builds';
 import { beyondDeletions, checkPut, kindKeys, MORE_KEYS, shapeProblem, type MockRecord } from './edits';
 import { APP_DIR, MOCK_VERSIONS, readBytes, readJson, sha1, type MockVersionSource } from './fixtures';
+import { createHostingMock, type HostingMock } from './hosting';
 import { readMaxSendMock } from './maxSend';
 import { error, file, json, JSON_TYPE, noContent, type MockRequest, type MockResponse } from './http';
 
@@ -170,6 +171,8 @@ export interface MockApi {
   source(projectId: string, version: number): MockVersionSource | null;
   /** The upload milestone's routes and their state (uploads, sources, builds, offices). */
   readonly uploads: UploadMock;
+  /** Hosting (step H2): the session routes (sign-in OFF unless a test turns it on) and the client links. */
+  readonly hosting: HostingMock;
 }
 
 interface CreatedProject { id: string; name: string; shortName: string; projectNo: string | null; createdAt: string }
@@ -431,6 +434,8 @@ export function createMockApi(): MockApi {
     return file(enc(html), 'text/html; charset=utf-8', `${s.projectId}-v${s.version}.html`);
   }
 
+  const hosting: HostingMock = createHostingMock();
+
   const uploads: UploadMock = createUploadMock({
     hasProject: id => !!project(id),
     createProject: p => {
@@ -481,13 +486,17 @@ export function createMockApi(): MockApi {
     const method = req.method.toUpperCase();
     const parts = req.path.replace(/\/+$/, '').split('/').slice(1).map(decodeURIComponent);   // ['api', ...]
     if (parts[0] !== 'api') return error(404, 'not_found', `No route ${req.path}.`);
+    const gated = hosting.gate(req, method, parts);     // step H2: /api/session, and 401 signin_required while sign-in is on and no session
+    if (gated) return gated;
     const upload = uploads.handle(req, method, parts);
     if (upload) return upload;
     const [, a, id, b, n, c, d] = parts;
     const heightsRoute = parts.length === 6 && b === 'versions' && c === 'furniture-heights';
     const sendRoute = parts.length === 6 && b === 'versions' && c === 'furniture-max-send';
     const deleteRoute = a === 'projects' && (parts.length === 3 || (parts.length === 5 && b === 'versions'));
-    if (method !== 'GET' && !(method === 'PUT' && heightsRoute) && !(method === 'POST' && sendRoute) && !(method === 'DELETE' && deleteRoute)) {
+    const shareRoute = a === 'projects' && parts.length === 6 && b === 'versions' && c === 'share';     // step H2
+    if (method !== 'GET' && !(method === 'PUT' && heightsRoute) && !(method === 'POST' && sendRoute) && !(method === 'DELETE' && deleteRoute)
+      && !(shareRoute && (method === 'PUT' || method === 'DELETE'))) {
       return error(405, 'method_not_allowed', `${method} is not allowed here.`);
     }
     if (a === 'health' && parts.length === 2) return json(200, { status: 'ok', apiVersion: 'mock', projects: projectIds().length });
@@ -535,6 +544,7 @@ export function createMockApi(): MockApi {
       return method === 'PUT' ? putHeights(s, req.body, req.headers?.['if-match']) : json(200, overridesOf(id, ver));
     }
     if (sendRoute) return method === 'POST' ? maxSend(s, req.body) : error(405, 'method_not_allowed', `${method} is not allowed here.`);
+    if (shareRoute) return hosting.shareRoute(method, id, ver);
     return error(404, 'not_found', `No route ${req.path}.`);
   }
 
@@ -559,5 +569,6 @@ export function createMockApi(): MockApi {
     version: (id, n) => { const s = source(id, n); return s ? versionDetail(s) : null; },
     source,
     uploads,
+    hosting,
   };
 }

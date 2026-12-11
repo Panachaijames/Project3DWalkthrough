@@ -308,3 +308,23 @@ export function draftStatusText(status: string | null): string {
     default: return status;
   }
 }
+
+// Hosting (step H2, docs/hosting/HOSTING-PLAN.md): the sign-in page and the client link. Plain text, rendered as React text.
+
+export const signInTitle = () => `Sign in · ${APP_NAME}`;
+export const SIGN_IN_WRONG = 'That password is not right';
+export const SIGN_IN_EMPTY = 'Type the password first';
+/** The 429 `too_many_tries` message: `retryAfterSeconds` from its details, shown in whole minutes (at least 1). */
+export function signInTooManyText(retryAfterSeconds: unknown): string {
+  if (typeof retryAfterSeconds !== 'number' || !Number.isFinite(retryAfterSeconds) || retryAfterSeconds < 0) {
+    return 'Too many wrong passwords. Try again in a few minutes';
+  }
+  const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+  return `Too many wrong passwords. Try again in about ${plural(minutes, 'minute', 'minutes')}`;
+}
+
+export const CLIENT_LINK_LABEL = 'Client link';
+export const CLIENT_LINK_NOTE = "Anyone with this link can open this version's walkthrough, without a password.";
+export const CLIENT_LINK_OFF_TEXT = 'The link stops working at once. Switching it on again gives a new address.';
+/** The address clients open: this site's own `/s/<code>` (the hosting site forwards it to the server's /api/share/<code>). */
+export const clientLinkUrl = (origin: string, code: string) => `${origin}/s/${encodeURIComponent(code)}`;

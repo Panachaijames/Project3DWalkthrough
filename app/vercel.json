@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build:web",
+  "outputDirectory": "dist/web",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://YOUR-PC.YOUR-TAILNET.ts.net/api/:path*" },
+    { "source": "/s/:code", "destination": "https://YOUR-PC.YOUR-TAILNET.ts.net/api/share/:code" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/((?!api/|s/|assets/).*)",
+      "headers": [
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "same-origin" }
+      ]
+    }
+  ]
+}

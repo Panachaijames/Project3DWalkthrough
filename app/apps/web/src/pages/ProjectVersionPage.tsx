@@ -19,12 +19,15 @@
 // sends it at once; a line under the app bar then says so until the page is left, with an Undo that puts back only what
 // the file changed and still holds its value (lib/maxSend.ts inverse). The carried-edits note names each box whose edits
 // did not carry over, with "Apply my edit to it" on a row that has a candidate (an ordinary edit: undoable, saved).
+// Hosting (step H2): "Client link" (beside Downloads) opens a small panel to switch this version's public link on and off
+// and copy its address (components/ClientLink.tsx); it asks the server only when opened.
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { FurnitureEdits, HeightMap, PieceEditMap, Viewer, ViewerProject } from '@walkthrough/viewer';
 import { CircleAlert, FileUp, Info, RotateCw, Undo2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLoaderData, useLocation, type LoaderFunctionArgs } from 'react-router';
 import { AppBar } from '@/components/AppBar';
+import { ClientLink } from '@/components/ClientLink';
 import { ProjectActionsMenu } from '@/components/DeleteActions';
 import { DownloadsMenu } from '@/components/DownloadsMenu';
 import { DraftsMenu, NewVersionButton } from '@/components/DraftsMenu';
@@ -371,6 +374,7 @@ export function ProjectVersionPage() {
         <VersionPicker projectId={detail.projectId} versions={project.versions} current={detail.version} />
         <ProjectActionsMenu project={project} version={detail.version} />
         <DownloadsMenu downloads={detail.downloads} heights={detail.hasFurniture ? saver.state : null} onOpen={saver.flush} />
+        <ClientLink projectId={detail.projectId} version={detail.version} />
         {detail.hasFurniture && (
           <Button
             variant={panelOpen ? 'secondary' : 'outline'}

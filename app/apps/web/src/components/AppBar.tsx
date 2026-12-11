@@ -1,12 +1,15 @@
 // The staff app's 48 px bar (DESIGN.md 15.3): back to the projects (or the app's name on the list), a title, the page's
-// controls on the right, and a thin progress line while the router loads the next page.
+// controls on the right, and a thin progress line while the router loads the next page. Hosting (step H2): "Sign out" ends
+// the row, only when the server asks for a sign-in (a local run has none).
 import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useNavigation } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { SignOutButton } from '@/components/SignOutButton';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { APP_NAME } from '@/lib/format';
+import { useSignInState } from '@/lib/session';
 
 export interface AppBarProps {
   /** Shown after the back link (the project's name); drawing text, rendered as text. */
@@ -21,6 +24,7 @@ export interface AppBarProps {
 export function AppBar({ title, back = false, children, className }: AppBarProps) {
   const navigation = useNavigation();
   const busy = navigation.state !== 'idle';
+  const { signInRequired } = useSignInState();
   return (
     <header
       data-testid="app-bar"
@@ -47,7 +51,10 @@ export function AppBar({ title, back = false, children, className }: AppBarProps
         </>
       )}
       {title === undefined && <div className="flex-1" />}
-      <div className="flex shrink-0 items-center gap-2">{children}</div>
+      <div className="flex shrink-0 items-center gap-2">
+        {children}
+        {signInRequired && <SignOutButton />}
+      </div>
       {busy && (
         <div
           role="progressbar"

@@ -8,6 +8,7 @@
 //   /projects/:projectId/builds/new       Upload (loader: getProject; listBuilds not awaited)  U-14.1; static routes
 //   /projects/:projectId/builds/:buildId  Build, ?step= (loader: getBuild with settings,       before :projectId
 //                                         getProject)
+//   /sign-in                    the staff password (hosting, step H2; Not found while the server asks for none), ?next=
 //   *                           not found
 // createRoutes is also what the unit tests mount, in a memory router.
 import type { QueryClient } from '@tanstack/react-query';
@@ -18,6 +19,7 @@ import { BuildPage, buildLoader } from './pages/BuildPage';
 import { NewProjectPage, newProjectLoader } from './pages/NewProjectPage';
 import { ProjectsPage, ProjectsPageFallback, projectsLoader } from './pages/ProjectsPage';
 import { ProjectVersionPage, versionLoader } from './pages/ProjectVersionPage';
+import { SignInPage } from './pages/SignInPage';
 import { UploadPage, uploadLoader } from './pages/UploadPage';
 
 export function createRoutes(queryClient: QueryClient): RouteObject[] {
@@ -59,6 +61,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       HydrateFallback: ProjectPageFallback,
       ErrorBoundary: RouteError,
     },
+    { path: '/sign-in', Component: SignInPage, ErrorBoundary: RouteError },
     { path: '*', Component: NotFound, ErrorBoundary: RouteError },
   ];
 }
