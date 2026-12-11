@@ -9,6 +9,9 @@
 //     99.5th percentile distance, the bounding sides and the surface area.
 // Plan coordinates where it matters: plan x = three x, plan y = -three z; a turn is counter-clockwise seen from above
 // (three's rotation about +y).
+// The simplifier's types (./meshopt.d.ts, an ambient module): referenced here so a program that reaches this file through
+// the package's exports (the staff app's '@walkthrough/viewer/import') has them too.
+/// <reference path="./meshopt.d.ts" />
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';

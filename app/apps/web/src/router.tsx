@@ -8,6 +8,8 @@
 //   /projects/:projectId/builds/new       Upload (loader: getProject; listBuilds not awaited)  U-14.1; static routes
 //   /projects/:projectId/builds/:buildId  Build, ?step= (loader: getBuild with settings,       before :projectId
 //                                         getProject)
+//   /library                    the company furniture model library, FV-2.8 (loader: listLibrary, not awaited; the page's code,
+//                               with the model import, is loaded with the route: lazy)
 //   /sign-in                    the staff password (hosting, step H2; Not found while the server asks for none), ?next=
 //   *                           not found
 // createRoutes is also what the unit tests mount, in a memory router.
@@ -15,6 +17,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { NotFound, RouteError } from './pages/NotFound';
 import { ProjectPageFallback, ProjectRedirect, projectRedirectLoader } from './pages/ProjectRedirect';
+import { LibraryPageFallback, libraryLoader } from './library/LibraryShell';
 import { BuildPage, buildLoader } from './pages/BuildPage';
 import { NewProjectPage, newProjectLoader } from './pages/NewProjectPage';
 import { ProjectsPage, ProjectsPageFallback, projectsLoader } from './pages/ProjectsPage';
@@ -59,6 +62,13 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       loader: versionLoader(queryClient),
       Component: ProjectVersionPage,
       HydrateFallback: ProjectPageFallback,
+      ErrorBoundary: RouteError,
+    },
+    {
+      path: '/library',
+      loader: libraryLoader(queryClient),
+      lazy: async () => ({ Component: (await import('./pages/LibraryPage')).LibraryPage }),
+      HydrateFallback: LibraryPageFallback,
       ErrorBoundary: RouteError,
     },
     { path: '/sign-in', Component: SignInPage, ErrorBoundary: RouteError },

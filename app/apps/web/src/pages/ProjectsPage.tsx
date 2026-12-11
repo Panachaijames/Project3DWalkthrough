@@ -37,7 +37,11 @@ function Grid({ children }: { children: ReactNode }) {
 function Shell({ children, count }: { children: ReactNode; count?: number }) {
   return (
     <div className="min-h-svh bg-muted/30">
-      <AppBar className="sticky top-0" />
+      <AppBar className="sticky top-0">
+        <Button asChild variant="ghost" size="sm">
+          <Link to="/library" data-testid="library-link">Library</Link>
+        </Button>
+      </AppBar>
       <main className="mx-auto w-full max-w-7xl px-6 py-6">
         <div className="mb-4 flex items-baseline gap-3">
           <h1 className="text-xl font-semibold tracking-tight">Projects</h1>

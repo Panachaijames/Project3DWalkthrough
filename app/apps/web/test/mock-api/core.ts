@@ -43,6 +43,7 @@ import { createUploadMock, type UploadMock } from './builds';
 import { beyondDeletions, checkPut, kindKeys, MORE_KEYS, shapeProblem, type MockRecord } from './edits';
 import { APP_DIR, MOCK_VERSIONS, readBytes, readJson, sha1, type MockVersionSource } from './fixtures';
 import { createHostingMock, type HostingMock } from './hosting';
+import { createLibraryMock, type LibraryMock } from './library';
 import { readMaxSendMock } from './maxSend';
 import { error, file, json, JSON_TYPE, noContent, type MockRequest, type MockResponse } from './http';
 
@@ -173,6 +174,8 @@ export interface MockApi {
   readonly uploads: UploadMock;
   /** Hosting (step H2): the session routes (sign-in OFF unless a test turns it on) and the client links. */
   readonly hosting: HostingMock;
+  /** Step FV: the furniture library's routes (mock-api/library.ts) and their state (models, blobs, the revision). */
+  readonly library: LibraryMock;
 }
 
 interface CreatedProject { id: string; name: string; shortName: string; projectNo: string | null; createdAt: string }
@@ -435,6 +438,7 @@ export function createMockApi(): MockApi {
   }
 
   const hosting: HostingMock = createHostingMock();
+  const library: LibraryMock = createLibraryMock();
 
   const uploads: UploadMock = createUploadMock({
     hasProject: id => !!project(id),
@@ -490,6 +494,8 @@ export function createMockApi(): MockApi {
     if (gated) return gated;
     const upload = uploads.handle(req, method, parts);
     if (upload) return upload;
+    const lib = library.handle(req, method, parts);     // step FV: /api/library/..., before the method gate below (it has PUT, POST and DELETE)
+    if (lib) return lib;
     const [, a, id, b, n, c, d] = parts;
     const heightsRoute = parts.length === 6 && b === 'versions' && c === 'furniture-heights';
     const sendRoute = parts.length === 6 && b === 'versions' && c === 'furniture-max-send';
@@ -570,5 +576,6 @@ export function createMockApi(): MockApi {
     source,
     uploads,
     hosting,
+    library,
   };
 }
