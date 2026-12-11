@@ -11,9 +11,9 @@ Sonnet). Grows as FV1's parts land. Branch `first-version-rest`; nothing pushed 
 | `packages/viewer/src/models/resolve.ts` | `familyForm`, `resolveModels(pieces, choices, library)`: rules R1 - R4 of `fixtures/fv/choices.cases.json` |
 | `packages/viewer/src/models/place.ts` | `modelFrame` (R5, R6), `wrapTurn` |
 | `services/api/walkthrough_api/fv_models.py` | the Python twin (`family_form`, `resolve`, `frame`, `wrap_turn`) for the 3ds Max swap (FV6); reads dicts or the API's pydantic models |
-| `packages/viewer/test/unit/models/{cases.ts, resolve.test.ts, place.test.ts}` | FVA-6, FVA-7 on the case file (48 tests) |
+| `packages/viewer/test/unit/models/{cases.ts, resolve.test.ts, place.test.ts}` | FVA-6, FVA-7 on the case file (53 tests) |
 | `services/api/tests/test_fv_choices.py` | the same case file in Python (6 tests; skipped when the file is missing, failing under `WT_INTEGRATION=1`) |
-| `fixtures/fv/choices.cases.json` | 22 -> 26 cases; library entry `mollie-copy` added; Q1 and Q5 settled (below) |
+| `fixtures/fv/choices.cases.json` | 22 -> 28 cases; library entry `mollie-copy` and model `far` added; Q1 and Q5 settled (below) |
 
 Decisions (written into the case file's rules and `open` list):
 
@@ -31,5 +31,16 @@ Decisions (written into the case file's rules and `open` list):
    the saver, FV1 / FV3).
 4. **Q2 (an INSERT mirrored on both axes)** is settled by the API's reader (M1b, `walkthrough_api/placements.py`): a half
    turn, 180 added to `turn`, no `flip`. The frame functions need nothing more.
+
+5. **An INSERT point away from its drawing (R5, added 11 Dec after M1b's report)**: on the FV fixtures 199 of 212 INSERT
+   points lie within 0.39 m of their box's drawn footprint and 13 lie 1.16 - 6.39 m away (the suite's eight Gruppo-19
+   tables 6.39 m, two of its cabinets 2.1 m, three bank cabinets 1.2 - 3.6 m; `.claude/scratch/fv/fv1/ins_off_box.py`):
+   the block's base point is away from what it draws, so a model with origin `'insertion'` would stand metres from its
+   box. Rule: a point more than 0.5 m from the footprint (the import's own 0.5 m for `'insertion'`) is not used; the
+   model stands on the drawn centre with the INSERT's turn and mirrors. `insertDistance` / `insert_distance`; model
+   `far` and cases `frame-insert-point-off-its-drawing`, `frame-off-drawing-insert-moved-and-turned`; the office's
+   table-002 INSERT point moved from (15.6, -1.6) (1.24 m off, an arbitrary scaffold value) to (14.3, -1.9).
+   FV-2.4's text needs the same clause (and M1b's note that `ins` is in sheet metres, brought to the drawing frame by
+   the floor's `sheetShift`: checked against `build/__init__.py:165-175` and `build/furniture.py:272-292`).
 
 Q3 (the family's first piece and its own flip) and Q4 ("Mirror like this one") stay open for the card (FV1's UI part).

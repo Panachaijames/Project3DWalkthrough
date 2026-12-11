@@ -15,6 +15,8 @@ R5  The frame I = T(at) . R(turn) . diag(mx, my) in the DRAWING frame (the model
     at0 = p's point for a model whose origin is 'insertion', the box's drawn centre for 'centre'; turn0 = p.turn (+ 180 for
     the variant 'turned180'); mx = -1 for flip 'x' or 'mirrorX', my = -1 for flip 'y' or 'mirrorY' (two cancel); my once
     more for a staff flip. No placement: at0 = the drawn centre, turn0 = the drawn turn, `by` 'box' (else 'insert').
+    An INSERT point more than 0.5 m from the box's drawn footprint (the block's base point lies away from its drawing) is
+    not used: at0 = the drawn centre, whatever the origin; turn and mirrors still come from the INSERT.
 R6  A moved or turned box carries its model: delta = Tn - Td, at = N + R(delta) . (at0 - D), turn = turn0 + delta in
     [0, 360).
 """
@@ -25,6 +27,8 @@ from collections.abc import Iterable, Mapping
 from typing import Any, Literal, TypedDict
 
 BOX = 'box'
+#: How far (m) an INSERT point may lie from its box's drawn footprint and still be the model's point (R5).
+OFF_DRAWING = 0.5
 
 
 def family_form(name: str | None) -> str:
@@ -99,6 +103,15 @@ def wrap_turn(t: float) -> float:
     return 0.0 if r >= 360.0 else r + 0.0
 
 
+def insert_distance(drawn: Any, offset: tuple[float, float] | list[float], placement: Any) -> float:
+    """How far (m) the INSERT point lies outside the box's drawn footprint (0 inside), drawing frame."""
+    dx = float(_get(placement, 'x')) - (float(_get(drawn, 'x')) + float(offset[0]))
+    dy = float(_get(placement, 'y')) - (float(_get(drawn, 'y')) + float(offset[1]))
+    r = math.radians(float(_get(drawn, 'rot')))
+    lx, ly = dx * math.cos(r) + dy * math.sin(r), -dx * math.sin(r) + dy * math.cos(r)
+    return math.hypot(max(0.0, abs(lx) - float(_get(drawn, 'w')) / 2), max(0.0, abs(ly) - float(_get(drawn, 'd')) / 2))
+
+
 class Frame(TypedDict):
     at: tuple[float, float]
     turn: float
@@ -109,15 +122,17 @@ class Frame(TypedDict):
 
 def frame(drawn: Any, now: Any, offset: tuple[float, float] | list[float], placement: Any,
           origin: Literal['insertion', 'centre'], flipped: bool = False) -> Frame:
-    """R5, R6: the frame the piece's model stands in. `drawn` and `now`: the box as drawn and as it stands (x, y in the
-    MODEL frame, rot degrees); `offset` the model's; `placement` the piece's (getPlacements: x, y in the DRAWING frame,
+    """R5, R6: the frame the piece's model stands in. `drawn` and `now`: the box as drawn (x, y, rot, w, d) and as it
+    stands (x, y, rot; x, y in the MODEL frame, rot degrees); `offset` the model's; `placement` the piece's (getPlacements: x, y in the DRAWING frame,
     turn, flip, variant) or None; `origin` the library model's; `flipped` the staff flip (choices.flips[id])."""
     ox, oy = float(offset[0]), float(offset[1])
     dx, dy = float(_get(drawn, 'x')) + ox, float(_get(drawn, 'y')) + oy      # D, drawing frame
     mx = my = 1
     if placement is not None:
         variant, flip = _get(placement, 'variant'), _get(placement, 'flip')
-        ax, ay = ((float(_get(placement, 'x')), float(_get(placement, 'y'))) if origin == 'insertion' else (dx, dy))
+        on_drawing = insert_distance(drawn, offset, placement) <= OFF_DRAWING + 1e-9
+        ax, ay = ((float(_get(placement, 'x')), float(_get(placement, 'y'))) if origin == 'insertion' and on_drawing
+                  else (dx, dy))
         turn0 = float(_get(placement, 'turn')) + (180.0 if variant == 'turned180' else 0.0)
         if flip == 'x':
             mx = -mx

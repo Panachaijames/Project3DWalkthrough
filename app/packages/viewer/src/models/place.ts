@@ -8,15 +8,20 @@
 //       variant 'mirrorX', my = -1 for a flip 'y' or the variant 'mirrorY' (two reflections on one axis cancel); my is
 //       negated once more when staff flipped the piece. No placement (a seeded version, a loose-line piece, an added box):
 //       at0 = the drawn centre, turn0 = the drawn turn, mx = my = 1 (my -1 when flipped); `by` 'box', else 'insert'.
+//       An INSERT point more than 0.5 m from the box's drawn footprint (the block's base point lies away from its drawing:
+//       13 of the fixtures' 212 INSERTs, 1.16 - 6.39 m off, the rest within 0.39 m; the import's own 0.5 m) is not used:
+//       at0 = the drawn centre, whatever the origin; turn and mirrors still come from the INSERT.
 //   R6  a moved or turned box carries its model: with D, Td the drawn centre and turn, N, Tn the centre and turn now,
 //       delta = Tn - Td: at = N + R(delta) . (at0 - D), turn = turn0 + delta, taken into [0, 360).
 import type { Placement } from '../contracts';
 
 /** A box's centre and turn (x, y in the MODEL frame, as the furniture's pieces have them; rot in degrees). */
 export interface BoxPose { x: number; y: number; rot: number }
+/** The box as drawn: its pose and its footprint (w along its own x, d along its own y; metres). */
+export interface DrawnBox extends BoxPose { w: number; d: number }
 export interface FrameInput {
   /** The box as drawn (the model's piece). */
-  drawn: BoxPose;
+  drawn: DrawnBox;
   /** The box now (moved, turned by an edit; the drawn pose when unedited). */
   now: BoxPose;
   /** The model's offset: drawing frame = model frame + offset. */
@@ -31,6 +36,16 @@ export interface FrameInput {
 export interface ModelFrame { at: [number, number]; turn: number; mx: 1 | -1; my: 1 | -1; by: 'insert' | 'box' }
 
 const D2R = Math.PI / 180;
+/** How far (m) an INSERT point may lie from its box's drawn footprint and still be the model's point (R5). */
+export const OFF_DRAWING = 0.5;
+
+/** How far (m) the INSERT point lies outside the box's drawn footprint (0 inside), drawing frame. */
+export function insertDistance(drawn: DrawnBox, offset: readonly [number, number], p: Placement): number {
+  const dx = p.x - (drawn.x + offset[0]), dy = p.y - (drawn.y + offset[1]);
+  const c = Math.cos(drawn.rot * D2R), s = Math.sin(drawn.rot * D2R);
+  const lx = dx * c + dy * s, ly = -dx * s + dy * c;                 // box-local
+  return Math.hypot(Math.max(0, Math.abs(lx) - drawn.w / 2), Math.max(0, Math.abs(ly) - drawn.d / 2));
+}
 
 /** A turn in degrees taken into [0, 360) (a negative turn gains 360; 360 is 0). */
 export function wrapTurn(t: number): number {
@@ -45,7 +60,8 @@ export function modelFrame(i: FrameInput): ModelFrame {
   const p = i.placement ?? null;
   let ax: number, ay: number, turn0: number, mx: 1 | -1 = 1, my: 1 | -1 = 1;
   if (p) {
-    [ax, ay] = i.origin === 'insertion' ? [p.x, p.y] : [dx, dy];
+    const onDrawing = insertDistance(i.drawn, i.offset, p) <= OFF_DRAWING + 1e-9;
+    [ax, ay] = i.origin === 'insertion' && onDrawing ? [p.x, p.y] : [dx, dy];
     turn0 = p.turn + (p.variant === 'turned180' ? 180 : 0);
     if (p.flip === 'x') mx = -mx as 1 | -1;
     if (p.variant === 'mirrorX') mx = -mx as 1 | -1;

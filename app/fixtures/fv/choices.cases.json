@@ -12,7 +12,7 @@
     "R2 Family form. form(s) removes every run of white space (as Python's str.split() sees it) and lower-cases: services/builder/walkthrough_builder/build/furniture.py family_form, apps/web/src/build/settingsEdit.ts familyForm. It is applied to P.family, to the keys of choices.families (which are forms already) and to every entry of a library model's `families`. A piece whose family is empty (an added box that was not copied in 3ds Max) has no family level: only (1), (4) and (5) apply to it.",
     "R3 A key the library lacks. A model key (not \"box\") that no entry of the library has counts as \"box\" where it is the answer (it stops the search: the next level is NOT tried), and is listed in `gone`: every distinct such key found in choices.pieces, choices.families and choices.kinds of a live piece's record entry, sorted. (Q5, settled by FV1 on 11 Dec 2026: only a key that is the answer for a live piece is listed; a key on a removed piece, on an id that is no piece, on a kind no live piece has, or below a higher level's answer is not.)",
     "R4 Live pieces. A removed piece (in `removed`) has no model and is not in `expect.models`; a choice naming an id that is no piece of the model is ignored. `now` changes the live piece before anything else: x, y, rot move or turn the box, kind re-kinds it (R1 (4) reads it).",
-    "R5 The frame of a piece whose model is not \"box\" (all in plan metres in the DRAWING frame: the model frame plus `offset`; degrees counter-clockwise; matrix I = T(at) . R(turn) . diag(mx, my), the model's own axes mapped by diag first). With a placement p (the INSERT): at0 = p (x, y) when the library model's origin is \"insertion\", the box's DRAWN centre when it is \"centre\"; turn0 = p.turn, plus 180 for p.variant \"turned180\"; mx = -1 for p.flip \"x\" or p.variant \"mirrorX\", my = -1 for p.flip \"y\" or p.variant \"mirrorY\" (a reflection on the same axis twice cancels: the product of the reflections); then my is multiplied by -1 once more when choices.flips[P.id] is true (the staff flip F: y -> -y in the block's frame). With no placement: at0 = the box's drawn centre, turn0 = its drawn turn, mx = 1, my = 1 (-1 when flipped), and `by` is \"box\" (the card says \"placed by its box\"); otherwise `by` is \"insert\".",
+    "R5 The frame of a piece whose model is not \"box\" (all in plan metres in the DRAWING frame: the model frame plus `offset`; degrees counter-clockwise; matrix I = T(at) . R(turn) . diag(mx, my), the model's own axes mapped by diag first). With a placement p (the INSERT): at0 = p (x, y) when the library model's origin is \"insertion\", the box's DRAWN centre when it is \"centre\"; turn0 = p.turn, plus 180 for p.variant \"turned180\"; mx = -1 for p.flip \"x\" or p.variant \"mirrorX\", my = -1 for p.flip \"y\" or p.variant \"mirrorY\" (a reflection on the same axis twice cancels: the product of the reflections); then my is multiplied by -1 once more when choices.flips[P.id] is true (the staff flip F: y -> -y in the block's frame). With no placement: at0 = the box's drawn centre, turn0 = its drawn turn, mx = 1, my = 1 (-1 when flipped), and `by` is \"box\" (the card says \"placed by its box\"); otherwise `by` is \"insert\". An INSERT point more than 0.5 m from the box's drawn footprint (the distance outside its w x d rectangle, box-local; the block's base point lies away from its drawing: 13 of the FV fixtures' 212 INSERTs, 1.16 - 6.39 m off, none between 0.39 and 1.16 m; the import's own 0.5 m) is not used: at0 = the box's drawn centre, whatever the origin; turn0, mx and my still come from p and `by` stays \"insert\" (FV1, 11 Dec 2026).",
     "R6 A moved or turned box carries its model (Mrel = Bdrawn^-1 . I, the model's frame now is Bnow . Mrel, B = T(centre) . R(turn)): with D the box's drawn centre and Td its drawn turn, N the centre now and Tn the turn now (all in the drawing frame), delta = Tn - Td: at = N + R(delta) . (at0 - D), turn = turn0 + delta; mx, my are unchanged. The turn is then taken into [0, 360) (a negative turn gains 360; 360 is 0)."
   ],
   "open": [
@@ -56,10 +56,23 @@
         "L1-seat-003": { "x": 14, "y": -3.9, "turn": 135, "variant": "turned180" },
         "L1-seat-004": { "x": 15.2, "y": -4.1, "turn": -60.365 },
         "L1-table-001": { "x": 11.5, "y": -1.7, "turn": -89.653, "flip": "y" },
-        "L1-table-002": { "x": 15.6, "y": -1.6, "turn": 45.347, "flip": "y" },
+        "L1-table-002": { "x": 14.3, "y": -1.9, "turn": 45.347, "flip": "y" },
         "L1-computer-001": { "x": 12, "y": -1.9, "turn": 0 },
         "L1-plant-001": { "x": 16, "y": -4, "turn": 0 },
         "L2-seat-001": { "x": 12, "y": -4, "turn": 0, "variant": "mirrorX" }
+      }
+    },
+    "far": {
+      "about": "Two Gruppo-19 tables (FV1, 11 Dec 2026): table-001's INSERT point lies 6 m from its box (the suite's eight Gruppo-19 tables are 6.39 m off), table-002's 0.45 m outside it. Offset (2, 3).",
+      "offset": [2, 3],
+      "floors": ["L1"],
+      "pieces": [
+        { "id": "L1-table-001", "floor": "L1", "kind": "table", "family": "Gruppo-19", "x": 1, "y": 1, "w": 0.617, "d": 0.592, "rot": 90 },
+        { "id": "L1-table-002", "floor": "L1", "kind": "table", "family": "Gruppo-19", "x": 4, "y": 1, "w": 0.6, "d": 0.6, "rot": 0 }
+      ],
+      "placements": {
+        "L1-table-001": { "x": 9.5, "y": 1.2, "turn": 270.5, "flip": "y" },
+        "L1-table-002": { "x": 6.75, "y": 4, "turn": 0 }
       }
     }
   },
@@ -372,7 +385,7 @@
     },
     {
       "name": "frame-insertion-origin",
-      "why": "R5: origin \"insertion\": the model stands on the INSERT's point (11.5, -1.7) with its turn -89.653 taken into [0, 360) = 270.347; both tables are INSERTs mirrored in y (flip \"y\"): my = -1. table-002: (15.6, -1.6), 45.347.",
+      "why": "R5: origin \"insertion\": the model stands on the INSERT's point (11.5, -1.7) with its turn -89.653 taken into [0, 360) = 270.347; both tables are INSERTs mirrored in y (flip \"y\"): my = -1. table-002: (14.3, -1.9), 45.347 (FV1 moved this point from (15.6, -1.6), 1.24 m off its box, when R5 gained its 0.5 m rule).",
       "model": "office",
       "library": ["table"],
       "choices": {},
@@ -393,7 +406,7 @@
         "gone": [],
         "frames": {
           "L1-table-001": { "at": [11.5, -1.7], "turn": 270.347, "mx": 1, "my": -1, "by": "insert" },
-          "L1-table-002": { "at": [15.6, -1.6], "turn": 45.347, "mx": 1, "my": -1, "by": "insert" }
+          "L1-table-002": { "at": [14.3, -1.9], "turn": 45.347, "mx": 1, "my": -1, "by": "insert" }
         }
       }
     },
@@ -692,6 +705,34 @@
           "added-1": "box"
         },
         "gone": []
+      }
+    },
+    {
+      "name": "frame-insert-point-off-its-drawing",
+      "why": "R5: table-001's INSERT point (9.5, 1.2) is far from its box (drawn centre (1, 1) + offset = (3, 4)): the model stands on the drawn centre although its origin is \"insertion\", with the INSERT's turn 270.5 and its mirror (flip \"y\": my = -1). table-002's point (6.75, 4) is 0.45 m outside its 0.6 m box (centre (6, 4)): within 0.5 m, so it is used.",
+      "model": "far",
+      "library": ["table"],
+      "choices": {},
+      "expect": {
+        "models": { "L1-table-001": "m00000000c0de", "L1-table-002": "m00000000c0de" },
+        "gone": [],
+        "frames": {
+          "L1-table-001": { "at": [3, 4], "turn": 270.5, "mx": 1, "my": -1, "by": "insert" },
+          "L1-table-002": { "at": [6.75, 4], "turn": 0, "mx": 1, "my": 1, "by": "insert" }
+        }
+      }
+    },
+    {
+      "name": "frame-off-drawing-insert-moved-and-turned",
+      "why": "R5, R6: table-001 (INSERT point not used: the model is on its drawn centre (3, 4)) moved to (2, 1.5) and turned from 90 to 180: the model stays on the box's centre, now (4, 4.5); its turn 270.5 + 90 = 360.5 = 0.5.",
+      "model": "far",
+      "library": ["table"],
+      "choices": {},
+      "now": { "L1-table-001": { "x": 2, "y": 1.5, "rot": 180 } },
+      "expect": {
+        "models": { "L1-table-001": "m00000000c0de", "L1-table-002": "m00000000c0de" },
+        "gone": [],
+        "frames": { "L1-table-001": { "at": [4, 4.5], "turn": 0.5, "mx": 1, "my": -1, "by": "insert" } }
       }
     }
   ]
