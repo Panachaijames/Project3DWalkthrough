@@ -1,0 +1,405 @@
+// Tests of the hosting tools (step H3, 10 Dec 2026). Built-in modules only:  node --test tools/hosting/test-hosting-tools.mjs
+// Everything runs in a temp folder. Nothing here starts the hosted server (run-hosted is always run with --dry-run and a port
+// that is neither 8710 nor 5710), writes app/data, or zips the real store.
+import assert from 'node:assert/strict';
+import { execFile, spawnSync } from 'node:child_process';
+import { EventEmitter } from 'node:events';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { after, before, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  backupName, listBackups, pruneBackups, runBackup, stampFor, tarProgram,
+} from './backup.mjs';
+import {
+  COOKIE_KEY, HASH_KEY, PART_KEY, SECRET_KEY, hashFormatProblem, makeHash, makeSecret, parseEnv, secretProblem, updateEnvText,
+} from './lib.mjs';
+import { applyPassword, passwordProblem, readHidden } from './set-password.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SET_PASSWORD = path.join(HERE, 'set-password.mjs');
+const RUN_HOSTED = path.join(HERE, 'run-hosted.mjs');
+const BACKUP = path.join(HERE, 'backup.mjs');
+
+// Python's hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, 600000, 32), base64url without padding, worked out once
+// with the API's venv (node tools/run-py.mjs -c "..."), 10 Dec 2026.
+const VECTOR_ASCII = {
+  password: 'correct horse battery staple',
+  salt: Buffer.from(Array.from({ length: 16 }, (_, i) => i)),
+  hash: 'pbkdf2_sha256$600000$AAECAwQFBgcICQoLDA0ODw$7xdxRO7JQgy8EJPSqLNEqSvFBtDU7JwCjdGfgyTYweY',
+};
+const VECTOR_UTF8 = {
+  password: 'p\u00e4ssw\u00f6rd-\u65e5\u672c-123',
+  salt: Buffer.alloc(16, 255),
+  hash: 'pbkdf2_sha256$600000$_____________________w$nCisrMg-8oiGUTV_C3wvgzrEIbrIHWQVZeHMAr8wVk4',
+};
+
+let tmpRoot;
+let counter = 0;
+const fresh = name => { const d = path.join(tmpRoot, `${name}-${++counter}`); mkdirSync(d, { recursive: true }); return d; };
+before(() => { tmpRoot = mkdtempSync(path.join(process.env.WT_TMP || os.tmpdir(), 'wt-h3-')); });
+after(() => { rmSync(tmpRoot, { recursive: true, force: true }); });
+
+const node = (script, args, input) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', input, timeout: 60000 });
+const nodeAsync = (script, args) => new Promise(resolve => {
+  execFile(process.execPath, [script, ...args], { encoding: 'utf8', timeout: 60000 }, (error, stdout, stderr) => resolve({ status: error ? (error.code ?? 1) : 0, stdout, stderr }));
+});
+/** a port nothing listens on, never 8710 or 5710 */
+const freePort = () => new Promise(resolve => {
+  const s = net.createServer();
+  s.listen({ port: 0, host: '127.0.0.1' }, () => { const { port } = s.address(); s.close(() => resolve(port)); });
+});
+const GOOD_SECRET = makeSecret();
+const GOOD_HASH = makeHash('twelve chars ok', Buffer.alloc(16, 7));
+const goodEnvText = () => `${HASH_KEY}=${GOOD_HASH}\n${SECRET_KEY}=${GOOD_SECRET}\n${COOKIE_KEY}=1\n${PART_KEY}=4194304\n`;
+
+describe('the hash format', () => {
+  test('matches Python hashlib for a known vector (ASCII password)', () => {
+    assert.equal(makeHash(VECTOR_ASCII.password, VECTOR_ASCII.salt), VECTOR_ASCII.hash);
+  });
+  test('matches Python hashlib for a known vector (UTF-8 password)', () => {
+    assert.equal(makeHash(VECTOR_UTF8.password, VECTOR_UTF8.salt), VECTOR_UTF8.hash);
+  });
+  test('the known vectors pass the format check, a made hash too', () => {
+    assert.equal(hashFormatProblem(VECTOR_ASCII.hash), null);
+    assert.equal(hashFormatProblem(VECTOR_UTF8.hash), null);
+    assert.equal(hashFormatProblem(makeHash('another password here')), null);
+  });
+  test('a fresh hash has a fresh salt', () => {
+    assert.notEqual(makeHash('same password 123'), makeHash('same password 123'));
+  });
+  test('the format check refuses what is not the format', () => {
+    const [scheme, , salt, hash] = VECTOR_ASCII.hash.split('$');
+    const cases = {
+      empty: '',
+      'three parts': `${scheme}$600000$${salt}`,
+      'five parts': `${VECTOR_ASCII.hash}$x`,
+      'other scheme': VECTOR_ASCII.hash.replace('pbkdf2_sha256', 'pbkdf2_sha1'),
+      'other iterations': `${scheme}$1000$${salt}$${hash}`,
+      'iterations with text': `${scheme}$600000x$${salt}$${hash}`,
+      'padded salt': `${scheme}$600000$${salt}==$${hash}`,
+      // the UTF-8 vector's hash has a - in it: the same bytes in standard base64 (+ and /) are not base64url
+      'standard base64 hash': VECTOR_UTF8.hash.replace(/-/g, '+').replace(/_/g, '/'),
+      'short salt': `${scheme}$600000$AAECAw$${hash}`,
+      'short hash': `${scheme}$600000$${salt}$${hash.slice(0, 20)}`,
+      'long hash': `${scheme}$600000$${salt}$${hash}AAAA`,
+    };
+    for (const [name, value] of Object.entries(cases)) assert.notEqual(hashFormatProblem(value), null, name);
+    assert.notEqual(hashFormatProblem(undefined), null);
+  });
+  test('the problem text never contains the hash', () => {
+    const bad = VECTOR_ASCII.hash.replace('pbkdf2_sha256', 'other');
+    assert.ok(!hashFormatProblem(bad).includes('7xdxRO7J'));
+  });
+  test('a session secret is 48 random bytes in base64url', () => {
+    const a = makeSecret();
+    assert.equal(Buffer.from(a, 'base64url').length, 48);
+    assert.match(a, /^[A-Za-z0-9_-]{64}$/);
+    assert.notEqual(a, makeSecret());
+    assert.equal(secretProblem(a), null);
+    assert.notEqual(secretProblem('short'), null);
+    assert.notEqual(secretProblem(`${a}=`), null);
+  });
+  test('set-password --check-format answers ok / not ok with an exit code', () => {
+    const ok = node(SET_PASSWORD, ['--check-format', makeHash('some long password')]);
+    assert.equal(ok.status, 0);
+    assert.match(ok.stdout, /format ok/);
+    const bad = node(SET_PASSWORD, ['--check-format', 'pbkdf2_sha256$600000$abc']);
+    assert.equal(bad.status, 1);
+    assert.match(bad.stderr, /not the right format/);
+  });
+});
+
+describe('the password rules', () => {
+  test('under 12 characters is refused, 12 is fine, characters are counted not bytes', () => {
+    assert.match(passwordProblem('shortone'), /at least 12/);
+    assert.equal(passwordProblem('exactly12chr'), null);
+    assert.match(passwordProblem('\u65e5\u672c\u8a9e\u65e5\u672c\u8a9e'), /at least 12/); // 6 characters, 18 bytes
+    assert.equal(passwordProblem('\u65e5\u672c\u8a9e\u65e5\u672c\u8a9e\u65e5\u672c\u8a9e\u65e5\u672c\u8a9e'), null);
+  });
+  test('two different entries are refused', () => {
+    assert.match(passwordProblem('a long enough one', 'a long enough two'), /not the same/);
+    assert.equal(passwordProblem('a long enough one', 'a long enough one'), null);
+  });
+});
+
+describe('the hidden prompt (a fake terminal: no real keyboard is read)', () => {
+  const fakeTerminal = () => {
+    const input = Object.assign(new EventEmitter(), { raw: [], setRawMode(on) { this.raw.push(on); }, resume() {}, pause() {} });
+    const shown = [];
+    return { input, output: { write: s => shown.push(s) }, shown };
+  };
+  test('the typed text is not echoed; backspace, a paste and a UTF-8 character work; raw mode is switched off again', async () => {
+    const { input, output, shown } = fakeTerminal();
+    const p = readHidden('Password: ', input, output);
+    input.emit('data', Buffer.from('abc'));
+    input.emit('data', Buffer.from('\x7f'));            // backspace removes the c
+    input.emit('data', Buffer.from('\x1b[A'));          // an arrow key is ignored
+    input.emit('data', Buffer.from('xyz日'));       // typed more, one of them a 3-byte character
+    input.emit('data', Buffer.from('\r'));
+    assert.equal(await p, 'abxyz日');
+    assert.deepEqual(shown, ['Password: ', '\n']);        // only the prompt and the line break were written
+    assert.deepEqual(input.raw, [true, false]);
+    assert.equal(input.listenerCount('data'), 0);
+  });
+  test('a UTF-8 character split over two chunks, and Enter inside a paste', async () => {
+    const { input, output } = fakeTerminal();
+    const p = readHidden('> ', input, output);
+    const bytes = Buffer.from('a日b\r');
+    input.emit('data', bytes.subarray(0, 2));           // a + the first byte of the 3-byte character
+    input.emit('data', bytes.subarray(2));
+    assert.equal(await p, 'a日b');
+  });
+  test('Ctrl+C cancels and leaves raw mode', async () => {
+    const { input, output } = fakeTerminal();
+    const p = readHidden('> ', input, output);
+    input.emit('data', Buffer.from('abc\x03'));
+    await assert.rejects(p, /cancelled/);
+    assert.deepEqual(input.raw, [true, false]);
+  });
+});
+
+describe('the env file', () => {
+  test('text update: changes in place, adds at the end, keeps comments, other keys and the line ending', () => {
+    const { text, changes } = updateEnvText('# note\r\nA=1\r\nB=2\r\n', { A: '9', C: '3', B: '2' });
+    assert.equal(text, '# note\r\nA=9\r\nB=2\r\nC=3\r\n');
+    assert.deepEqual(changes, { A: 'changed', C: 'added', B: 'unchanged' });
+    assert.equal(updateEnvText('', { A: '1' }).text, 'A=1\n');
+  });
+  test('parse: comments, blank lines, BOM and CR; the value is everything after the first =', () => {
+    assert.deepEqual(parseEnv('\uFEFF# c\r\n\r\nA=x=y\r\nB=\r\n  # d\r\n'), { A: 'x=y', B: '' });
+    assert.deepEqual(parseEnv(`${HASH_KEY}=a$b$c$d`), { [HASH_KEY]: 'a$b$c$d' });
+  });
+  test('first write makes the file with all four settings; a hash that passes the format check', () => {
+    const file = path.join(fresh('env'), 'hosting.env');
+    const r = applyPassword({ envFile: file, password: VECTOR_ASCII.password, salt: VECTOR_ASCII.salt });
+    assert.deepEqual([r.hash, r.secret, r.cookie, r.part], ['added', 'created', 'added', 'added']);
+    const text = readFileSync(file, 'utf8');
+    assert.match(text, /^# app\/hosting\.env/);
+    const env = parseEnv(text);
+    assert.equal(env[HASH_KEY], VECTOR_ASCII.hash); // the salt was given, so it is the known vector
+    assert.equal(secretProblem(env[SECRET_KEY]), null);
+    assert.equal(env[COOKIE_KEY], '1');
+    assert.equal(env[PART_KEY], '4194304');
+    assert.ok(!JSON.stringify(r).includes(env[SECRET_KEY]) && !JSON.stringify(r).includes(env[HASH_KEY]));
+  });
+  test('a new password changes the hash and keeps the secret and every other line', () => {
+    const file = path.join(fresh('env'), 'hosting.env');
+    applyPassword({ envFile: file, password: 'first password 123' });
+    writeFileSync(file, `${readFileSync(file, 'utf8')}# my own note\nWALKTHROUGH_CACHE_DIR=D:/cache\n`);
+    const before1 = parseEnv(readFileSync(file, 'utf8'));
+    const r = applyPassword({ envFile: file, password: 'second password 456' });
+    assert.deepEqual([r.hash, r.secret, r.cookie, r.part], ['changed', 'kept', 'unchanged', 'unchanged']);
+    const text = readFileSync(file, 'utf8');
+    const after1 = parseEnv(text);
+    assert.notEqual(after1[HASH_KEY], before1[HASH_KEY]);
+    assert.equal(after1[SECRET_KEY], before1[SECRET_KEY]);
+    assert.equal(after1.WALKTHROUGH_CACHE_DIR, 'D:/cache');
+    assert.ok(text.includes('# my own note'));
+    assert.equal(text.split('\n').filter(l => l.startsWith(`${HASH_KEY}=`)).length, 1);
+  });
+  test('--new-secret replaces the secret', () => {
+    const file = path.join(fresh('env'), 'hosting.env');
+    applyPassword({ envFile: file, password: 'first password 123' });
+    const old = parseEnv(readFileSync(file, 'utf8'))[SECRET_KEY];
+    const r = applyPassword({ envFile: file, password: 'first password 123', newSecret: true });
+    assert.equal(r.secret, 'replaced');
+    assert.notEqual(parseEnv(readFileSync(file, 'utf8'))[SECRET_KEY], old);
+  });
+  test('a bad secret already in the file is replaced, not kept', () => {
+    const file = path.join(fresh('env'), 'hosting.env');
+    writeFileSync(file, `${SECRET_KEY}=tooshort\n`);
+    const r = applyPassword({ envFile: file, password: 'first password 123' });
+    assert.equal(r.secret, 'created');
+    assert.equal(secretProblem(parseEnv(readFileSync(file, 'utf8'))[SECRET_KEY]), null);
+  });
+});
+
+describe('set-password as a program', () => {
+  test('two equal long passwords: written, and nothing secret is printed', () => {
+    const file = path.join(fresh('sp'), 'hosting.env');
+    const pw = 'my very private pass';
+    const r = node(SET_PASSWORD, ['--password-from-stdin', '--settings', file], `${pw}\r\n${pw}\r\n`);
+    assert.equal(r.status, 0, r.stderr);
+    const env = parseEnv(readFileSync(file, 'utf8'));
+    assert.equal(hashFormatProblem(env[HASH_KEY]), null);
+    for (const secret of [pw, env[SECRET_KEY], env[HASH_KEY]]) {
+      assert.ok(!r.stdout.includes(secret) && !r.stderr.includes(secret));
+    }
+    assert.match(r.stdout, /session secret\s+created/);
+  });
+  test('a short password and a mismatch are refused and write nothing', () => {
+    const dir = fresh('sp');
+    const file = path.join(dir, 'hosting.env');
+    const short = node(SET_PASSWORD, ['--password-from-stdin', '--settings', file], 'tooshort\ntooshort\n');
+    assert.equal(short.status, 1);
+    assert.match(short.stderr, /at least 12/);
+    const mismatch = node(SET_PASSWORD, ['--password-from-stdin', '--settings', file], 'long enough one\nlong enough two\n');
+    assert.equal(mismatch.status, 1);
+    assert.match(mismatch.stderr, /not the same/);
+    assert.deepEqual(readdirSync(dir), []);
+  });
+  test('without a terminal and without --password-from-stdin it refuses', () => {
+    const file = path.join(fresh('sp'), 'hosting.env');
+    const r = node(SET_PASSWORD, ['--settings', file], 'long enough one\nlong enough one\n');
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /terminal/);
+    assert.ok(!existsSync(file));
+  });
+});
+
+describe('run-hosted refusals (always with --dry-run, never a real start)', () => {
+  const run = async (envFile, extra = []) => nodeAsync(RUN_HOSTED, ['--dry-run', '--settings', envFile, '--port', String(await freePort()), ...extra]);
+
+  test('no env file: refuses and says what to run', async () => {
+    const r = await run(path.join(fresh('rh'), 'hosting.env'));
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /does not exist/);
+    assert.match(r.stderr, /node tools\/hosting\/set-password\.mjs/);
+    assert.match(r.stderr, /not started/);
+  });
+  test('no password hash: refuses (a server without sign-in must never start by accident)', async () => {
+    const file = path.join(fresh('rh'), 'hosting.env');
+    writeFileSync(file, `${SECRET_KEY}=${GOOD_SECRET}\n`);
+    const r = await run(file);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes(`${HASH_KEY} is missing`));
+    assert.ok(!r.stderr.includes(GOOD_SECRET));
+  });
+  test('an empty hash is a missing hash', async () => {
+    const file = path.join(fresh('rh'), 'hosting.env');
+    writeFileSync(file, `${HASH_KEY}=\n${SECRET_KEY}=${GOOD_SECRET}\n`);
+    const r = await run(file);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes(`${HASH_KEY} is missing`));
+  });
+  test('no session secret: refuses', async () => {
+    const file = path.join(fresh('rh'), 'hosting.env');
+    writeFileSync(file, `${HASH_KEY}=${GOOD_HASH}\n`);
+    const r = await run(file);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes(`${SECRET_KEY} is missing`));
+    assert.ok(!r.stderr.includes(GOOD_HASH));
+  });
+  test('a hash or a secret of the wrong format: refuses', async () => {
+    const file = path.join(fresh('rh'), 'hosting.env');
+    writeFileSync(file, `${HASH_KEY}=plain-text-password\n${SECRET_KEY}=short\n`);
+    const r = await run(file);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /is not valid/);
+    assert.ok(!r.stderr.includes('plain-text-password'));
+  });
+  test('the store folder missing: refuses', async () => {
+    const dir = fresh('rh');
+    const file = path.join(dir, 'hosting.env');
+    writeFileSync(file, goodEnvText());
+    const r = await run(file, ['--data', path.join(dir, 'no-such-store')]);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /store folder .* does not exist/);
+  });
+  test('a port already in use: refuses', async () => {
+    const dir = fresh('rh');
+    const file = path.join(dir, 'hosting.env');
+    mkdirSync(path.join(dir, 'store'));
+    writeFileSync(file, goodEnvText());
+    const holder = net.createServer();
+    await new Promise(resolve => holder.listen({ port: 0, host: '127.0.0.1' }, resolve));
+    try {
+      const r = await nodeAsync(RUN_HOSTED, ['--dry-run', '--settings', file, '--data', path.join(dir, 'store'), '--port', String(holder.address().port)]);
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /something already listens on 127\.0\.0\.1/);
+      assert.match(r.stderr, /npm run dev/);
+    } finally {
+      await new Promise(resolve => holder.close(resolve));
+    }
+  });
+  test('everything in order: the dry run passes and shows no secret', async () => {
+    const dir = fresh('rh');
+    const file = path.join(dir, 'hosting.env');
+    mkdirSync(path.join(dir, 'store'));
+    writeFileSync(file, goodEnvText());
+    const r = await run(file, ['--data', path.join(dir, 'store')]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /dry run, all checks passed/);
+    assert.match(r.stdout, /run-api\.mjs --port \d+ --data /);
+    assert.ok(!r.stdout.includes(GOOD_SECRET) && !r.stdout.includes(GOOD_HASH));
+  });
+});
+
+describe('backup', () => {
+  const tarOk = (() => { try { return spawnSync(tarProgram(), ['--version'], { encoding: 'utf8' }).status === 0; } catch { return false; } })();
+
+  test('the name is data-<YYYY-MM-DD-HHmm>.zip in local time', () => {
+    assert.equal(stampFor(new Date(2026, 11, 10, 2, 0)), '2026-12-10-0200');
+    assert.equal(stampFor(new Date(2027, 0, 5, 23, 9)), '2027-01-05-2309');
+    assert.equal(backupName('2026-12-10-0200'), 'data-2026-12-10-0200.zip');
+    assert.match(backupName(stampFor()), /^data-\d{4}-\d{2}-\d{2}-\d{4}\.zip$/);
+  });
+
+  test('pruning keeps the newest N backup zips and touches nothing else', () => {
+    const out = fresh('bk');
+    const names = [];
+    for (let d = 1; d <= 16; d++) names.push(backupName(`2026-12-${String(d).padStart(2, '0')}-0200`));
+    for (const n of names) writeFileSync(path.join(out, n), 'x');
+    writeFileSync(path.join(out, 'notes.txt'), 'keep me');
+    writeFileSync(path.join(out, 'data-2026-01-01-0200.tmp.zip'), 'half');
+    writeFileSync(path.join(out, 'data-2026-01-01.zip'), 'other');
+    assert.deepEqual(listBackups(out).slice(0, 2), [names[15], names[14]]);
+    const removed = pruneBackups(out, 14);
+    assert.deepEqual(removed.sort(), [names[0], names[1]]);
+    assert.equal(listBackups(out).length, 14);
+    assert.equal(listBackups(out).at(-1), names[2]);
+    for (const keep of ['notes.txt', 'data-2026-01-01-0200.tmp.zip', 'data-2026-01-01.zip']) assert.ok(existsSync(path.join(out, keep)), keep);
+    assert.deepEqual(pruneBackups(out, 14), []);
+  });
+
+  test('a backup of a tiny fake store: the zip is named right, holds the files, leaves out the lock and staging, prunes', { skip: !tarOk && 'no tar that can write zip here' }, () => {
+    const root = fresh('bk');
+    const data = path.join(root, 'data');
+    mkdirSync(path.join(data, 'projects', 'p1'), { recursive: true });
+    mkdirSync(path.join(data, '.staging'));
+    mkdirSync(path.join(data, '.uploads'));
+    writeFileSync(path.join(data, 'projects', 'p1', 'project.json'), '{"id":"p1"}');
+    writeFileSync(path.join(data, '.lock'), '');
+    writeFileSync(path.join(data, '.staging', 'half.bin'), 'half');
+    writeFileSync(path.join(data, '.uploads', 'half.bin'), 'half');
+    const out = path.join(root, 'backups');
+    mkdirSync(out);
+    for (let d = 1; d <= 14; d++) writeFileSync(path.join(out, backupName(`2026-11-${String(d).padStart(2, '0')}-0200`)), 'old');
+
+    const r = runBackup({ dataDir: data, outDir: out, stamp: '2026-12-10-0200' });
+    assert.equal(path.basename(r.file), 'data-2026-12-10-0200.zip');
+    assert.ok(r.bytes > 0);
+    assert.deepEqual(r.removed, [backupName('2026-11-01-0200')]);
+    assert.equal(listBackups(out).length, 14);
+    assert.equal(listBackups(out)[0], 'data-2026-12-10-0200.zip');
+    assert.ok(!readdirSync(out).some(n => n.includes('.tmp.')));
+
+    const list = spawnSync(tarProgram(), ['-tf', r.file], { encoding: 'utf8' });
+    assert.equal(list.status, 0, list.stderr);
+    const entries = list.stdout.split(/\r?\n/).map(l => l.replace(/\/$/, ''));
+    assert.ok(entries.includes('data/projects/p1/project.json'), entries.join(','));
+    assert.ok(!entries.some(e => e === 'data/.lock' || e.startsWith('data/.staging') || e.startsWith('data/.uploads')), entries.join(','));
+  });
+
+  test('the program prints the file and its size; a missing store and a backup folder inside the store are refused', { skip: !tarOk && 'no tar that can write zip here' }, () => {
+    const root = fresh('bk');
+    const data = path.join(root, 'data');
+    mkdirSync(data);
+    writeFileSync(path.join(data, 'a.json'), '{}');
+    const out = path.join(root, 'out');
+    const ok = node(BACKUP, ['--data', data, '--out', out, '--stamp', '2026-12-10-0200']);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.ok(ok.stdout.includes('data-2026-12-10-0200.zip'));
+    assert.match(ok.stdout, /\(\d+(\.\d+)? (KiB|MiB|GiB)\)/);
+    const missing = node(BACKUP, ['--data', path.join(root, 'nope'), '--out', out]);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /no store folder/);
+    const inside = node(BACKUP, ['--data', data, '--out', path.join(data, 'backups')]);
+    assert.equal(inside.status, 1);
+    assert.match(inside.stderr, /lies inside the store/);
+    assert.ok(!existsSync(path.join(data, 'backups')));
+  });
+});

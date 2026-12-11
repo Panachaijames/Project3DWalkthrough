@@ -5855,6 +5855,43 @@
         "title": "SavedView",
         "type": "object"
       },
+      "SessionRequest": {
+        "description": "signIn's body (step H1, hosting): the shared staff password.",
+        "properties": {
+          "password": {
+            "description": "The shared staff password.",
+            "maxLength": 1000,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "SessionRequest",
+        "type": "object"
+      },
+      "SessionState": {
+        "description": "getSession's answer (step H1).",
+        "properties": {
+          "signInRequired": {
+            "description": "The server has a staff password: calls need the session cookie. False: sign-in is off and every call is open (a local run).",
+            "title": "Signinrequired",
+            "type": "boolean"
+          },
+          "signedIn": {
+            "description": "This browser holds a valid session cookie. Always true while sign-in is off.",
+            "title": "Signedin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "signInRequired",
+          "signedIn"
+        ],
+        "title": "SessionState",
+        "type": "object"
+      },
       "SetAside": {
         "additionalProperties": false,
         "properties": {
@@ -5920,6 +5957,33 @@
           "note"
         ],
         "title": "SetAside",
+        "type": "object"
+      },
+      "ShareState": {
+        "description": "A version's client link (step H1): on with its code, or off.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The link's code (32 characters, URL safe): the client opens /s/<code>. Absent when the link is off.",
+            "title": "Code"
+          },
+          "on": {
+            "description": "The version has a client link.",
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "ShareState",
         "type": "object"
       },
       "SourceFile": {
@@ -10224,6 +10288,206 @@
         ]
       }
     },
+    "/api/projects/{projectId}/versions/{version}/share": {
+      "delete": {
+        "description": "Removes the version's client link: its address stops working at once (a browser that has the page keeps it for up to 5 minutes). Switching it on again gives a new code. Nothing happens when it was off.",
+        "operationId": "deleteShare",
+        "parameters": [
+          {
+            "description": "Project id (kebab-case slug).",
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "description": "Project id (kebab-case slug).",
+              "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+              "title": "Projectid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Version number, from 1.",
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "description": "Version number, from 1.",
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareState"
+                }
+              }
+            },
+            "description": "The link, off."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "project_not_found, version_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Switch off a version's client link",
+        "tags": [
+          "share"
+        ]
+      },
+      "get": {
+        "description": "Whether the version has a client link, and its code. The client opens /s/<code>.",
+        "operationId": "getShare",
+        "parameters": [
+          {
+            "description": "Project id (kebab-case slug).",
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "description": "Project id (kebab-case slug).",
+              "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+              "title": "Projectid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Version number, from 1.",
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "description": "Version number, from 1.",
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareState"
+                }
+              }
+            },
+            "description": "The link: on with its code, or off."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "project_not_found, version_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a version's client link",
+        "tags": [
+          "share"
+        ]
+      },
+      "put": {
+        "description": "Gives the version a client link: a new random code when it has none, else the code it has (nothing changes). Anyone with the link can open the version's walkthrough, read only, until it is switched off.",
+        "operationId": "putShare",
+        "parameters": [
+          {
+            "description": "Project id (kebab-case slug).",
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "description": "Project id (kebab-case slug).",
+              "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+              "title": "Projectid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Version number, from 1.",
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "description": "Version number, from 1.",
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareState"
+                }
+              }
+            },
+            "description": "The link, on, with its code."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "project_not_found, version_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Switch on a version's client link",
+        "tags": [
+          "share"
+        ]
+      }
+    },
     "/api/projects/{projectId}/versions/{version}/stages": {
       "get": {
         "description": "stages.json as stored: ReplayData v1. Versions without a build replay answer 404 no_stages.",
@@ -10325,6 +10589,179 @@
         "summary": "Get a version's build replay data",
         "tags": [
           "versions"
+        ]
+      }
+    },
+    "/api/session": {
+      "delete": {
+        "description": "Clears the session cookie in this browser. Always 204, signed in or not. (A session also ends by itself 12 hours after sign-in, and when the server's staff password is changed.)",
+        "operationId": "signOut",
+        "responses": {
+          "204": {
+            "description": "The session cookie is cleared."
+          }
+        },
+        "summary": "Sign out",
+        "tags": [
+          "session"
+        ]
+      },
+      "get": {
+        "description": "Whether the server asks for a sign-in (a staff password is set) and whether this browser has a valid session cookie. Answers without a cookie. While sign-in is off: signInRequired false, signedIn true.",
+        "operationId": "getSession",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionState"
+                }
+              }
+            },
+            "description": "The sign-in state."
+          }
+        },
+        "summary": "Get the sign-in state",
+        "tags": [
+          "session"
+        ]
+      },
+      "post": {
+        "description": "Checks the shared staff password. Right: 204 and the session cookie wt_session (HttpOnly, SameSite=Strict, Path=/api, valid for 12 hours). Wrong: 401 wrong_password. While sign-in is switched off on the server (no staff password is set) this answers 204 with no cookie.",
+        "operationId": "signIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Signed in: the session cookie is set."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "wrong_password"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "too_many_tries: 5 wrong passwords in 10 minutes from one place, or 30 in all, pause sign-in for 10 minutes (details.retryAfterSeconds); the password is not checked meanwhile"
+          }
+        },
+        "summary": "Sign in",
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/share/{code}": {
+      "get": {
+        "description": "Public, no sign-in: the offline single HTML of the version a client link points to, exactly as the offline download gives it (the saved heights and edits included), to be opened in the browser. Not indexed, no referrer, kept by the browser for 5 minutes.",
+        "operationId": "getSharedWalkthrough",
+        "parameters": [
+          {
+            "description": "A client link's code (32 URL-safe characters).",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "description": "A client link's code (32 URL-safe characters).",
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The client walkthrough page.",
+            "headers": {
+              "Cache-Control": {
+                "description": "private, max-age=300",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "no-referrer",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Robots-Tag": {
+                "description": "noindex",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "share_not_found: no such link, or it was switched off (the same answer for both)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "offline_template_missing, offline_template_invalid: the offline viewer is not built, or is older than box editing (as the offline download refuses)"
+          }
+        },
+        "summary": "Open a version's client walkthrough",
+        "tags": [
+          "share"
         ]
       }
     },

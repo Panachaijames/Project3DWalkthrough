@@ -3,7 +3,8 @@
     <root>/projects/<projectId>/meta.json
     <root>/projects/<projectId>/versions/<n>/{version.json, model.json, stages.json?, overrides.json?, assets/,
                                              downloads/, source/}
-    versions/<n>/project-data.json (the BuildSettings an uploaded version was built with), <root>/.staging/
+    versions/<n>/project-data.json (the BuildSettings an uploaded version was built with), versions/<n>/share.json (step H1:
+    the version's client link, `{code, createdAt}`, absent while it is off), <root>/.staging/
     (stage() writes there); <root>/mappings/, <root>/.uploads/, projects/<id>/{project-settings.json, sources/,
     builds/}: the upload milestone's files (store/drafts.py, docs/upload/DESIGN.md U-4.1)
     <root>/.lock: the cross-process lock (store/filelock.py), an empty file
@@ -25,6 +26,7 @@ fails is a StoreError (500 store_error), never a bare traceback. Error messages 
 """
 from __future__ import annotations
 
+import hmac
 import logging
 import os
 import re
@@ -43,9 +45,9 @@ from .. import builtmodel
 from ..jsonio import (RASTER_MEDIA_TYPES, JsonError, atomic_write_bytes, dumps_pretty, iso_utc, loads_strict,
                       media_type_of, read_bytes, retry_on_sharing, sha1_hex)
 from .base import (DELETED_VERSION_FILE, DELETED_VERSION_FORMAT, FILE_NAME_PATTERN, OVERRIDES_FORMAT, PROJECT_FORMAT,
-                   PROJECT_ID_PATTERN, BlobRef, BlobSource, HeightOverridesFile, NewProject, NotFound, ProjectMeta,
-                   RevisionConflict, StagedRef, StoreConflict, StoreError, StoreFileName, UploadSessionFile,
-                   VersionDraft, VersionMeta)
+                   PROJECT_ID_PATTERN, SHARE_FILE, BlobRef, BlobSource, HeightOverridesFile, NewProject, NotFound,
+                   ProjectMeta, RevisionConflict, ShareRecord, StagedRef, StoreConflict, StoreError, StoreFileName,
+                   UploadSessionFile, VersionDraft, VersionMeta)
 from .drafts import DraftFiles, rmtree
 from .filelock import store_file_lock
 
@@ -57,7 +59,8 @@ _NAME = re.compile(FILE_NAME_PATTERN)
 _VERSION_FOLDER = re.compile(r'[1-9][0-9]{0,8}')          # versions/<n>/ (not .staging-*, .old-*)
 #: a deleted project's folder while it is removed: short, so its deepest file stays within Windows' 259 characters
 _TRASH_PREFIX = '.del-'
-KEPT_ON_REBUILD = ('overrides.json', 'project-data.json')   # a rebuilt version folder keeps these (DESIGN.md 9.1, 9.2)
+# a rebuilt version folder keeps these (DESIGN.md 9.1, 9.2); step H1: and the client link, so a re-seed does not end it
+KEPT_ON_REBUILD = ('overrides.json', 'project-data.json', SHARE_FILE)
 
 DOWNLOAD_MEDIA_TYPES = {
     '.ms': 'text/plain; charset=utf-8',
@@ -611,6 +614,56 @@ class LocalStore(DraftFiles):
             return loads_strict(raw)
         except JsonError as exc:
             raise StoreError(f'{self.rel(path)} is not strict JSON: {exc}') from exc
+
+    # ------------------------------------------------------------------------------------------------ client links (step H1)
+    def _share_path(self, project_id: str, n: int) -> Path:
+        return self.version_dir(project_id, n) / SHARE_FILE
+
+    def _read_share_file(self, path: Path) -> ShareRecord | None:
+        """The link in a share.json; None when there is none or it cannot be read (logged: a broken link is no link)."""
+        try:
+            return self._record(path, ShareRecord)
+        except (FileNotFoundError, NotADirectoryError):
+            return None
+        except StoreError as exc:
+            log.warning('%s is ignored, the version has no client link: %s', self.rel(path), exc)
+            return None
+
+    def read_share(self, project_id: str, n: int) -> ShareRecord | None:
+        self.get_version(project_id, n)
+        return self._read_share_file(self._share_path(project_id, n))
+
+    def put_share(self, project_id: str, n: int, record: ShareRecord) -> ShareRecord:
+        with self.exclusive():
+            self.get_version(project_id, n)
+            path = self._share_path(project_id, n)
+            existing = self._read_share_file(path)
+            if existing is not None:
+                return existing
+            atomic_write_bytes(path, dumps_pretty(record.to_json()))
+            return record
+
+    def delete_share(self, project_id: str, n: int) -> None:
+        with self.exclusive():
+            self.get_version(project_id, n)
+            path = self._share_path(project_id, n)
+            try:
+                retry_on_sharing(lambda: os.unlink(path))
+            except FileNotFoundError:
+                pass
+            self._cache.pop(path, None)
+
+    def find_share(self, code: str) -> tuple[str, int] | None:
+        """The (project, version) whose link has this code: every version's share.json is looked at (the store is small),
+        each code compared in constant time, so where the match lies shows in no timing."""
+        want = code.encode('utf-8')
+        found: tuple[str, int] | None = None
+        for meta in self.list_projects():
+            for n in meta.versions:
+                record = self._read_share_file(self._share_path(meta.id, n))
+                if record is not None and hmac.compare_digest(record.code.encode('utf-8'), want):
+                    found = (meta.id, n)
+        return found
 
     # ------------------------------------------------------------------------------------------------ deleting (DEL.md)
     def delete_version(self, project_id: str, n: int,

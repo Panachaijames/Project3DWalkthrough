@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from fastapi import Request
 
+from .auth import Auth
 from .settings import Settings
 from .jobs.base import JobRunner
 from .store.base import Store
@@ -17,6 +18,12 @@ def get_store(request: Request) -> Store:
 def get_settings(request: Request) -> Settings:
     settings: Settings = request.app.state.settings
     return settings
+
+
+def get_auth(request: Request) -> Auth:
+    """The app's sign-in state (app.state.auth, step H1): `enabled` is False when no staff password is set."""
+    auth: Auth = request.app.state.auth
+    return auth
 
 
 def get_jobs(request: Request) -> JobRunner:

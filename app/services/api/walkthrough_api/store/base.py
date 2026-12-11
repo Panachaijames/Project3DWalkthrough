@@ -28,6 +28,9 @@ authorised and additive: the record fields model_choices, looks, finishes, light
 when empty or off); SourceRecord's kind and file gain 'pdf' / 'original.pdf' (the one recorded widening); and `LibraryStore`,
 the company furniture library's side of a store (the index and its blobs), with its record `LibraryIndexFile`. LocalStore
 implements them in step FV3 (the scaffold only declares them).
+
+Step H1 (putting the staff app online, 10 Dec 2026; docs/contract-issues/H1.md), additive: the client link of a version
+(`ShareRecord`, the file versions/<n>/share.json) and the `Store` methods read_share, put_share, delete_share and find_share.
 """
 from __future__ import annotations
 
@@ -440,6 +443,27 @@ class LibraryStore(Protocol):
     def has_library_blob(self, sha1: str) -> bool: ...
 
 
+# ------------------------------------------------------------------ client links (step H1, hosting)
+SHARE_FILE = 'share.json'
+#: a link's code: secrets.token_urlsafe(24) is 32 of these
+SHARE_CODE = re.compile(r'[A-Za-z0-9_-]{32}')
+
+
+class ShareRecord(Record):
+    """projects/<id>/versions/<n>/share.json: the version's client link. `code` is the secret in the public address
+    (secrets.token_urlsafe(24): 32 URL-safe characters); the file is absent while the link is off."""
+
+    code: str
+    created_at: str
+
+    @field_validator('code')
+    @classmethod
+    def _code_is_a_link_code(cls, v: str) -> str:
+        if SHARE_CODE.fullmatch(v) is None:
+            raise ValueError('a client link code is 32 URL-safe characters')
+        return v
+
+
 StoreFileName = Literal['meta.json', 'version.json', 'overrides.json', 'model.json', 'stages.json']
 
 
@@ -522,3 +546,14 @@ class Store(Protocol):
     # deleted.json (a tombstone: create_version numbers after every folder, so a number is never reused). NotFound
     # ('version_not_found'); StoreConflict for the only version; PermissionError when a file in it stays open.
     def delete_version(self, project_id: str, n: int, check: Callable[[ProjectMeta], None] | None = None) -> ProjectMeta: ...
+
+    # ---- client links (step H1): versions/<n>/share.json, kept beside the version's files. A rebuilt version folder keeps it
+    # (KEPT_ON_REBUILD); a deleted version or project takes it along.
+    # the version's link, None while it is off (or its file cannot be read: logged); NotFound for the project / version
+    def read_share(self, project_id: str, n: int) -> ShareRecord | None: ...
+    # writes `record` unless the version already has a link, and returns the link the version has now (under the writers' lock)
+    def put_share(self, project_id: str, n: int, record: ShareRecord) -> ShareRecord: ...
+    # removes the link (no error when it was off); NotFound for the project / version
+    def delete_share(self, project_id: str, n: int) -> None: ...
+    # (project id, version) whose link has this code, else None: one scan of the store's links, constant-time on the code
+    def find_share(self, code: str) -> tuple[str, int] | None: ...

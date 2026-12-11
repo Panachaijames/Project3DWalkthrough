@@ -27,6 +27,10 @@ BOX_EDIT_OPERATION_IDS = {'readMaxSend'}
 FV_OPERATION_IDS = {'listLibrary', 'putLibraryBlob', 'getLibraryBlob', 'createLibraryModel', 'putLibraryModel',
                     'deleteLibraryModel', 'createLibraryMaterial', 'putLibraryMaterial', 'deleteLibraryMaterial',
                     'putNameRules', 'getPlacements', 'getFinishSurfaces'}
+# Putting the staff app online (docs/hosting/HOSTING-PLAN.md; step H1, 10 Dec 2026; additive): the shared password's sign-in
+# (/api/session: signIn, getSession, signOut) and a version's client link (getShare, putShare, deleteShare, and the public page
+# getSharedWalkthrough). The health check was there already.
+H1_OPERATION_IDS = {'signIn', 'getSession', 'signOut', 'getShare', 'putShare', 'deleteShare', 'getSharedWalkthrough'}
 
 
 def test_openapi_json_is_byte_identical() -> None:
@@ -48,9 +52,12 @@ def test_operation_ids_and_texts() -> None:
     assert not BOX_EDIT_OPERATION_IDS & (OPERATION_IDS | UPLOAD_OPERATION_IDS | DELETE_OPERATION_IDS)
     assert len(FV_OPERATION_IDS) == 12
     assert not FV_OPERATION_IDS & (OPERATION_IDS | UPLOAD_OPERATION_IDS | DELETE_OPERATION_IDS | BOX_EDIT_OPERATION_IDS)
+    assert len(H1_OPERATION_IDS) == 7
+    assert not H1_OPERATION_IDS & (OPERATION_IDS | UPLOAD_OPERATION_IDS | DELETE_OPERATION_IDS | BOX_EDIT_OPERATION_IDS
+                                   | FV_OPERATION_IDS)
     assert {op['operationId'] for op in ops} == (OPERATION_IDS | UPLOAD_OPERATION_IDS | DELETE_OPERATION_IDS
-                                                 | BOX_EDIT_OPERATION_IDS | FV_OPERATION_IDS)
-    assert len(ops) == 52
+                                                 | BOX_EDIT_OPERATION_IDS | FV_OPERATION_IDS | H1_OPERATION_IDS)
+    assert len(ops) == 59
     for op in ops:
         ok = [s for s in op['responses'] if s.startswith('2')]          # 200, or 201 / 202 / 204 (U-13.1)
         assert len(ok) == 1, op['operationId']

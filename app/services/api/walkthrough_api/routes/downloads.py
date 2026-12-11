@@ -128,16 +128,6 @@ def download_furniture_csv(project_id: ProjectId, version: VersionNo, store: Sto
 )
 def download_offline_html(project_id: ProjectId, version: VersionNo, store: Store = Depends(get_store),
                           settings: Settings = Depends(get_settings)) -> Response:
-    store.get_version(project_id, version)                              # 404s first
-    if not settings.offline_template.is_file():
-        # the template named relative to app/ (no server paths in an answer; fix step, first code review finding 7)
-        raise ApiError(503, 'offline_template_missing',
-                       f'the offline template {settings.display_path(settings.offline_template)} is not built: run npm run '
-                       f'build:offline:template')
-    try:
-        template = views.read_template(settings.offline_template)
-        offline.check_viewer(template)                  # a template older than box editing: 503 (the review BER, R4-2)
-        page = offline.offline_html(store, project_id, version, template)
-    except offline.OfflineTemplateError as exc:
-        raise ApiError(503, 'offline_template_invalid', f'{exc}: rebuild it with npm run build:offline:template') from exc
-    return views.attachment_bytes(page.encode('utf-8'), offline.file_name(project_id, version), views.HTML_MEDIA)
+    # step H1: the page and its refusals are views.offline_page's (a client's link uses the same), the body moved as it was
+    page = views.offline_page(store, settings, project_id, version)
+    return views.attachment_bytes(page, offline.file_name(project_id, version), views.HTML_MEDIA)

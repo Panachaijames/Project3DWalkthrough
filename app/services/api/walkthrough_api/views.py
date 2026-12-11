@@ -17,6 +17,7 @@ from .jsonio import JsonError, loads_strict, read_bytes, sha1_hex
 from .models import (AddedBox, AddedKind, AssetInfo, CarriedEdits, DownloadInfo, FloorInfo, HeightOverrides, KindEdit,
                      MaxScene, NotCarriedBox, PieceEdit, ProjectDetail, ProjectSummary, VersionCounts, VersionDetail,
                      VersionDownloads, VersionSummary, VersionUrls)
+from .settings import Settings
 from .store.base import BlobRef, HeightOverridesFile, NotFound, ProjectMeta, Store, StoreError, VersionMeta
 
 MIN_MM, MAX_MM = 10, 5000          # a furniture height: whole mm, 10 - 5000 (DESIGN.md 13)
@@ -348,3 +349,23 @@ def attachment_bytes(data: bytes, file_name: str, media_type: str) -> Response:
 def read_template(path: Path) -> str:
     """The built offline template, as stored (bytes decoded: no newline translation)."""
     return path.read_bytes().decode('utf-8')
+
+
+def offline_page(store: Store, settings: Settings, project_id: str, version: int) -> bytes:
+    """The version's offline single HTML (DESIGN.md 16) with the saved heights, UTF-8, and the refusals of its download:
+    404 for the project or version first, 503 offline_template_missing, 503 offline_template_invalid (a template older than
+    box editing too). The download (downloadOfflineHtml) and a client's link (getSharedWalkthrough, step H1) both come
+    through here, so a client is never given what the download would refuse."""
+    store.get_version(project_id, version)                              # 404s first
+    if not settings.offline_template.is_file():
+        # the template named relative to app/ (no server paths in an answer; fix step, first code review finding 7)
+        raise ApiError(503, 'offline_template_missing',
+                       f'the offline template {settings.display_path(settings.offline_template)} is not built: run npm run '
+                       f'build:offline:template')
+    try:
+        template = read_template(settings.offline_template)
+        offline.check_viewer(template)                  # a template older than box editing: 503 (the review BER, R4-2)
+        page = offline.offline_html(store, project_id, version, template)
+    except offline.OfflineTemplateError as exc:
+        raise ApiError(503, 'offline_template_invalid', f'{exc}: rebuild it with npm run build:offline:template') from exc
+    return page.encode('utf-8')

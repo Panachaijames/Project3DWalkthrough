@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { cancelBuildRun, cancelUpload, completeUpload, createBuild, createLibraryMaterial, createLibraryModel, createProject, createUpload, deleteBuild, deleteLibraryMaterial, deleteLibraryModel, deleteProject, deleteVersion, downloadBuildMaxScript, downloadFurnitureCsv, downloadMaxScript, downloadOfflineHtml, getAsset, getBuild, getBuildConversion, getBuildDiff, getBuildDrawing, getBuildModel, getBuildOverlay, getBuildPlan, getBuildStages, getBuildTopview, getFinishSurfaces, getFurnitureHeights, getLibraryBlob, getModel, getPlacements, getProject, getStages, getThumbnail, getUpload, getVersion, health, listBuilds, listLibrary, listOffices, listProjects, type Options, putBuildSettings, putFurnitureHeights, putLibraryBlob, putLibraryMaterial, putLibraryModel, putNameRules, putUploadPart, readMaxSend, runBuild, saveBuild } from '../sdk.gen';
-import type { CancelBuildRunData, CancelBuildRunError, CancelBuildRunResponse, CancelUploadData, CancelUploadError, CancelUploadResponse, CompleteUploadData, CompleteUploadError, CompleteUploadResponse, CreateBuildData, CreateBuildError, CreateBuildResponse, CreateLibraryMaterialData, CreateLibraryMaterialError, CreateLibraryMaterialResponse, CreateLibraryModelData, CreateLibraryModelError, CreateLibraryModelResponse, CreateProjectData, CreateProjectError, CreateProjectResponse, CreateUploadData, CreateUploadError, CreateUploadResponse, DeleteBuildData, DeleteBuildError, DeleteBuildResponse, DeleteLibraryMaterialData, DeleteLibraryMaterialError, DeleteLibraryMaterialResponse, DeleteLibraryModelData, DeleteLibraryModelError, DeleteLibraryModelResponse, DeleteProjectData, DeleteProjectError, DeleteProjectResponse, DeleteVersionData, DeleteVersionError, DeleteVersionResponse, DownloadBuildMaxScriptData, DownloadBuildMaxScriptError, DownloadBuildMaxScriptResponse, DownloadFurnitureCsvData, DownloadFurnitureCsvError, DownloadFurnitureCsvResponse, DownloadMaxScriptData, DownloadMaxScriptError, DownloadMaxScriptResponse, DownloadOfflineHtmlData, DownloadOfflineHtmlError, DownloadOfflineHtmlResponse, GetAssetData, GetAssetError, GetAssetResponse, GetBuildConversionData, GetBuildConversionError, GetBuildConversionResponse, GetBuildData, GetBuildDiffData, GetBuildDiffError, GetBuildDiffResponse, GetBuildDrawingData, GetBuildDrawingError, GetBuildDrawingResponse, GetBuildError, GetBuildModelData, GetBuildModelError, GetBuildModelResponse, GetBuildOverlayData, GetBuildOverlayError, GetBuildOverlayResponse, GetBuildPlanData, GetBuildPlanError, GetBuildPlanResponse, GetBuildResponse, GetBuildStagesData, GetBuildStagesError, GetBuildStagesResponse, GetBuildTopviewData, GetBuildTopviewError, GetBuildTopviewResponse, GetFinishSurfacesData, GetFinishSurfacesError, GetFinishSurfacesResponse, GetFurnitureHeightsData, GetFurnitureHeightsError, GetFurnitureHeightsResponse, GetLibraryBlobData, GetLibraryBlobError, GetLibraryBlobResponse, GetModelData, GetModelError, GetModelResponse, GetPlacementsData, GetPlacementsError, GetPlacementsResponse, GetProjectData, GetProjectError, GetProjectResponse, GetStagesData, GetStagesError, GetStagesResponse, GetThumbnailData, GetThumbnailError, GetThumbnailResponse, GetUploadData, GetUploadError, GetUploadResponse, GetVersionData, GetVersionError, GetVersionResponse, HealthData, HealthResponse, ListBuildsData, ListBuildsError, ListBuildsResponse, ListLibraryData, ListLibraryResponse, ListOfficesData, ListOfficesResponse, ListProjectsData, ListProjectsResponse, PutBuildSettingsData, PutBuildSettingsError, PutBuildSettingsResponse, PutFurnitureHeightsData, PutFurnitureHeightsError, PutFurnitureHeightsResponse, PutLibraryBlobData, PutLibraryBlobError, PutLibraryBlobResponse, PutLibraryMaterialData, PutLibraryMaterialError, PutLibraryMaterialResponse, PutLibraryModelData, PutLibraryModelError, PutLibraryModelResponse, PutNameRulesData, PutNameRulesError, PutNameRulesResponse, PutUploadPartData, PutUploadPartError, PutUploadPartResponse, ReadMaxSendData, ReadMaxSendError, ReadMaxSendResponse, RunBuildData, RunBuildError, RunBuildResponse, SaveBuildData, SaveBuildError, SaveBuildResponse } from '../types.gen';
+import { cancelBuildRun, cancelUpload, completeUpload, createBuild, createLibraryMaterial, createLibraryModel, createProject, createUpload, deleteBuild, deleteLibraryMaterial, deleteLibraryModel, deleteProject, deleteShare, deleteVersion, downloadBuildMaxScript, downloadFurnitureCsv, downloadMaxScript, downloadOfflineHtml, getAsset, getBuild, getBuildConversion, getBuildDiff, getBuildDrawing, getBuildModel, getBuildOverlay, getBuildPlan, getBuildStages, getBuildTopview, getFinishSurfaces, getFurnitureHeights, getLibraryBlob, getModel, getPlacements, getProject, getSession, getShare, getSharedWalkthrough, getStages, getThumbnail, getUpload, getVersion, health, listBuilds, listLibrary, listOffices, listProjects, type Options, putBuildSettings, putFurnitureHeights, putLibraryBlob, putLibraryMaterial, putLibraryModel, putNameRules, putShare, putUploadPart, readMaxSend, runBuild, saveBuild, signIn, signOut } from '../sdk.gen';
+import type { CancelBuildRunData, CancelBuildRunError, CancelBuildRunResponse, CancelUploadData, CancelUploadError, CancelUploadResponse, CompleteUploadData, CompleteUploadError, CompleteUploadResponse, CreateBuildData, CreateBuildError, CreateBuildResponse, CreateLibraryMaterialData, CreateLibraryMaterialError, CreateLibraryMaterialResponse, CreateLibraryModelData, CreateLibraryModelError, CreateLibraryModelResponse, CreateProjectData, CreateProjectError, CreateProjectResponse, CreateUploadData, CreateUploadError, CreateUploadResponse, DeleteBuildData, DeleteBuildError, DeleteBuildResponse, DeleteLibraryMaterialData, DeleteLibraryMaterialError, DeleteLibraryMaterialResponse, DeleteLibraryModelData, DeleteLibraryModelError, DeleteLibraryModelResponse, DeleteProjectData, DeleteProjectError, DeleteProjectResponse, DeleteShareData, DeleteShareError, DeleteShareResponse, DeleteVersionData, DeleteVersionError, DeleteVersionResponse, DownloadBuildMaxScriptData, DownloadBuildMaxScriptError, DownloadBuildMaxScriptResponse, DownloadFurnitureCsvData, DownloadFurnitureCsvError, DownloadFurnitureCsvResponse, DownloadMaxScriptData, DownloadMaxScriptError, DownloadMaxScriptResponse, DownloadOfflineHtmlData, DownloadOfflineHtmlError, DownloadOfflineHtmlResponse, GetAssetData, GetAssetError, GetAssetResponse, GetBuildConversionData, GetBuildConversionError, GetBuildConversionResponse, GetBuildData, GetBuildDiffData, GetBuildDiffError, GetBuildDiffResponse, GetBuildDrawingData, GetBuildDrawingError, GetBuildDrawingResponse, GetBuildError, GetBuildModelData, GetBuildModelError, GetBuildModelResponse, GetBuildOverlayData, GetBuildOverlayError, GetBuildOverlayResponse, GetBuildPlanData, GetBuildPlanError, GetBuildPlanResponse, GetBuildResponse, GetBuildStagesData, GetBuildStagesError, GetBuildStagesResponse, GetBuildTopviewData, GetBuildTopviewError, GetBuildTopviewResponse, GetFinishSurfacesData, GetFinishSurfacesError, GetFinishSurfacesResponse, GetFurnitureHeightsData, GetFurnitureHeightsError, GetFurnitureHeightsResponse, GetLibraryBlobData, GetLibraryBlobError, GetLibraryBlobResponse, GetModelData, GetModelError, GetModelResponse, GetPlacementsData, GetPlacementsError, GetPlacementsResponse, GetProjectData, GetProjectError, GetProjectResponse, GetSessionData, GetSessionResponse, GetShareData, GetSharedWalkthroughData, GetSharedWalkthroughError, GetSharedWalkthroughResponse, GetShareError, GetShareResponse, GetStagesData, GetStagesError, GetStagesResponse, GetThumbnailData, GetThumbnailError, GetThumbnailResponse, GetUploadData, GetUploadError, GetUploadResponse, GetVersionData, GetVersionError, GetVersionResponse, HealthData, HealthResponse, ListBuildsData, ListBuildsError, ListBuildsResponse, ListLibraryData, ListLibraryResponse, ListOfficesData, ListOfficesResponse, ListProjectsData, ListProjectsResponse, PutBuildSettingsData, PutBuildSettingsError, PutBuildSettingsResponse, PutFurnitureHeightsData, PutFurnitureHeightsError, PutFurnitureHeightsResponse, PutLibraryBlobData, PutLibraryBlobError, PutLibraryBlobResponse, PutLibraryMaterialData, PutLibraryMaterialError, PutLibraryMaterialResponse, PutLibraryModelData, PutLibraryModelError, PutLibraryModelResponse, PutNameRulesData, PutNameRulesError, PutNameRulesResponse, PutShareData, PutShareError, PutShareResponse, PutUploadPartData, PutUploadPartError, PutUploadPartResponse, ReadMaxSendData, ReadMaxSendError, ReadMaxSendResponse, RunBuildData, RunBuildError, RunBuildResponse, SaveBuildData, SaveBuildError, SaveBuildResponse, SignInData, SignInError, SignInResponse, SignOutData, SignOutResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -940,6 +940,64 @@ export const getPlacementsOptions = (options: Options<GetPlacementsData>) => que
     queryKey: getPlacementsQueryKey(options)
 });
 
+/**
+ * Switch off a version's client link
+ *
+ * Removes the version's client link: its address stops working at once (a browser that has the page keeps it for up to 5 minutes). Switching it on again gives a new code. Nothing happens when it was off.
+ */
+export const deleteShareMutation = (options?: Partial<Options<DeleteShareData>>): UseMutationOptions<DeleteShareResponse, DeleteShareError, Options<DeleteShareData>> => {
+    const mutationOptions: UseMutationOptions<DeleteShareResponse, DeleteShareError, Options<DeleteShareData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteShare({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getShareQueryKey = (options: Options<GetShareData>) => createQueryKey('getShare', options);
+
+/**
+ * Get a version's client link
+ *
+ * Whether the version has a client link, and its code. The client opens /s/<code>.
+ */
+export const getShareOptions = (options: Options<GetShareData>) => queryOptions<GetShareResponse, GetShareError, GetShareResponse, ReturnType<typeof getShareQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getShare({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getShareQueryKey(options)
+});
+
+/**
+ * Switch on a version's client link
+ *
+ * Gives the version a client link: a new random code when it has none, else the code it has (nothing changes). Anyone with the link can open the version's walkthrough, read only, until it is switched off.
+ */
+export const putShareMutation = (options?: Partial<Options<PutShareData>>): UseMutationOptions<PutShareResponse, PutShareError, Options<PutShareData>> => {
+    const mutationOptions: UseMutationOptions<PutShareResponse, PutShareError, Options<PutShareData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putShare({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 export const getStagesQueryKey = (options: Options<GetStagesData>) => createQueryKey('getStages', options);
 
 /**
@@ -958,6 +1016,84 @@ export const getStagesOptions = (options: Options<GetStagesData>) => queryOption
         return data;
     },
     queryKey: getStagesQueryKey(options)
+});
+
+/**
+ * Sign out
+ *
+ * Clears the session cookie in this browser. Always 204, signed in or not. (A session also ends by itself 12 hours after sign-in, and when the server's staff password is changed.)
+ */
+export const signOutMutation = (options?: Partial<Options<SignOutData>>): UseMutationOptions<SignOutResponse, DefaultError, Options<SignOutData>> => {
+    const mutationOptions: UseMutationOptions<SignOutResponse, DefaultError, Options<SignOutData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await signOut({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getSessionQueryKey = (options?: Options<GetSessionData>) => createQueryKey('getSession', options);
+
+/**
+ * Get the sign-in state
+ *
+ * Whether the server asks for a sign-in (a staff password is set) and whether this browser has a valid session cookie. Answers without a cookie. While sign-in is off: signInRequired false, signedIn true.
+ */
+export const getSessionOptions = (options?: Options<GetSessionData>) => queryOptions<GetSessionResponse, DefaultError, GetSessionResponse, ReturnType<typeof getSessionQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getSession({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getSessionQueryKey(options)
+});
+
+/**
+ * Sign in
+ *
+ * Checks the shared staff password. Right: 204 and the session cookie wt_session (HttpOnly, SameSite=Strict, Path=/api, valid for 12 hours). Wrong: 401 wrong_password. While sign-in is switched off on the server (no staff password is set) this answers 204 with no cookie.
+ */
+export const signInMutation = (options?: Partial<Options<SignInData>>): UseMutationOptions<SignInResponse, SignInError, Options<SignInData>> => {
+    const mutationOptions: UseMutationOptions<SignInResponse, SignInError, Options<SignInData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await signIn({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getSharedWalkthroughQueryKey = (options: Options<GetSharedWalkthroughData>) => createQueryKey('getSharedWalkthrough', options);
+
+/**
+ * Open a version's client walkthrough
+ *
+ * Public, no sign-in: the offline single HTML of the version a client link points to, exactly as the offline download gives it (the saved heights and edits included), to be opened in the browser. Not indexed, no referrer, kept by the browser for 5 minutes.
+ */
+export const getSharedWalkthroughOptions = (options: Options<GetSharedWalkthroughData>) => queryOptions<GetSharedWalkthroughResponse, GetSharedWalkthroughError, GetSharedWalkthroughResponse, ReturnType<typeof getSharedWalkthroughQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getSharedWalkthrough({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getSharedWalkthroughQueryKey(options)
 });
 
 /**

@@ -3666,6 +3666,40 @@ export type SavedView = {
 };
 
 /**
+ * SessionRequest
+ *
+ * signIn's body (step H1, hosting): the shared staff password.
+ */
+export type SessionRequest = {
+    /**
+     * Password
+     *
+     * The shared staff password.
+     */
+    password: string;
+};
+
+/**
+ * SessionState
+ *
+ * getSession's answer (step H1).
+ */
+export type SessionState = {
+    /**
+     * Signinrequired
+     *
+     * The server has a staff password: calls need the session cookie. False: sign-in is off and every call is open (a local run).
+     */
+    signInRequired: boolean;
+    /**
+     * Signedin
+     *
+     * This browser holds a valid session cookie. Always true while sign-in is off.
+     */
+    signedIn: boolean;
+};
+
+/**
  * SetAside
  */
 export type SetAside = {
@@ -3717,6 +3751,26 @@ export type SetAside = {
      * 40 hex, lower case.
      */
     source: string;
+};
+
+/**
+ * ShareState
+ *
+ * A version's client link (step H1): on with its code, or off.
+ */
+export type ShareState = {
+    /**
+     * Code
+     *
+     * The link's code (32 characters, URL safe): the client opens /s/<code>. Absent when the link is off.
+     */
+    code?: string | null;
+    /**
+     * On
+     *
+     * The version has a client link.
+     */
+    on: boolean;
 };
 
 /**
@@ -6102,6 +6156,132 @@ export type GetPlacementsResponses = {
 
 export type GetPlacementsResponse = GetPlacementsResponses[keyof GetPlacementsResponses];
 
+export type DeleteShareData = {
+    body?: never;
+    path: {
+        /**
+         * Projectid
+         *
+         * Project id (kebab-case slug).
+         */
+        projectId: string;
+        /**
+         * Version
+         *
+         * Version number, from 1.
+         */
+        version: number;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/versions/{version}/share';
+};
+
+export type DeleteShareErrors = {
+    /**
+     * project_not_found, version_not_found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteShareError = DeleteShareErrors[keyof DeleteShareErrors];
+
+export type DeleteShareResponses = {
+    /**
+     * The link, off.
+     */
+    200: ShareState;
+};
+
+export type DeleteShareResponse = DeleteShareResponses[keyof DeleteShareResponses];
+
+export type GetShareData = {
+    body?: never;
+    path: {
+        /**
+         * Projectid
+         *
+         * Project id (kebab-case slug).
+         */
+        projectId: string;
+        /**
+         * Version
+         *
+         * Version number, from 1.
+         */
+        version: number;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/versions/{version}/share';
+};
+
+export type GetShareErrors = {
+    /**
+     * project_not_found, version_not_found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetShareError = GetShareErrors[keyof GetShareErrors];
+
+export type GetShareResponses = {
+    /**
+     * The link: on with its code, or off.
+     */
+    200: ShareState;
+};
+
+export type GetShareResponse = GetShareResponses[keyof GetShareResponses];
+
+export type PutShareData = {
+    body?: never;
+    path: {
+        /**
+         * Projectid
+         *
+         * Project id (kebab-case slug).
+         */
+        projectId: string;
+        /**
+         * Version
+         *
+         * Version number, from 1.
+         */
+        version: number;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/versions/{version}/share';
+};
+
+export type PutShareErrors = {
+    /**
+     * project_not_found, version_not_found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutShareError = PutShareErrors[keyof PutShareErrors];
+
+export type PutShareResponses = {
+    /**
+     * The link, on, with its code.
+     */
+    200: ShareState;
+};
+
+export type PutShareResponse = PutShareResponses[keyof PutShareResponses];
+
 export type GetStagesData = {
     body?: never;
     headers?: {
@@ -6153,6 +6333,111 @@ export type GetStagesResponses = {
 };
 
 export type GetStagesResponse = GetStagesResponses[keyof GetStagesResponses];
+
+export type SignOutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/session';
+};
+
+export type SignOutResponses = {
+    /**
+     * The session cookie is cleared.
+     */
+    204: void;
+};
+
+export type SignOutResponse = SignOutResponses[keyof SignOutResponses];
+
+export type GetSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/session';
+};
+
+export type GetSessionResponses = {
+    /**
+     * The sign-in state.
+     */
+    200: SessionState;
+};
+
+export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
+
+export type SignInData = {
+    body: SessionRequest;
+    path?: never;
+    query?: never;
+    url: '/api/session';
+};
+
+export type SignInErrors = {
+    /**
+     * wrong_password
+     */
+    401: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * too_many_tries: 5 wrong passwords in 10 minutes from one place, or 30 in all, pause sign-in for 10 minutes (details.retryAfterSeconds); the password is not checked meanwhile
+     */
+    429: ErrorResponse;
+};
+
+export type SignInError = SignInErrors[keyof SignInErrors];
+
+export type SignInResponses = {
+    /**
+     * Signed in: the session cookie is set.
+     */
+    204: void;
+};
+
+export type SignInResponse = SignInResponses[keyof SignInResponses];
+
+export type GetSharedWalkthroughData = {
+    body?: never;
+    path: {
+        /**
+         * Code
+         *
+         * A client link's code (32 URL-safe characters).
+         */
+        code: string;
+    };
+    query?: never;
+    url: '/api/share/{code}';
+};
+
+export type GetSharedWalkthroughErrors = {
+    /**
+     * share_not_found: no such link, or it was switched off (the same answer for both)
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * offline_template_missing, offline_template_invalid: the offline viewer is not built, or is older than box editing (as the offline download refuses)
+     */
+    503: ErrorResponse;
+};
+
+export type GetSharedWalkthroughError = GetSharedWalkthroughErrors[keyof GetSharedWalkthroughErrors];
+
+export type GetSharedWalkthroughResponses = {
+    /**
+     * The client walkthrough page.
+     */
+    200: string;
+};
+
+export type GetSharedWalkthroughResponse = GetSharedWalkthroughResponses[keyof GetSharedWalkthroughResponses];
 
 export type CreateUploadData = {
     body: UploadRequest;

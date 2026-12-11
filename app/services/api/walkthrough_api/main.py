@@ -11,6 +11,11 @@ work of docs/upload/DESIGN.md U-13.5: runs whose worker is gone marked interrupt
 The start-up work runs in the app's lifespan, so `create_app()` alone (openapi_export, a TestClient used without
 `with`) touches no store. Step FV (the scaffold FV0, 10 Dec 2026) added the router of `library` (the company furniture
 library: docs/fv/FV-DESIGN.md FV-2.7), whose bodies answer 501 until step FV3.
+
+Step H1 (putting the staff app online, 10 Dec 2026; auth.py, docs/contract-issues/H1.md): the routers of `session` (sign-in
+with the one shared staff password) and `share` (a version's client link), `app.state.auth`, the part size from the settings
+for the body guard, and, only when WALKTHROUGH_STAFF_PASSWORD_HASH is set, the sign-in guard between CORS and the body guard.
+Without the hash the middleware stack is exactly what it was.
 """
 from __future__ import annotations
 
@@ -23,12 +28,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import API_VERSION
+from .auth import Auth, AuthGuard
 from .bodyguard import BodyGuard
 from .drafts import cleanup
 from .errors import install_error_handlers
 from .jobs.base import JobRunner
 from .jobs.local import LocalJobRunner
-from .routes import builds, downloads, furniture, library, offices, projects, uploads, versions
+from .routes import builds, downloads, furniture, library, offices, projects, session, share, uploads, versions
 from .settings import Settings
 from .store.local import LocalStore
 
@@ -57,8 +63,12 @@ def create_app(settings: Settings | None = None, jobs: JobRunner | None = None) 
     app.state.settings = settings
     app.state.store = LocalStore(settings.data_dir)
     app.state.jobs = jobs if jobs is not None else LocalJobRunner(settings)
+    app.state.auth = auth = Auth(settings)
     install_error_handlers(app)
-    app.add_middleware(BodyGuard)                         # innermost: CORS headers still go on its 411 / 413
+    app.add_middleware(BodyGuard, part_bytes=settings.upload_part_bytes)   # innermost: CORS headers still go on its 411 / 413
+    if auth.enabled:                                      # step H1: a staff password is set; unset, no guard and nothing changes
+        app.add_middleware(AuthGuard, auth=auth)          # outside the body guard (an upload's body is not read for a caller
+                                                          # who is not signed in), inside CORS (its 401 carries CORS headers)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
@@ -74,7 +84,7 @@ def create_app(settings: Settings | None = None, jobs: JobRunner | None = None) 
         return response
 
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts), www_redirect=False)
-    for module in (projects, versions, downloads, furniture, uploads, builds, offices, library):
+    for module in (projects, versions, downloads, furniture, uploads, builds, offices, library, session, share):
         app.include_router(module.router)
     return app
 

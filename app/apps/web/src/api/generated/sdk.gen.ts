@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CancelBuildRunData, CancelBuildRunErrors, CancelBuildRunResponses, CancelUploadData, CancelUploadErrors, CancelUploadResponses, CompleteUploadData, CompleteUploadErrors, CompleteUploadResponses, CreateBuildData, CreateBuildErrors, CreateBuildResponses, CreateLibraryMaterialData, CreateLibraryMaterialErrors, CreateLibraryMaterialResponses, CreateLibraryModelData, CreateLibraryModelErrors, CreateLibraryModelResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateUploadData, CreateUploadErrors, CreateUploadResponses, DeleteBuildData, DeleteBuildErrors, DeleteBuildResponses, DeleteLibraryMaterialData, DeleteLibraryMaterialErrors, DeleteLibraryMaterialResponses, DeleteLibraryModelData, DeleteLibraryModelErrors, DeleteLibraryModelResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteVersionData, DeleteVersionErrors, DeleteVersionResponses, DownloadBuildMaxScriptData, DownloadBuildMaxScriptErrors, DownloadBuildMaxScriptResponses, DownloadFurnitureCsvData, DownloadFurnitureCsvErrors, DownloadFurnitureCsvResponses, DownloadMaxScriptData, DownloadMaxScriptErrors, DownloadMaxScriptResponses, DownloadOfflineHtmlData, DownloadOfflineHtmlErrors, DownloadOfflineHtmlResponses, GetAssetData, GetAssetErrors, GetAssetResponses, GetBuildConversionData, GetBuildConversionErrors, GetBuildConversionResponses, GetBuildData, GetBuildDiffData, GetBuildDiffErrors, GetBuildDiffResponses, GetBuildDrawingData, GetBuildDrawingErrors, GetBuildDrawingResponses, GetBuildErrors, GetBuildModelData, GetBuildModelErrors, GetBuildModelResponses, GetBuildOverlayData, GetBuildOverlayErrors, GetBuildOverlayResponses, GetBuildPlanData, GetBuildPlanErrors, GetBuildPlanResponses, GetBuildResponses, GetBuildStagesData, GetBuildStagesErrors, GetBuildStagesResponses, GetBuildTopviewData, GetBuildTopviewErrors, GetBuildTopviewResponses, GetFinishSurfacesData, GetFinishSurfacesErrors, GetFinishSurfacesResponses, GetFurnitureHeightsData, GetFurnitureHeightsErrors, GetFurnitureHeightsResponses, GetLibraryBlobData, GetLibraryBlobErrors, GetLibraryBlobResponses, GetModelData, GetModelErrors, GetModelResponses, GetPlacementsData, GetPlacementsErrors, GetPlacementsResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetStagesData, GetStagesErrors, GetStagesResponses, GetThumbnailData, GetThumbnailErrors, GetThumbnailResponses, GetUploadData, GetUploadErrors, GetUploadResponses, GetVersionData, GetVersionErrors, GetVersionResponses, HealthData, HealthResponses, ListBuildsData, ListBuildsErrors, ListBuildsResponses, ListLibraryData, ListLibraryResponses, ListOfficesData, ListOfficesResponses, ListProjectsData, ListProjectsResponses, PutBuildSettingsData, PutBuildSettingsErrors, PutBuildSettingsResponses, PutFurnitureHeightsData, PutFurnitureHeightsErrors, PutFurnitureHeightsResponses, PutLibraryBlobData, PutLibraryBlobErrors, PutLibraryBlobResponses, PutLibraryMaterialData, PutLibraryMaterialErrors, PutLibraryMaterialResponses, PutLibraryModelData, PutLibraryModelErrors, PutLibraryModelResponses, PutNameRulesData, PutNameRulesErrors, PutNameRulesResponses, PutUploadPartData, PutUploadPartErrors, PutUploadPartResponses, ReadMaxSendData, ReadMaxSendErrors, ReadMaxSendResponses, RunBuildData, RunBuildErrors, RunBuildResponses, SaveBuildData, SaveBuildErrors, SaveBuildResponses } from './types.gen';
+import type { CancelBuildRunData, CancelBuildRunErrors, CancelBuildRunResponses, CancelUploadData, CancelUploadErrors, CancelUploadResponses, CompleteUploadData, CompleteUploadErrors, CompleteUploadResponses, CreateBuildData, CreateBuildErrors, CreateBuildResponses, CreateLibraryMaterialData, CreateLibraryMaterialErrors, CreateLibraryMaterialResponses, CreateLibraryModelData, CreateLibraryModelErrors, CreateLibraryModelResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateUploadData, CreateUploadErrors, CreateUploadResponses, DeleteBuildData, DeleteBuildErrors, DeleteBuildResponses, DeleteLibraryMaterialData, DeleteLibraryMaterialErrors, DeleteLibraryMaterialResponses, DeleteLibraryModelData, DeleteLibraryModelErrors, DeleteLibraryModelResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteShareData, DeleteShareErrors, DeleteShareResponses, DeleteVersionData, DeleteVersionErrors, DeleteVersionResponses, DownloadBuildMaxScriptData, DownloadBuildMaxScriptErrors, DownloadBuildMaxScriptResponses, DownloadFurnitureCsvData, DownloadFurnitureCsvErrors, DownloadFurnitureCsvResponses, DownloadMaxScriptData, DownloadMaxScriptErrors, DownloadMaxScriptResponses, DownloadOfflineHtmlData, DownloadOfflineHtmlErrors, DownloadOfflineHtmlResponses, GetAssetData, GetAssetErrors, GetAssetResponses, GetBuildConversionData, GetBuildConversionErrors, GetBuildConversionResponses, GetBuildData, GetBuildDiffData, GetBuildDiffErrors, GetBuildDiffResponses, GetBuildDrawingData, GetBuildDrawingErrors, GetBuildDrawingResponses, GetBuildErrors, GetBuildModelData, GetBuildModelErrors, GetBuildModelResponses, GetBuildOverlayData, GetBuildOverlayErrors, GetBuildOverlayResponses, GetBuildPlanData, GetBuildPlanErrors, GetBuildPlanResponses, GetBuildResponses, GetBuildStagesData, GetBuildStagesErrors, GetBuildStagesResponses, GetBuildTopviewData, GetBuildTopviewErrors, GetBuildTopviewResponses, GetFinishSurfacesData, GetFinishSurfacesErrors, GetFinishSurfacesResponses, GetFurnitureHeightsData, GetFurnitureHeightsErrors, GetFurnitureHeightsResponses, GetLibraryBlobData, GetLibraryBlobErrors, GetLibraryBlobResponses, GetModelData, GetModelErrors, GetModelResponses, GetPlacementsData, GetPlacementsErrors, GetPlacementsResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetSessionData, GetSessionResponses, GetShareData, GetSharedWalkthroughData, GetSharedWalkthroughErrors, GetSharedWalkthroughResponses, GetShareErrors, GetShareResponses, GetStagesData, GetStagesErrors, GetStagesResponses, GetThumbnailData, GetThumbnailErrors, GetThumbnailResponses, GetUploadData, GetUploadErrors, GetUploadResponses, GetVersionData, GetVersionErrors, GetVersionResponses, HealthData, HealthResponses, ListBuildsData, ListBuildsErrors, ListBuildsResponses, ListLibraryData, ListLibraryResponses, ListOfficesData, ListOfficesResponses, ListProjectsData, ListProjectsResponses, PutBuildSettingsData, PutBuildSettingsErrors, PutBuildSettingsResponses, PutFurnitureHeightsData, PutFurnitureHeightsErrors, PutFurnitureHeightsResponses, PutLibraryBlobData, PutLibraryBlobErrors, PutLibraryBlobResponses, PutLibraryMaterialData, PutLibraryMaterialErrors, PutLibraryMaterialResponses, PutLibraryModelData, PutLibraryModelErrors, PutLibraryModelResponses, PutNameRulesData, PutNameRulesErrors, PutNameRulesResponses, PutShareData, PutShareErrors, PutShareResponses, PutUploadPartData, PutUploadPartErrors, PutUploadPartResponses, ReadMaxSendData, ReadMaxSendErrors, ReadMaxSendResponses, RunBuildData, RunBuildErrors, RunBuildResponses, SaveBuildData, SaveBuildErrors, SaveBuildResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -440,11 +440,67 @@ export const getModel = <ThrowOnError extends boolean = false>(options: Options<
 export const getPlacements = <ThrowOnError extends boolean = false>(options: Options<GetPlacementsData, ThrowOnError>): RequestResult<GetPlacementsResponses, GetPlacementsErrors, ThrowOnError> => (options.client ?? client).get<GetPlacementsResponses, GetPlacementsErrors, ThrowOnError>({ url: '/api/projects/{projectId}/versions/{version}/placements', ...options });
 
 /**
+ * Switch off a version's client link
+ *
+ * Removes the version's client link: its address stops working at once (a browser that has the page keeps it for up to 5 minutes). Switching it on again gives a new code. Nothing happens when it was off.
+ */
+export const deleteShare = <ThrowOnError extends boolean = false>(options: Options<DeleteShareData, ThrowOnError>): RequestResult<DeleteShareResponses, DeleteShareErrors, ThrowOnError> => (options.client ?? client).delete<DeleteShareResponses, DeleteShareErrors, ThrowOnError>({ url: '/api/projects/{projectId}/versions/{version}/share', ...options });
+
+/**
+ * Get a version's client link
+ *
+ * Whether the version has a client link, and its code. The client opens /s/<code>.
+ */
+export const getShare = <ThrowOnError extends boolean = false>(options: Options<GetShareData, ThrowOnError>): RequestResult<GetShareResponses, GetShareErrors, ThrowOnError> => (options.client ?? client).get<GetShareResponses, GetShareErrors, ThrowOnError>({ url: '/api/projects/{projectId}/versions/{version}/share', ...options });
+
+/**
+ * Switch on a version's client link
+ *
+ * Gives the version a client link: a new random code when it has none, else the code it has (nothing changes). Anyone with the link can open the version's walkthrough, read only, until it is switched off.
+ */
+export const putShare = <ThrowOnError extends boolean = false>(options: Options<PutShareData, ThrowOnError>): RequestResult<PutShareResponses, PutShareErrors, ThrowOnError> => (options.client ?? client).put<PutShareResponses, PutShareErrors, ThrowOnError>({ url: '/api/projects/{projectId}/versions/{version}/share', ...options });
+
+/**
  * Get a version's build replay data
  *
  * stages.json as stored: ReplayData v1. Versions without a build replay answer 404 no_stages.
  */
 export const getStages = <ThrowOnError extends boolean = false>(options: Options<GetStagesData, ThrowOnError>): RequestResult<GetStagesResponses, GetStagesErrors, ThrowOnError> => (options.client ?? client).get<GetStagesResponses, GetStagesErrors, ThrowOnError>({ url: '/api/projects/{projectId}/versions/{version}/stages', ...options });
+
+/**
+ * Sign out
+ *
+ * Clears the session cookie in this browser. Always 204, signed in or not. (A session also ends by itself 12 hours after sign-in, and when the server's staff password is changed.)
+ */
+export const signOut = <ThrowOnError extends boolean = false>(options?: Options<SignOutData, ThrowOnError>): RequestResult<SignOutResponses, unknown, ThrowOnError> => (options?.client ?? client).delete<SignOutResponses, unknown, ThrowOnError>({ url: '/api/session', ...options });
+
+/**
+ * Get the sign-in state
+ *
+ * Whether the server asks for a sign-in (a staff password is set) and whether this browser has a valid session cookie. Answers without a cookie. While sign-in is off: signInRequired false, signedIn true.
+ */
+export const getSession = <ThrowOnError extends boolean = false>(options?: Options<GetSessionData, ThrowOnError>): RequestResult<GetSessionResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSessionResponses, unknown, ThrowOnError>({ url: '/api/session', ...options });
+
+/**
+ * Sign in
+ *
+ * Checks the shared staff password. Right: 204 and the session cookie wt_session (HttpOnly, SameSite=Strict, Path=/api, valid for 12 hours). Wrong: 401 wrong_password. While sign-in is switched off on the server (no staff password is set) this answers 204 with no cookie.
+ */
+export const signIn = <ThrowOnError extends boolean = false>(options: Options<SignInData, ThrowOnError>): RequestResult<SignInResponses, SignInErrors, ThrowOnError> => (options.client ?? client).post<SignInResponses, SignInErrors, ThrowOnError>({
+    url: '/api/session',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Open a version's client walkthrough
+ *
+ * Public, no sign-in: the offline single HTML of the version a client link points to, exactly as the offline download gives it (the saved heights and edits included), to be opened in the browser. Not indexed, no referrer, kept by the browser for 5 minutes.
+ */
+export const getSharedWalkthrough = <ThrowOnError extends boolean = false>(options: Options<GetSharedWalkthroughData, ThrowOnError>): RequestResult<GetSharedWalkthroughResponses, GetSharedWalkthroughErrors, ThrowOnError> => (options.client ?? client).get<GetSharedWalkthroughResponses, GetSharedWalkthroughErrors, ThrowOnError>({ url: '/api/share/{code}', ...options });
 
 /**
  * Start an upload

@@ -25,6 +25,9 @@ library's models (`LibraryModel` ... `LibraryIndex`, the bodies and answers of t
 answers `Placements` and `FinishSurfaces`. All extra='forbid', numbers strict, every optional member left out of an answer
 when None. The text of `PiecePlace.rot` still says [0, 180): a description is an OpenAPI text, which may not change
 (docs/contract-issues/FV0.md section 4); since 8 Dec 2026 (WO-4) the turn is kept in [0, 360), as contracts.ts says.
+
+Step H1 (putting the staff app online, 10 Dec 2026; docs/hosting/HOSTING-PLAN.md, docs/contract-issues/H1.md), additive:
+`SessionRequest`, `SessionState` (the sign-in routes) and `ShareState` (a version's client link). Nothing before changed.
 """
 from __future__ import annotations
 
@@ -814,6 +817,29 @@ class FinishSurfaces(ApiModel):
 
     format: Literal['finish-surfaces/1']
     rooms: list[FinishRoom]
+
+
+class SessionRequest(ApiModel):
+    """signIn's body (step H1, hosting): the shared staff password."""
+
+    password: str = Field(max_length=1000, description='The shared staff password.')
+
+
+class SessionState(ApiModel):
+    """getSession's answer (step H1)."""
+
+    sign_in_required: bool = Field(description='The server has a staff password: calls need the session cookie. False: '
+                                               'sign-in is off and every call is open (a local run).')
+    signed_in: bool = Field(description='This browser holds a valid session cookie. Always true while sign-in is off.')
+
+
+class ShareState(ApiModel):
+    """A version's client link (step H1): on with its code, or off."""
+
+    on: bool = Field(description='The version has a client link.')
+    code: str | None = Field(default=None, exclude_if=lambda v: v is None,
+                             description='The link\'s code (32 characters, URL safe): the client opens /s/<code>. Absent '
+                                         'when the link is off.')
 
 
 class ErrorBody(ApiModel):

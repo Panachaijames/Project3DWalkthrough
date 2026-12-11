@@ -46,3 +46,7 @@ fixtures/fv/**/*.fbx
 fixtures/fv/**/*.pdf
 # the company library's blobs (content-addressed by sha1, no extension; the index file stays trackable)
 data/library/blobs/
+
+# Hosting (step H3, 10 Dec 2026): the hosted server's password hash and session secret (never in git), and the nightly zips of data/
+hosting.env
+backups/

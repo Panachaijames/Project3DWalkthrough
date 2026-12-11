@@ -2,7 +2,7 @@
 
 createUpload checks the project (404), the name (1 - 255 characters, no control character, ending in .dwg or .dxf: 422
 bad_kind), the size (an empty file is bad_kind; above WALKTHROUGH_UPLOAD_MAX_BYTES 413 too_large) and opens
-data/.uploads/<id>/ with parts of 8 MiB. A part must be exactly its size (every part but the last partBytes, the last
+data/.uploads/<id>/ with parts of 8 MiB (settings.upload_part_bytes: 1 to 8 MiB, step H1). A part must be exactly its size (every part but the last partBytes, the last
 the rest; else 422 bad_part); sent again it replaces itself. completeUpload answers 409 incomplete (details.missing)
 while parts are missing, joins the parts with their sha1, checks the first bytes (sourcefile.sniff) and stores the file
 as the project's source sources/<sha1>/ (an existing sha1 keeps the stored file); the session is deleted on complete,
@@ -19,7 +19,7 @@ from datetime import UTC, datetime, timedelta
 from ..errors import ApiError
 from ..jsonio import iso_utc
 from ..models_upload import SourceFile, UploadPartResult, UploadRequest, UploadSession
-from ..settings import PART_BYTES, Settings
+from ..settings import Settings
 from ..store.base import NotFound, SourceRecord, Store, UploadSessionFile
 from ..store.local import is_project_id
 from .sourcefile import HEAD_BYTES, extension, sniff
@@ -75,9 +75,10 @@ def create_upload(store: Store, settings: Settings, body: UploadRequest) -> Uplo
                                          f'can be uploaded')
     now = datetime.now(UTC)
     store.clean_uploads(iso_utc(now))
+    part_bytes = settings.upload_part_bytes                  # 8 MiB; WALKTHROUGH_UPLOAD_PART_BYTES (hosted: 4 MiB), step H1
     record = UploadSessionFile(
         id=f'u{secrets.token_hex(12)}', project_id=body.project_id, file_name=body.file_name, bytes=body.bytes,
-        part_bytes=PART_BYTES, parts=math.ceil(body.bytes / PART_BYTES), received=[], created_at=iso_utc(now),
+        part_bytes=part_bytes, parts=math.ceil(body.bytes / part_bytes), received=[], created_at=iso_utc(now),
         expires_at=iso_utc(now + timedelta(hours=SESSION_HOURS)))
     return session_model(store.create_upload(record))
 

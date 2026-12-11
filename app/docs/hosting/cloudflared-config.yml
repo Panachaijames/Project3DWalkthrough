@@ -1,0 +1,27 @@
+# cloudflared-config.yml: template for the Cloudflare Tunnel that reaches the hosted walkthrough server
+# (step H3, 10 Dec 2026; docs/hosting/RUNBOOK.md part c). Nothing in this file is secret, but it is the owner's own:
+# copy it, fill in the three <...> places, and keep the copy OUTSIDE the repository (see the runbook).
+#
+# Where the copy goes: cloudflared as a Windows service runs as the SYSTEM account and reads its settings from
+#   C:\Windows\System32\config\systemprofile\.cloudflared\config.yml
+# so the filled-in file and the tunnel's credentials file (<tunnel id>.json) both go in that folder.
+
+# The tunnel's id: `cloudflared tunnel create walkthrough` prints it (a long id with dashes) and writes the credentials
+# file <tunnel id>.json beside the certificate in C:\Users\<you>\.cloudflared\.
+tunnel: <tunnel-id>
+
+# The credentials file, in the folder the service reads (copy it there from C:\Users\<you>\.cloudflared\).
+# Single quotes: a Windows path with backslashes must not be read as escapes.
+credentials-file: 'C:\Windows\System32\config\systemprofile\.cloudflared\<tunnel-id>.json'
+
+ingress:
+  # The API's own address on the internet, the one `cloudflared tunnel route dns walkthrough <api-host>` made,
+  # for example walkthrough-api.example.com. It goes to the hosted server, which listens only on this PC.
+  - hostname: <api-host>
+    service: http://127.0.0.1:8710
+    originRequest:
+      # The server answers only the host names on its allowed list (127.0.0.1 and localhost by default). Sending that
+      # name as the Host header means the list needs no change. Do not remove this line.
+      httpHostHeader: 127.0.0.1
+  # Everything else gets a plain 404 (cloudflared requires a last rule with no hostname).
+  - service: http_status:404
