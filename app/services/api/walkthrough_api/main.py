@@ -36,6 +36,7 @@ from .jobs.base import JobRunner
 from .jobs.local import LocalJobRunner
 from .routes import builds, downloads, furniture, library, offices, projects, session, share, uploads, versions
 from .settings import Settings
+from .webapp import install_web
 from .store.local import LocalStore
 
 
@@ -67,7 +68,7 @@ def create_app(settings: Settings | None = None, jobs: JobRunner | None = None) 
     install_error_handlers(app)
     app.add_middleware(BodyGuard, part_bytes=settings.upload_part_bytes)   # innermost: CORS headers still go on its 411 / 413
     if auth.enabled:                                      # step H1: a staff password is set; unset, no guard and nothing changes
-        app.add_middleware(AuthGuard, auth=auth)          # outside the body guard (an upload's body is not read for a caller
+        app.add_middleware(AuthGuard, auth=auth, web=settings.web_dir is not None)   # outside the body guard (an upload's body is not read for a caller
                                                           # who is not signed in), inside CORS (its 401 carries CORS headers)
     app.add_middleware(
         CORSMiddleware,
@@ -86,6 +87,8 @@ def create_app(settings: Settings | None = None, jobs: JobRunner | None = None) 
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts), www_redirect=False)
     for module in (projects, versions, downloads, furniture, uploads, builds, offices, library, session, share):
         app.include_router(module.router)
+    if settings.web_dir is not None:                      # the PC-only set-up (11 Dec): the screens too, after every API route
+        install_web(app, settings)
     return app
 
 

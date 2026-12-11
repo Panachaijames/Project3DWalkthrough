@@ -17,7 +17,9 @@ installed and the API is exactly what it was (a local `npm run dev`, every test)
   even with the right password. Sign-in attempts go one at a time, so a burst of parallel guesses cannot pass the limit.
 * The guard (`AuthGuard`, a pure ASGI middleware like the body guard): every HTTP request needs a valid cookie except OPTIONS
   (CORS preflights), `GET`, `POST` and `DELETE /api/session`, `GET /api/health` and `GET /api/share/<code>` (a client's link).
-  Anything else without one, including a path that is not under `/api/`, answers 401 `signin_required`. The password is never
+  Anything else without one, including a path that is not under `/api/`, answers 401 `signin_required`; except when the API
+  also serves the built screens (WALKTHROUGH_WEB_DIR, webapp.py): then a `GET` or `HEAD` outside `/api/` is open too (the
+  screens' files and `/s/<code>`), FastAPI's `/docs`, `/redoc` and `/openapi.json` excepted. The password is never
   logged. The throttle trusts X-Forwarded-For because the screens' proxy (Vercel) sets it; a caller that reaches the tunnel's
   address directly can invent one, and only the global limit then holds.
 """
@@ -259,12 +261,20 @@ Send = Callable[[Message], Awaitable[None]]
 ASGIApp = Callable[[Scope, Receive, Send], Awaitable[None]]
 
 
-def is_open(method: str, path: str) -> bool:
-    """The requests that need no cookie (OPTIONS is the guard's own rule)."""
+#: FastAPI's own pages, kept behind the sign-in even when the API serves the screens (webapp.py)
+_DOCS_PATHS = frozenset({'/docs', '/docs/oauth2-redirect', '/redoc', '/openapi.json'})
+
+
+def is_open(method: str, path: str, web: bool = False) -> bool:
+    """The requests that need no cookie (OPTIONS is the guard's own rule). `web`: the API also serves the built screens
+    (WALKTHROUGH_WEB_DIR, the PC-only set-up of 11 Dec): then a GET or HEAD of any path outside /api/ is open too (the
+    screens' files and /s/<code>; they hold no data, and the sign-in page is one of them), FastAPI's docs excepted."""
     if path == '/api/session':
         return method in ('GET', 'POST', 'DELETE')
     if path == '/api/health':
         return method == 'GET'
+    if web and method in ('GET', 'HEAD') and path != '/api' and not path.startswith('/api/') and path not in _DOCS_PATHS:
+        return True
     return method == 'GET' and _SHARE_PATH.fullmatch(path) is not None
 
 
@@ -272,12 +282,13 @@ class AuthGuard:
     """Pure ASGI, between CORS and the body guard: CORS headers still go on its 401, and an upload's body is never read for
     a caller who is not signed in."""
 
-    def __init__(self, app: ASGIApp, auth: Auth) -> None:
+    def __init__(self, app: ASGIApp, auth: Auth, web: bool = False) -> None:
         self.app = app
         self.auth = auth
+        self.web = web                                      # the API also serves the screens (webapp.py)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope['type'] != 'http' or scope['method'] == 'OPTIONS' or is_open(scope['method'], scope['path']) \
+        if scope['type'] != 'http' or scope['method'] == 'OPTIONS' or is_open(scope['method'], scope['path'], self.web) \
                 or self.auth.cookie_ok(scope.get('headers', [])):
             await self.app(scope, receive, send)
             return

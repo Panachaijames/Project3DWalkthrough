@@ -26,6 +26,9 @@ WALKTHROUGH_SESSION_SECRET    at least 32 characters; required when the hash is 
 WALKTHROUGH_COOKIE_SECURE     `1` (default: the cookie carries Secure) or `0` (http, the tests)
 WALKTHROUGH_UPLOAD_PART_BYTES the upload part size, 1 MiB to 8 MiB (default 8 MiB); hosted 4 MiB: createUpload's partBytes and
                               the body guard's part limit follow it
+WALKTHROUGH_WEB_DIR           the built screens (`npm run build:web` writes `dist/web`): set, the API also serves them and
+                              the client links at `/s/<code>`, so one address does everything (the owner's PC-only set-up of
+                              11 Dec, webapp.py); it must hold an index.html. Unset (the default): nothing changes.
 A setting that cannot be used stops the start with a ConfigError saying which and why.
 
 Relative paths resolve against `app/` (two folders above services/api), whatever the working folder.
@@ -114,6 +117,8 @@ class Settings:
     session_secret: str | None = field(default=None, repr=False)
     cookie_secure: bool = True
     upload_part_bytes: int = PART_BYTES
+    # the PC-only set-up (11 Dec): the built screens the API serves beside /api; None = it serves none (as always)
+    web_dir: Path | None = None
 
     def __post_init__(self) -> None:
         from .auth import parse_hash                       # auth.py reads Settings only for typing: no import cycle
@@ -128,6 +133,9 @@ class Settings:
             if not self.session_secret or len(self.session_secret) < MIN_SESSION_SECRET:
                 raise ConfigError(f'WALKTHROUGH_SESSION_SECRET must be at least {MIN_SESSION_SECRET} characters when '
                                   f'WALKTHROUGH_STAFF_PASSWORD_HASH is set (sign-in is on)')
+        if self.web_dir is not None and not (self.web_dir / 'index.html').is_file():
+            raise ConfigError(f'WALKTHROUGH_WEB_DIR has no index.html ({self.web_dir}): build the screens first '
+                              f'(npm run build:web)')
 
     @property
     def sign_in_on(self) -> bool:
@@ -161,4 +169,5 @@ class Settings:
             session_secret=env.get('WALKTHROUGH_SESSION_SECRET') or None,
             cookie_secure=_flag(env.get('WALKTHROUGH_COOKIE_SECURE'), 'WALKTHROUGH_COOKIE_SECURE'),
             upload_part_bytes=_int(env.get('WALKTHROUGH_UPLOAD_PART_BYTES'), 'WALKTHROUGH_UPLOAD_PART_BYTES', PART_BYTES),
+            web_dir=_resolve(env['WALKTHROUGH_WEB_DIR'].strip()) if (env.get('WALKTHROUGH_WEB_DIR') or '').strip() else None,
         )
