@@ -48,6 +48,9 @@ def test_the_twelve_new_operations_answer_501_until_fv3(client) -> None:
     assert set(BODIES) == FV_OPERATION_IDS
     for op, (method, url, kw) in BODIES.items():
         r = client.request(method, url, **kw)
+        if op == 'getPlacements':                  # built by M1b (11 Dec 2026): a seeded version has no source/pieces.json
+            assert r.status_code == 404 and r.json()['error']['code'] == 'no_placements', (op, r.status_code, r.text)
+            continue
         assert r.status_code == 501, (op, r.status_code, r.text)
         assert r.json() == {'error': {'code': 'not_implemented', 'message': f'{op} is not implemented yet', 'details': None}}, op
 

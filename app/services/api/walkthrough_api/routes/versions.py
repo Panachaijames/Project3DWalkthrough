@@ -5,21 +5,21 @@ Raw files are returned as stored with `ETag: "<sha1>"`, `Cache-Control: no-cache
 
 Step FV (docs/fv/FV-DESIGN.md FV-2.7, FV-3.3, FV-8; the scaffold FV0, 10 Dec 2026): `getPlacements` (where each furniture
 box's block stood in the drawing, from the version's source/pieces.json) and `getFinishSurfaces` (the floors, ceilings and wall
-faces finishes apply to, computed once per model). Their decorators are the scaffold's (frozen); their bodies answer 501
-not_implemented until step FV3.
+faces finishes apply to, computed once per model). Their decorators are the scaffold's (frozen); `getPlacements`' body is
+M1b's (11 Dec 2026: placements.py, docs/contract-issues/M1b.md); `getFinishSurfaces`' answers 501 not_implemented until FV3.
 """
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 
-from .. import deletes, views
+from .. import deletes, placements, views
 from ..deps import get_jobs, get_store
 from ..jobs.base import JobRunner
-from ..jsonio import sha1_hex
+from ..jsonio import read_bytes, sha1_hex
 from ..errors import not_implemented
 from ..models import FinishSurfaces, Placements, VersionDetail
-from ..store.base import Store
+from ..store.base import NotFound, Store
 from .params import NOT_MODIFIED, RAW_HEADERS, FileName, IfNoneMatch, ProjectId, VersionNo, error
 
 router = APIRouter()
@@ -147,7 +147,16 @@ def delete_version(project_id: ProjectId, version: VersionNo, store: Store = Dep
     response_description='The placements, by piece id.',
 )
 def get_placements(project_id: ProjectId, version: VersionNo, store: Store = Depends(get_store)) -> Placements:
-    raise not_implemented('getPlacements')
+    # M1b (11 Dec 2026): read each time (the file is small: ~70 KB for 170 pieces); an unknown project or version is the
+    # store's 404 first, a version without the file (seeded, or built before 9 Nov) is 404 no_placements. The file's `ins`
+    # is in sheet metres: the model's floors' sheetShift (usually none) brings it into the drawing frame (placements.py).
+    path = store.version_file_path(project_id, version, placements.FILE)
+    try:
+        data = read_bytes(path)
+    except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
+        raise NotFound('no_placements', f'{project_id} v{version} has no block placements') from None
+    shifts = placements.sheet_shifts(store.read_json_bytes(project_id, version, 'model.json'))
+    return placements.placements_of(data, shifts)
 
 
 @router.get(
