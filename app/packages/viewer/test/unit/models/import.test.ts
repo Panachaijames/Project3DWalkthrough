@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   blobsToSend, frameModel, ImportRefused, IMPORT_MAX_BYTES, KIND_BUDGETS, libraryEntry, makeCopies, proposeFamilies,
-  readModelFile, type ImageCodec, type ImportSource, type MadeCopies,
+  previewGlb, readModelFile, type ImageCodec, type ImportSource, type MadeCopies,
 } from '../../../src/models/import';
 import { boundsOf, checkShape, compareShapes, footprintAngle, moveParts, shareOut, sidesOf } from '../../../src/models/import-geometry';
 import type { SourcePart } from '../../../src/models/import-read';
@@ -280,6 +280,11 @@ describe('the copies (FV-2.3 steps 3 - 8)', () => {
     }
     expect(steps[0]).toBe('Merging the parts that share a material');
     expect(steps.some(s => s.startsWith('Slimming the every-piece copy to 5,000 triangles'))).toBe(true);
+    // the original for the panel's preview: every triangle, framed, with the copies' look
+    const original = await readBack(previewGlb(made.originalParts));
+    expect(original.triangles).toBe(framed.triangles);
+    expect(original.nodesPlain).toBe(true);
+    original.sizeMm.forEach((v, c) => expect(Math.abs(v - framed.size[c]!)).toBeLessThanOrEqual(0.5));
   }, 60_000);
 
   it('tiny.glb: under every number, both copies kept as they are and sent once', async () => {

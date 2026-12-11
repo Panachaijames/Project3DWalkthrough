@@ -251,7 +251,16 @@ export interface MadeCopy {
   kept: boolean;
   parts: GlbPart[];
 }
-export interface MadeCopies { piece: MadeCopy; close: MadeCopy; notes: string[] }
+export interface MadeCopies {
+  piece: MadeCopy;
+  close: MadeCopy;
+  notes: string[];
+  /** The framed original's parts with the copies' look (not merged, not slimmed): `previewGlb` gives its bytes for a preview. */
+  originalParts: GlbPart[];
+}
+
+/** A GLB of parts (an import's original for its preview; never sent: the library keeps the file as it came). */
+export const previewGlb = (parts: readonly GlbPart[]): Uint8Array => writeGlb(parts, GENERATOR);
 
 const hexToLinear = (hex: string): [number, number, number] => {
   const n = Number.parseInt(hex.replace('#', ''), 16);
@@ -350,7 +359,11 @@ export async function makeCopies(framed: Framed, choice: CopyChoice): Promise<Ma
       const bytes = writeGlb(parts, GENERATOR);             // one text for both: a model kept as it is gives one blob
       return { bytes, sha1: await sha1Hex(bytes), triangles: triangleCount(got.parts), budget: got.budget, check: got.check, kept: got.kept, parts };
     };
-    return { piece: await write(piece), close: await write(close), notes };
+    const originalParts: GlbPart[] = framed.parts.map((p, i) => {
+      const material = materialOf(p);
+      return { name: p.name || `part ${i + 1}`, positions: p.positions, normals: p.normals, uvs: material.map ? p.uvs : null, indices: p.indices, material };
+    });
+    return { piece: await write(piece), close: await write(close), notes, originalParts };
   } finally {
     disposeShape(original);
   }
