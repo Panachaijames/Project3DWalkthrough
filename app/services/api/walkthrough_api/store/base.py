@@ -486,7 +486,8 @@ class Store(Protocol):
     def write_overrides(self, project_id: str, n: int, heights: dict[str, int],
                         if_revision: int | None = None,
                         piece_edits: Mapping[str, Any] | None = None,
-                        edits: Mapping[str, Any] | None = None) -> HeightOverridesFile: ...
+                        edits: Mapping[str, Any] | None = None,
+                        fv: Mapping[str, Any] | None = None) -> HeightOverridesFile: ...
     # the raw text of a store file (meta.json when n is None), for the offline payload; None when missing_ok and absent
     def read_file_bytes(self, project_id: str, n: int | None, name: StoreFileName, missing_ok: bool = False) -> bytes | None: ...
     # an asset's bytes (the offline payload's plan pictures): a URL-backed store reads its object, so offline.py needs no

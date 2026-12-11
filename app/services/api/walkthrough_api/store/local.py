@@ -348,7 +348,8 @@ class LocalStore(DraftFiles, LibraryFiles):
     def write_overrides(self, project_id: str, n: int, heights: dict[str, int],
                         if_revision: int | None = None,
                         piece_edits: Mapping[str, Any] | None = None,
-                        edits: Mapping[str, Any] | None = None) -> HeightOverridesFile:
+                        edits: Mapping[str, Any] | None = None,
+                        fv: Mapping[str, Any] | None = None) -> HeightOverridesFile:
         """Replaces the saved map (revision + 1, atomic); the project's updatedAt follows a later save. With `if_revision`
         (the request's If-Match), RevisionConflict unless the saved heights are at that revision now (0: none saved).
 
@@ -360,7 +361,12 @@ class LocalStore(DraftFiles, LibraryFiles):
         `edits` (step BE): None keeps the five keys kindEdits, addedKinds, addedBoxes, lastAdded, maxScenes as they are
         saved; a mapping of those JSON names replaces all five (a key missing or empty: absent). The caller (the PUT, the
         carry) has already checked, closed and ordered the record against the model (furniture_edits.canonical / live);
-        the store does not know the model."""
+        the store does not know the model.
+
+        `fv` (step FV, M1d): the record's FV members, modelChoices, looks, finishes, light, lightKindEdits, views. None
+        keeps every one as saved; a mapping of those JSON names replaces only the members it names (a value None or
+        empty: the member is absent) and keeps the others as saved. So a heights save never drops a member it did not
+        send. The caller has checked the values; the store writes them as given (a plain JSON copy)."""
         with self.exclusive():
             old = self.read_overrides(project_id, n)
             if if_revision is not None and (old.revision if old else 0) != if_revision:
@@ -373,8 +379,11 @@ class LocalStore(DraftFiles, LibraryFiles):
                 five = {f: getattr(old, f) for f in _FIVE.values()} if old is not None else {}
             else:
                 five = {f: (json_copy(edits.get(k)) or None) for k, f in _FIVE.items()}
+            members = {f: getattr(old, f) or None for f in _FV.values()} if old is not None else {}   # empty: absent
+            if fv is not None:
+                members.update({f: (json_copy(fv[k]) or None) for k, f in _FV.items() if k in fv})
             record = HeightOverridesFile(format=OVERRIDES_FORMAT, heights={k: int(v) for k, v in heights.items()},
-                                         piece_edits=pieces, **five, revision=(old.revision if old else 0) + 1,
+                                         piece_edits=pieces, **five, **members, revision=(old.revision if old else 0) + 1,
                                          updated_at=iso_utc())
             path = self.version_dir(project_id, n) / 'overrides.json'
             atomic_write_bytes(path, dumps_pretty(record.to_json()))
@@ -563,7 +572,7 @@ class LocalStore(DraftFiles, LibraryFiles):
                     carried = carry_heights(old.heights if old else {}, model)
                     parts: dict[str, Any] = {}
                     # step BE (BE-4): the carry runs whenever the old record holds any edit (deleted, re-kinded, named,
-                    # moved or added boxes, kinds), not only deletions
+                    # moved or added boxes, kinds), not only deletions; step FV (M1d): or model choices
                     if old is not None and any(getattr(old, f) for f in _EDIT_FIELDS):
                         found = self.carry_furniture_edits(project_id, draft.carry_overrides_from, old, model)
                         if found is not None:
@@ -571,10 +580,12 @@ class LocalStore(DraftFiles, LibraryFiles):
                             self._place(dumps_pretty(record_of_carry), staging / 'source' / piece_edits.CARRIED_FILE)
                     heights = {**carried, **(parts.get('heights') or {})}
                     # written when a height or an edit carried (the counter alone is no edit: BX writes no file then)
-                    if heights or any(parts.get(k) for k in ('pieceEdits', 'kindEdits', 'addedKinds', 'addedBoxes')):
+                    if heights or any(parts.get(k) for k in ('pieceEdits', 'kindEdits', 'addedKinds', 'addedBoxes',
+                                                             'modelChoices')):
                         (staging / 'overrides.json').write_bytes(dumps_pretty(HeightOverridesFile(
                             format=OVERRIDES_FORMAT, heights=heights, piece_edits=parts.get('pieceEdits') or None,
-                            **{f: (json_copy(parts.get(k)) or None) for k, f in _FIVE.items()}, revision=1,
+                            **{f: (json_copy(parts.get(k)) or None) for k, f in _FIVE.items()},
+                            model_choices=json_copy(parts.get('modelChoices')) or None, revision=1,
                             updated_at=now).to_json()))
                 self.commit_version(project_id, n, staging, keep=())
             except BaseException:
@@ -601,7 +612,8 @@ class LocalStore(DraftFiles, LibraryFiles):
         of deletions only."""
         from .. import furniture_edits                                # noqa: PLC0415 (it imports the API's errors)
 
-        record = {'pieceEdits': saved.piece_edits, **{k: getattr(saved, f) for k, f in _FIVE.items()}}
+        record = {'pieceEdits': saved.piece_edits, **{k: getattr(saved, f) for k, f in _FIVE.items()},
+                  'modelChoices': saved.model_choices}
         return furniture_edits.carry(self.stored_model(project_id, n), record, new_model, n, saved.heights)
 
     def stored_model(self, project_id: str, n: int) -> Any:
@@ -778,8 +790,11 @@ def _removes(edit: Any) -> bool:
 #: step BE's five record keys: JSON name -> HeightOverridesFile attribute
 _FIVE = {'kindEdits': 'kind_edits', 'addedKinds': 'added_kinds', 'addedBoxes': 'added_boxes', 'lastAdded': 'last_added',
          'maxScenes': 'max_scenes'}
-#: the record fields that are edits: the carry runs when any of them is not empty (BE-4's gate)
-_EDIT_FIELDS = ('piece_edits', 'kind_edits', 'added_kinds', 'added_boxes')
+#: step FV's six record members (FV-2.5, FV-3.4, FV-4, FV-5): JSON name -> HeightOverridesFile attribute
+_FV = {'modelChoices': 'model_choices', 'looks': 'looks', 'finishes': 'finishes', 'light': 'light',
+       'lightKindEdits': 'light_kind_edits', 'views': 'views'}
+#: the record fields that are edits: the carry runs when any of them is not empty (BE-4's gate; step FV: model choices too)
+_EDIT_FIELDS = ('piece_edits', 'kind_edits', 'added_kinds', 'added_boxes', 'model_choices')
 _PLACE = ('x', 'y', 'rot', 'w', 'd')
 
 

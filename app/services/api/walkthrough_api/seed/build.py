@@ -300,7 +300,7 @@ def remap_piece_edits(store: LocalStore, b: Built) -> str | None:
     except (OSError, ValueError, ValidationError):
         return None                                            # none saved, or a broken file: kept as it is (as before)
     # step BE (docs/boxes/BE-DESIGN.md BE-4): any furniture edit, not only deletions, is re-mapped
-    if not any(getattr(old, f) for f in ('piece_edits', 'kind_edits', 'added_kinds', 'added_boxes')):
+    if not any(getattr(old, f) for f in ('piece_edits', 'kind_edits', 'added_kinds', 'added_boxes', 'model_choices')):
         return None
     try:
         old_model = loads_strict((target / 'model.json').read_bytes())
@@ -309,7 +309,8 @@ def remap_piece_edits(store: LocalStore, b: Built) -> str | None:
                         f'old model.json cannot be read to re-map them ({exc}); nothing was changed (--reset-overrides '
                         f'drops them)') from exc
     saved = {'pieceEdits': old.piece_edits, 'kindEdits': old.kind_edits, 'addedKinds': old.added_kinds,
-             'addedBoxes': old.added_boxes, 'lastAdded': old.last_added, 'maxScenes': old.max_scenes}
+             'addedBoxes': old.added_boxes, 'lastAdded': old.last_added, 'maxScenes': old.max_scenes,
+             'modelChoices': old.model_choices}
     found = furniture_edits.carry(old_model, saved, b.model, b.source.version, old.heights)
     parts, record = found if found is not None else (furniture_edits.empty_record(), None)
     # the heights as they were, but for the saved height of an added kind that did not carry (no carried box uses it):
@@ -319,11 +320,15 @@ def remap_piece_edits(store: LocalStore, b: Built) -> str | None:
         {k['key'] for k in furniture_edits.derived_kinds(b.model, parts)}
     heights = {k: v for k, v in old.heights.items() if k not in gone}
     # the whole record rebuilt: those heights, every carried part (maxScenes is never carried: a changed model needs a
-    # new build of the scene), revision + 1
+    # new build of the scene), revision + 1. Step FV (11 Dec, the main session after M1d): the model choices carried as a
+    # new version's are (furniture_edits.carry), the other FV members kept as they were saved (each reader takes them
+    # leniently; their own re-mapping, finishes by room, comes with step FV3)
     (b.staging / 'overrides.json').write_bytes(dumps_pretty(HeightOverridesFile(
         format=OVERRIDES_FORMAT, heights=heights, piece_edits=parts['pieceEdits'] or None,
         kind_edits=parts['kindEdits'] or None, added_kinds=parts['addedKinds'] or None,
         added_boxes=parts['addedBoxes'] or None, last_added=parts['lastAdded'] or None,
+        model_choices=parts.get('modelChoices') or None, looks=old.looks or None, finishes=old.finishes or None,
+        light=old.light or None, light_kind_edits=old.light_kind_edits or None, views=old.views or None,
         revision=old.revision + 1, updated_at=iso_utc()).to_json()))
     if record is None:
         return f'{name}: the model changed; its saved piece edits named no deleted box of the old model: dropped'

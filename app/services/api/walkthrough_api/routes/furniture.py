@@ -29,6 +29,13 @@ every number in the record. A stale If-Match is answered 412 before those checks
 save changed; the store checks the revision again under its lock). Every answer and the 412's details carry the live
 record (furniture_edits.live), each new key only when it is not empty.
 
+Model choices (step FV, M1d, 11 Dec 2026; docs/fv/FV-DESIGN.md FV-2.5, FV-2.7, docs/contract-issues/M1d.md): the same PUT
+carries `modelChoices` (fv_choices.canonical_choices). Absent in the body: the saved choices are kept; a value replaces
+them (an empty object: none). Checked after the record's checks against the record as it will stand (an added box or kind
+sent in the same PUT counts): 422 invalid_furniture_edits with details {problems, count}, the code and shape of the
+record's own. The other FV members of the saved file (looks, finishes, light, lightKindEdits, views) are kept as they are.
+Every answer and the 412's details carry the live choices (fv_choices.live_choices) when there are any.
+
 `readMaxSend` reads a 3ds Max "Send to walkthrough" file against the version and answers what it would change; it writes
 nothing (Apply goes through the PUT above with If-Match = the answer's revision). Its decorator is the scaffold BE0's;
 its body is max_send.read (BE-10.4).
@@ -40,7 +47,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 
-from .. import furniture_edits, max_send, piece_edits, views
+from .. import furniture_edits, fv_choices, max_send, piece_edits, views
 from ..deps import get_store
 from ..errors import ApiError
 from ..models import HeightOverrides, HeightsUpdate, MaxSendAnswer, MaxSendRequest
@@ -126,6 +133,7 @@ def put_furniture_heights(project_id: ProjectId, version: VersionNo, body: Heigh
     kinds = furniture_edits.derived_kinds(model, record)
     heights = views.canonical_heights(model, body.heights, kinds)                    # 422 invalid_heights
     pieces = five = None                                                             # left out: the saved record stays
+    rec: dict[str, Any] = record                                                     # what the choices are checked against
     if touched:
         if body.piece_edits is not None:
             piece_edits.canonical(model, body.piece_edits)                           # 422 invalid_piece_edits (BX's ids)
@@ -134,9 +142,14 @@ def put_furniture_heights(project_id: ProjectId, version: VersionNo, body: Heigh
         rec = furniture_edits.canonical(model, record, views.record_json(old), reuse=expected is not None)
         pieces = rec['pieceEdits']
         five = {k: rec[k] for k in furniture_edits.NEW_KEYS}
+    fv = None                                                                        # left out: the saved choices stay
+    if body.model_choices is not None:
+        # step FV (M1d): after the record's checks, against the record as it will stand (added boxes and kinds sent in
+        # this PUT count); 422 invalid_furniture_edits; an empty object clears the choices
+        fv = {'modelChoices': fv_choices.canonical_choices(model, rec, _plain(body.model_choices))}
     try:
         saved = store.write_overrides(project_id, version, heights, if_revision=expected, piece_edits=pieces,
-                                      edits=five)
+                                      edits=five, fv=fv)
     except RevisionConflict as exc:
         raise ApiError(412, 'revision_conflict', str(exc), views.conflict_details(exc.current, model)) from exc
     return views.overrides_of(saved, model)

@@ -11,12 +11,12 @@ from urllib.parse import quote
 
 from fastapi.responses import FileResponse, RedirectResponse, Response
 
-from . import furniture_csv, furniture_edits, offline, piece_edits
+from . import furniture_csv, furniture_edits, fv_choices, offline, piece_edits
 from .errors import ApiError
 from .jsonio import JsonError, loads_strict, read_bytes, sha1_hex
 from .models import (AddedBox, AddedKind, AssetInfo, CarriedEdits, DownloadInfo, FloorInfo, HeightOverrides, KindEdit,
-                     MaxScene, NotCarriedBox, PieceEdit, ProjectDetail, ProjectSummary, VersionCounts, VersionDetail,
-                     VersionDownloads, VersionSummary, VersionUrls)
+                     MaxScene, ModelChoices, NotCarriedBox, PieceEdit, ProjectDetail, ProjectSummary, VersionCounts,
+                     VersionDetail, VersionDownloads, VersionSummary, VersionUrls)
 from .settings import Settings
 from .store.base import BlobRef, HeightOverridesFile, NotFound, ProjectMeta, Store, StoreError, VersionMeta
 
@@ -101,12 +101,15 @@ def live_edits(o: HeightOverridesFile | None, model: ModelSource | None) -> dict
 
 def record_json(o: HeightOverridesFile | None) -> dict[str, Any]:
     """The stored record's members under their JSON names, as stored (step BE): heights and the six furniture keys
-    (None when absent)."""
+    (None when absent); step FV: and `modelChoices`, only when there are any (the other FV members are not furniture)."""
     if o is None:
         return {'heights': {}}
-    return {'heights': dict(o.heights), 'pieceEdits': o.piece_edits, 'kindEdits': o.kind_edits,
-            'addedKinds': o.added_kinds, 'addedBoxes': o.added_boxes, 'lastAdded': o.last_added,
-            'maxScenes': o.max_scenes}
+    raw = {'heights': dict(o.heights), 'pieceEdits': o.piece_edits, 'kindEdits': o.kind_edits,
+           'addedKinds': o.added_kinds, 'addedBoxes': o.added_boxes, 'lastAdded': o.last_added,
+           'maxScenes': o.max_scenes}
+    if o.model_choices:
+        raw['modelChoices'] = o.model_choices
+    return raw
 
 
 def live_record(o: HeightOverridesFile | None, model: ModelSource | None) -> dict[str, Any]:
@@ -122,14 +125,44 @@ def live_record(o: HeightOverridesFile | None, model: ModelSource | None) -> dic
     return {'heights': raw['heights'], **furniture_edits.live(m, raw)}
 
 
+def once(model: ModelSource | None) -> ModelSource | None:
+    """The same model source, a function giving it called at most once (the model's bytes are read and hashed by every
+    call)."""
+    if not callable(model):
+        return model
+    got: list[Mapping[str, Any]] = []
+
+    def read() -> Mapping[str, Any]:
+        if not got:
+            got.append(model())
+        return got[0]
+
+    return read
+
+
+def live_model_choices(o: HeightOverridesFile | None, rec: Mapping[str, Any], model: ModelSource | None
+                       ) -> dict[str, dict[str, Any]] | None:
+    """The saved model choices as every reader takes them (step FV, fv_choices.live_choices: an entry that no longer passes
+    is dropped), against the live record `rec`; None when none are left. The model (or a function giving it) is read only
+    when the file has choices."""
+    if o is None or not o.model_choices:
+        return None
+    m = model() if callable(model) else model
+    if m is None:
+        raise ValueError('live_model_choices: saved model choices are read against the model, and none was given')
+    return fv_choices.live_choices(m, rec, o.model_choices)
+
+
 def overrides_of(o: HeightOverridesFile | None, model: ModelSource | None = None) -> HeightOverrides:
     """The saved heights and (step BX) the live piece edits: `pieceEdits` is {} when none, never an id the model lacks
     (a 412 merge in the staff app would copy it into its next PUT, which would then fail every retry). Step BE: the
     whole live record (furniture_edits.live): entries with kind, name and place, and the five keys, each left out of the
-    answer when empty (never a null)."""
+    answer when empty (never a null). Step FV: `modelChoices` too (live_model_choices), absent when none."""
     if o is None:
         return HeightOverrides(heights={}, piece_edits={}, revision=0, updated_at=None)
+    model = once(model)
     rec = live_record(o, model)
+    choices = live_model_choices(o, rec, model)
     return HeightOverrides(
         heights=dict(o.heights),
         piece_edits={pid: PieceEdit.model_validate(e) for pid, e in rec['pieceEdits'].items()},
@@ -138,19 +171,24 @@ def overrides_of(o: HeightOverridesFile | None, model: ModelSource | None = None
         added_boxes=[AddedBox.model_validate(b) for b in rec['addedBoxes']],
         last_added=dict(rec['lastAdded']),
         max_scenes={k: MaxScene.model_validate(s) for k, s in rec['maxScenes'].items()},
+        model_choices=ModelChoices.model_validate(choices) if choices else None,
         revision=o.revision, updated_at=o.updated_at)
 
 
 def conflict_details(o: HeightOverridesFile | None, model: ModelSource) -> dict[str, Any]:
     """412 revision_conflict's details: what is saved now, {revision, heights, updatedAt}, plus `pieceEdits` (the live
     map) only when it is not empty (step BX; a store without edits answers exactly as before). Step BE: the whole live
-    record, each of the five keys only when it is not empty, built by hand (never a null)."""
+    record, each of the five keys only when it is not empty, built by hand (never a null). Step FV: and `modelChoices`
+    (the live choices) only when they are not empty; the staff tab's 412 merge reads it."""
     rec = live_record(o, model)
     details: dict[str, Any] = {'revision': o.revision if o else 0, 'heights': dict(o.heights) if o else {},
                                'updatedAt': o.updated_at if o else None}
     for key in furniture_edits.RECORD_KEYS:
         if rec.get(key):
             details[key] = rec[key]
+    choices = live_model_choices(o, rec, model)
+    if choices:
+        details['modelChoices'] = choices
     return details
 
 

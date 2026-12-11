@@ -1116,28 +1116,49 @@ def carry(old_model: Mapping[str, Any], old_record: Any, new_model: Mapping[str,
     """A new version's carry-over (BE-4): (the new record's parts, its carried-edits.json), or None when the old record
     holds no edit (then no record is written). The parts: the six keys (maxScenes empty: never carried) and `heights`,
     the saved heights the carried added kinds bring (the caller adds carry_heights). A record of deletions only gives
-    BX's result exactly (piece_edits.carry_into)."""
+    BX's result exactly (piece_edits.carry_into).
+
+    Step FV (M1d, FV-2.5): the old record's `modelChoices` (read as every reader takes them) carry too, into the part
+    `modelChoices` (left out when none carries): `pieces` and `flips` follow their box (fv_choices.carry_choices: through
+    the same matcher as pieceEdits, an added box through the added-id map; a box not carried takes its choice away),
+    `families` by key, `kinds` by key when the new version has the kind (else dropped: no box shows it, no row). A record
+    with choices and no edit still carries when a choice carries; a record without choices gives what it did before, byte
+    for byte."""
+    from . import fv_choices                                          # noqa: PLC0415 (it imports this module)
+
     rec = live(old_model, old_record)
-    if not has_edits(rec):
+    choices = fv_choices.live_choices(old_model, rec, _mapping(old_record).get('modelChoices'))
+    if not has_edits(rec) and not choices:
         return None
     if deletions_only(rec):
         found = piece_edits.carry_into(old_model, rec['pieceEdits'], new_model, from_version)
-        if found is None:
+        if found is None and not choices:
             return None
-        edits, record = found
+        edits, record = found if found is not None else ({}, None)
         last = numbers_in(new_model, [], [])
         for k, v in rec['lastAdded'].items():
             last[k] = max(last.get(k, 0), v)
-        return {**empty_record(), 'pieceEdits': edits, 'lastAdded': dict(sorted(last.items())), 'heights': {}}, record
-    return _Carry(old_model, rec, new_model, from_version, _mapping(old_heights)).run()
+        parts = {**empty_record(), 'pieceEdits': edits, 'lastAdded': dict(sorted(last.items())), 'heights': {}}
+        carried = fv_choices.carry_choices(old_model, rec, choices, new_model, parts, _Matcher(old_model, new_model),
+                                           {}) if choices else None
+        if record is None:
+            if not carried:
+                return None                              # choices only, and none of them carries: as a record of nothing
+            record = {'format': piece_edits.CARRIED_FORMAT, 'from': from_version, 'carried': {}, 'cascaded': [],
+                      'notCarried': []}
+        if carried:
+            parts['modelChoices'] = carried
+        return parts, record
+    return _Carry(old_model, rec, new_model, from_version, _mapping(old_heights), choices).run()
 
 
 class _Carry:
     """BE-4's carry of a record with more than deletions (see carry())."""
 
     def __init__(self, old_model: Mapping[str, Any], rec: dict[str, Any], new_model: Mapping[str, Any],
-                 from_version: int, heights: Mapping[str, Any]) -> None:
+                 from_version: int, heights: Mapping[str, Any], choices: Mapping[str, Any] | None = None) -> None:
         self.old_model, self.rec, self.new_model, self.src, self.heights = old_model, rec, new_model, from_version, heights
+        self.choices = choices                           # step FV: the old record's live modelChoices
         self.m = _Matcher(old_model, new_model)
         self.old_dv = _Derived(old_model, _Reader(old_model, 'live').read({**rec, 'heights': heights}))
         self.old_kinds = {k['key']: k for k in self.old_dv.kinds}
@@ -1247,6 +1268,12 @@ class _Carry:
             found = self.m.new_matches(p)
             if not any(q['id'] in new_dv.removed for q in found):
                 self.row(p, piece_edits.WHY_ON_A_DELETED_SUPPORT, found=found)
+        carried_choices: dict[str, Any] | None = None
+        if self.choices:                                   # step FV (FV-2.5): after the boxes and kinds, before the sort
+            from . import fv_choices                       # noqa: PLC0415 (it imports this module)
+
+            carried_choices = fv_choices.carry_choices(self.old_model, rec, self.choices, self.new_model, new_rec, self.m,
+                                                       self.added_ids)
         rank = {q['id']: i for i, q in enumerate(dv.out)}
         order = sorted(range(len(self.rows)), key=lambda i: (rank.get(self.rows[i]['id'], len(rank)), i))
         self.rows = [self.rows[i] for i in order]
@@ -1262,7 +1289,10 @@ class _Carry:
             record['kindsDropped'] = dropped
         if shift:
             record['shift'] = shift
-        return {**new_rec, 'maxScenes': {}, 'heights': heights}, record
+        parts = {**new_rec, 'maxScenes': {}, 'heights': heights}
+        if carried_choices:
+            parts['modelChoices'] = carried_choices
+        return parts, record
 
     # -------------------------------------------------------------------------------------------- "Apply my edit to it"
     def candidates(self) -> None:
