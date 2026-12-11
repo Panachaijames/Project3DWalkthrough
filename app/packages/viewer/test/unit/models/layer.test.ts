@@ -185,7 +185,7 @@ describe('the choices (FV-2.5) are furniture edits', () => {
     expect(faceOf(F, 'L1-seat-001').visible).toBe(true);
     expect(wrapOf(F, 'L1-seat-002')).not.toBeNull();
     expect(F.edits().modelChoices).toEqual({ pieces: { 'L1-seat-001': 'box' } });
-    expect(pieces.at(-1)!.edits.modelChoices).toEqual({ pieces: { 'L1-seat-001': 'box' } });
+    expect(pieces.at(-1)!.edits?.modelChoices).toEqual({ pieces: { 'L1-seat-001': 'box' } });
     expect(F.chooseModel({ pieces: ['L1-seat-001'] }, 'box')).toBe(false);     // nothing changed
     expect(st.actions!.undo()).toBe(true);
     expect(wrapOf(F, 'L1-seat-001')).not.toBeNull();
