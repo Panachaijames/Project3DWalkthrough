@@ -4265,7 +4265,7 @@
                 "type": "null"
               }
             ],
-            "description": "Piece id -> true: its model is mirrored against the automatic rule (y -> -y in the block's frame).",
+            "description": "Piece id -> true: its model is mirrored against the automatic rule (x -> -x in the block's frame: left-right, its front kept).",
             "title": "Flips"
           },
           "kinds": {

@@ -27,6 +27,9 @@
 // mock runs: [data-wt=fake-edit-box] names the first live drawn box and moves it 1 m in x (one undo step),
 // [data-wt=fake-add-box] adds a box on the first floor, [data-wt=fake-undo] undoes, [data-wt=fake-outlines] shows how many
 // outlines preview() draws (data-count) and [data-wt=fake-selected] the selected ids (data-ids).
+// Step FV (docs/fv/FV-DESIGN.md FV-2.6, FV-2.8): the record's modelChoices are kept with the other edits (passed through),
+// every create records the project's library and placements, setLibrary records each library it is given (`libraries`),
+// and the FurnitureApi counts a budget only when a test set one (setFakeBudget) before the viewer was made.
 import type {
   AddressOptions,
   BuiltModel,
@@ -34,6 +37,7 @@ import type {
   FloorKey,
   BoxOutline,
   FurnitureApi,
+  FurnitureBudget,
   FurnitureEdits,
   FurnitureKindView,
   NewBox,
@@ -47,6 +51,7 @@ import type {
   ParseReplayData,
   PhotoFrame,
   PieceEditMap,
+  Placement,
   Presentation,
   ReplayData,
   ReplayPhase,
@@ -55,6 +60,7 @@ import type {
   ToggleName,
   Viewer,
   ViewerEvents,
+  ViewerLibrary,
   ViewerOptions,
   ViewMode,
 } from '../../../packages/viewer/src/contracts';
@@ -153,6 +159,9 @@ export interface FakeViewerRecord {
   pieceEdits: PieceEditMap | null;
   /** Step BE: the project's furniture edits as given (pieceEdits and the five other members, each when present), or null. */
   edits: FurnitureEdits | null;
+  /** Step FV: the project's library and placements as given, or null. */
+  library: ViewerLibrary | null;
+  placements: Record<string, Placement> | null;
   pictures: Partial<Record<FloorKey, string>>;
   hasStages: boolean;
   error?: string;
@@ -177,6 +186,8 @@ export interface FakeViewer extends Viewer {
   undo(): boolean;
   /** Tests (step BE): the outlines preview() draws now. */
   outlines(): readonly BoxOutline[];
+  /** Tests (step FV): every library setLibrary was given, in order. */
+  readonly libraries: (ViewerLibrary | null)[];
   readonly fake: true;
 }
 
@@ -196,7 +207,12 @@ export function resetFakeViewer(): void {
   liveViewers.length = 0;
   liveCount = 0;
   createdCount = 0;
+  fakeBudget = null;
 }
+
+/** Step FV: what FurnitureApi.budget answers (viewers made while it is null have no budget()); read at every call. */
+let fakeBudget: FurnitureBudget | null = null;
+export function setFakeBudget(b: FurnitureBudget | null): void { fakeBudget = b ? { ...b } : null; }
 
 // ------------------------------------------------------------------------------------------------------------- styles
 const FAKE_CSS = `
@@ -244,7 +260,7 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
   /** The project's furniture edits as given (step BE), or null when it has none. */
   const startRecord = (): FurnitureEdits | null => {
     const r: Record<string, unknown> = {};
-    for (const k of ['pieceEdits', 'kindEdits', 'addedKinds', 'addedBoxes', 'lastAdded', 'maxScenes'] as const) {
+    for (const k of ['pieceEdits', 'kindEdits', 'addedKinds', 'addedBoxes', 'lastAdded', 'maxScenes', 'modelChoices'] as const) {
       if (project[k] != null) r[k] = JSON.parse(JSON.stringify(project[k])) as unknown;
     }
     return Object.keys(r).length ? r as FurnitureEdits : null;
@@ -254,6 +270,8 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
     options: options ?? null, heights: project.heights ? { ...project.heights } : null,
     pieceEdits: project.pieceEdits ? JSON.parse(JSON.stringify(project.pieceEdits)) as PieceEditMap : null, pictures: { ...(project.pictures ?? {}) },
     edits: startRecord(), hasStages: !!stages, ...(error ? { error } : {}),
+    library: project.library ? JSON.parse(JSON.stringify(project.library)) as ViewerLibrary : null,
+    placements: project.placements ? JSON.parse(JSON.stringify(project.placements)) as Record<string, Placement> : null,
   });
 
   const undo: (() => void)[] = [];
@@ -693,6 +711,7 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
     addBox: box => addOne(box),
     moveMode: on => { moving = on ?? !moving; return moving; },
     preview: places => { outlines = places ? places.map(o => ({ ...o })) : []; showRemoved(); },
+    ...(fakeBudget ? { budget: () => ({ ...(fakeBudget ?? { structure: 0, furniture: 0, limit: 2_000_000, heaviest: null }) }) } : {}),
   } : null;
   showLegend();
   showRemoved();
@@ -735,6 +754,8 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
     setFurnitureEdits: (e, o) => setAllEdits(e, o),
     undo: () => undoEdit(),
     outlines: () => outlines.map(o => ({ ...o })),
+    libraries: [],
+    setLibrary: lib => { if (!disposed) viewer.libraries.push(lib ? JSON.parse(JSON.stringify(lib)) as ViewerLibrary : null); },
     on: (event, fn) => {
       let set = listeners.get(event);
       if (!set) { set = new Set(); listeners.set(event, set); }

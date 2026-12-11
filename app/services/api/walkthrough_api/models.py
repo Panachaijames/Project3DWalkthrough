@@ -249,7 +249,8 @@ class ModelChoices(ApiModel):
                                          description="Effective kind key -> model key or 'box'.")
     flips: dict[str, Literal[True]] | None = Field(default=None, exclude_if=_empty,
                                                    description="Piece id -> true: its model is mirrored against the "
-                                                               'automatic rule (y -> -y in the block\'s frame).')
+                                                               "automatic rule (x -> -x in the block's frame: left-right, "
+                                                               'its front kept).')
 
 
 class Looks(ApiModel):

@@ -26,9 +26,13 @@
 // boxes; with any other edit (or a saved height, which the API's script carries in its spinners) the CSV and the 3ds Max
 // script have no golden here (500 mock_no_golden: the API's max_edits.py and the derived view are BE2's); the offline
 // stand-in carries the whole record; POST .../furniture-max-send answers with mock-api/maxSend.ts's simple reader.
+// Step FV (docs/fv/FV-DESIGN.md FV-2.5, FV-2.7): the furniture library's routes (mock-api/library.ts); the record's
+// modelChoices kept and checked as the API does (mock-api/edits.ts); GET .../placements answers what a test set with
+// setPlacements (else 404 no_placements).
 import type {
   AssetInfo,
   HeightOverrides,
+  Placements,
   ProjectDetail,
   ProjectList,
   ProjectSummary,
@@ -176,6 +180,11 @@ export interface MockApi {
   readonly hosting: HostingMock;
   /** Step FV: the furniture library's routes (mock-api/library.ts) and their state (models, blobs, the revision). */
   readonly library: LibraryMock;
+  /**
+   * Step FV: a version's block placements, which getPlacements answers (format model-placements/1); null or never set: 404
+   * no_placements, as for a version built before 9 Nov or seeded.
+   */
+  setPlacements(projectId: string, version: number, pieces: Placements['pieces'] | null): void;
 }
 
 interface CreatedProject { id: string; name: string; shortName: string; projectNo: string | null; createdAt: string }
@@ -439,6 +448,7 @@ export function createMockApi(): MockApi {
 
   const hosting: HostingMock = createHostingMock();
   const library: LibraryMock = createLibraryMock();
+  const placements = new Map<string, Placements['pieces']>();     // step FV: `${projectId}/${n}` -> the block placements
 
   const uploads: UploadMock = createUploadMock({
     hasProject: id => !!project(id),
@@ -551,6 +561,11 @@ export function createMockApi(): MockApi {
     }
     if (sendRoute) return method === 'POST' ? maxSend(s, req.body) : error(405, 'method_not_allowed', `${method} is not allowed here.`);
     if (shareRoute) return hosting.shareRoute(method, id, ver);
+    if (c === 'placements' && parts.length === 6) {                 // step FV: getPlacements
+      const p = placements.get(keyOf(id, ver));
+      return p ? json(200, { format: 'model-placements/1', pieces: JSON.parse(JSON.stringify(p)) as Placements['pieces'] })
+        : error(404, 'no_placements', 'This version has no block placements (built before 9 Nov 2026, or seeded).');
+    }
     return error(404, 'not_found', `No route ${req.path}.`);
   }
 
@@ -562,7 +577,10 @@ export function createMockApi(): MockApi {
       const prev = savedOf(id, n);
       const s = source(id, n);
       if (more && s) {                                 // step BE: the whole record, normalised as a PUT would (a throw: a test's mistake)
-        const r = checkPut(modelOf(s), {}, { pieceEdits: pieceEdits ?? {}, ...Object.fromEntries(MORE_KEYS.map(k => [k, more[k] ?? (k === 'addedKinds' || k === 'addedBoxes' ? [] : {})])) });
+        const r = checkPut(modelOf(s), {}, {
+          pieceEdits: pieceEdits ?? {}, ...Object.fromEntries(MORE_KEYS.map(k => [k, more[k] ?? (k === 'addedKinds' || k === 'addedBoxes' ? [] : {})])),
+          ...(more.modelChoices ? { modelChoices: more.modelChoices } : {}),                 // step FV
+        });
         if (r.problems.length || r.unknownIds.length) throw new Error(`mock setSaved: ${[...r.problems, ...r.unknownIds].join('; ')}`);
         store(id, n, { ...heights }, r.record, prev.revision + 1, new Date().toISOString());
         return;
@@ -577,5 +595,6 @@ export function createMockApi(): MockApi {
     uploads,
     hosting,
     library,
+    setPlacements: (id, n, pieces) => { if (pieces) placements.set(keyOf(id, n), JSON.parse(JSON.stringify(pieces)) as Placements['pieces']); else placements.delete(keyOf(id, n)); },
   };
 }

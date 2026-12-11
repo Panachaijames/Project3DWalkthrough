@@ -11,8 +11,12 @@
 //     members equal to the model's dropped, entries with nothing left dropped, `removed` closed over the model's `on` links,
 //     pieceEdits in the furniture list's order, lastAdded the highest of the saved one, the sent one and every number in
 //     the record; every key absent when empty. No support rule (the API's derived view, BE-3.7): the mock's closure is BX's.
+//   * step FV (FV-2.5, the API's fv_choices.canonical_choices): `modelChoices` left out (or null) keeps the saved ones, a
+//     value replaces them ({} clears); checked strictly (pieces and flips: a piece of the model or an added box of the
+//     record; kinds: a kind of the version; families: 1 - 200 characters in the family form; a value a model key or 'box',
+//     a flip exactly true); keys in code-point order, a map left out when empty.
 import type {
-  AddedBox, AddedKind, BuiltModel, FurnitureEdits, KindEdit, MaxScene, PieceEdit, PieceEditMap, PiecePlace,
+  AddedBox, AddedKind, BuiltModel, FurnitureEdits, KindEdit, MaxScene, ModelChoices, PieceEdit, PieceEditMap, PiecePlace,
 } from '../../../../packages/viewer/src/contracts';
 import path from 'node:path';
 import { FIXTURES_DIR, readJson } from './fixtures';
@@ -100,6 +104,22 @@ export function shapeProblem(body: Record<string, unknown>): { loc: (string | nu
   if (body.addedBoxes != null && !Array.isArray(body.addedBoxes)) return { loc: ['body', 'addedBoxes'], msg: 'Input should be a valid list', type: 'list_type' };
   if (body.lastAdded != null && !isObj(body.lastAdded)) return { loc: ['body', 'lastAdded'], msg: 'Input should be a valid dictionary', type: 'dict_type' };
   if (body.maxScenes != null && !isObj(body.maxScenes)) return { loc: ['body', 'maxScenes'], msg: 'Input should be a valid dictionary', type: 'dict_type' };
+  if (body.modelChoices != null) {
+    const c = body.modelChoices;
+    if (!isObj(c)) return { loc: ['body', 'modelChoices'], msg: 'Input should be a valid dictionary or instance of ModelChoices', type: 'model_type' };
+    const extra = Object.keys(c).find(k => !CHOICE_MAPS.includes(k as (typeof CHOICE_MAPS)[number]));
+    if (extra) return { loc: ['body', 'modelChoices', extra], msg: 'Extra inputs are not permitted', type: 'extra_forbidden' };
+    for (const name of CHOICE_MAPS) {
+      const map = c[name];
+      if (map == null) continue;
+      if (!isObj(map)) return { loc: ['body', 'modelChoices', name], msg: 'Input should be a valid dictionary', type: 'dict_type' };
+      for (const [k, v] of Object.entries(map)) {
+        if (name === 'flips' ? v !== true : typeof v !== 'string') {
+          return { loc: ['body', 'modelChoices', name, k], msg: name === 'flips' ? 'Input should be True' : 'Input should be a valid string', type: name === 'flips' ? 'literal_error' : 'string_type' };
+        }
+      }
+    }
+  }
   for (const [i, k] of (Array.isArray(body.addedKinds) ? body.addedKinds : []).entries()) {
     if (!isObj(k) || typeof k.key !== 'string' || typeof k.label !== 'string' || typeof k.colour !== 'string' || !Number.isInteger(k.height)
       || !Number.isInteger(k.base) || typeof k.onTop !== 'boolean' || typeof k.support !== 'boolean' || typeof k.blocks !== 'boolean') {
@@ -248,6 +268,10 @@ export function checkPut(m: BuiltModel, saved: MockRecord, body: Record<string, 
   for (const k of addedKinds) { const c = /^custom-(\d+)$/.exec(k.key); if (c) up('custom', Number(c[1])); }
   const maxScenes = (isObj(raw.maxScenes) ? raw.maxScenes : {}) as Record<string, MaxScene>;
   if (Object.keys(maxScenes).length > 8) problems.push('maxScenes: more than 8 scenes');
+  // step FV: the model choices (sent: checked against this record; left out: the saved ones as they are)
+  const modelChoices = body.modelChoices !== undefined && body.modelChoices !== null
+    ? checkChoices(body.modelChoices, new Set([...pieces.keys(), ...addedBoxes.map(b => b.id)]), known, problems)
+    : saved.modelChoices;
   // the furniture list's order: floor in model order, kind in the kinds' order, id
   const fi = new Map(m.floors.map((f, i) => [f.key, i]));
   const ki = new Map([...modelKinds.keys(), ...addedKinds.map(k => k.key)].map((k, i) => [k, i]));
@@ -267,7 +291,42 @@ export function checkPut(m: BuiltModel, saved: MockRecord, body: Record<string, 
   if (addedBoxes.length) record.addedBoxes = addedBoxes;
   if (Object.keys(lastAdded).length) record.lastAdded = lastAdded;
   if (Object.keys(maxScenes).length) record.maxScenes = JSON.parse(JSON.stringify(maxScenes)) as Record<string, MaxScene>;
+  if (modelChoices && Object.keys(modelChoices).length) record.modelChoices = JSON.parse(JSON.stringify(modelChoices)) as ModelChoices;
   return { record, problems, unknownIds };
+}
+
+const CHOICE_MAPS = ['pieces', 'families', 'kinds', 'flips'] as const;
+/** The one family form (white space removed, lower case), as mock-api/library.ts's (the e2e program has no '@/' paths). */
+const familyForm = (name: string): string => name.split(/\s+/).join('').toLowerCase();
+const MODEL_KEY = /^m[0-9a-f]{12}$/;
+const byCodePoint = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** A PUT's modelChoices checked as fv_choices.canonical_choices (problems pushed), in the canonical form; undefined: none. */
+function checkChoices(sent: unknown, ids: ReadonlySet<string>, kinds: ReadonlySet<string>, problems: string[]): ModelChoices | undefined {
+  const raw = isObj(sent) ? sent : {};
+  const out: ModelChoices = {};
+  for (const name of CHOICE_MAPS) {
+    const entries = isObj(raw[name]) ? raw[name] : {};
+    const kept: Record<string, unknown> = {};
+    for (const key of Object.keys(entries).sort(byCodePoint)) {
+      const value = entries[key];
+      const where = `modelChoices.${name} (${key})`;
+      let ok = true;
+      if (name === 'families') {
+        if (key.length < 1 || key.length > 200) { problems.push(`${where}: the key must be 1 - 200 characters`); ok = false; }
+        else if (familyForm(key) !== key) { problems.push(`${where}: the key is not in the family form`); ok = false; }
+      } else if (name === 'kinds') {
+        if (!kinds.has(key)) { problems.push(`${where}: not a furniture kind of this version`); ok = false; }
+      } else if (!ids.has(key)) { problems.push(`${where}: not a box of this version`); ok = false; }
+      if (name === 'flips' ? value !== true : !(value === 'box' || (typeof value === 'string' && MODEL_KEY.test(value)))) {
+        problems.push(`${where}: the value must be ${name === 'flips' ? 'true' : "a model key (m and 12 hex digits) or 'box'"}`);
+        ok = false;
+      }
+      if (ok) kept[key] = value;
+    }
+    if (Object.keys(kept).length) (out as Record<string, unknown>)[name] = kept;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** The kind keys whose heights a record allows: the model's kinds and the record's added kinds. */

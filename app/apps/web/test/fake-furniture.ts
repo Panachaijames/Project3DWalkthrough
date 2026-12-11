@@ -10,7 +10,7 @@
 //     dropped when it is the model's;
 //   * addedKinds: keys that are not model kinds ('custom-<n>' or a built-in key, fixtures/boxes/builtin-kinds.json);
 //     addedBoxes: ids that are not model ids, on a floor of the model, of a known kind; lastAdded: never lower than any
-//     number handed out; maxScenes: passed through;
+//     number handed out; maxScenes: passed through; step FV's modelChoices: passed through (read leniently);
 //   * every key absent when empty; pieceEdits in the model's order.
 // No support rule (BE-3.7): the fake has no followers and no derived `on` beyond the model's; that is the real viewer's.
 import type {
@@ -143,7 +143,7 @@ export function createFakeEditState(model: BuiltModel, start: unknown): FakeEdit
     const up = (k: string, n: number) => { if (!(k in lastAdded) || n > lastAdded[k]!) lastAdded[k] = n; };
     for (const b of addedBoxes) { const m = /^(.+)-(\d+)$/.exec(b.id); if (m) up(m[1]!, Number(m[2])); }
     for (const k of addedKinds) { const m = /^custom-(\d+)$/.exec(k.key); if (m) up('custom', Number(m[1])); }
-    return furnitureEditsOf({ pieceEdits: ordered, kindEdits, addedKinds, addedBoxes, lastAdded, maxScenes: r.maxScenes });
+    return furnitureEditsOf({ pieceEdits: ordered, kindEdits, addedKinds, addedBoxes, lastAdded, maxScenes: r.maxScenes, modelChoices: r.modelChoices });
   }
 
   let state = normalise(start);

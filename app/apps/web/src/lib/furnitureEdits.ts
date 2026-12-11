@@ -17,23 +17,34 @@
 //                       below the saved counter: Ctrl+Z bringing back a box whose delete is saved) minted again (BE-7.1).
 //   * heightsFor        the heights without those of added kinds the record no longer has (the PUT refuses them).
 //   * countEdits        the app bar's counts: deleted, changed (drawn boxes with a kind, name or place edit), added.
+// Step FV (docs/fv/FV-DESIGN.md FV-2.5): the record's seventh member, `modelChoices` (which library model each box shows),
+// travels with the other six: read leniently, kept by the outbox and the saved base (moreOf), merged per map and key on a
+// 412, renamed with a re-minted box or kind, and sent in the PUT only when this record or the saved one has some (so a
+// body without choices stays step BE's).
 // Kind labels, box names and anything read from a 3ds Max file are untrusted text: they are only carried here.
 import type {
-  AddedBox, AddedKind, FurnitureEdits, HeightMap, KindEdit, MaxScene, MaxScenePlace, PieceEdit, PieceEditMap, PiecePlace,
+  AddedBox, AddedKind, FurnitureEdits, HeightMap, KindEdit, MaxScene, MaxScenePlace, ModelChoices, PieceEdit, PieceEditMap,
+  PiecePlace,
 } from '@walkthrough/viewer';
 
 /** The five members of the record beside `pieceEdits` (BE-3.3 - 3.6), in the order the PUT sends them. */
 export const MORE_KEYS = ['kindEdits', 'addedKinds', 'addedBoxes', 'lastAdded', 'maxScenes'] as const;
 export type MoreKey = (typeof MORE_KEYS)[number];
-/** The five members, each present only when not empty. */
-export type MoreEdits = Pick<FurnitureEdits, MoreKey>;
-/** The five members as a PUT sends them when it sends them at all: every one present, empty = none (BE-8.1). */
+/** Step FV's member of the record (FV-2.5); the PUT sends it only when there is something to say (moreBody). */
+export const FV_KEYS = ['modelChoices'] as const;
+/** The members beside `pieceEdits` (the five of step BE, step FV's modelChoices), each present only when not empty. */
+export type MoreEdits = Pick<FurnitureEdits, MoreKey | (typeof FV_KEYS)[number]>;
+/**
+ * The members as a PUT sends them when it sends them at all: the five every one present, empty = none (BE-8.1); step FV's
+ * `modelChoices` only when this record or the saved one has some ({} = none: the server clears them; absent: it keeps them).
+ */
 export interface MoreBody {
   kindEdits: Record<string, KindEdit>;
   addedKinds: AddedKind[];
   addedBoxes: AddedBox[];
   lastAdded: Record<string, number>;
   maxScenes: Record<string, MaxScene>;
+  modelChoices?: ModelChoices;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -151,12 +162,36 @@ function maxScenesOf(v: unknown): Record<string, MaxScene> {
   return out;
 }
 
+/** A library model's key ('m' + 12 hex), and a choice's value: such a key or 'box' (FV-2.5). */
+const MODEL_KEY = /^m[0-9a-f]{12}$/;
+const goodChoice = (v: unknown): v is string => v === 'box' || (typeof v === 'string' && MODEL_KEY.test(v));
+const CHOICE_MAPS = ['pieces', 'families', 'kinds'] as const;
+
+/**
+ * Step FV (FV-2.5): a record's modelChoices read leniently: `pieces`, `families` and `kinds` -> a model key or 'box',
+ * `flips` -> exactly true; an odd entry dropped; each map present only when not empty; {} when nothing is left. The keys
+ * are carried as they are (the server checks them against the version).
+ */
+export function modelChoicesOf(v: unknown): ModelChoices {
+  const out: ModelChoices = {};
+  if (!isRecord(v)) return out;
+  for (const name of CHOICE_MAPS) {
+    const kept: Record<string, string> = {};
+    if (isRecord(v[name])) for (const [k, x] of Object.entries(v[name])) if (k && goodChoice(x)) kept[k] = x;
+    if (Object.keys(kept).length) out[name] = kept;
+  }
+  const flips: Record<string, true> = {};
+  if (isRecord(v.flips)) for (const [k, x] of Object.entries(v.flips)) if (k && x === true) flips[k] = true;
+  if (Object.keys(flips).length) out.flips = flips;
+  return out;
+}
+
 const filled = (v: object) => (Array.isArray(v) ? v.length > 0 : Object.keys(v).length > 0);
 
 /**
  * Every furniture edit of a record read leniently (an answer, a 412's details, an outbox entry, a viewer event's `edits`,
- * a SavedBase): only the six edit keys are read; each is present only when it is not empty. Always a new object (a deep
- * copy). Not an object: {}.
+ * a SavedBase): only the seven edit keys are read (step FV: modelChoices too); each is present only when it is not empty.
+ * Always a new object (a deep copy). Not an object: {}.
  */
 export function furnitureEditsOf(v: unknown): FurnitureEdits {
   if (!isRecord(v)) return {};
@@ -167,6 +202,7 @@ export function furnitureEditsOf(v: unknown): FurnitureEdits {
     addedBoxes: listOf(v.addedBoxes, addedBoxOf, b => b.id),
     lastAdded: lastAddedOf(v.lastAdded),
     maxScenes: maxScenesOf(v.maxScenes),
+    modelChoices: modelChoicesOf(v.modelChoices),
   };
   const out: FurnitureEdits = {};
   for (const [k, x] of Object.entries(parts) as [keyof FurnitureEdits, object][]) {
@@ -175,21 +211,27 @@ export function furnitureEditsOf(v: unknown): FurnitureEdits {
   return out;
 }
 
-/** The five members beside pieceEdits that are present (each only when not empty), read leniently. */
+/** The members beside pieceEdits that are present (each only when not empty), read leniently: step BE's five, modelChoices. */
 export function moreOf(v: unknown): MoreEdits {
   const r = furnitureEditsOf(v);
   const out: MoreEdits = {};
-  for (const k of MORE_KEYS) if (r[k] !== undefined) (out as Record<string, unknown>)[k] = r[k];
+  for (const k of [...MORE_KEYS, ...FV_KEYS]) if (r[k] !== undefined) (out as Record<string, unknown>)[k] = r[k];
   return out;
 }
 
-/** The five members as a PUT sends them (every one present; empty = none: the server clears it). */
-export function moreBody(e: FurnitureEdits): MoreBody {
+/**
+ * The members as a PUT sends them: the five every one present (empty = none: the server clears it); step FV's
+ * `modelChoices` when this record or `saved` (the saved record the PUT replaces: the saver's base) has some, {} clearing
+ * them; left out otherwise, so a body without choices is step BE's.
+ */
+export function moreBody(e: FurnitureEdits, saved?: unknown): MoreBody {
   const r = furnitureEditsOf(e);
-  return {
+  const out: MoreBody = {
     kindEdits: r.kindEdits ?? {}, addedKinds: r.addedKinds ?? [], addedBoxes: r.addedBoxes ?? [], lastAdded: r.lastAdded ?? {},
     maxScenes: r.maxScenes ?? {},
   };
+  if (r.modelChoices || furnitureEditsOf(saved).modelChoices) out.modelChoices = r.modelChoices ?? {};
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------------- comparing
@@ -219,10 +261,10 @@ export const copyFurnitureEdits = (e: FurnitureEdits): FurnitureEdits => furnitu
 /** One piece's edit is BX's: exactly {removed: true}. */
 const isDeletion = (e: PieceEdit) => e.removed === true && e.kind === undefined && e.name === undefined && e.place === undefined;
 
-/** BX's record: deleted boxes only (every entry exactly {removed: true}) and none of the five other members. */
+/** BX's record: deleted boxes only (every entry exactly {removed: true}) and none of the other members (step FV's too). */
 export function deletionOnly(e: unknown): boolean {
   const r = furnitureEditsOf(e);
-  return MORE_KEYS.every(k => r[k] === undefined) && Object.values(r.pieceEdits ?? {}).every(isDeletion);
+  return [...MORE_KEYS, ...FV_KEYS].every(k => r[k] === undefined) && Object.values(r.pieceEdits ?? {}).every(isDeletion);
 }
 
 /**
@@ -309,12 +351,36 @@ export interface MergeResult {
 }
 
 /**
+ * Step FV: the model choices of a 412 merge (`records`: base, mine, theirs), per map and key as mergeMap; then without the
+ * choices of an added box or an added kind one of the three records had and the merged record no longer has (the other tab
+ * took it out): the PUT refuses a choice of a box or kind the version lacks (422). A model piece's id and a model kind are
+ * never in addedBoxes or addedKinds, so their choices stay.
+ */
+function mergeChoices(records: readonly FurnitureEdits[], boxes: readonly AddedBox[], kinds: readonly AddedKind[]): ModelChoices {
+  const [b, m, t] = records.map(r => r.modelChoices ?? {}) as [ModelChoices, ModelChoices, ModelChoices];
+  const knownBoxes = new Set(records.flatMap(r => (r.addedBoxes ?? []).map(x => x.id)));
+  const knownKinds = new Set(records.flatMap(r => (r.addedKinds ?? []).map(k => k.key)));
+  const liveBoxes = new Set(boxes.map(x => x.id)), liveKinds = new Set(kinds.map(k => k.key));
+  const boxGone = (k: string) => knownBoxes.has(k) && !liveBoxes.has(k);
+  const kindGone = (k: string) => knownKinds.has(k) && !liveKinds.has(k);
+  const without = <T>(map: Record<string, T>, gone: (k: string) => boolean): Record<string, T> =>
+    Object.fromEntries(Object.entries(map).filter(([k]) => !gone(k)));
+  return {
+    pieces: without(mergeMap(b.pieces ?? {}, m.pieces ?? {}, t.pieces ?? {}), boxGone),
+    families: mergeMap(b.families ?? {}, m.families ?? {}, t.families ?? {}),
+    kinds: without(mergeMap(b.kinds ?? {}, m.kinds ?? {}, t.kinds ?? {}), kindGone),
+    flips: without(mergeMap(b.flips ?? {}, m.flips ?? {}, t.flips ?? {}), boxGone),
+  };
+}
+
+/**
  * This tab's edits applied over edits saved elsewhere (a 412; BE-8.1): three-way per entry, as BX's mergeEdits (mine where
  * this tab changed an entry since `base`, absent = taken out; theirs elsewhere): pieceEdits per id, kindEdits and
- * addedKinds per key, addedBoxes per id, maxScenes per scene key; lastAdded the highest. An added box id or a custom kind
- * key that both tabs made since `base` with different contents is minted again for this tab above both counters (so no
- * id or key is ever handed out twice), and its references in this tab's record and heights are rewritten (pieceEdits'
- * and addedBoxes' kinds, the heights' keys; a box's copyOf and the scenes' keys).
+ * addedKinds per key, addedBoxes per id, maxScenes per scene key; lastAdded the highest; step FV's modelChoices per map
+ * and key (mergeChoices). An added box id or a custom kind key that both tabs made since `base` with different contents
+ * is minted again for this tab above both counters (so no id or key is ever handed out twice), and its references in this
+ * tab's record and heights are rewritten (pieceEdits' and addedBoxes' kinds, the heights' keys; a box's copyOf and the
+ * scenes' keys; the model choices' keys).
  */
 export function mergeFurnitureEdits(base: unknown, mine: unknown, theirs: unknown, mineHeights: HeightMap = {}): MergeResult {
   const b = furnitureEditsOf(base), t = furnitureEditsOf(theirs);
@@ -341,13 +407,16 @@ export function mergeFurnitureEdits(base: unknown, mine: unknown, theirs: unknow
   const heights: HeightMap = {};
   for (const [k, v] of Object.entries(mineHeights)) heights[renamed[k] ?? k] = v;
   if (Object.keys(renamed).length) m = renameIn(m, renamed);
+  const addedKinds = mergeList(b.addedKinds ?? [], m.addedKinds ?? [], t.addedKinds ?? [], k => k.key);
+  const addedBoxes = mergeList(b.addedBoxes ?? [], m.addedBoxes ?? [], t.addedBoxes ?? [], x => x.id);
   const merged: FurnitureEdits = {
     pieceEdits: mergeMap(b.pieceEdits ?? {}, m.pieceEdits ?? {}, t.pieceEdits ?? {}),
     kindEdits: mergeMap(b.kindEdits ?? {}, m.kindEdits ?? {}, t.kindEdits ?? {}),
-    addedKinds: mergeList(b.addedKinds ?? [], m.addedKinds ?? [], t.addedKinds ?? [], k => k.key),
-    addedBoxes: mergeList(b.addedBoxes ?? [], m.addedBoxes ?? [], t.addedBoxes ?? [], x => x.id),
+    addedKinds,
+    addedBoxes,
     lastAdded: { ...counter },
     maxScenes: mergeMap(b.maxScenes ?? {}, m.maxScenes ?? {}, t.maxScenes ?? {}),
+    modelChoices: mergeChoices([b, m, t], addedBoxes, addedKinds),
   };
   // what the merge keeps of this tab that is not saved now, at or below the saved counter (a box of this tab the other
   // tab took out, a box this tab brought back): the PUT would refuse it, so it is minted again too
@@ -362,7 +431,8 @@ export function mergeFurnitureEdits(base: unknown, mine: unknown, theirs: unknow
  * gone and keys; the heights' keys of re-minted kinds). It happens when Ctrl+Z brings back a box added by hand (or a new
  * kind) whose removal is saved already (BE2's note, decision 2: BE-2.5 against BE-7.1), and when a 412 merge keeps a box
  * of this tab that the other tab took out. `saved` is the record the PUT is checked against: the saver's base, or after a
- * 412 what is saved now. Ids and keys in `saved`, or above its counter, stay as they are.
+ * 412 what is saved now. Ids and keys in `saved`, or above its counter, stay as they are. Step FV: the model choices'
+ * keys are rewritten too.
  */
 export function remintRefused(saved: unknown, record: unknown, heights: HeightMap = {}): MergeResult {
   const s = furnitureEditsOf(saved), r = furnitureEditsOf(record);
@@ -424,6 +494,13 @@ function renameIn(r: FurnitureEdits, renamed: Record<string, string>): Furniture
       s.gone = s.gone.map(to);
       s.keys = Object.fromEntries(Object.entries(s.keys).map(([k, id]) => [k, to(id)]));
     }
+  }
+  const c = out.modelChoices;                                      // step FV: box ids (pieces, flips) and kind keys (kinds)
+  if (c) {
+    const keys = <T>(map: Record<string, T>) => Object.fromEntries(Object.entries(map).map(([k, v]) => [to(k), v]));
+    if (c.pieces) c.pieces = keys(c.pieces);
+    if (c.kinds) c.kinds = keys(c.kinds);
+    if (c.flips) c.flips = keys(c.flips);
   }
   return out;
 }

@@ -226,3 +226,71 @@ describe('the kinds (BE-8.4)', () => {
     expect(FURNITURE_KINDS.map(k => [k.kind, k.label])).toEqual(table.map(k => [k.key, k.label]));
   });
 });
+
+// Step FV (docs/fv/FV-DESIGN.md FV-2.5): the record's modelChoices travel with the other members: read leniently, in the
+// PUT only when this record or the saved one has some, merged per map and key on a 412, renamed with a re-minted id or key.
+const M1 = 'm0123456789ab', M2 = 'mba9876543210';
+describe('step FV: the model choices (modelChoices)', () => {
+  it('are read leniently: a value a model key or box, a flip exactly true; empty maps and an empty member left out', () => {
+    const r = furnitureEditsOf({ modelChoices: {
+      pieces: { a: M1, b: 'box', c: 'M0123456789AB', d: 'm123', e: 7 }, families: { tf2092p: M2 }, kinds: {},
+      flips: { a: true, b: 'true', c: false }, other: { x: M1 },
+    } });
+    expect(r).toEqual({ modelChoices: { pieces: { a: M1, b: 'box' }, families: { tf2092p: M2 }, flips: { a: true } } });
+    expect(furnitureEditsOf({ modelChoices: { pieces: { a: 'x' }, kinds: {} } })).toEqual({});
+    expect(furnitureEditsOf({ modelChoices: 'all' })).toEqual({});
+    expect(moreOf({ modelChoices: { kinds: { seat: M1 } }, heights: { seat: 300 } })).toEqual({ modelChoices: { kinds: { seat: M1 } } });
+  });
+
+  it("leave the body step BE's while neither record has some; sent when either has ({} clears them); never BX's body", () => {
+    expect('modelChoices' in moreBody({ addedBoxes: [box('L1-seat-901')] }, { pieceEdits: { a: R } })).toBe(false);
+    expect(moreBody({ modelChoices: { kinds: { seat: M1 } } }).modelChoices).toEqual({ kinds: { seat: M1 } });
+    expect(moreBody({ pieceEdits: { a: R } }, { modelChoices: { kinds: { seat: M1 } } }).modelChoices).toEqual({});
+    expect(deletionOnly({ pieceEdits: { a: R }, modelChoices: { pieces: { a: 'box' } } })).toBe(false);
+  });
+
+  it('merge per map and key on a 412; the choice of an added box or kind the other tab took out is dropped (the PUT would refuse it)', () => {
+    const base = {
+      addedBoxes: [box('L1-seat-901')], addedKinds: [SEAT_BACK], lastAdded: { 'L1-seat': 901, custom: 1 },
+      modelChoices: { pieces: { 'L1-seat-901': M1, a: M1 }, kinds: { 'custom-1': M1 }, families: { tf2092p: M1 } },
+    };
+    const mine = {
+      ...base,
+      modelChoices: {
+        pieces: { 'L1-seat-901': M2, a: M1, b: 'box' }, kinds: { 'custom-1': M2, seat: M2 }, families: { tf2092p: M1 },
+        flips: { 'L1-seat-901': true as const },
+      },
+    };
+    // there: the added box and the custom kind taken out (their choices with them), a's choice taken out, the family's changed
+    const theirs = { lastAdded: { 'L1-seat': 901, custom: 1 }, modelChoices: { families: { tf2092p: M2 } } };
+    const r = mergeFurnitureEdits(base, mine, theirs);
+    expect(r.renamed).toEqual({});
+    expect(r.edits).toEqual({
+      lastAdded: { 'L1-seat': 901, custom: 1 },
+      modelChoices: { pieces: { b: 'box' }, families: { tf2092p: M2 }, kinds: { seat: M2 } },
+    });
+  });
+
+  it('a re-minted added box or custom kind takes its choices along (a 412 merge, and an id the PUT would refuse)', () => {
+    const mine = {
+      addedBoxes: [box('L1-seat-901')], addedKinds: [SEAT_BACK], lastAdded: { 'L1-seat': 901, custom: 1 },
+      modelChoices: { pieces: { 'L1-seat-901': M1 }, flips: { 'L1-seat-901': true as const }, kinds: { 'custom-1': M2 } },
+    };
+    const theirs = {
+      addedBoxes: [box('L1-seat-901', { x: 3 })], addedKinds: [{ ...SEAT_BACK, label: 'Bar stool' }], lastAdded: { 'L1-seat': 901, custom: 1 },
+      modelChoices: { pieces: { 'L1-seat-901': M2 } },
+    };
+    const r = mergeFurnitureEdits({ lastAdded: { 'L1-seat': 900 } }, mine, theirs);
+    expect(r.renamed).toEqual({ 'custom-1': 'custom-2', 'L1-seat-901': 'L1-seat-902' });
+    expect(r.edits.modelChoices).toEqual({
+      pieces: { 'L1-seat-901': M2, 'L1-seat-902': M1 }, kinds: { 'custom-2': M2 }, flips: { 'L1-seat-902': true },
+    });
+    const saved = { addedBoxes: [box('L1-seat-902')], lastAdded: { 'L1-seat': 902 } };              // L1-seat-901's delete saved
+    const back = remintRefused(saved, {
+      addedBoxes: [box('L1-seat-901'), box('L1-seat-902')], lastAdded: { 'L1-seat': 902 },
+      modelChoices: { pieces: { 'L1-seat-901': M1, 'L1-seat-902': 'box' }, flips: { 'L1-seat-901': true } },
+    });
+    expect(back.renamed).toEqual({ 'L1-seat-901': 'L1-seat-903' });
+    expect(back.edits.modelChoices).toEqual({ pieces: { 'L1-seat-903': M1, 'L1-seat-902': 'box' }, flips: { 'L1-seat-903': true } });
+  });
+});

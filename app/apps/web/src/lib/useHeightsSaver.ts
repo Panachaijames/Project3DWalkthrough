@@ -176,8 +176,8 @@ export interface HeightsSaverCore {
 
 const copyBase = (b: SavedBase): SavedBase => baseOf(b);
 
-/** The edits an outbox entry carries while they are unsaved: pieceEdits always (the dirty mark), the five when not empty. */
-const entryEdits = (e: FurnitureEdits): Pick<UnsentEntry, 'pieceEdits' | 'kindEdits' | 'addedKinds' | 'addedBoxes' | 'lastAdded' | 'maxScenes'> =>
+/** The edits an outbox entry carries while they are unsaved: pieceEdits always (the dirty mark), the others (step FV's modelChoices too) when not empty. */
+const entryEdits = (e: FurnitureEdits): Pick<UnsentEntry, 'pieceEdits' | 'kindEdits' | 'addedKinds' | 'addedBoxes' | 'lastAdded' | 'maxScenes' | 'modelChoices'> =>
   ({ pieceEdits: copyEdits(e.pieceEdits ?? {}), ...moreOf(e) });
 
 export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
@@ -289,7 +289,7 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
       const init2: SendInit = { ...init, ifRevision: base.revision };
       request = !sentEdits ? deps.put(heights, init2)
         : deletionOnly(sentEdits) && deletionOnly(base) ? deps.put(heights, init2, sentEdits.pieceEdits ?? {})
-          : deps.put(heights, init2, sentEdits.pieceEdits ?? {}, moreBody(sentEdits));
+          : deps.put(heights, init2, sentEdits.pieceEdits ?? {}, moreBody(sentEdits, base));
     } catch (err) {
       request = Promise.reject(err);
     }
@@ -464,7 +464,7 @@ export const putHeights: PutHeights = async (path, heights, init, pieceEdits, mo
 function putRecord(put: PutHeights, path: VersionPath, heights: HeightMap, init: SendInit, edits: FurnitureEdits, base: SavedBase) {
   return deletionOnly(edits) && deletionOnly(base)
     ? put(path, heights, init, edits.pieceEdits ?? {})
-    : put(path, heights, init, edits.pieceEdits ?? {}, moreBody(edits));
+    : put(path, heights, init, edits.pieceEdits ?? {}, moreBody(edits, base));
 }
 
 /**

@@ -455,3 +455,45 @@ describe('useHeightsSaver and putHeights: every furniture edit (step BE)', () =>
     await v.unmount();
   });
 });
+
+// Step FV (docs/fv/FV-DESIGN.md FV-2.5): the record's modelChoices go with the furniture edits (the card's Model row
+// writes them through the viewer's boxeschange): in the PUT while this tab or the saved record has some, {} clearing them.
+describe('useHeightsSaver: the model choices (step FV)', () => {
+  const M1 = 'm0123456789ab';
+  beforeEach(() => { localStorage.clear(); });
+  afterEach(() => { localStorage.clear(); });
+
+  it('a choice goes with the record and comes back settled; taking it away sends {}; a body without any stays step BE\'s', async () => {
+    const qc = new QueryClient();
+    const path = { projectId: 'bank-sampeng', version: 2 };
+    qc.setQueryData<VersionDetail>(getVersionQueryKey({ path }), { overrides: { heights: {}, pieceEdits: {}, revision: 0, updatedAt: null } } as VersionDetail);
+    const calls: unknown[] = [];
+    let revision = 0;
+    const put: PutHeights = async (_p, heights, _init, pieceEdits, more) => {
+      calls.push(more);
+      const choices = more?.modelChoices && Object.keys(more.modelChoices).length ? { modelChoices: more.modelChoices } : {};
+      return { heights, pieceEdits: pieceEdits ?? {}, ...choices, revision: ++revision, updatedAt: null };
+    };
+    let saver!: HeightsSaver;
+    function Probe() {
+      const s = useHeightsSaver('bank-sampeng', 2, { put, debounceMs: 10 });
+      saver = s;
+      return <span data-status={s.state.status} />;
+    }
+    const v = await render(<QueryClientProvider client={qc}><Probe /></QueryClientProvider>);
+    const saved = (n: number) => v.host.querySelector('span')!.getAttribute('data-status') === 'saved' && calls.length === n;
+    const BE = { kindEdits: {}, addedKinds: [], addedBoxes: [], lastAdded: {}, maxScenes: {} };
+    await act(async () => { saver.changeEdits({}, { modelChoices: { kinds: { seat: M1 } } }); });
+    await waitFor(() => saved(1));
+    expect(calls[0]).toEqual({ ...BE, modelChoices: { kinds: { seat: M1 } } });
+    expect(saver.settled()).toEqual({ heights: {}, pieceEdits: {}, modelChoices: { kinds: { seat: M1 } } });
+    expect(qc.getQueryData<VersionDetail>(getVersionQueryKey({ path }))?.overrides).toMatchObject({ modelChoices: { kinds: { seat: M1 } }, revision: 1 });
+    await act(async () => { saver.changeEdits({}, { kindEdits: { seat: { label: 'Stool' } } }); });   // the choice taken away
+    await waitFor(() => saved(2));
+    expect(calls[1]).toEqual({ ...BE, kindEdits: { seat: { label: 'Stool' } }, modelChoices: {} });
+    await act(async () => { saver.changeEdits({}, { kindEdits: { seat: { label: 'Chair' } } }); });   // none saved, none here
+    await waitFor(() => saved(3));
+    expect(calls[2]).toEqual({ ...BE, kindEdits: { seat: { label: 'Chair' } } });
+    await v.unmount();
+  });
+});

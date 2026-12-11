@@ -2676,7 +2676,7 @@ export type ModelChoices = {
     /**
      * Flips
      *
-     * Piece id -> true: its model is mirrored against the automatic rule (y -> -y in the block's frame).
+     * Piece id -> true: its model is mirrored against the automatic rule (x -> -x in the block's frame: left-right, its front kept).
      */
     flips?: {
         [key: string]: true;

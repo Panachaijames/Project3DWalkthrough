@@ -128,6 +128,33 @@ describe('the mock API: the furniture PUT (step BE)', () => {
   });
 });
 
+// Step FV (docs/fv/FV-DESIGN.md FV-2.5; the API's fv_choices.canonical_choices): the PUT keeps the model choices.
+describe('the mock API: the model choices (step FV)', () => {
+  const M1 = 'm0123456789ab';
+  const BE = { kindEdits: {}, addedKinds: [], addedBoxes: [], lastAdded: {}, maxScenes: {} };
+  it("keeps them canonical (left out: kept; {} clears them); refuses what the API refuses", () => {
+    const mock = createMockApi();
+    const choices = { pieces: { 'L1-seat-004': M1 }, families: { tf2092p: 'box' }, kinds: { seat: M1 }, flips: { 'L1-seat-004': true } };
+    const r = put(mock, { heights: {}, pieceEdits: {}, ...BE, modelChoices: { flips: choices.flips, kinds: choices.kinds, pieces: choices.pieces, families: choices.families } });
+    expect(r.status).toBe(200);
+    expect(JSON.stringify(jsonOf<Record<string, unknown>>(r).modelChoices)).toBe(JSON.stringify(choices));
+    expect(jsonOf<Record<string, unknown>>(put(mock, { heights: {}, pieceEdits: { 'L1-atm-001': R } })).modelChoices).toEqual(choices);
+    expect(jsonOf<Record<string, unknown>>(put(mock, { heights: {}, pieceEdits: {}, ...BE })).modelChoices).toEqual(choices);
+    expect(jsonOf<Record<string, unknown>>(put(mock, { heights: {}, pieceEdits: {}, ...BE, modelChoices: {} }))).not.toHaveProperty('modelChoices');
+    const code = (modelChoices: unknown) => {
+      const a = put(mock, { heights: {}, pieceEdits: {}, ...BE, modelChoices });
+      return [a.status, jsonOf<{ error?: { code: string } }>(a).error?.code ?? (a.status === 200 ? 'ok' : 'validation')];
+    };
+    expect(code({ pieces: { 'no-such-box': M1 } })).toEqual([422, 'invalid_furniture_edits']);
+    expect(code({ families: { 'TF2092 P': M1 } })).toEqual([422, 'invalid_furniture_edits']);
+    expect(code({ kinds: { nope: M1 } })).toEqual([422, 'invalid_furniture_edits']);
+    expect(code({ kinds: { seat: 'M0123456789AB' } })).toEqual([422, 'invalid_furniture_edits']);
+    expect(code({ flips: { 'L1-seat-004': false } })).toEqual([422, 'validation']);
+    expect(code({ other: {} })).toEqual([422, 'validation']);
+    expect(code({ pieces: { 'L1-seat-004': 'box' } })).toEqual([200, 'ok']);
+  });
+});
+
 describe('the mock API: readMaxSend over the Send fixtures (a simple reader)', () => {
   it('moved: one change with its place in the proposed record and the scene entry; nothing is written', () => {
     const mock = createMockApi();

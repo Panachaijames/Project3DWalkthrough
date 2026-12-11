@@ -21,6 +21,11 @@
 // did not carry over, with "Apply my edit to it" on a row that has a candidate (an ordinary edit: undoable, saved).
 // Hosting (step H2): "Client link" (beside Downloads) opens a small panel to switch this version's public link on and off
 // and copy its address (components/ClientLink.tsx); it asks the server only when opened.
+// Step FV (docs/fv/FV-DESIGN.md FV-2.1 items 3, 4 and 6, FV-2.8; components/VersionModels.tsx): the loader also reads the
+// company library and the version's block placements (each null when there is none); the viewer starts with them, gets
+// every newer library (setLibrary), and the record's modelChoices go to the saver with the other edits. The budget line
+// sits beside the save line; after a family choice a line under the app bar asks "Use <model> for this family in every
+// project?".
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { FurnitureEdits, HeightMap, PieceEditMap, Viewer, ViewerProject } from '@walkthrough/viewer';
 import { CircleAlert, FileUp, Info, RotateCw, Undo2, X } from 'lucide-react';
@@ -33,6 +38,7 @@ import { DownloadsMenu } from '@/components/DownloadsMenu';
 import { DraftsMenu, NewVersionButton } from '@/components/DraftsMenu';
 import { BoxesDeleted, BoxesEdited, HeightsStatus } from '@/components/HeightsStatus';
 import { MaxSendPanel } from '@/components/MaxSendPanel';
+import { BudgetLine, FAMILY_ASK_PX, FamilyAskLine, useVersionModels } from '@/components/VersionModels';
 import { VersionPicker } from '@/components/VersionPicker';
 import { ViewerHost } from '@/components/ViewerHost';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -41,11 +47,13 @@ import {
   getFurnitureHeightsOptions,
   getFurnitureHeightsQueryKey,
   getModelOptions,
+  getPlacementsOptions,
   getProjectOptions,
   getStagesOptions,
   getVersionOptions,
+  listLibraryOptions,
 } from '@/api/generated/@tanstack/react-query.gen';
-import type { MaxSendAnswer, NotCarriedBox, ProjectDetail, VersionDetail } from '@/api/generated/types.gen';
+import type { LibraryIndex, MaxSendAnswer, NotCarriedBox, Placements, ProjectDetail, VersionDetail } from '@/api/generated/types.gen';
 import {
   APPLY_MY_EDIT, applyMyEditTitle, carriedEditsHead, carriedEditsLines, errorReason, isEditsNote, isKeptRow, MAX_NOTE_BOXES,
   MAX_SEND_OPEN, MAX_SEND_OPEN_TITLE, maxSendAppliedText, maxSendKeptText, maxSendUndoneText, MY_EDIT_APPLIED, notCarriedEditText,
@@ -58,6 +66,7 @@ import { checkProjectId, checkVersion, fetchOrCached, loadOr404 } from '@/lib/ro
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { useHeightsSaver } from '@/lib/useHeightsSaver';
 import { cn } from '@/lib/utils';
+import { toViewerLibrary, toViewerPlacements } from '@/lib/viewerLibrary';
 import { buildViewerProject, issueLines, viewerOptions } from '@/lib/viewerProject';
 
 /**
@@ -106,6 +115,10 @@ export interface VersionPageData {
   model: unknown;
   /** stages.json, or null when the version has no replay. */
   stages: unknown;
+  /** Step FV: the company library, or null (no furniture, or it could not be read: the boxes show). */
+  library: LibraryIndex | null;
+  /** Step FV: the version's block placements, or null (none: a version built before 9 Nov, or seeded). */
+  placements: Placements | null;
 }
 
 export function versionLoader(queryClient: QueryClient) {
@@ -118,12 +131,20 @@ export function versionLoader(queryClient: QueryClient) {
       fetchOrCached(queryClient, getProjectOptions({ path: { projectId } })),
       fetchOrCached(queryClient, getVersionOptions({ path })),
     ]));
+    // Step FV: the library and the placements beside them, each null when it cannot be read (the boxes show then).
+    const fv = detail.hasFurniture
+      ? Promise.all([
+        queryClient.ensureQueryData(listLibraryOptions()).catch(() => null),
+        queryClient.ensureQueryData({ ...getPlacementsOptions({ path }), staleTime: Infinity }).catch(() => null),
+      ])
+      : Promise.resolve([null, null] as const);
     // A version's files never change (a fix is a new version, DESIGN.md 9.5): cached, never stale.
     const [model, stages] = await loadOr404(() => Promise.all([
       queryClient.ensureQueryData({ ...getModelOptions({ path }), staleTime: Infinity }),
       detail.hasStages ? queryClient.ensureQueryData({ ...getStagesOptions({ path }), staleTime: Infinity }) : Promise.resolve(null),
     ]));
-    return { project, detail, model, stages };
+    const [library, placements] = await fv;
+    return { project, detail, model, stages, library, placements };
   };
 }
 
@@ -166,7 +187,7 @@ function ModelFailed({ error }: { error: unknown }) {
 }
 
 export function ProjectVersionPage() {
-  const { project, detail, model, stages } = useLoaderData<VersionPageData>();
+  const { project, detail, model, stages, library, placements } = useLoaderData<VersionPageData>();
   const location = useLocation();
   useDocumentTitle(versionTitle(project.name, detail.version));
 
@@ -177,10 +198,15 @@ export function ProjectVersionPage() {
   // so are boxes deleted or restored then (the entry's pieceEdits, present only while they were unsaved).
   const projectKey = `${detail.projectId}\n${detail.version}\n${detail.stamp}`;
   // Step BE: the unsent record is the outbox entry's pieceEdits and the five other members (present only while unsaved).
-  const built = useMemo(() => {
+  // Step FV: with the library the loader read (its revision kept: the viewer gets every newer one) and the placements.
+  const { built, libraryRevision } = useMemo(() => {
     const unsent = readUnsent({ projectId: detail.projectId, version: detail.version });
     const dirty = unsent?.pieceEdits !== undefined;
-    return buildViewerProject(detail, model, stages, unsent?.heights, dirty ? unsent!.pieceEdits : detail.overrides.pieceEdits, dirty ? unsent : detail.overrides);
+    const models = { library: toViewerLibrary(library), placements: toViewerPlacements(placements) };
+    return {
+      built: buildViewerProject(detail, model, stages, unsent?.heights, dirty ? unsent!.pieceEdits : detail.overrides.pieceEdits, dirty ? unsent : detail.overrides, models),
+      libraryRevision: library?.revision ?? null,
+    };
   }, [projectKey, location.search]);
   const options = useMemo(() => viewerOptions(location.search, undefined, true), [location.search]);
   const viewerProject = built.ok ? built.project : null;
@@ -199,6 +225,7 @@ export function ProjectVersionPage() {
   // saved elsewhere are shown through it (setHeights: no heightschange, so no save loop).
   const viewerRef = useRef<Viewer | null>(null);
   const getViewer = useCallback(() => { const v = viewerRef.current; return v && !v.disposed ? v : null; }, []);
+  const models = useVersionModels({ enabled: detail.hasFurniture, getViewer, projectKey, startRevision: libraryRevision });
   const saver = useHeightsSaver(detail.projectId, detail.version, {
     base: detail.overrides,
     onRemote: heights => { const v = viewerRef.current; if (v && !v.disposed) v.setHeights(heights); },
@@ -207,7 +234,9 @@ export function ProjectVersionPage() {
       if (!v || v.disposed) return;
       if (v.setFurnitureEdits) v.setFurnitureEdits(edits);       // plain: no boxeschange back, no save loop
       else v.setPieceEdits(edits.pieceEdits ?? {});
-      countBoxes(viewerEdits(v));
+      const shown = viewerEdits(v);
+      countBoxes(shown);
+      models.remote(shown);
     },
   });
   const onPieceEditsChange = (pieceEdits: PieceEditMap, edits?: FurnitureEdits) => {
@@ -216,6 +245,7 @@ export function ProjectVersionPage() {
     const now = edits ?? (v && !v.disposed ? viewerEdits(v) : { pieceEdits });
     countBoxes(now);
     followApplied(now);
+    models.edited(now);                                // step FV: a family choice asks "every project?"
   };
 
   // Heights saved elsewhere (another tab, another person) while this tab has nothing unsaved: taken over on focus, and
@@ -266,7 +296,9 @@ export function ProjectVersionPage() {
       } else if (!sameEdits(viewer.getPieceEdits(), now.pieceEdits)) viewer.setPieceEdits(now.pieceEdits);
       if (!sameHeights(viewer.getHeights(), now.heights)) viewer.setHeights(now.heights);
     }
-    countBoxes(viewerEdits(viewer));
+    const shown = viewerEdits(viewer);
+    countBoxes(shown);
+    models.viewerCreated(shown);                       // step FV: a library newer than the project's goes to it
   };
   const mine = viewerProject && boxes.project === viewerProject;
   const boxCount = mine ? boxes.n : 0;
@@ -364,7 +396,8 @@ export function ProjectVersionPage() {
   const noteLines = carried ? noteLinesOf(carried) : [];
   const noteHeight = showNote ? NOTE_PAD_PX + NOTE_LINE_PX * noteLines.length : 0;
   const appliedTop = APP_BAR_PX + noteHeight;
-  const areaTop = appliedTop + (appliedNow ? APPLIED_PX : 0);
+  const askTop = appliedTop + (appliedNow ? APPLIED_PX : 0);
+  const areaTop = askTop + (models.ask ? FAMILY_ASK_PX : 0);
 
   return (
     <div className="h-svh overflow-hidden bg-[#eef0f2]" data-testid="project-page" data-project-id={detail.projectId} data-version={detail.version}>
@@ -391,6 +424,7 @@ export function ProjectVersionPage() {
         {detail.hasFurniture && <HeightsStatus state={saver.state} onRetry={saver.retry} />}
         {detail.hasFurniture && <BoxesDeleted count={boxCount} />}
         {detail.hasFurniture && <BoxesEdited changed={mine ? boxes.changed : 0} added={mine ? boxes.added : 0} />}
+        {detail.hasFurniture && <BudgetLine getViewer={getViewer} />}
       </AppBar>
       {showNote && carried && (
         <div
@@ -456,6 +490,7 @@ export function ProjectVersionPage() {
           )}
         </div>
       )}
+      {models.ask && <FamilyAskLine ask={models.ask} top={askTop} onYes={() => void models.answer()} onClose={models.close} />}
       {panelOpen && (
         <MaxSendPanel
           projectId={detail.projectId}

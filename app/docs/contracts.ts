@@ -495,7 +495,7 @@ export interface ModelChoices {
   families?: Record<string, string>;
   /** Effective kind key -> model key or 'box'. */
   kinds?: Record<string, string>;
-  /** Piece id -> true: its model is mirrored against the automatic rule of FV-2.4 (y -> -y in the block's frame). */
+  /** Piece id -> true: its model is mirrored against the automatic rule of FV-2.4 (x -> -x in the block's frame: left-right, its front kept). */
   flips?: Record<string, true>;
 }
 

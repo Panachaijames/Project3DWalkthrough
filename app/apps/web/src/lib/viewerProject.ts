@@ -4,7 +4,9 @@
 // carries the deleted furniture boxes (the unsent map of this browser, else the saved one), and only the version page's
 // options switch the viewer's box editing on. Step BE (docs/boxes/BE-DESIGN.md BE-8.2): the project carries every
 // furniture edit (pieceEdits with kinds, names and places; kindEdits, addedKinds, addedBoxes, lastAdded, maxScenes), the
-// unsent record of this browser, else the saved one, each key only when not empty.
+// unsent record of this browser, else the saved one, each key only when not empty. Step FV (docs/fv/FV-DESIGN.md FV-2.6,
+// FV-2.8): the record's modelChoices go the same way, and the project carries the company library and the version's block
+// placements (lib/viewerLibrary.ts), each only when there is one.
 import {
   parseAddressOptions,
   parseBuiltModel,
@@ -13,6 +15,8 @@ import {
   type FloorKey,
   type HeightMap,
   type PieceEditMap,
+  type Placement,
+  type ViewerLibrary,
   type ViewerOptions,
   type ViewerProject,
 } from '@walkthrough/viewer';
@@ -23,6 +27,8 @@ import { editsOf } from './heightsOutbox';
 
 /** The piece edits a project starts from: the viewer's map (the outbox) or the API's (read leniently). */
 type StartEdits = PieceEditMap | HeightOverrides['pieceEdits'] | null;
+/** Step FV: the company library and the version's block placements (lib/viewerLibrary.ts), when there are some. */
+export interface ProjectModels { library?: ViewerLibrary | null; placements?: Record<string, Placement> | null }
 
 /** Plan-picture assets by floor -> their URLs (the viewer loads each as its floor's sheet; DESIGN.md 5.7). */
 export function picturesByFloor(assets: readonly AssetInfo[]): Partial<Record<FloorKey, string>> {
@@ -38,10 +44,12 @@ export function picturesByFloor(assets: readonly AssetInfo[]): Partial<Record<Fl
  * v1): the page shows it instead of a viewer. `heights` / `pieceEdits`: typed or deleted earlier in this browser and
  * not saved yet (heightsOutbox.ts), else the version detail's saved ones; `pieceEdits` is set only when a box has an edit.
  * Step BE: `more`, the five other members of the furniture edits that go with an unsent `pieceEdits` (the outbox entry);
- * without an unsent `pieceEdits` they are the version detail's saved ones. Each key is set only when not empty.
+ * without an unsent `pieceEdits` they are the version detail's saved ones. Each key is set only when not empty. Step FV:
+ * modelChoices with them; `models`, the library and the placements (each key only when given).
  */
 export function toViewerProject(
   detail: VersionDetail, model: unknown, stages: unknown, heights?: HeightMap | null, pieceEdits?: StartEdits, more?: unknown,
+  models: ProjectModels = {},
 ): ViewerProject {
   const parsedModel = parseBuiltModel(model);
   const presentation = parsePresentation(detail.presentation);
@@ -56,6 +64,8 @@ export function toViewerProject(
     heights: { ...(heights ?? detail.overrides.heights) },   // heights typed earlier and not saved yet win (heightsOutbox.ts)
     ...(Object.keys(edits).length ? { pieceEdits: edits } : {}),
     ...rest,
+    ...(models.library ? { library: models.library } : {}),
+    ...(models.placements ? { placements: models.placements } : {}),
     stamp: detail.stamp,
     ids: { projectId: detail.projectId, version: detail.version },
   };
@@ -66,9 +76,10 @@ export type BuiltViewerProject = { ok: true; project: ViewerProject } | { ok: fa
 /** toViewerProject without throwing. */
 export function buildViewerProject(
   detail: VersionDetail, model: unknown, stages: unknown, heights?: HeightMap | null, pieceEdits?: StartEdits, more?: unknown,
+  models: ProjectModels = {},
 ): BuiltViewerProject {
   try {
-    return { ok: true, project: toViewerProject(detail, model, stages, heights, pieceEdits, more) };
+    return { ok: true, project: toViewerProject(detail, model, stages, heights, pieceEdits, more, models) };
   } catch (error) {
     return { ok: false, error };
   }
