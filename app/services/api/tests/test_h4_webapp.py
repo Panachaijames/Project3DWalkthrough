@@ -117,8 +117,36 @@ def test_a_client_link_at_s(served: TestClient) -> None:
     page = served.get(f'/s/{code}')
     assert page.status_code == 200 and page.content == served.get(f'/api/share/{code}').content
     assert page.headers['x-robots-tag'] == 'noindex'
+    assert page.headers['cache-control'] == 'no-store'                               # switched off = gone at once
     served.delete(f'{V2}/share')
-    assert served.get(f'/s/{code}').status_code == 404
+    gone = served.get(f'/s/{code}')
+    assert gone.status_code == 404 and gone.headers['content-type'].startswith('text/html')
+    assert b'This link is not available' in gone.content and b'share_not_found' not in gone.content
+    assert gone.headers['cache-control'] == 'no-store'
+    assert served.get(f'/api/share/{code}').json()['error']['code'] == 'share_not_found'   # the API itself: JSON as before
+    odd = served.get('/s/%3Cscript%3Ealert(1)%3Cb%3E')                               # nothing of the request is echoed
+    assert odd.status_code == 404 and b'<script>' not in odd.content and b'alert' not in odd.content
+    slash = served.get('/s/%3Cscript%3Ealert(1)%3C%2Fscript%3E')                       # a slash in it: an app address,
+    assert slash.status_code == 200 and slash.content == INDEX                         # the page shell, nothing echoed
+
+
+def test_a_client_sees_words_when_the_walkthrough_cannot_be_built(data_copy: Path, web: Path, tmp_path: Path) -> None:
+    with make_client(data_copy, tmp_path / 'no-template.html', web_dir=web) as c:      # the offline template is missing
+        code = c.put(f'{V2}/share').json()['code']
+        r = c.get(f'/s/{code}')
+        assert r.status_code == 503 and r.headers['content-type'].startswith('text/html')
+        assert b'cannot be shown right now' in r.content and b'npm' not in r.content
+
+
+def test_compressed_when_hosted(served: TestClient, client: TestClient) -> None:
+    big = served.get('/', headers={'accept-encoding': 'gzip'})
+    assert big.content == INDEX                                                       # small: sent as it is
+    code = served.put(f'{V2}/share').json()['code']
+    r = served.get(f'/s/{code}', headers={'accept-encoding': 'gzip'})
+    assert r.headers.get('content-encoding') == 'gzip' and r.content.startswith(b'<!')  # the client decompresses it
+    assert served.get(API, headers={'accept-encoding': 'gzip'}).json() == client.get(API).json()
+    plain = client.get(f'{V2}/downloads/offline-html', headers={'accept-encoding': 'gzip'})
+    assert 'content-encoding' not in plain.headers                                    # not hosted: as always
 
 
 # ====================================================================================================== with sign-in on

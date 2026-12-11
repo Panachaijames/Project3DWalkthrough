@@ -10682,7 +10682,7 @@
     },
     "/api/share/{code}": {
       "get": {
-        "description": "Public, no sign-in: the offline single HTML of the version a client link points to, exactly as the offline download gives it (the saved heights and edits included), to be opened in the browser. Not indexed, no referrer, kept by the browser for 5 minutes.",
+        "description": "Public, no sign-in: the offline single HTML of the version a client link points to, exactly as the offline download gives it (the saved heights and edits included), to be opened in the browser. Not indexed, no referrer, never kept by the browser (a link switched off stops at once).",
         "operationId": "getSharedWalkthrough",
         "parameters": [
           {
@@ -10709,7 +10709,7 @@
             "description": "The client walkthrough page.",
             "headers": {
               "Cache-Control": {
-                "description": "private, max-age=300",
+                "description": "no-store",
                 "schema": {
                   "type": "string"
                 }

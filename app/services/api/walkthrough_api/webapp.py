@@ -4,7 +4,10 @@
 Installed only when WALKTHROUGH_WEB_DIR names the folder `npm run build:web` writes (`dist/web`); unset, the API serves
 exactly what it always did. Installed last, after every API router, so every /api route answers first:
 
-* `GET /s/<code>`: a client link, the same page as `GET /api/share/<code>` (routes/share.py), public.
+* `GET /s/<code>`: a client link, the same page as `GET /api/share/<code>` (routes/share.py), public; a link that is not
+  there (404) or a walkthrough that cannot be built (503) gives the client a short page in words, not the API's JSON.
+* Answers are gzip-compressed for a browser that asks (main.py adds Starlette's GZipMiddleware with the screens): the
+  screens' script and a client's walkthrough page are 1.5-1.7 MB, about 0.35-0.5 MB compressed, through the tunnel.
 * `GET /<anything not under /api/>`: the file of that name inside the folder when there is one (the hashed files under
   `assets/` kept a year by the browser, anything else checked every time), else `index.html` (the app's own router reads
   the address), except a name with an extension, which is a plain 404 (a missing script must not come back as a page).
@@ -20,15 +23,20 @@ screens are the same files for everyone and hold no data; the sign-in page is on
 """
 from __future__ import annotations
 
+import logging
+from html import escape
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
 
 from .deps import get_settings, get_store
+from .errors import ApiError
 from .routes import share
 from .settings import Settings
 from .store.base import Store
+
+log = logging.getLogger('walkthrough_api.webapp')
 
 #: content types by extension: set here, not from the system's table (Windows' registry can say text/plain for .js, and a
 #: browser refuses a module script served so)
@@ -83,6 +91,18 @@ def _send(path: Path, headers: dict[str, str]) -> FileResponse:
     return FileResponse(path, media_type=TYPES.get(path.suffix.lower(), 'application/octet-stream'), headers=headers)
 
 
+def client_page(status: int, title: str, text: str) -> HTMLResponse:
+    """The short page a client sees when a link cannot be shown (the hosted walk-through of 11 Dec found the API's raw JSON
+    there): fixed words only, nothing from the request."""
+    body = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
+            'initial-scale=1"><meta name="robots" content="noindex"><title>' + escape(title) + '</title><style>body{margin:0;'
+            'min-height:100vh;display:grid;place-items:center;background:#eef0f2;color:#1f2933;font:16px/1.5 system-ui,'
+            'sans-serif}main{max-width:32rem;padding:2rem}h1{font-size:1.25rem;margin:0 0 .5rem}</style></head><body><main>'
+            '<h1>' + escape(title) + '</h1><p>' + escape(text) + '</p></main></body></html>')
+    return HTMLResponse(body, status_code=status, headers={'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex',
+                                                           'Referrer-Policy': 'no-referrer'})
+
+
 def install_web(app: FastAPI, settings: Settings) -> None:
     """Adds the screens' routes (after every API router): see the module text. Call only with settings.web_dir set."""
     assert settings.web_dir is not None
@@ -91,7 +111,17 @@ def install_web(app: FastAPI, settings: Settings) -> None:
 
     @app.api_route('/s/{code}', methods=['GET', 'HEAD'], include_in_schema=False)
     def client_link(code: str, store: Store = Depends(get_store), settings: Settings = Depends(get_settings)) -> Response:
-        return share.get_shared_walkthrough(code, store=store, settings=settings)
+        try:
+            return share.get_shared_walkthrough(code, store=store, settings=settings)
+        except ApiError as exc:                                   # a client sees a short page, never the API's JSON
+            if exc.status == 404:
+                return client_page(404, 'This link is not available',
+                                   'It may have been switched off, or mistyped. Ask the person who sent it for a new link.')
+            if exc.status == 503:
+                log.warning('a client link could not be shown: %s', exc)
+                return client_page(503, 'This walkthrough cannot be shown right now',
+                                   'Please try again later, or tell the person who sent you the link.')
+            raise
 
     @app.api_route('/{full_path:path}', methods=['GET', 'HEAD'], include_in_schema=False)
     def screens(full_path: str) -> Response:

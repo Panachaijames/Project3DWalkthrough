@@ -6,7 +6,9 @@ client walkthrough (the offline single HTML, read only) at `/s/<code>` on the sc
 off (`deleteShare`: the code is removed; the next `putShare` gives a new one, so an old address never comes back). The public
 page needs no sign-in, and is the offline download's own page (views.offline_page: the same refusals when the template is
 stale) sent to be opened, not saved: with `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` and `Cache-Control: private,
-max-age=300`. An unknown code and a switched-off one are the same 404.
+max-age=300`, changed on 11 Dec to `no-store`: a link switched off stops at once, also in a browser that opened it
+before (the hosted walk-through showed a cached page for up to 5 minutes). An unknown code and a switched-off one are the
+same 404.
 """
 from __future__ import annotations
 
@@ -29,11 +31,11 @@ router = APIRouter()
 
 ShareCode = Annotated[str, Path(alias='code', description="A client link's code (32 URL-safe characters).")]
 
-#: the public page's headers: not indexed, no referrer sent on, kept by the browser for 5 minutes only
+#: the public page's headers: not indexed, no referrer sent on, never kept by the browser (no-store, 11 Dec)
 PUBLIC_HEADERS = {
     'X-Robots-Tag': 'noindex',
     'Referrer-Policy': 'no-referrer',
-    'Cache-Control': 'private, max-age=300',
+    'Cache-Control': 'no-store',                                 # a link switched off stops at once (11 Dec)
 }
 
 
@@ -97,7 +99,7 @@ def delete_share(project_id: ProjectId, version: VersionNo, store: Store = Depen
         200: {'content': {'text/html': {'schema': {'type': 'string'}}},
               'headers': {'X-Robots-Tag': {'description': 'noindex', 'schema': {'type': 'string'}},
                           'Referrer-Policy': {'description': 'no-referrer', 'schema': {'type': 'string'}},
-                          'Cache-Control': {'description': 'private, max-age=300', 'schema': {'type': 'string'}}}},
+                          'Cache-Control': {'description': 'no-store', 'schema': {'type': 'string'}}}},
         404: error('share_not_found: no such link, or it was switched off (the same answer for both)'),
         503: error('offline_template_missing, offline_template_invalid: the offline viewer is not built, or is older than '
                    'box editing (as the offline download refuses)'),
@@ -105,7 +107,7 @@ def delete_share(project_id: ProjectId, version: VersionNo, store: Store = Depen
     summary="Open a version's client walkthrough",
     description='Public, no sign-in: the offline single HTML of the version a client link points to, exactly as the offline '
                 'download gives it (the saved heights and edits included), to be opened in the browser. Not indexed, no '
-                'referrer, kept by the browser for 5 minutes.',
+                'referrer, never kept by the browser (a link switched off stops at once).',
     response_description='The client walkthrough page.',
 )
 def get_shared_walkthrough(code: ShareCode, store: Store = Depends(get_store),

@@ -25,6 +25,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import API_VERSION
@@ -84,6 +85,8 @@ def create_app(settings: Settings | None = None, jobs: JobRunner | None = None) 
         response.headers.setdefault('X-Content-Type-Options', 'nosniff')
         return response
 
+    if settings.web_dir is not None:                      # hosted (11 Dec): the screens and client pages go through a tunnel,
+        app.add_middleware(GZipMiddleware, minimum_size=1024)   # gzip-compressed for a browser that asks (about a quarter)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts), www_redirect=False)
     for module in (projects, versions, downloads, furniture, uploads, builds, offices, library, session, share):
         app.include_router(module.router)

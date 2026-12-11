@@ -528,7 +528,7 @@ def test_the_public_page_needs_no_cookie_and_is_the_offline_page(signed: TestCli
     h = public.headers
     assert h['content-type'] == 'text/html; charset=utf-8'
     assert h['x-robots-tag'] == 'noindex' and h['referrer-policy'] == 'no-referrer'
-    assert h['cache-control'] == 'private, max-age=300' and h['x-content-type-options'] == 'nosniff'
+    assert h['cache-control'] == 'no-store' and h['x-content-type-options'] == 'nosniff'   # 11 Dec: was private, max-age=300
     assert 'content-disposition' not in h and 'content-security-policy' not in h and 'set-cookie' not in h   # opened, not saved
     assert download.headers['content-disposition'].startswith('attachment;')                    # (the download is unchanged)
     # a wrong or stale cookie changes nothing for the public page

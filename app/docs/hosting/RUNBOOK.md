@@ -118,9 +118,11 @@ Open PowerShell **as administrator** (right-click Start > Terminal (Admin)) and 
 The server serves the screens itself (the folder `app/dist/web`) and answers the client links (`/s/<code>`): nothing is hosted
 anywhere else. Build the screens first, and again after every update (part k).
 
-1. **YOU RUN** the build, in `app` (a minute or two; it empties `dist\web` and writes it again; no error at the end):
+1. **YOU RUN** the two builds, in `app` (a minute or two each; no error at the end): the screens (it empties `dist\web` and
+   writes it again), then the template every client walkthrough is made from (`dist\offline-template`):
    ```powershell
    npm run build:web
+   npm run build:offline:template
    ```
 2. **YOU RUN** the (re)start of the hosted server, so that it serves the new files: the first time, part d, step 2; when it
    already runs, Ctrl+C in its window and `node tools/hosting/run-hosted.mjs` again, or, with the task of part d, step 4:
@@ -138,7 +140,9 @@ anywhere else. Build the screens first, and again after every update (part k).
 1. Sign in at `https://<pc>.<tailnet>.ts.net`. Open the project, then the **version** to show. In its **Client link** box switch the
    link **on**; press **Copy**. The link looks like `https://<pc>.<tailnet>.ts.net/s/<long code>`.
 2. Send it. Check it first in a private browser window (no sign-in is asked; the walkthrough opens, read only). Switch the link
-   **off** to stop it at once; **a new code** gives a new address and ends the old one. Switch on only the projects you mean to
+   **off** to stop it at once (also for someone who opened it before: the page is never kept by the browser, only a tab still
+   open keeps showing what it had); **a new code** gives a new address and ends the old one. A link that is off shows the
+   client a short "This link is not available" page. Switch on only the projects you mean to
    show (the Sukhumvit house, the Sampeng bank, the presidential suite, the hotel lobby).
 
 ## g. Change the password
@@ -207,9 +211,13 @@ same way. The public name in `hosting.env` is kept.
 
 ## k. After every update of the code
 
-The server runs the code and the screens as they were when it started. **After every update: `git pull`, `npm run build:web`
-(part e, step 1), restart the server (part e, step 2).** All three are **YOU RUN**, in `app`. The start message tells when the
+The server runs the code and the screens as they were when it started. **After every update: `git pull`, `npm run build:web` and
+`npm run build:offline:template` (part e, step 1), restart the server (part e, step 2).** All three are **YOU RUN**, in `app`. The start message tells when the
 screens were built: older than your last `git pull` means the build was skipped.
+
+**One check after going live:** after someone types a wrong password, the server's window shows `a wrong staff password
+from <address>`. If that address is `127.0.0.1` for everyone, the tunnel does not pass on who is asking, and five wrong
+passwords from anyone pause sign-in for everyone for 10 minutes. Tell Claude if you see that: the limits can be changed.
 
 ## Appendix 1. Optional: the screens on Vercel
 

@@ -1081,7 +1081,7 @@ export const getSharedWalkthroughQueryKey = (options: Options<GetSharedWalkthrou
 /**
  * Open a version's client walkthrough
  *
- * Public, no sign-in: the offline single HTML of the version a client link points to, exactly as the offline download gives it (the saved heights and edits included), to be opened in the browser. Not indexed, no referrer, kept by the browser for 5 minutes.
+ * Public, no sign-in: the offline single HTML of the version a client link points to, exactly as the offline download gives it (the saved heights and edits included), to be opened in the browser. Not indexed, no referrer, never kept by the browser (a link switched off stops at once).
  */
 export const getSharedWalkthroughOptions = (options: Options<GetSharedWalkthroughData>) => queryOptions<GetSharedWalkthroughResponse, GetSharedWalkthroughError, GetSharedWalkthroughResponse, ReturnType<typeof getSharedWalkthroughQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
