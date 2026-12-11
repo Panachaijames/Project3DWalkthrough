@@ -85,3 +85,80 @@ Open, for later parts of FV (not done here):
 - **The furniture list's `model` column, the offline file's models, the Max swap, the card's Model row, the Library page,
   the budget line**: the Sonnet work orders of FV1 / FV6 on top of this layer (`infoOf`, `chooseModel`, `flipModels`,
   `budget`, `setVisible`).
+
+## 3. The model import (11 Dec)
+
+| File | What |
+|---|---|
+| `packages/viewer/src/models/import-read.ts` | reading a .glb / .fbx into baked parts (world positions, normals, uvs, one material each), its images as bytes, the refusals in the API's sentences |
+| `packages/viewer/src/models/import-geometry.ts` | bounds, the footprint's angle (hull + least rectangle) and the nodes' angle, moving, merging, welding, slimming (three's bundled meshoptimizer), the shape check (three-mesh-bvh) |
+| `packages/viewer/src/models/import.ts` | the steps the Library page calls: `readModelFile`, `proposeScale`, `frameModel`, `makeCopies`, `libraryEntry`, `blobsToSend`, `proposeFamilies`; the numbers (`KIND_BUDGETS` = the API's, `FACTORS`, `GAP_MM`, `SIZE_PCT`, `AREA_PCT`, `SCALES`, `TEXTURE_PX`) |
+| `packages/viewer/src/models/meshopt.d.ts` | types for `three/addons/libs/meshopt_simplifier.module.js` |
+| `packages/viewer/package.json` | the sub-path `@walkthrough/viewer/import`: the staff app's Library page imports it; the main entry and the offline file stay without FBXLoader and meshoptimizer |
+| `packages/viewer/test/unit/models/import.test.ts` | 22 tests on FV0's made files (`tools/fv/make-test-glb.mjs`, `make-test-fbx.mjs`) + 2 acceptance tests on the 3D team's files (skipped when absent, failing under `WT_INTEGRATION=1`) |
+
+How it holds together (decisions):
+
+11. **Reading**: a GLB's textures, images and samplers are taken out of its JSON before `GLTFLoader.parseAsync` (Node has no
+    image decoding, and the browser would decode a 4k texture only for it to be re-encoded); the base colour's image is kept
+    as its bytes, matched to its material through `parser.associations`. A `texCoord` other than 0 or a
+    `KHR_texture_transform` is noted, not carried. The refusals (`readContainer`, `unsafeProblems`, `fbxProblem`) use the
+    API's sentences word for word, so the panel and the API say the same thing. An FBX goes through `FBXLoader` with a
+    loading manager that answers every texture with an empty one (nothing fetched); an FBX's textures are not carried (a
+    note says so); its unit comes from the file's `UnitScaleFactor`.
+12. **Baking**: every mesh (instances and geometry groups included) is baked by its world matrix; normals by the normal
+    matrix; the winding turned where a node's determinant is negative (mirrored nodes); missing normals computed;
+    non-finite numbers refused; nothing left: "it holds no triangles".
+13. **Scale** (changes FV-2.3's "every side 0.02-6 m": a mirror or a panel has a side under 20 mm): a scale is sensible when
+    the largest side is 0.1-6 m and the smallest at least 0.5 mm. Tried in order: 1, the FBX's unit x 0.01, 0.001, 0.01,
+    0.0254, 0.3048; the first sensible one is proposed; none: 1 and the note "its size (...) does not look like furniture
+    at any scale: check the Scale".
+14. **Squaring up** (FV-2.3 step 3): the footprint's angle a = the least rectangle over the hull of the plan points (deduped
+    at 1 mm; ties within 0.5 % go to the nearest axes); a round footprint (the rectangle at a + 45 deg within 5 % of the
+    least) is not turned. When the nodes' yaws agree (mod 90 deg, within 0.5 deg, over 90 % of the triangles) and lie within
+    3 deg of a, the nodes' yaw is used: exact where the hull is not (Chair.glb: nodes 60.00 deg, hull 61.16 deg). Turned by
+    -a when min(a, 90 - a) > 1 deg; quarter turns by hand come after it.
+15. **Origin and base**: the file's (0, 0) is the insertion point when it lies within the footprint grown by 0.5 m; otherwise
+    the model is centred on its footprint (the note gives how far it was: every team file was exported in place, 2-26 m
+    out). The base is put on the floor when it was more than 1 cm off (the monitor sat 750 mm up, on its desk: the
+    computer kind stands on things, so its box carries that height, not the model).
+16. **Plain**: proposed when every material used is dark (sRGB max <= 0.06, or metallic >= 0.9) and has no image: every
+    team file came through as a black "fallback Material". Plain = the kind's colour, metallic 0, roughness 0.8,
+    double-sided.
+17. **The copies** (FV-2.3 steps 6-8): parts merged by their look (material, image, with or without uvs); a model within
+    the budget is kept as it is; otherwise each part is slimmed by meshoptimizer (uv-aware, with a sloppy fallback) on
+    shares by triangles (parts of 24 or less kept whole, 12 at least each), normals creased at 40 deg, up to 6 rounds to
+    land within the budget. The check: 20,000 area-weighted points each way, the distance to the other surface, its
+    99.5th percentile, the larger way; each side and the surface area within 2 %; the gap within 3 mm (every piece) /
+    1.5 mm (close up). Failing at 1x, the budget steps to 1.5x, 2x, 3x (a note says which); refused when a side moves more
+    than 2 % or the count cannot be reached at 3x.
+18. **Textures**: a PNG or JPEG within 1,024 px (512 for phone, computer, printer) is kept as its bytes; larger ones and
+    WebP (the API takes PNG and JPEG only) are re-encoded by the browser (an image with see-through pixels as PNG, else
+    JPEG 0.85), with a note.
+19. **One blob**: both copies are written with one generator text, so a model kept as it is gives the same bytes twice;
+    `blobsToSend` sends each sha1 once.
+20. **The entry**: `libraryEntry` builds `createLibraryModel`'s body; families once by their form, the name trimmed to 60,
+    notes at most 50 of 500 characters. `proposeFamilies`: families whose form and the file name's contain one another
+    (4 characters at least), most boxes first; the kind = the one with the most boxes among them.
+
+The 3D team's files (acceptance tests, this PC, 11 Dec; sizes w x h x d mm after framing; "kept" = within the budget as it is):
+
+| File (kind) | Triangles | Size | Turned | Every piece | Close up | Time |
+|---|---|---|---|---|---|---|
+| Chair.glb (seat) | 41,921 | 609.3 x 783.2 x 604 | 60 deg (nodes) | 4,998, gap 1.45 mm, sides 0.03 %, area 1.12 % | 9,996, gap 0.86 mm | 0.7 s |
+| banquet (sofa) | 4,720 | 692.7 x 474.4 x 3,032.2 | - | kept | kept | 0.0 s |
+| monitor (computer) | 15,290 | 1,055.5 x 482 x 498.7 | 69.8 deg (hull); base 750 mm down | 2,495, gap 0.52 mm | 5,000, gap 0.35 mm | 0.5 s |
+| side table (coffee-table) | 1,564 | 450 x 550 x 300 | - | kept | kept | 0.0 s |
+| sofa (sofa) | 2,223 | 1,199 x 700 x 1,900 | - | kept | kept | 0.0 s |
+| stool (seat) | 2,680 | 413 x 450 x 294.1 | 40 deg (nodes) | kept | kept | 0.0 s |
+| visitor chair01 (seat) | 241,326 | 553 x 768.7 x 573.8 | - | 4,906, gap 1.33 mm | 9,724, gap 0.75 mm | 1.1 s |
+| visitor chair02 (seat) | 6,084 | 472.3 x 452.3 x 472.3 | - | 5,000, gap 0.11 mm | kept | 0.2 s |
+| working table (table) | 104 | 1,000 x 750 x 1,800.7 | - | kept | kept | 0.0 s |
+
+All at 1x the budget, every size within 2 %, every one proposed plain (black materials).
+
+Open, for later parts of FV:
+
+- **The Library page** (FV4) calls these steps in order, shows the numbers and notes, offers Scale / quarter turns / plain,
+  sends `blobsToSend` (PUT) then `libraryEntry` (POST). `browserCodec` is the page's; the tests use a stand-in codec.
+- **An FBX's textures** are not carried (decision 11): the team exports GLB; to revisit if FBX with textures turns up.

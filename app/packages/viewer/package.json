@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./offline": "./src/offline/entry.ts"
+    "./offline": "./src/offline/entry.ts",
+    "./import": "./src/models/import.ts"
   },
   "scripts": {
     "test": "vitest run --config ../../vitest.config.ts --project viewer",
