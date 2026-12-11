@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { execFile, spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,10 +14,12 @@ import {
   backupName, listBackups, pruneBackups, runBackup, stampFor, tarProgram,
 } from './backup.mjs';
 import {
-  COOKIE_KEY, HASH_KEY, HOSTS_KEY, PART_KEY, SECRET_KEY, allowedHostsValue, hashFormatProblem, hostNameProblem, makeHash, makeSecret,
+  APP, COOKIE_KEY, DEFAULT_WEB_DIR, HASH_KEY, HOSTS_KEY, PART_KEY, SECRET_KEY, WEB_KEY, allowedHostsValue, hashFormatProblem, hostNameProblem, makeHash, makeSecret,
   parseEnv, publicHostsIn, secretProblem, updateEnvText,
 } from './lib.mjs';
-import { STARTUP_REMINDER, hostWarning } from './run-hosted.mjs';
+import {
+  STARTUP_REMINDER, ageText, hostWarning, localStamp, publicAddress, serverEnv, startupReminder, webDirFor, webProblem,
+} from './run-hosted.mjs';
 import { applyPassword, applyPublicHost, passwordProblem, readHidden } from './set-password.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -53,6 +55,15 @@ const freePort = () => new Promise(resolve => {
   const s = net.createServer();
   s.listen({ port: 0, host: '127.0.0.1' }, () => { const { port } = s.address(); s.close(() => resolve(port)); });
 });
+/** a built-screens folder (dist/web with an index.html) in a temp folder; run-hosted gets it with --web, never the real app/dist/web */
+const makeWeb = (dir = fresh('web')) => {
+  const web = path.join(dir, 'dist', 'web');
+  mkdirSync(path.join(web, 'assets'), { recursive: true });
+  writeFileSync(path.join(web, 'index.html'), '<!doctype html><title>screens</title>');
+  return web;
+};
+let sharedWeb;
+const goodWeb = () => (sharedWeb ??= makeWeb());
 const GOOD_SECRET = makeSecret();
 const GOOD_HASH = makeHash('twelve chars ok', Buffer.alloc(16, 7));
 const goodEnvText = () => `${HASH_KEY}=${GOOD_HASH}\n${SECRET_KEY}=${GOOD_SECRET}\n${COOKIE_KEY}=1\n${PART_KEY}=4194304\n`;
@@ -253,7 +264,8 @@ describe('set-password as a program', () => {
 });
 
 describe('run-hosted refusals (always with --dry-run, never a real start)', () => {
-  const run = async (envFile, extra = []) => nodeAsync(RUN_HOSTED, ['--dry-run', '--settings', envFile, '--port', String(await freePort()), ...extra]);
+  const run = async (envFile, extra = []) => nodeAsync(RUN_HOSTED, ['--dry-run', '--settings', envFile, '--port', String(await freePort()),
+    ...(extra.includes('--web') ? [] : ['--web', goodWeb()]), ...extra]);
 
   test('no env file: refuses and says what to run', async () => {
     const r = await run(path.join(fresh('rh'), 'hosting.env'));
@@ -309,7 +321,7 @@ describe('run-hosted refusals (always with --dry-run, never a real start)', () =
     const holder = net.createServer();
     await new Promise(resolve => holder.listen({ port: 0, host: '127.0.0.1' }, resolve));
     try {
-      const r = await nodeAsync(RUN_HOSTED, ['--dry-run', '--settings', file, '--data', path.join(dir, 'store'), '--port', String(holder.address().port)]);
+      const r = await nodeAsync(RUN_HOSTED, ['--dry-run', '--settings', file, '--data', path.join(dir, 'store'), '--web', goodWeb(), '--port', String(holder.address().port)]);
       assert.equal(r.status, 1);
       assert.match(r.stderr, /something already listens on 127\.0\.0\.1/);
       assert.match(r.stderr, /npm run dev/);
@@ -511,7 +523,7 @@ describe('run-hosted: the Funnel reminder and the host warning (dry runs only)',
     const file = path.join(dir, 'hosting.env');
     mkdirSync(path.join(dir, 'store'));
     writeFileSync(file, goodEnvText() + hostsLine);
-    return nodeAsync(RUN_HOSTED, ['--dry-run', '--settings', file, '--data', path.join(dir, 'store'), '--port', String(await freePort())]);
+    return nodeAsync(RUN_HOSTED, ['--dry-run', '--settings', file, '--data', path.join(dir, 'store'), '--web', goodWeb(), '--port', String(await freePort())]);
   };
 
   test('the reminder names the Tailscale Funnel and its status command, and the real health answer', () => {
@@ -551,6 +563,136 @@ describe('run-hosted: the Funnel reminder and the host warning (dry runs only)',
     const r = await dry(`${HOSTS_KEY}=127.0.0.1,localhost,${NAME}\n`);
     assert.equal(r.status, 0, r.stderr);
     assert.ok(!/WARNING/.test(r.stderr), r.stderr);
+  });
+});
+
+describe('run-hosted: the screens, PC only, no Vercel (11 Dec; dry runs and pure functions only)', () => {
+  const NAME = 'mypc.tail1234.ts.net';
+  /** a temp app layout: hosting.env (+ extra lines), store/, and dist/web with an index.html unless `withWeb` is false */
+  const layout = (extraEnv = '', withWeb = true) => {
+    const dir = fresh('web-app');
+    const file = path.join(dir, 'hosting.env');
+    mkdirSync(path.join(dir, 'store'));
+    writeFileSync(file, goodEnvText() + extraEnv);
+    if (withWeb) makeWeb(dir);
+    return { dir, file, store: path.join(dir, 'store'), web: path.join(dir, 'dist', 'web') };
+  };
+  const dry = async ({ file, store }, extra = []) =>
+    nodeAsync(RUN_HOSTED, ['--dry-run', '--settings', file, '--data', store, '--port', String(await freePort()), ...extra]);
+
+  test('no dist/web/index.html: refuses with a plain message that says to run npm run build:web, and starts nothing', async () => {
+    const l = layout('', false);                    // no dist/web at all
+    const none = await dry(l, ['--web', l.web]);
+    assert.equal(none.status, 1);
+    assert.match(none.stderr, /built screens are missing/);
+    assert.ok(none.stderr.includes(path.join(l.web, 'index.html')), none.stderr);
+    assert.match(none.stderr, /build the screens first: npm run build:web/);
+    assert.match(none.stderr, /not started/);
+    assert.ok(!/dry run, all checks passed/.test(none.stdout));
+    assert.ok(!none.stderr.includes(GOOD_SECRET) && !none.stderr.includes(GOOD_HASH));
+    mkdirSync(path.join(l.web, 'assets'), { recursive: true });   // the folder is there but empty of index.html
+    const empty = await dry(l, ['--web', l.web]);
+    assert.equal(empty.status, 1);
+    assert.match(empty.stderr, /npm run build:web/);
+    mkdirSync(path.join(l.web, 'index.html'));                    // an index.html that is a folder is no index.html
+    assert.equal((await dry(l, ['--web', l.web])).status, 1);
+  });
+  test('the refusal also names the folder when hosting.env sets another one (WALKTHROUGH_WEB_DIR), and a good one there passes', async () => {
+    const bad = layout(`${WEB_KEY}=${path.join(fresh('elsewhere'), 'nothing')}\n`);   // dist/web is fine, the setting points away from it
+    const refused = await dry(bad);
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /built screens are missing/);
+    assert.match(refused.stderr, /nothing/);
+    const other = makeWeb();
+    const good = layout(`${WEB_KEY}=${other}\n`, false);                             // no dist/web here, the setting has the screens
+    const ok = await dry(good);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.ok(ok.stdout.includes(`${WEB_KEY}=${other}`), ok.stdout);
+  });
+  test('the dry run shows WALKTHROUGH_WEB_DIR (the folder the server will serve), no secret', async () => {
+    const l = layout();
+    const r = await dry(l, ['--web', l.web]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /dry run, all checks passed/);
+    assert.ok(r.stdout.includes(`${WEB_KEY}=${l.web}`), r.stdout);
+    assert.ok(!r.stdout.includes(GOOD_SECRET) && !r.stdout.includes(GOOD_HASH));
+  });
+  test('without --web or a setting the folder is app/dist/web (what npm run build:web writes)', () => {
+    assert.equal(DEFAULT_WEB_DIR, path.join(APP, 'dist', 'web'));
+    assert.equal(webDirFor(undefined, null), DEFAULT_WEB_DIR);
+    assert.equal(webDirFor(undefined, {}), DEFAULT_WEB_DIR);
+    assert.equal(webDirFor(undefined, { [WEB_KEY]: '  ' }), DEFAULT_WEB_DIR);
+    assert.equal(webDirFor(undefined, { [WEB_KEY]: 'out/screens' }), path.join(APP, 'out', 'screens'));   // relative: from app/
+    assert.equal(webDirFor(undefined, { [WEB_KEY]: 'D:/screens' }), path.resolve('D:/screens'));
+    assert.equal(webDirFor('C:/x/web', { [WEB_KEY]: 'D:/screens' }), path.resolve('C:/x/web'));              // --web wins
+    assert.match(DEFAULT_WEB_DIR.replace(/\\/g, '/'), /\/dist\/web$/);
+  });
+  test('the environment the server gets has WALKTHROUGH_WEB_DIR, the hosted defaults, the file over the shell', () => {
+    const web = path.join(os.tmpdir(), 'x', 'dist', 'web');
+    const env = serverEnv({ [HASH_KEY]: 'h', [SECRET_KEY]: 's' }, web, { KEEP: 'yes', [WEB_KEY]: 'from-the-shell', [COOKIE_KEY]: '0' });
+    assert.equal(env[WEB_KEY], web);                         // the shell's value is not used
+    assert.equal(env[COOKIE_KEY], '1');                      // the file has none: the hosted value, not the shell's 0
+    assert.equal(env[PART_KEY], '4194304');
+    assert.equal(env.KEEP, 'yes');
+    assert.equal(env[HASH_KEY], 'h');
+    const own = serverEnv({ [COOKIE_KEY]: '0', [PART_KEY]: '1048576', [WEB_KEY]: 'relative' }, web, {});
+    assert.equal(own[COOKIE_KEY], '0');                      // what the file says, it keeps
+    assert.equal(own[PART_KEY], '1048576');
+    assert.equal(own[WEB_KEY], web);                         // run-hosted passes the resolved folder it checked
+  });
+  test('webProblem: null with an index.html, a message with the command without', () => {
+    assert.equal(webProblem(makeWeb()), null);
+    assert.match(webProblem(path.join(fresh('nope'), 'dist', 'web')), /npm run build:web/);
+  });
+
+  test('the build time is index.html\'s modified time in local time, with its age', async () => {
+    const l = layout();
+    const built = new Date(2026, 11, 1, 9, 5, 30);           // 1 Dec 2026, 09:05 local
+    utimesSync(path.join(l.web, 'index.html'), built, built);
+    const r = await dry(l, ['--web', l.web]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /the screens were built 2026-12-01 09:05 \(\d+ (days|h|min) ago\)/);
+    assert.match(r.stdout, /npm run build:web/);
+    assert.equal(localStamp(built), '2026-12-01 09:05');
+    assert.equal(localStamp(new Date(2027, 0, 5, 23, 9)), '2027-01-05 23:09');
+  });
+  test('the age text: just now, minutes, hours, days', () => {
+    assert.equal(ageText(20 * 1000), 'just now');
+    assert.equal(ageText(5 * 60000), '5 min ago');
+    assert.equal(ageText(59 * 60000), '59 min ago');
+    assert.equal(ageText(3 * 3600000 + 1000), '3 h ago');
+    assert.equal(ageText(47 * 3600000), '47 h ago');
+    assert.equal(ageText(49 * 3600000), '2 days ago');
+    assert.equal(ageText(10 * 86400000), '10 days ago');
+  });
+
+  test('the address: https:// and the ts.net name from the allowed hosts (the file over the shell; none: null)', () => {
+    assert.equal(publicAddress({ [HOSTS_KEY]: `127.0.0.1,localhost,${NAME}` }, {}), `https://${NAME}`);
+    assert.equal(publicAddress({ [HOSTS_KEY]: `127.0.0.1,localhost,${NAME.toUpperCase()}` }, {}), `https://${NAME}`);
+    assert.equal(publicAddress({ [HOSTS_KEY]: `127.0.0.1,other.example.com,${NAME}` }, {}), `https://${NAME}`);   // .ts.net first
+    assert.equal(publicAddress({ [HOSTS_KEY]: '127.0.0.1,walkthrough.example.com' }, {}), 'https://walkthrough.example.com');
+    assert.equal(publicAddress({}, { [HOSTS_KEY]: `localhost,${NAME}` }), `https://${NAME}`);       // the file has no line: the shell's
+    assert.equal(publicAddress({ [HOSTS_KEY]: '127.0.0.1,localhost' }, { [HOSTS_KEY]: NAME }), null);  // the file's line wins
+    assert.equal(publicAddress({}, {}), null);
+    assert.equal(publicAddress(null, {}), null);
+  });
+  test('the start messages name the one address (with the name set) and the sign-in page; a placeholder without it', () => {
+    const named = startupReminder(`https://${NAME}`).join('\n');
+    assert.ok(named.includes(`https://${NAME}/api/health`));
+    assert.ok(named.includes('sign-in page'));
+    assert.ok(named.includes('tailscale funnel status'));
+    assert.ok(!named.includes('<pc>'));
+    assert.ok(STARTUP_REMINDER.join('\n').includes('https://<pc>.<tailnet>.ts.net/api/health'));
+  });
+  test('the dry run prints the address line with the name, and its client link form; a placeholder without a name', async () => {
+    const named = await dry(layout(`${HOSTS_KEY}=127.0.0.1,localhost,${NAME}\n`));
+    assert.equal(named.status, 0, named.stderr);
+    assert.ok(named.stdout.includes(`the one address, for the screens, the API and the client links: https://${NAME} (a client link: https://${NAME}/s/<code>)`), named.stdout);
+    assert.ok(!/WARNING/.test(named.stderr), named.stderr);
+    const bare = await dry(layout());
+    assert.equal(bare.status, 0, bare.stderr);
+    assert.ok(bare.stdout.includes('https://<pc>.<tailnet>.ts.net once the host name is set'), bare.stdout);
+    assert.ok(!bare.stdout.includes('the one address, for the screens'), bare.stdout);
   });
 });
 

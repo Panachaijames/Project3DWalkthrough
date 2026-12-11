@@ -18,6 +18,10 @@ export const PART_KEY = 'WALKTHROUGH_UPLOAD_PART_BYTES';
 /** The Host names the API answers (services/api settings.py; default `127.0.0.1, localhost`). */
 export const HOSTS_KEY = 'WALKTHROUGH_ALLOWED_HOSTS';
 export const LOCAL_HOSTS = ['127.0.0.1', 'localhost'];
+/** The built screens' folder for the API to serve (services/api webapp.py; PC-only set-up of 11 Dec 2026). */
+export const WEB_KEY = 'WALKTHROUGH_WEB_DIR';
+/** Where `npm run build:web` writes the screens (apps/web/vite.config.ts outDir). */
+export const DEFAULT_WEB_DIR = path.join(APP, 'dist', 'web');
 
 export const HASH_SCHEME = 'pbkdf2_sha256';
 export const ITERATIONS = 600000;

@@ -1,8 +1,13 @@
 # Putting the staff app online: the plan (10 Dec 2026)
 
-For the owner, who asked on 10 Dec to deploy the app to Vercel and chose "the full staff app". Written by the planner;
-nothing is built or deployed yet. **Every deploy is the owner's to run** (Vercel and the server alike); the work below
-prepares everything up to that command.
+For the owner, who asked on 10 Dec to deploy the app to Vercel and chose "the full staff app". Written by the planner.
+**Every deploy is the owner's to run**; the work below prepares everything up to that command.
+
+> **Where it ended up (11 Dec): the office PC only, no Vercel.** The PC serves the screens, the server and the client links
+> at one address, `https://<pc>.<tailnet>.ts.net`, given free by Tailscale Funnel; one shared staff password. Built and
+> committed (H1 to H4); the steps to switch it on are in [RUNBOOK.md](RUNBOOK.md). Google Cloud Run comes later as its own
+> batch (about 50-200 baht a month, about 110-150 h of rework). The sections below keep the plan as first written (with
+> Vercel and Cloudflare) for the record; the decisions at the end say what changed and why.
 
 ## In short
 
@@ -77,21 +82,34 @@ as an appendix of the runbook. **No code change between the two:** only the addr
 list of allowed host names (`set-password.mjs --public-host`) when the Host header is passed on. Where this plan says "tunnel"
 and "Cloudflare", read "Funnel" until the owner moves.
 
+**11 Dec: PC only, no Vercel.** The owner asked whether Google Cloud Run would be better than the office PC. Cloud Run done
+properly would cost about 50-200 baht a month, but it needs about 110-150 h of rework: the projects moved into Cloud Storage
+(the code has a seam for it), the builds run as Cloud Run Jobs, and a Linux DWG converter (LibreDWG for Linux, with the build
+goldens checked again). So **the PC goes live now, and Cloud Run comes later as its own batch.** Vercel is **not needed**: the
+API serves the built screens and the client links itself (`services/api/walkthrough_api/webapp.py`, switched on by
+`WALKTHROUGH_WEB_DIR`, which `tools/hosting/run-hosted.mjs` sets to `app/dist/web`), so `https://<pc>.<tailnet>.ts.net` is
+the one address for everything. The owner builds the screens on the PC (`npm run build:web`) after every update of the code
+and restarts the hosted server (runbook parts e and k). `app/vercel.json` stays in the repository for an optional later set-up
+(runbook, Appendix 1).
+
 ## How it fits together (planner's decisions)
 
-- **One address for everything:** the Vercel site serves the screens and forwards `/api/...` and the client links
-  `/s/<code>` to the PC through the tunnel (Vercel "rewrites"). The browser sees one site, so the sign-in is an ordinary
-  first-party cookie (HttpOnly, Secure, SameSite=Strict) and no cross-site settings are needed.
+- **One address for everything (11 Dec):** `https://<pc>.<tailnet>.ts.net`, given by Tailscale Funnel, answers the screens, the
+  sign-in page, `/api/...` and the client links `/s/<code>`, all from the server on the PC (it serves the built screens
+  itself). The browser sees one site, so the sign-in is an ordinary first-party cookie (HttpOnly, Secure, SameSite=Strict)
+  and no cross-site settings are needed. (Planned first: Vercel serving the screens and forwarding `/api/...` and `/s/...`
+  to the PC by "rewrites"; that stays possible, see the runbook's Appendix 1, but nobody needs it.)
 - **The PC keeps listening only on itself** (127.0.0.1): the tunnel program on the same PC connects to it. Nothing in the
   office network is opened.
-- **Uploads go in 4 MiB parts when hosted** (8 MiB today): a request through Vercel's proxy must stay small. [Vercel's
-  documented body limit for functions is 20 MiB (opt-in) or 4.5 MB; for rewrites to another server it is not stated,
-  so 4 MiB stays under both.] Builds are not affected: they run in the background and the page asks for their progress.
+- **Uploads go in 4 MiB parts when hosted** (8 MiB today). It was chosen for a request through Vercel's proxy [Vercel's
+  documented body limit for functions is 20 MiB (opt-in) or 4.5 MB; for rewrites to another server it is not stated]; with the
+  PC only it is harmless (Tailscale publishes no request size limit), so it stays. Builds are not affected: they run in the
+  background and the page asks for their progress.
 - **Sign-in is off when no password is set** (this PC's `npm run dev` and every existing test work as today); the
   hosted start sets it. Five wrong passwords in ten minutes from one place, or thirty in all, pause sign-in for ten
   minutes.
-- **Needed from the owner before it goes live:** a domain on Cloudflare for the tunnel's fixed address (a subdomain of a
-  domain already on Cloudflare, or a new domain bought there, about USD 10 a year); the Vercel account; the password.
+- **Needed from the owner before it goes live:** a Tailscale account (the free Personal plan; Funnel gives the address, no
+  domain to buy) and the password; the screens built on the PC (`npm run build:web`). No Vercel account.
 
 ## Work orders (Sonnet codes, the planner reads each before it is committed)
 
