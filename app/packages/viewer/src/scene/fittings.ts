@@ -16,7 +16,7 @@
 //   Night  spots(): the fittings of the shown kinds feed light.ts's pool of 4 lamps (null when the model has none: the rooms
 //          then, as before). onChange tells light.ts the spots moved (a tick, a height, Build settings).
 //   Not drawn: a kind's library model (`model`, FV-3.7's "or the kind's library model"): read, kept and saved, deferred.
-// lightKindEditsOf is the record's lenient reader (the API's fv_lights.py keeps the same rules; the staff app imports this one).
+// lightKindEditsOf is the record's lenient reader (the API's fv_scene.py keeps the same rules; the staff app imports this one).
 // Every text goes in with textContent (ui/dom.ts el()); kind labels are untrusted.
 import {
   BoxGeometry, CylinderGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3,

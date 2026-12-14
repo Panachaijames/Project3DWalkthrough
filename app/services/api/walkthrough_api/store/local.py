@@ -578,10 +578,10 @@ class LocalStore(DraftFiles, LibraryFiles):
                         if found is not None:
                             parts, record_of_carry = found
                             self._place(dumps_pretty(record_of_carry), staging / 'source' / piece_edits.CARRIED_FILE)
-                    # step FV (M2a, M3b): the looks, the finishes, the light and the saved views carry too, even when nothing
-                    # else does (fv_scene.carry_scene)
+                    # step FV (M2a, M3b, M6a): the looks, the finishes, the light, the light kind edits and the saved views
+                    # carry too, even when nothing else does (fv_scene.carry_scene)
                     scene: dict[str, Any] = {}
-                    if old is not None and (old.looks or old.views or old.finishes or old.light):
+                    if old is not None and (old.looks or old.views or old.finishes or old.light or old.light_kind_edits):
                         scene = self.carry_scene(project_id, draft.carry_overrides_from, old, model)
                     heights = {**carried, **(parts.get('heights') or {})}
                     # written when a height or an edit carried (the counter alone is no edit: BX writes no file then)
@@ -592,8 +592,9 @@ class LocalStore(DraftFiles, LibraryFiles):
                             **{f: (json_copy(parts.get(k)) or None) for k, f in _FIVE.items()},
                             model_choices=json_copy(parts.get('modelChoices')) or None,
                             looks=json_copy(scene.get('looks')) or None, finishes=json_copy(scene.get('finishes')) or None,
-                            light=json_copy(scene.get('light')) or None, views=json_copy(scene.get('views')) or None,
-                            revision=1, updated_at=now).to_json()))
+                            light=json_copy(scene.get('light')) or None,
+                            light_kind_edits=json_copy(scene.get('lightKindEdits')) or None,
+                            views=json_copy(scene.get('views')) or None, revision=1, updated_at=now).to_json()))
                 self.commit_version(project_id, n, staging, keep=())
             except BaseException:
                 self.discard_staging(staging)
@@ -625,11 +626,13 @@ class LocalStore(DraftFiles, LibraryFiles):
 
     def carry_scene(self, project_id: str, n: int, saved: HeightOverridesFile,
                     new_model: Mapping[str, Any]) -> dict[str, Any]:
-        """Version n's saved looks, finishes, light and views carried into `new_model` (step FV, M2a and M3b,
-        docs/fv/FV-DESIGN.md FV-3.4, FV-4, FV-5; fv_scene.carry_scene): {'looks'?, 'finishes'?, 'light'?, 'views'?}, each only
-        when something carries. The looks, the finishes and the light are carried as they are (nothing is matched to a room of
-        the new version here, and an entry that will not match is not listed anywhere: the panel lists it); the views and the
-        finishes' entries go through the floor pairing of the two models, a view or an entry whose floor has no pair dropped.
+        """Version n's saved looks, finishes, light, light kind edits and views carried into `new_model` (step FV, M2a, M3b and
+        M6a, docs/fv/FV-DESIGN.md FV-3.4, FV-3.7, FV-4, FV-5; fv_scene.carry_scene): {'looks'?, 'finishes'?, 'light'?,
+        'lightKindEdits'?, 'views'?}, each only when something carries. The looks, the finishes and the light are carried as they
+        are (nothing is matched to a room of the new version here, and an entry that will not match is not listed anywhere: the
+        panel lists it); the light kind edits by kind key, an entry kept when `new_model`'s lightKinds has the key and dropped
+        otherwise (nothing is listed: no box is lost); the views and the finishes' entries go through the floor pairing of the
+        two models, a view or an entry whose floor has no pair dropped.
         Version n's model is read (as stored, checked against its modelSha1) only when it has views or finish entries: the
         others need none."""
         from .. import fv_scene                                       # noqa: PLC0415 (it imports the API's errors)
@@ -638,7 +641,7 @@ class LocalStore(DraftFiles, LibraryFiles):
         entries = bool(f.get('rooms')) or bool(f.get('faces'))
         old_model = self.stored_model(project_id, n) if saved.views or entries else None
         return fv_scene.carry_scene(old_model, saved.looks, saved.views, new_model, saved_finishes=saved.finishes,
-                                    saved_light=saved.light)
+                                    saved_light=saved.light, saved_light_kind_edits=saved.light_kind_edits)
 
     def stored_model(self, project_id: str, n: int) -> Any:
         """Version n's model.json, parsed strictly and checked against its modelSha1 (a model changed on disk:

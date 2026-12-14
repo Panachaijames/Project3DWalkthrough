@@ -21,6 +21,9 @@ Step FV (docs/fv/FV-DESIGN.md FV-2.9; the main session, 11 Dec 2026): after "ove
 data: URLs, and those boxes' block placements), each only when not empty, so a version whose boxes show no library model
 gives today's bytes (and make-offline.mjs, which knows no library, stays equal to this for such versions). A file that
 carries models wants a template whose viewer shows them (check_viewer's `models`).
+
+Step FV, light fittings (FV-3.7; M6a, 14 Dec 2026): the model's `lights` and `lightKindEdits` travel in the model and the
+overrides as stored; a model with a non-empty `lights` wants a template whose viewer draws them (check_viewer's `fittings`).
 """
 from __future__ import annotations
 
@@ -74,10 +77,17 @@ VIEWER_OF_MODELS = 'furniture-models-tick'
 VIEWER_OF_FINISHES = 'finish-surfaces/1'
 
 
-def check_viewer(template: str, models: bool = False, finishes: bool = False) -> None:
+#: A word only the viewer of step FV2's light fittings (14 Dec 2026) holds: the legend's `data-fittings`
+#: (packages/viewer/src/scene/fittings.ts FITTINGS_FORMAT). A template without it would show a model that has `lights`
+#: without any fitting.
+VIEWER_OF_FITTINGS = 'light-fittings/1'
+
+
+def check_viewer(template: str, models: bool = False, finishes: bool = False, fittings: bool = False) -> None:
     """The template's viewer can show the furniture record (step BE), with `models` (the file carries library models,
-    FV-2.9) the models (step FV1), and with `finishes` (the file carries finish surfaces, FV-3.8) the finishes (step FV2),
-    else OfflineTemplateError. A template without the viewer's code (the tests' hand-made one) is not judged."""
+    FV-2.9) the models (step FV1), with `finishes` (the file carries finish surfaces, FV-3.8) the finishes (step FV2), and
+    with `fittings` (the model has light fittings, FV-3.7) the fittings (step FV2), else OfflineTemplateError. A template
+    without the viewer's code (the tests' hand-made one) is not judged."""
     if 'furnitureKinds' not in template:
         return
     if VIEWER_OF_BOX_EDITING not in template:
@@ -88,6 +98,9 @@ def check_viewer(template: str, models: bool = False, finishes: bool = False) ->
                                    'where the models stand)')
     if finishes and VIEWER_OF_FINISHES not in template:
         raise OfflineTemplateError('the offline template was built before the finishes (it would show the rooms as built)')
+    if fittings and VIEWER_OF_FITTINGS not in template:
+        raise OfflineTemplateError('the offline template was built before the light fittings (it would show the rooms '
+                                   'without them)')
 
 
 def assemble(template: str, stamp: str, payload: str) -> str:
@@ -146,12 +159,12 @@ def picture_assets(version_meta: Mapping[str, Any], model: Mapping[str, Any]) ->
 def build_payload(store: Store, project_id: str, n: int) -> tuple[str, str]:
     """(stamp, escaped payload) of a version, from the store's files as stored (with the current overrides.json).
     Store.read_file_bytes is the raw-text seam the payload needs (DESIGN.md 9.3 extension, docs/contract-issues/E.md)."""
-    stamp, payload, _models = _build(store, project_id, n)
+    stamp, payload, _carried = _build(store, project_id, n)
     return stamp, payload
 
 
-def _build(store: Store, project_id: str, n: int) -> tuple[str, str, tuple[bool, bool]]:
-    """build_payload's work, and whether the payload carries (library models, finish surfaces) (step FV)."""
+def _build(store: Store, project_id: str, n: int) -> tuple[str, str, tuple[bool, bool, bool]]:
+    """build_payload's work, and whether the payload carries (library models, finish surfaces, light fittings) (step FV)."""
     where = f'{project_id} v{n}'
     meta, _ = _json_text(store.read_file_bytes(project_id, None, 'meta.json') or b'', f'{project_id} meta.json')
     version_text, version = _json_text(store.read_file_bytes(project_id, n, 'version.json') or b'', f'{where} version.json')
@@ -181,16 +194,17 @@ def _build(store: Store, project_id: str, n: int) -> tuple[str, str, tuple[bool,
     surfaces_text = offline_models._json(found) if found is not None else None
     raw = payload_text(meta, version_text, model_text, stages, pictures, overrides, library, placed, surfaces_text)
     models = library is not None and not library.startswith('{"models":[]')   # its own text (offline_models._json)
-    return version['stamp'], escape_payload(raw), (models, found is not None)
+    return version['stamp'], escape_payload(raw), (models, found is not None, bool(model.get('lights')))
 
 
 def offline_html(store: Store, project_id: str, n: int, template: str) -> str:
     """The offline single HTML of a version (DESIGN.md 16), with the current saved heights. A file that carries library
-    models or finish surfaces (step FV) wants a template whose viewer shows them: else OfflineTemplateError."""
+    models, finish surfaces or light fittings (step FV) wants a template whose viewer shows them: else
+    OfflineTemplateError."""
     check_template(template)
-    stamp, payload, (models, finishes) = _build(store, project_id, n)
-    if models or finishes:
-        check_viewer(template, models=models, finishes=finishes)
+    stamp, payload, (models, finishes, fittings) = _build(store, project_id, n)
+    if models or finishes or fittings:
+        check_viewer(template, models=models, finishes=finishes, fittings=fittings)
     return assemble(template, stamp, payload)
 
 

@@ -134,9 +134,11 @@ The main session wrote the builder reader, the model check of the viewer and the
 5. **`lightKindEdits` on the wire (D5)**, as finishes and light: in a furniture PUT, an object replaces, `null` removes,
    absent keeps. An entry: `label` 1 - 40 characters after trimming, no control character; `colour` lower-case `#rrggbb`,
    never `#ff2bd6`; `z` a finite number 0 - 5000 (mm); `model` `m` + 12 lower-case hex; no other member; an entry with no
-   member is dropped. Strict (the PUT, 422 `bad_edits`) only on what was sent, and only against the version model's
-   `lightKinds` keys (a version without fittings refuses any entry). The record's reader is lenient: bad members and
-   entries dropped, as the viewer's `lightKindEditsOf` (exported by the package). Carried to a new version by kind key
+   member is dropped. Strict (the PUT, 422 `invalid_furniture_edits`, the code the other scene members use) only on what was sent, and
+   only against the version model's `lightKinds` keys (a version without fittings refuses any entry). The record's reader
+   is lenient: bad members and entries dropped, as the viewer's `lightKindEditsOf` (exported by the package); the answer
+   and a 412's details keep only the model's kind keys (M6a). One difference on purpose: the API refuses a label holding
+   a lone surrogate (UTF-8 cannot store it), the viewer keeps it. Carried to a new version by kind key
    (kept when the new model has the kind). A 412 conflict's details name it; the web merges per kind. The pydantic
    models stay loose (openapi.json is frozen).
 6. **The viewer (D6).** The fittings show in every light mode (unlit colour: they glow); at Night the 4 lamps go to the

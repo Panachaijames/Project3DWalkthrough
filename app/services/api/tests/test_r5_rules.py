@@ -107,7 +107,8 @@ def test_a_recipe_saved_before_the_milestone_gets_the_new_rules(api: TestClient,
     assert b['layersReviewedAt'] is not None              # a draft from a version skips the Floors step (builds.py)
     s = b['settings']
     assert s['layers'] == recipe['layers'] and [f['key'] for f in s['floors']] == [f['key'] for f in recipe['floors']]
-    kept = (*RULE_KEYS, 'offset', 'openings')  # the offset: pinned to v1's model (U-9.6); the finder: 'v2' (DR-3.1.2)
+    # the offset: pinned to v1's model (U-9.6); the finder: 'v2' (DR-3.1.2); lights: 'read', every new draft's (FV-3.7, M6a)
+    kept = (*RULE_KEYS, 'offset', 'openings', 'lights')
     assert {k: v for k, v in s['options'].items() if k not in kept} == \
         {k: v for k, v in recipe['options'].items() if k not in kept}
     assert s['options']['offset'] == [1.212, 0.348]

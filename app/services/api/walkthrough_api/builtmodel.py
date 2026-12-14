@@ -228,6 +228,38 @@ def rule_issues(m: dict[str, Any]) -> list[ModelIssue]:
         for i, k in enumerate(kinds):
             if count.get(k['key'], 0) != k['count']:
                 add(f'/furnitureKinds/{i}/count', f'count {k["count"]}, but {count.get(k["key"], 0)} pieces')
+
+    # Step FV (FV-3.7; docs/contract-issues/FV5.md part 2, D8), strict like the viewer's parse.ts (the shared cases are
+    # fixtures/fv/lights-model.cases.json): `lights` and `lightKinds` come together; kind keys and fitting ids unique (a repeat
+    # is an issue at its later occurrence); a fitting's floor is a floor and its kind a key of lightKinds; each kind's count is
+    # its fittings (a repeated key's count only at the key's first occurrence). The rules run when either member is there.
+    if ('lights' in m) != ('lightKinds' in m):
+        add('', 'lightKinds without lights' if 'lights' not in m else 'lights without lightKinds')
+    light_kinds = m.get('lightKinds') or []
+    fittings = m.get('lights') or []
+    light_keys: set[str] = set()
+    for i, k in enumerate(light_kinds):
+        if k['key'] in light_keys:
+            add(f'/lightKinds/{i}/key', f'duplicate light kind {k["key"]!r}')
+        light_keys.add(k['key'])
+    light_ids: set[str] = set()
+    fitted: dict[str, int] = {}
+    for i, f in enumerate(fittings):
+        if f['id'] in light_ids:
+            add(f'/lights/{i}/id', f'duplicate light id {f["id"]!r}')
+        light_ids.add(f['id'])
+        if f['floor'] not in keys:
+            add(f'/lights/{i}/floor', f'no floor {f["floor"]!r}')
+        if f['kind'] not in light_keys:
+            add(f'/lights/{i}/kind', f'kind {f["kind"]!r} is not in lightKinds')
+        fitted[f['kind']] = fitted.get(f['kind'], 0) + 1
+    seen_kinds: set[str] = set()
+    for i, k in enumerate(light_kinds):
+        if k['key'] in seen_kinds:
+            continue
+        seen_kinds.add(k['key'])
+        if fitted.get(k['key'], 0) != k['count']:
+            add(f'/lightKinds/{i}/count', f'count {k["count"]}, but {fitted.get(k["key"], 0)} fittings')
     return out
 
 

@@ -1,8 +1,9 @@
-"""The record's `looks`, `views`, `finishes` and `light`: checked, saved, answered and carried (step FV, docs/fv/FV-DESIGN.md
-FV-4 "Wall looks", FV-5 "Saved views", FV-3.4 "The record" and FV-3.6 "Light"; work orders M2a, 11 Dec 2026, and M3b, 14 Dec
-2026). Pure functions over plain dicts (a BuiltModel and the members' JSON), no I/O, in the pattern of fv_choices (M1d): a
-strict check for the PUT, a lenient reader for everything else, and the carry. They agree with the contract's `Looks`,
-`LookGroup`, `SavedView`, `Finishes`, `RoomFinish`, `FaceFinish` and `LightSetting` (packages/viewer/src/contracts.ts).
+"""The record's `looks`, `views`, `finishes`, `light` and `lightKindEdits`: checked, saved, answered and carried (step FV,
+docs/fv/FV-DESIGN.md FV-4 "Wall looks", FV-5 "Saved views", FV-3.4 "The record", FV-3.6 "Light" and FV-3.7 "Light fittings";
+work orders M2a, 11 Dec 2026, M3b and M6a, 14 Dec 2026). Pure functions over plain dicts (a BuiltModel and the members'
+JSON), no I/O, in the pattern of fv_choices (M1d): a strict check for the PUT, a lenient reader for everything else, and
+the carry. They agree with the contract's `Looks`, `LookGroup`, `SavedView`, `Finishes`, `RoomFinish`, `FaceFinish`,
+`LightSetting` and `LightKindEdit` (packages/viewer/src/contracts.ts).
 
 `looks` = {<group>: '#rrggbb'}, the groups in this order: walls, glass, columns, lintels, slabs, railings, stairs. A colour is
 what furniture_edits.colour_ok accepts: lower case, never the selection colour #ff2bd6. A group left out keeps the drawing's
@@ -43,6 +44,7 @@ when empty; an `on` that is not exactly true is no finishes (it cannot be `{}`: 
                                      finish keys; `finishes.rooms[3].floor: ...` (0-based). None in, None out (the PUT's explicit
                                      null removes the member); the entries kept in the order sent, repeats allowed (rule M8)
     canonical_light(light)           the same for the light; None in, None out
+    canonical_light_kind_edits(model, edits)   the same for the light fittings' kind edits (M6a, below); None in, None out
     live_looks(raw)                  every reader (the answer, the 412's details, the carry): lenient. Anything that is not a
                                      group, or whose colour does not pass, is dropped, never an error; canonical order
     live_views(model, raw)           lenient: not a list gives []; an entry failing any rule is dropped; a repeated id keeps
@@ -50,8 +52,24 @@ when empty; an `on` that is not exactly true is no finishes (it cannot be `{}`: 
     live_finishes(raw)               lenient: not an object, an `on` that is not true or a member the contract lacks gives None;
                                      an entry failing its shape is dropped; the first 500 rooms and 1,000 faces that pass are kept
     live_light(raw)                  lenient: None unless every rule above holds
+    live_light_kind_edits(raw, keys) lenient: the good members of each entry, an entry left empty (or of a key not in `keys`) dropped
     carry_scene(...)                 a new version's carry-over (FV-4 "carried as is", FV-5 "floors through floor_map",
-                                     FV-3.4 finishes and light "kept as they are")
+                                     FV-3.4 finishes and light "kept as they are", FV-3.7 kind edits by kind key)
+
+`lightKindEdits` (M6a; docs/contract-issues/FV5.md part 2, decision 5) = {<kind key>: {label?, colour?, z?, model?}}, the edits
+staff make to the light fittings' kinds (packages/viewer/src/scene/fittings.ts; the viewer's `lightKindEditOf` and
+`lightKindEditsOf` are the reference of the lenient reader, member by member):
+
+    label     text, trimmed, 1 - 40 characters (UTF-16 units, as the viewer counts), no control character /[\x00-\x1f\x7f-\x9f]/
+    colour    lower-case #rrggbb, never the selection colour #ff2bd6
+    z         a finite number from 0 to 5000 (mm), not a bool: below the ceiling, or above the floor for a wall light
+    model     'm' and 12 lower-case hex digits (a library model's key; checked for its form only, nothing draws it yet)
+
+An entry with no member is dropped (an empty entry is not a problem). Strict (the PUT): a key that is not one of the version
+model's `lightKinds` keys is refused (a model with no `lightKinds` refuses every key), so is an entry that is not an object, a
+member the contract lacks and a member that fails its rule; a null member is read as absent; the entries are saved in the
+order of the model's `lightKinds`, the members in the order above. Lenient: whatever is not good is dropped, with `keys` (the
+model's) an entry of another key too; the input's order.
 
 Both readers and the strict checks share each rule (one function per object): the lenient one drops what the strict one refuses,
 the library's keys excepted. An object with a member the contract lacks is refused (strict) or not read (lenient), as a view.
@@ -93,6 +111,15 @@ LIGHT_MODES = ('day', 'night')
 LIGHT_MEMBERS = ('mode', 'north', 'hour', 'shadows')
 NORTH_MAX = 360
 HOUR_MIN, HOUR_MAX = 6, 18
+# light fittings' kind edits (M6a)
+LIGHT_KIND_MEMBERS = ('label', 'colour', 'z', 'model')
+LIGHT_LABEL_MAX, LIGHT_Z_MAX = 40, 5000
+LIGHT_MODEL_KEY = re.compile(r'm[0-9a-f]{12}')              # a library model's key (the viewer's MODEL_KEY)
+_CONTROL = re.compile(r'[\x00-\x1f\x7f-\x9f]')
+#: What JavaScript's String.prototype.trim takes off (WhiteSpace and LineTerminator): not Python's str.strip() set, which
+#: also takes \x1c-\x1f and \x85 (control characters the label rule refuses) and leaves \ufeff.
+_JS_SPACE = ('\t\n\v\f\r \xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029'
+             '\u202f\u205f\u3000\ufeff')
 
 
 def _refuse(what: str, problems: list[str]) -> ApiError:
@@ -104,6 +131,7 @@ def _refuse(what: str, problems: list[str]) -> ApiError:
 
 def _shown(v: Any) -> str:
     text = v if isinstance(v, str) else repr(v)
+    text = text.encode('utf-8', 'replace').decode('utf-8')           # a lone surrogate (a JSON "\\ud800") cannot be answered
     text = re.sub(r'[\x00-\x1f\x7f-\x9f]', '?', text)
     return text if len(text) <= SHOWN_ID else text[:SHOWN_ID] + '...'
 
@@ -458,12 +486,133 @@ def live_light(raw: Any) -> dict[str, Any] | None:
     return _light(raw)[0]
 
 
+# ---------------------------------------------------------------------------------------------------- light fittings' kinds
+def light_kind_keys(model: Mapping[str, Any] | None) -> list[str]:
+    """The keys of the model's `lightKinds`, in the model's order ([] when it has none: a model without fittings)."""
+    if not isinstance(model, Mapping):
+        return []
+    return [k['key'] for k in model.get('lightKinds') or [] if isinstance(k, Mapping) and isinstance(k.get('key'), str)]
+
+
+def _lone_surrogate(text: str) -> bool:
+    try:
+        text.encode('utf-8')
+    except UnicodeEncodeError:
+        return True
+    return False
+
+
+def _utf16_length(text: str) -> int:
+    """The length JavaScript's `.length` gives (UTF-16 code units; a lone surrogate counts as one)."""
+    return len(text.encode('utf-16-le', 'surrogatepass')) // 2
+
+
+def _light_label(v: Any) -> str | None:
+    """A kind's label as kept: trimmed (as JavaScript does), 1 - 40 characters, no control character; None otherwise. One
+    place differs from the viewer's lightLabel on purpose: a lone surrogate (a JSON "\\ud800") is no text, because the file
+    and the answer are UTF-8 and cannot hold it (it would be a 500, as a view's name with one is); the viewer keeps it."""
+    if not isinstance(v, str) or _lone_surrogate(v):
+        return None
+    t = v.strip(_JS_SPACE)
+    return t if 1 <= _utf16_length(t) <= LIGHT_LABEL_MAX and not _CONTROL.search(t) else None
+
+
+def _light_z_ok(v: Any) -> bool:
+    """A finite number from 0 to 5000 (not a bool); a whole number too large for a float is simply out of range."""
+    if isinstance(v, bool) or not isinstance(v, int | float):
+        return False
+    return 0 <= v <= LIGHT_Z_MAX if isinstance(v, int) else math.isfinite(v) and 0 <= v <= LIGHT_Z_MAX
+
+
+def _light_kind_edit(entry: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+    """The good members of one kind's edit, in the contract's order, and the faults by member (a null member is absent)."""
+    out: dict[str, Any] = {}
+    faults: dict[str, str] = {}
+    for member in LIGHT_KIND_MEMBERS:
+        v = entry.get(member)
+        if v is None:
+            continue
+        if member == 'label':
+            label = _light_label(v)
+            if label is None:
+                faults[member] = f'not a text of 1 - {LIGHT_LABEL_MAX} characters without a control character'
+            else:
+                out[member] = label
+        elif member == 'colour':
+            if furniture_edits.colour_ok(v):
+                out[member] = v
+            else:
+                faults[member] = f'not a colour #rrggbb in lower case (or the selection colour {furniture_edits.MAGENTA})'
+        elif member == 'z':
+            if _light_z_ok(v):
+                out[member] = v
+            else:
+                faults[member] = f'not a number from 0 to {LIGHT_Z_MAX:,} (mm)'
+        elif isinstance(v, str) and LIGHT_MODEL_KEY.fullmatch(v):
+            out[member] = v
+        else:
+            faults[member] = "not a library model's key ('m' and 12 lower-case hex digits)"
+    return out, faults
+
+
+def canonical_light_kind_edits(model: Mapping[str, Any], edits: Any) -> dict[str, dict[str, Any]] | None:
+    """The PUT's light-fitting kind edits, checked strictly (422 invalid_furniture_edits, details {problems: the first 20,
+    count}): an object of kind key -> entry; each key one of the `model`'s `lightKinds` keys (a model without fittings refuses
+    every key); each entry an object whose members are label, colour, z and model only, each good as the module text says. An
+    entry left with no member is dropped (not a problem). Saved in the order of the model's kinds, the members in the
+    contract's order, as sent otherwise (the label trimmed). `{}` when every entry is empty (the caller saves nothing: the
+    member is removed); None in is None out (an explicit null in the body removes the member)."""
+    if edits is None:
+        return None
+    if not isinstance(edits, Mapping):
+        raise _refuse('light kind edits', ['lightKindEdits: not an object'])
+    known = light_kind_keys(model)
+    problems: list[str] = []
+    kept: dict[str, dict[str, Any]] = {}
+    for key in sorted(edits, key=str):
+        where = f'lightKindEdits.{_shown(key)}'
+        if key not in known:
+            problems.append(f'lightKindEdits ({_shown(key)}): not a kind of light fitting of this version')
+            continue
+        entry = edits[key]
+        if not isinstance(entry, Mapping):
+            problems.append(f'{where}: not an object')
+            continue
+        problems.extend(f'{where} ({_shown(m)}): not a member of a light kind edit'
+                        for m in sorted((m for m in entry if m not in LIGHT_KIND_MEMBERS), key=str))
+        good, faults = _light_kind_edit(entry)
+        problems.extend(f'{where}.{member}: {why}' for member, why in faults.items())
+        if good:
+            kept[key] = good
+    if problems:
+        raise _refuse('light kind edits', problems)
+    return {k: kept[k] for k in known if k in kept}
+
+
+def live_light_kind_edits(raw: Any, keys: Collection[str] | None = None) -> dict[str, dict[str, Any]]:
+    """The saved light kind edits as every reader takes them (the viewer's lightKindEditsOf): not an object gives {}; an
+    entry that is not an object is dropped; a member that is not good (or that the contract lacks) is dropped; an entry left
+    with no member is dropped; with `keys` (the model's lightKinds keys) so is an entry of another key. The input's order."""
+    if not isinstance(raw, Mapping):
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for key, entry in raw.items():
+        if (keys is not None and key not in keys) or not isinstance(entry, Mapping):
+            continue
+        good, _ = _light_kind_edit(entry)
+        if good:
+            out[key] = good
+    return out
+
+
 # ---------------------------------------------------------------------------------------------------- the carry
 def carry_scene(old_model: Mapping[str, Any] | None, saved_looks: Any, saved_views: Any,
-                new_model: Mapping[str, Any], *, saved_finishes: Any = None, saved_light: Any = None) -> dict[str, Any]:
-    """The old version's looks, finishes, light and views carried into `new_model` (FV-4: looks as they are; FV-3.4:
-    finishes and light as they are; FV-5: views' floors through piece_edits.floor_map). Returns the parts to save,
-    {'looks'?, 'finishes'?, 'light'?, 'views'?}, each key only when not empty.
+                new_model: Mapping[str, Any], *, saved_finishes: Any = None, saved_light: Any = None,
+                saved_light_kind_edits: Any = None) -> dict[str, Any]:
+    """The old version's looks, finishes, light, light kind edits and views carried into `new_model` (FV-4: looks as they
+    are; FV-3.4: finishes and light as they are; FV-3.7: kind edits by kind key, kept when `new_model`'s lightKinds has the
+    key; FV-5: views' floors through piece_edits.floor_map). Returns the parts to save,
+    {'looks'?, 'finishes'?, 'light'?, 'lightKindEdits'?, 'views'?}, each key only when not empty.
 
     `looks` are carried as they stand (live_looks). `finishes` and `light` too (live_finishes, live_light; M3b): the light
     as it is; the finishes' entries keep their points, their floors re-keyed through floor_map as the views' (an entry whose
@@ -496,6 +645,9 @@ def carry_scene(old_model: Mapping[str, Any] | None, saved_looks: Any, saved_vie
     light = live_light(saved_light)
     if light is not None:
         out['light'] = light
+    kind_edits = live_light_kind_edits(saved_light_kind_edits, light_kind_keys(new_model))   # by kind key; the edit as it is
+    if kind_edits:
+        out['lightKindEdits'] = kind_edits
     if isinstance(saved_views, list) and saved_views and old_model is not None:
         pairs = piece_edits.floor_map(old_model, new_model)
         mapped: list[dict[str, Any]] = []

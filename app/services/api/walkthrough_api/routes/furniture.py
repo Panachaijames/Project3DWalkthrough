@@ -45,7 +45,7 @@ or `views` (a `{}` / `[]` counts: it removes the member), `heights` is empty and
 (pieceEdits {}, the five step-BE keys empty, modelChoices absent or {}); it writes `looks` and `views` and touches no
 furniture member. Any other body to such a version is still 404 no_furniture (a body with no scene member included: it would
 save nothing). The GET and readMaxSend still answer 404 no_furniture for it (the version detail carries the saved `looks` and
-`views`). The other FV member of the saved file (lightKindEdits) is not read yet: it is kept as it is.
+`views`).
 
 Finishes and light (step FV, M3b, 14 Dec 2026; docs/fv/FV-DESIGN.md FV-3.4, FV-3.6, docs/contract-issues/M3b.md): the same PUT
 carries `finishes` (fv_scene.canonical_finishes) and `light` (fv_scene.canonical_light), after the looks and views, each its own
@@ -56,6 +56,16 @@ keys are checked against the library as it stands NOW (library/finishes.py `effe
 exists), and the library is read only when the body sends finishes as an object; their floors against the version's. Every
 answer and the 412's details carry the live ones (fv_scene.live_finishes, live_light) when there are any. A version WITHOUT
 furniture takes a body whose only scene members are `finishes` and / or `light` too (an object or an explicit null).
+
+Light fitting kinds (step FV, M6a, 14 Dec 2026; docs/fv/FV-DESIGN.md FV-3.4, FV-3.7, docs/contract-issues/FV5.md part 2 decision
+5, docs/contract-issues/M6a.md): the same PUT carries `lightKindEdits` (fv_scene.canonical_light_kind_edits: kind key -> {label,
+colour, z, model}), after the light, with the rule of `light`: left out of the body, the saved member stays; an object replaces
+it (`{}`, or an object whose entries are all empty: the member is removed); an explicit JSON `null` removes it. It is checked
+against the version's model: every key a kind of its `lightKinds` (a version without fittings refuses every key), 422
+invalid_furniture_edits with details {problems, count}. Every answer and the 412's details carry the live ones
+(fv_scene.live_light_kind_edits, against the model's lightKinds keys: never a kind the model lacks) when there are any. A
+version WITHOUT furniture takes a body whose only scene member is `lightKindEdits` too (an object or an explicit null; its
+model has no fittings then unless it was built with them).
 
 `readMaxSend` reads a 3ds Max "Send to walkthrough" file against the version and answers what it would change; it writes
 nothing (Apply goes through the PUT above with If-Match = the answer's revision). Its decorator is the scaffold BE0's;
@@ -186,6 +196,11 @@ def put_furniture_heights(project_id: ProjectId, version: VersionNo, body: Heigh
     if 'light' in body.model_fields_set:
         # step FV (M3b): an explicit null removes the member (the light is as built again); an object replaces it
         members['light'] = None if body.light is None else fv_scene.canonical_light(_plain(body.light))
+    if 'light_kind_edits' in body.model_fields_set:
+        # step FV (M6a): an explicit null removes the member; an object replaces it (an empty one, or one of empty entries:
+        # removes it), its keys checked against the version model's lightKinds
+        members['lightKindEdits'] = None if body.light_kind_edits is None else fv_scene.canonical_light_kind_edits(
+            model, _plain(body.light_kind_edits)) or None
     fv = members or None                                                             # left out: the saved members stay
     try:
         saved = store.write_overrides(project_id, version, heights, if_revision=expected, piece_edits=pieces,
@@ -202,13 +217,13 @@ def _library_lists(store: Store) -> library_finishes.Lists:
 
 
 def scene_only_body(body: HeightsUpdate) -> bool:
-    """A body a version without furniture takes (step FV, M2a, M3b): it sends `looks` or `views` (a `{}` / `[]` removes the
-    member), or `finishes` or `light` (an object, or an explicit null that removes it), `heights` is empty and every furniture
-    member is empty or left out (pieceEdits {}, kindEdits {}, addedKinds [], addedBoxes [], lastAdded {}, maxScenes {},
-    modelChoices absent or with no entry), so it saves the scene members only. A body that sends none of them would save
-    nothing: it keeps the 404 (test_routes.test_no_furniture)."""
-    sends_scene = (body.looks is not None or body.views is not None
-                   or 'finishes' in body.model_fields_set or 'light' in body.model_fields_set)
+    """A body a version without furniture takes (step FV, M2a, M3b, M6a): it sends `looks` or `views` (a `{}` / `[]` removes
+    the member), or `finishes`, `light` or `lightKindEdits` (an object, or an explicit null that removes it), `heights` is
+    empty and every furniture member is empty or left out (pieceEdits {}, kindEdits {}, addedKinds [], addedBoxes [],
+    lastAdded {}, maxScenes {}, modelChoices absent or with no entry), so it saves the scene members only. A body that sends
+    none of them would save nothing: it keeps the 404 (test_routes.test_no_furniture)."""
+    sends_scene = (body.looks is not None or body.views is not None or 'finishes' in body.model_fields_set
+                   or 'light' in body.model_fields_set or 'light_kind_edits' in body.model_fields_set)
     if body.heights or not sends_scene:
         return False
     if any(value for value in sent_record(body).values()):

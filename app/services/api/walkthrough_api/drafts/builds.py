@@ -258,6 +258,7 @@ def _result(project_id: str, build_id: str, rv: RunView, sf: BuildSettingsFile) 
         return None
     parts, openings = model['parts'], model['openings']
     furniture, rooms = model.get('furniture') or [], model['rooms']
+    fittings = model.get('lights') or []                  # step FV (FV-3.7): the light fittings read; None below when none
     floors = []
     for f in model['floors']:
         key = f['key']
@@ -285,7 +286,7 @@ def _result(project_id: str, build_id: str, rv: RunView, sf: BuildSettingsFile) 
         stamp=model_sha1[:12], presentation=presentation,
         urls=BuildResultUrls(model=f'{url}/model', stages=f'{url}/stages', overlay=f'{url}/overlay',
                              diff=f'{url}/diff', topview=f'{url}/topview', max_script=f'{url}/max-script'),
-        seconds=seconds, door_finder=door_finder(rv))
+        seconds=seconds, door_finder=door_finder(rv), lights=len(fittings) or None)
 
 
 def _summary_fields(store: Store, build: BuildRecord, runs: list[RunView]) -> dict[str, Any]:

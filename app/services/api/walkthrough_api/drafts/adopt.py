@@ -41,6 +41,13 @@ v1), with its own carry rule, read like the rules from the recipe's file AS STOR
 * a recipe that names 'v1' or 'v2' keeps it.
 An open draft is never rewritten: with no key it builds v1 until staff choose door finder 2 (a settings save). The
 declared layers `wallsWithFurniture` (DR-3.7) are carried as far as they are still wall-role layers of the new draft.
+
+**Whether a new draft reads the light fittings** (step FV, FV-3.7, docs/contract-issues/FV5.md part 2 decision 4; M6a). The
+option `options.lights` ('read', or None: none are read) is the third pair, NEW_LIGHTS. Every new draft gets it: a draft with
+no recipe (OPTIONS at revision 0, and `adopt` writes it over the proposal's), and a draft from a recipe that has no `lights`
+key (`recipe_settings`; a settings document leaves a None `lights` out, so "no key" is also a recipe that never read them).
+A recipe that names 'read' keeps it. There is no Floors-step control. Saved versions, open drafts and the goldens are never
+rewritten: a settings document with no key reads none (OLD_LIGHTS) until a save names 'read'.
 """
 from __future__ import annotations
 
@@ -50,7 +57,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .. import views
-from ..models_upload import NEW_FINDER, NEW_RULES, OLD_FINDER, OLD_RULES
+from ..models_upload import NEW_FINDER, NEW_LIGHTS, NEW_RULES, OLD_FINDER, OLD_RULES
 from ..store.base import NotFound, SourceRecord, Store
 from . import naming as names
 
@@ -62,9 +69,10 @@ FURNITURE = {'heights': {}, 'bases': {}, 'words': {}, 'skip': [], 'minSize': 0.0
              'pieceLayer': 'insert'}
 #: The options of a draft with no recipe. Since the rooms milestone they differ on purpose from the builder's own
 #: (build/settings.py fills the OLD rules for a missing key): every new draft gets the NEW rules (R-1.2, R-1.3), and
-#: since the door finder's second round door finder 2 (NEW_FINDER, DR-3.1.2).
+#: since the door finder's second round door finder 2 (NEW_FINDER, DR-3.1.2), and since step FV the light fittings read
+#: (NEW_LIGHTS, FV-3.7).
 OPTIONS = {'revitWallTypes': 'auto', 'parapets': 'auto', 'objectClosures': True, 'liftShafts': True, 'plinth': 'auto',
-           'outlineWalls': 'off', 'offset': 'auto', **NEW_RULES, **NEW_FINDER}
+           'outlineWalls': 'off', 'offset': 'auto', **NEW_RULES, **NEW_FINDER, **NEW_LIGHTS}
 #: The three option keys of the rooms milestone (a recipe "carries the keys" when its raw file has any of them).
 RULE_KEYS = tuple(NEW_RULES)
 _PHOTO = re.compile(r'[A-Za-z0-9_.-]{1,64}')
@@ -164,9 +172,12 @@ def recipe_settings(recipe: dict[str, Any], sources: list[SourceRecord], frame: 
     """Revision-0 settings of a build from a version's or another build's recipe: the new sources, the floors re-pointed
     by file name, the pinned offset when the recipe leaves it to 'auto'; the NEW rules when the recipe's file was
     written before the rooms milestone (`new_rules`, from `carries_rules` on the raw file); the door finder `finder`
-    (`finder_for` on the raw file; None: the recipe's own, as it is); and the recipe's declared layers that are still
-    wall-role layers of the new draft (DR-3.7)."""
+    (`finder_for` on the raw file; None: the recipe's own, as it is); the light fittings read (NEW_LIGHTS) unless the recipe
+    already names 'read' (step FV, FV-3.7); and the recipe's declared layers that are still wall-role layers of the new
+    draft (DR-3.7)."""
     s = copy.deepcopy(recipe)
+    if s.get('options', {}).get('lights') is None:            # step FV (FV-3.7): no key (or null): the new draft reads them
+        s['options'] = {**s.get('options', {}), **NEW_LIGHTS}
     if new_rules:
         s['options'] = {**s.get('options', {}), **NEW_RULES}
     if finder is not None:
@@ -212,8 +223,9 @@ def adopt(current: dict[str, Any], proposal: dict[str, Any], from_kind: str, fra
     """The settings revision 1 of a build (see the module text). `current` = its revision-0 settings, `proposal` = the
     first prepare's proposed-settings.json, `drawings` = each source's drawing.json (for units the proposal lacks).
     A recipe build keeps its revision 0's rules and door finder (createBuild chose them); a build with no recipe gets
-    the NEW rules and door finder 2 whatever the proposal says (a worker of before the rooms milestone, or the fake one,
-    proposes no rule; one of before the door finder's second round proposes no finder)."""
+    the NEW rules, door finder 2 and the light fittings whatever the proposal says (a worker of before the rooms milestone,
+    or the fake one, proposes no rule; one of before the door finder's second round proposes no finder; one of before step
+    FV no lights)."""
     proposed = {src['sha1']: src for src in proposal.get('sources', [])}
 
     def units_for(src: dict[str, Any]) -> dict[str, Any]:
@@ -241,7 +253,8 @@ def adopt(current: dict[str, Any], proposal: dict[str, Any], from_kind: str, fra
     if current.get('office') is not None or frame.office is not None:
         s['office'] = current.get('office') or frame.office
     s['sources'] = [units_for({**src, 'units': None, 'unitsConfirmed': False}) for src in current['sources']]
-    s['options'] = {**s['options'], **NEW_RULES, **NEW_FINDER}  # every new draft: R-1.3; door finder 2, DR-3.1.2
+    # every new draft: R-1.3; door finder 2, DR-3.1.2; the light fittings read, FV-3.7
+    s['options'] = {**s['options'], **NEW_RULES, **NEW_FINDER, **NEW_LIGHTS}
     if frame.offset is not None:
         s['options']['offset'] = list(frame.offset)
     if frame.latest_model is not None:                        # a seeded project: its floor keys and names
