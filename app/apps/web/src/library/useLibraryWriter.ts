@@ -3,13 +3,20 @@
 // stale one answers 412 revision_conflict: the library is read again (the page shows what it is now) and the outcome says
 // `stale`, so the caller can show STALE_TEXT. On success the cached library is updated from the answer (no extra read).
 // An outcome never throws: `ok: false` carries the failure to show. Aborted calls (the import panel closed) are passed on
-// as `aborted`, to be ignored.
+// as `aborted`, to be ignored. The finishes' and name rules' writes (M3d) work the same way: a texture is put as a blob
+// first (a new finish retries the entry once after a 412, as the model's add does; a change, a delete and the rules do not:
+// the caller shows STALE_TEXT over the library as it is now).
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { isAbortError, ApiError } from '@/api/client';
 import { listLibraryOptions, listLibraryQueryKey } from '@/api/generated/@tanstack/react-query.gen';
-import { createLibraryModel, deleteLibraryModel, putLibraryBlob, putLibraryModel } from '@/api/generated/sdk.gen';
-import type { LibraryIndex, LibraryModel, LibraryModelCreate, LibraryModelUpdate } from '@/api/generated/types.gen';
+import {
+  createLibraryMaterial, createLibraryModel, deleteLibraryMaterial, deleteLibraryModel, putLibraryBlob, putLibraryMaterial, putLibraryModel, putNameRules,
+} from '@/api/generated/sdk.gen';
+import type {
+  LibraryIndex, LibraryMaterial, LibraryMaterialBody, LibraryModel, LibraryModelCreate, LibraryModelUpdate, NameRule,
+} from '@/api/generated/types.gen';
+import { withoutFinish } from './finishText';
 import { failureOf, staleFailure, type Failure } from './text';
 
 export type Outcome<T> =
@@ -94,6 +101,48 @@ export function makeLibraryWriter(queryClient: QueryClient) {
 
     /** The library read again (the cache gets it), for a 409 that names a model this browser does not have yet. */
     reload,
+
+    /** createLibraryMaterial: the texture's blob (when there is one) put first, then the finish; a 412 reads the library again and sends the finish once more. */
+    addFinish: (body: LibraryMaterialBody, blob: BlobToSend | null, { signal }: { signal?: AbortSignal } = {}): Promise<Outcome<LibraryMaterial>> => guard(async () => {
+      if (blob) await putLibraryBlob({ path: { sha1: blob.sha1 }, body: new Blob([blob.bytes as Uint8Array<ArrayBuffer>]), signal, throwOnError: true });
+      const post = () => createLibraryMaterial({ body, headers: ifMatch(), signal, throwOnError: true });
+      let answer: Awaited<ReturnType<typeof post>>;
+      try {
+        answer = await post();
+      } catch (err) {
+        if (!isStale(err)) throw err;
+        await reload();
+        answer = await post();
+      }
+      const { data } = answer;
+      patch(lib => ({
+        ...lib, revision: data.revision,
+        materials: lib.materials.some(m => m.key === data.material.key) ? lib.materials.map(m => (m.key === data.material.key ? data.material : m)) : [...lib.materials, data.material],
+      }));
+      return data.material;
+    }),
+
+    /** putLibraryMaterial: the whole finish is replaced (a texture left out is taken away). */
+    changeFinish: (key: string, body: LibraryMaterialBody, blob: BlobToSend | null): Promise<Outcome<LibraryMaterial>> => guard(async () => {
+      if (blob) await putLibraryBlob({ path: { sha1: blob.sha1 }, body: new Blob([blob.bytes as Uint8Array<ArrayBuffer>]), throwOnError: true });
+      const { data } = await putLibraryMaterial({ path: { key }, body, headers: ifMatch(), throwOnError: true });
+      patch(lib => ({ ...lib, revision: data.revision, materials: lib.materials.map(m => (m.key === key ? data.material : m)) }));
+      return data.material;
+    }),
+
+    /** deleteLibraryMaterial: the finish goes out of the cached list and out of every name rule (as the API does). */
+    removeFinish: (key: string): Promise<Outcome<null>> => guard(async () => {
+      const { data } = await deleteLibraryMaterial({ path: { key }, headers: ifMatch(), throwOnError: true });
+      patch(lib => ({ ...lib, revision: data.revision, materials: lib.materials.filter(m => m.key !== key), nameRules: withoutFinish(lib.nameRules, key) }));
+      return null;
+    }),
+
+    /** putNameRules: the whole list; the cache takes it as sent. */
+    saveRules: (rules: NameRule[]): Promise<Outcome<null>> => guard(async () => {
+      const { data } = await putNameRules({ body: { rules }, headers: ifMatch(), throwOnError: true });
+      patch(lib => ({ ...lib, revision: data.revision, nameRules: rules }));
+      return null;
+    }),
   };
 }
 
