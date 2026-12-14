@@ -1,7 +1,7 @@
 // The heights saver (DESIGN.md 15.5, 17.2 web): debounce 600 ms, one request in flight, the newest map wins, Retry
 // re-sends the newest map, a pending save is flushed on unmount / version change / pagehide, and the caches updated.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { HeightMap, PieceEditMap, SavedView, SceneEdits } from '@walkthrough/viewer';
+import type { FaceFinish, Finishes, HeightMap, LightSetting, PieceEditMap, RoomFinish, SavedView, SceneEdits } from '@walkthrough/viewer';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getFurnitureHeightsQueryKey, getVersionQueryKey, listProjectsQueryKey } from '@/api/generated/@tanstack/react-query.gen';
@@ -710,16 +710,16 @@ describe('createHeightsSaver: looks and views (step FV, M2b)', () => {
     expect(s.base.revision).toBe(4);
   });
 
-  it('a scene change that leaves the looks and views as they are (a finishes edit) is not saved', async () => {
+  it("a scene change that leaves the four members as they are (a light fitting's edit, M3c: finishes and light are saved now) is not saved", async () => {
     const { put } = scenePut();
     const s = createHeightsSaver({ put, baseScene: { looks: LOOKS } });
-    s.changeScene({ looks: LOOKS, finishes: { on: true } });
+    s.changeScene({ looks: LOOKS, lightKindEdits: { downlight: { label: 'Spot' } } });
     s.changeScene({ looks: { walls: '#AABBCC' } });                         // not a colour of the form: read as none... and so a change
     expect(s.state.status).toBe('saving');
     vi.advanceTimersByTime(600);
     expect(args(put, 0)[4]).toEqual({ looks: {} });
     const t = createHeightsSaver({ put });
-    t.changeScene({ finishes: { on: true } });
+    t.changeScene({ lightKindEdits: { downlight: { label: 'Spot' } } });
     t.changeScene({});
     vi.advanceTimersByTime(1000);
     expect(put).toHaveBeenCalledTimes(1);
@@ -871,5 +871,265 @@ describe('useHeightsSaver and putHeights: looks and views (step FV, M2b)', () =>
     expect(localStorage.getItem(`walkthrough-unsaved-heights:${path.projectId}:${path.version}`)).toBeNull();
     expect(readUnsentScene(path)).toBeUndefined();
     await w.unmount();
+  });
+});
+
+// Step FV (work order M3c; lib/sceneEdits.ts): the viewer's finishes and light are two more scene members, saved by the same core.
+// The body rule: an object when the tab has the member; an explicit `null` when the tab has none and the saved record has one;
+// else the key left out (so a body of before stays byte for byte what it was).
+describe('createHeightsSaver and the hook: finishes and light (step FV, M3c)', () => {
+  const FIN = (over: Partial<Finishes> = {}): Finishes => ({ on: true, ...over });
+  const ROOM = (x: number, finish: Partial<RoomFinish> = { wallFinish: 'oak' }): RoomFinish => ({ floor: 'L1', at: [x, 2], ...finish });
+  const FACE = (x: number, finish = 'brick'): FaceFinish => ({ floor: 'L1', at: [x, 2], n: [0, 1], finish });
+  const LIGHT: LightSetting = { mode: 'day', north: 30, hour: 9.25, shadows: true };
+  const NIGHT: LightSetting = { mode: 'night', north: 0, hour: 12 };
+
+  interface SCall { heights: HeightMap; init: SendInit; pieceEdits?: PieceEditMap; more?: unknown; scene?: SceneBody; resolve(r?: Partial<HeightOverrides>): void; reject(e: unknown): void }
+  /** A put that answers as the API does: a member left out keeps the saved one, an object replaces it, an explicit null removes it. */
+  function scenePut(saved: SceneEdits = {}) {
+    const api = { saved: { ...saved } as SceneEdits, revision: 0 };
+    const calls: SCall[] = [];
+    const put = vi.fn((heights: HeightMap, init: SendInit, pieceEdits?: PieceEditMap, more?: unknown, scene?: SceneBody) => new Promise<HeightOverrides>((resolve, reject) => {
+      calls.push({
+        heights, init, pieceEdits, more, scene,
+        resolve: r => {
+          if (scene) {
+            for (const k of ['finishes', 'light'] as const) {
+              if (scene[k] === null) delete api.saved[k];
+              else if (scene[k]) (api.saved as Record<string, unknown>)[k] = scene[k];
+            }
+          }
+          resolve({ heights, ...api.saved, revision: ++api.revision, updatedAt: '2026-12-14T05:00:00Z', ...r } as HeightOverrides);
+        },
+        reject,
+      });
+    }));
+    return { put: put as unknown as PutHeights & typeof put, calls, api };
+  }
+  const args = (put: { mock: { calls: unknown[][] } }, i: number) => put.mock.calls[i]!;
+
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('the body: an object when the tab has the member, one key at a time, nothing else sent with it', async () => {
+    const { put, calls } = scenePut();
+    const s = createHeightsSaver({ put });
+    s.changeScene({ finishes: FIN({ rooms: [ROOM(1)] }) });
+    vi.advanceTimersByTime(600);
+    expect(args(put, 0)).toEqual([{}, { ifRevision: 0 }, undefined, undefined, { finishes: FIN({ rooms: [ROOM(1)] }) }]);
+    expect(Object.keys(calls[0]!.scene!)).toEqual(['finishes']);               // looks, views and light left out
+    calls[0]!.resolve();
+    await flush();
+    s.changeScene({ finishes: FIN({ rooms: [ROOM(1)] }), light: LIGHT });
+    vi.advanceTimersByTime(600);
+    expect(args(put, 1)[4]).toEqual({ finishes: FIN({ rooms: [ROOM(1)] }), light: LIGHT });
+    expect(s.state.status).toBe('saving');
+    calls[1]!.resolve();
+    await flush();
+    expect(s.settledScene()).toEqual({ finishes: FIN({ rooms: [ROOM(1)] }), light: LIGHT });
+  });
+
+  it('the body: an explicit null for a member the tab has taken away while the saved record has it; a member neither has is left out', async () => {
+    const { put, calls } = scenePut({ finishes: FIN(), light: LIGHT, looks: { walls: '#aabbcc' } });
+    const s = createHeightsSaver({
+      put, base: { revision: 3, heights: {} }, baseScene: { finishes: FIN(), light: LIGHT, looks: { walls: '#aabbcc' } },
+    });
+    s.changeScene({ looks: { walls: '#aabbcc' }, light: LIGHT });              // the finishes taken away
+    vi.advanceTimersByTime(600);
+    expect(args(put, 0)[4]).toEqual({ looks: { walls: '#aabbcc' }, views: undefined, finishes: null, light: LIGHT });
+    expect(JSON.parse(JSON.stringify(args(put, 0)[4]))).toEqual({ looks: { walls: '#aabbcc' }, finishes: null, light: LIGHT });
+    calls[0]!.resolve();
+    await flush();
+    expect(s.settledScene()).toEqual({ looks: { walls: '#aabbcc' }, light: LIGHT });
+    s.changeScene({ looks: { walls: '#aabbcc' } });                            // the light taken away too
+    vi.advanceTimersByTime(600);
+    const sent = JSON.parse(JSON.stringify(args(put, 1)[4])) as Record<string, unknown>;
+    expect(sent).toEqual({ looks: { walls: '#aabbcc' }, light: null });         // finishes: the saved record has none now: left out
+    expect('finishes' in sent).toBe(false);
+    calls[1]!.resolve();
+    await flush();
+    // nothing in the tab, nothing saved: no member of either kind in the body (a body of before)
+    const t = createHeightsSaver({ put });
+    t.changeScene({ views: [] });
+    t.changeScene({});
+    vi.advanceTimersByTime(1000);
+    expect(put).toHaveBeenCalledTimes(2);
+  });
+
+  it('a 412 merges finishes and light: room keys, face keys, the switch, the light as a whole; the merged record is sent and shown', async () => {
+    const { put, calls } = scenePut();
+    const onRemoteScene = vi.fn();
+    const base: SceneEdits = { finishes: FIN({ rooms: [ROOM(1, { wallFinish: 'oak' }), ROOM(2, { wallFinish: 'oak' })], faces: [FACE(1)] }), light: LIGHT };
+    const s = createHeightsSaver({ put, onRemoteScene, base: { revision: 2, heights: {} }, baseScene: base });
+    // this tab: room 1 changed, a feature wall added, the light turned to night
+    s.changeScene({
+      finishes: FIN({ rooms: [ROOM(1, { wallFinish: 'plaster' }), ROOM(2, { wallFinish: 'oak' })], faces: [FACE(1), FACE(5, 'glass')] }),
+      light: NIGHT,
+    });
+    vi.advanceTimersByTime(600);
+    // elsewhere: room 2 changed, a room 3 added, the face 1 changed
+    calls[0]!.reject(new ApiError(412, 'revision_conflict', 'changed elsewhere', {
+      revision: 3, heights: {}, updatedAt: null,
+      finishes: FIN({ rooms: [ROOM(1, { wallFinish: 'oak' }), ROOM(2, { wallFinish: 'marble' }), ROOM(3, { wallFinish: 'oak' })], faces: [FACE(1, 'steel')] }),
+      light: LIGHT,
+    }));
+    await flush();
+    const merged = {
+      finishes: FIN({
+        rooms: [ROOM(1, { wallFinish: 'plaster' }), ROOM(2, { wallFinish: 'marble' }), ROOM(3, { wallFinish: 'oak' })],
+        faces: [FACE(1, 'steel'), FACE(5, 'glass')],
+      }),
+      light: NIGHT,
+    };
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(calls[1]!.init.ifRevision).toBe(3);
+    expect(calls[1]!.scene).toEqual(merged);
+    expect(onRemoteScene).toHaveBeenCalledWith(merged);
+    calls[1]!.resolve();
+    await flush();
+    expect(s.state).toEqual({ status: 'saved', reason: null });
+    expect(onRemoteScene).toHaveBeenCalledTimes(1);
+  });
+
+  it('a 412 with the light changed only elsewhere takes theirs whole; a 412 while finishes and light are not dirty takes theirs and shows it', async () => {
+    const { put, calls } = scenePut();
+    const onRemoteScene = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteScene, base: { revision: 1, heights: {} }, baseScene: { light: LIGHT } });
+    s.changeScene({ light: LIGHT, finishes: FIN({ rooms: [ROOM(1)] }) });
+    vi.advanceTimersByTime(600);
+    calls[0]!.reject(new ApiError(412, 'revision_conflict', 'changed elsewhere', { revision: 2, heights: {}, updatedAt: null, light: NIGHT }));
+    await flush();
+    expect(calls[1]!.scene).toEqual({ finishes: FIN({ rooms: [ROOM(1)] }), light: NIGHT });
+    calls[1]!.resolve();
+    await flush();
+    // heights only: the 412 brings finishes saved elsewhere to the viewer
+    const t = createHeightsSaver({ put, onRemoteScene, base: { revision: 1, heights: {} } });
+    t.change({ table: 600 });
+    vi.advanceTimersByTime(600);
+    calls[2]!.reject(new ApiError(412, 'revision_conflict', 'changed elsewhere', { revision: 2, heights: {}, updatedAt: null, finishes: FIN({ rooms: [ROOM(4)] }) }));
+    await flush();
+    expect(onRemoteScene).toHaveBeenLastCalledWith({ finishes: FIN({ rooms: [ROOM(4)] }) });
+    expect(args(put, 3)).toEqual([{ table: 600 }, { ifRevision: 2 }]);            // no scene member in a heights-only save
+  });
+
+  it('a removal made here is kept through a 412 where the saved record still has the member', async () => {
+    const { put, calls } = scenePut();
+    const s = createHeightsSaver({
+      put, base: { revision: 2, heights: {} }, baseScene: { finishes: FIN({ rooms: [ROOM(1)] }), light: LIGHT },
+    });
+    s.changeScene({ light: LIGHT });                                           // finishes taken away here
+    vi.advanceTimersByTime(600);
+    expect(JSON.parse(JSON.stringify(args(put, 0)[4]))).toEqual({ light: LIGHT, finishes: null });
+    calls[0]!.reject(new ApiError(412, 'revision_conflict', 'changed elsewhere', {
+      revision: 3, heights: {}, updatedAt: null, finishes: FIN({ rooms: [ROOM(1), ROOM(2)] }), light: LIGHT,
+    }));
+    await flush();
+    expect(JSON.parse(JSON.stringify(calls[1]!.scene))).toEqual({ light: LIGHT, finishes: null });   // still taken away; theirs' room 2 is lost with it
+  });
+
+  it('the outbox entry keeps finishes and light, and a removal, while unsaved; a saver started from it sends them at once', async () => {
+    const { put, calls } = scenePut();
+    const kept: (SaverEntry | null)[] = [];
+    const s = createHeightsSaver({
+      put, onUnsent: e => kept.push(e), base: { revision: 2, heights: {} }, baseScene: { finishes: FIN({ rooms: [ROOM(1)] }), light: LIGHT },
+    });
+    s.changeScene({ light: NIGHT });                               // the finishes taken away, the light changed
+    const entry = kept.at(-1)!;
+    expect(entry).toMatchObject({
+      scene: { light: NIGHT }, baseScene: { finishes: FIN({ rooms: [ROOM(1)] }), light: LIGHT }, base: { revision: 2, heights: {} },
+    });
+    const stored = sceneOfEntryText(JSON.stringify(entry));
+    expect(stored).toEqual({ scene: { light: NIGHT }, baseScene: { finishes: FIN({ rooms: [ROOM(1)] }), light: LIGHT } });
+    const t = createHeightsSaver({ put, unsent: { ...entry, ...stored } });
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(JSON.stringify(calls[0]!.scene))).toEqual({ light: NIGHT, finishes: null });   // the removal survived the reload
+    expect(t.state.status).toBe('saving');
+    s.flush();
+    calls[1]!.resolve();
+    await flush();
+    expect(kept.at(-1)).toBeNull();
+  });
+
+  it('the stored scene: finishes and light that do not read are dropped, the rest kept', () => {
+    const text = JSON.stringify({
+      scene: { finishes: { on: true, rooms: [{ floor: 'L1', at: [1, 2], wallFinish: 'oak' }, { floor: 3 }] }, light: { mode: 'weird' } },
+      baseScene: { light: NIGHT },
+    });
+    expect(sceneOfEntryText(text)).toEqual({
+      scene: { finishes: { on: true, rooms: [{ floor: 'L1', at: [1, 2], wallFinish: 'oak' }] } },
+      baseScene: { light: NIGHT },
+    });
+  });
+
+  it('a failed save with finishes keeps them for Retry; the answer with a different light reaches onRemoteScene', async () => {
+    const { put, calls } = scenePut();
+    const onRemoteScene = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteScene, retryDelaysMs: [2_000] });
+    s.changeScene({ finishes: FIN() });
+    vi.advanceTimersByTime(600);
+    calls[0]!.reject(new ApiError(503, 'unavailable', 'the store is busy'));
+    await flush();
+    expect(s.state).toEqual({ status: 'error', reason: 'the store is busy' });
+    s.retry();
+    expect(calls[1]!.scene).toEqual({ finishes: FIN() });
+    calls[1]!.resolve({ light: LIGHT });                                       // the server kept a light saved elsewhere
+    await flush();
+    expect(onRemoteScene).toHaveBeenCalledWith({ finishes: FIN(), light: LIGHT });
+  });
+
+  it('adopt: finishes and light saved elsewhere are shown while nothing is unsaved', () => {
+    const { put } = scenePut();
+    const onRemoteScene = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteScene, base: { revision: 1, heights: {} } });
+    s.adopt({ revision: 2, heights: {}, finishes: FIN({ rooms: [ROOM(1)] }), light: LIGHT });
+    expect(onRemoteScene).toHaveBeenCalledWith({ finishes: FIN({ rooms: [ROOM(1)] }), light: LIGHT });
+    s.adopt({ revision: 3, heights: {} });                                      // taken away elsewhere
+    expect(onRemoteScene).toHaveBeenLastCalledWith({});
+  });
+});
+
+describe('putHeights and the hook: finishes and light on the wire (step FV, M3c)', () => {
+  const path = { projectId: 'bank-sampeng', version: 2 };
+  const LIGHT: LightSetting = { mode: 'night', north: 0, hour: 12 };
+  beforeEach(() => { localStorage.clear(); });
+  afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); });
+
+  it('heightsBody: finishes and light beside the others when given; an explicit null stays a null', async () => {
+    expect(heightsBody({ a: 1 }, undefined, undefined, { finishes: { on: true } })).toEqual({ heights: { a: 1 }, finishes: { on: true } });
+    expect(heightsBody({}, undefined, undefined, { finishes: null, light: null })).toEqual({ heights: {}, finishes: null, light: null });
+    expect(heightsBody({}, undefined, undefined, { light: LIGHT })).toEqual({ heights: {}, light: LIGHT });
+    const seen: unknown[] = [];
+    vi.stubGlobal('fetch', async (req: Request) => {
+      seen.push(JSON.parse(await req.text()));
+      return new Response(JSON.stringify({ heights: {}, revision: 1, updatedAt: null }), { headers: { 'content-type': 'application/json' } });
+    });
+    await putHeights(path, {}, { ifRevision: 1 }, undefined, undefined, { finishes: null, light: LIGHT });
+    expect(seen[0]).toEqual({ heights: {}, finishes: null, light: LIGHT });
+    expect(Object.keys(seen[0] as object).sort()).toEqual(['finishes', 'heights', 'light']);
+  });
+
+  it('the hook: unsent finishes and a removal survive a reload and are read back for the viewer', async () => {
+    const qc = new QueryClient();
+    const calls: { scene?: SceneBody; ifRevision?: number }[] = [];
+    const put: PutHeights = async (_p, _heights, init, _pe, _more, scene) => {
+      calls.push({ scene, ifRevision: init.ifRevision });
+      throw new ApiError(503, 'unavailable', 'the store is busy');
+    };
+    let saver!: HeightsSaver;
+    const noRetry = [60_000];
+    const Probe = ({ base }: { base?: HeightOverrides }) => {
+      saver = useHeightsSaver('bank-sampeng', 2, { put, debounceMs: 10, retryDelaysMs: noRetry, ...(base ? { base } : {}) });
+      return <span data-status={saver.state.status} />;
+    };
+    const saved: HeightOverrides = { heights: {}, revision: 5, updatedAt: null, finishes: { on: true, rooms: [{ floor: 'L1', at: [1, 2], wallFinish: 'oak' }] } };
+    const v = await render(<QueryClientProvider client={qc}><Probe base={saved} /></QueryClientProvider>);
+    await act(async () => { saver.changeScene({ light: LIGHT }); });                  // the finishes taken away here, a light set
+    await waitFor(() => v.host.querySelector('span')!.getAttribute('data-status') === 'error');
+    expect(JSON.parse(JSON.stringify(calls[0]!.scene))).toEqual({ light: LIGHT, finishes: null });
+    const stored = JSON.parse(localStorage.getItem(`walkthrough-unsaved-heights:${path.projectId}:${path.version}`)!) as Record<string, unknown>;
+    expect(stored.scene).toEqual({ light: LIGHT });
+    expect(stored.baseScene).toEqual({ finishes: saved.finishes });
+    expect(readUnsentScene(path)).toEqual({ light: LIGHT });
+    await v.unmount();
   });
 });

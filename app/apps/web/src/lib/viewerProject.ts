@@ -8,12 +8,15 @@
 // FV-2.8): the record's modelChoices go the same way, and the project carries the company library and the version's block
 // placements (lib/viewerLibrary.ts), each only when there is one. Step FV, work order M2b (FV-4, FV-5): the record's `looks` and
 // `views` (lib/sceneEdits.ts) go to the project the same way: this browser's unsaved ones (the outbox entry's `scene`), else
-// the saved ones of the version detail, each key only when not empty.
+// the saved ones of the version detail, each key only when not empty. Work order M3c (FV-3.4, FV-3.8): the record's `finishes`
+// and `light` go with them, and the project carries the version's finish surfaces (ModelsAndSurfaces.surfaces) when it has
+// rooms, as it carries the library and the placements.
 import {
   parseAddressOptions,
   parseBuiltModel,
   parsePresentation,
   parseReplayData,
+  type FinishSurfaces,
   type FloorKey,
   type HeightMap,
   type PieceEditMap,
@@ -30,8 +33,15 @@ import { sceneEditsOf } from './sceneEdits';
 
 /** The piece edits a project starts from: the viewer's map (the outbox) or the API's (read leniently). */
 type StartEdits = PieceEditMap | HeightOverrides['pieceEdits'] | null;
-/** Step FV: the company library and the version's block placements (lib/viewerLibrary.ts), when there are some. */
-export interface ProjectModels { library?: ViewerLibrary | null; placements?: Record<string, Placement> | null }
+/**
+ * Step FV: the company library and the version's block placements (lib/viewerLibrary.ts), when there are some; M3c: the
+ * version's finish surfaces (the API's getFinishSurfaces answer), set on the project only when they hold a room.
+ */
+export interface ProjectModels {
+  library?: ViewerLibrary | null;
+  placements?: Record<string, Placement> | null;
+  surfaces?: FinishSurfaces | null;
+}
 
 /** Plan-picture assets by floor -> their URLs (the viewer loads each as its floor's sheet; DESIGN.md 5.7). */
 export function picturesByFloor(assets: readonly AssetInfo[]): Partial<Record<FloorKey, string>> {
@@ -73,9 +83,16 @@ export function toViewerProject(
     ...looksAndViews,
     ...(models.library ? { library: models.library } : {}),
     ...(models.placements ? { placements: models.placements } : {}),
+    ...(models.surfaces && models.surfaces.rooms.length ? { surfaces: models.surfaces } : {}),
     stamp: detail.stamp,
     ids: { projectId: detail.projectId, version: detail.version },
   };
+}
+
+/** Whether a model (as the API sent it) holds rooms (`spaces`): its finish surfaces and library are then read (step FV, M3c). */
+export function modelHasRooms(model: unknown): boolean {
+  const spaces = typeof model === 'object' && model !== null ? (model as { spaces?: unknown }).spaces : undefined;
+  return Array.isArray(spaces) && spaces.length > 0;
 }
 
 export type BuiltViewerProject = { ok: true; project: ViewerProject } | { ok: false; error: unknown };

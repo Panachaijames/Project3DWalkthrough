@@ -1,9 +1,10 @@
-// The scene edits of a version (step FV, docs/fv/FV-DESIGN.md FV-4, FV-5; work order M2b; lib/sceneEdits.ts): the lenient
-// read, the PUT's scene members (sceneBody), the 412 merge (mergeScene: looks per group, views per id), the canonical
-// comparison and the viewer's edits with this module's two members replaced.
-import type { SavedView } from '@walkthrough/viewer';
+// The scene edits of a version (step FV, docs/fv/FV-DESIGN.md FV-3.4, FV-4, FV-5; work orders M2b and M3c; lib/sceneEdits.ts): the
+// lenient read, the PUT's scene members (sceneBody), the 412 merge (mergeScene: looks per group, views per id, finishes' `on` and
+// room entries by (floor, at) and face entries by (floor, at, n), light whole), the canonical comparison and the viewer's edits with
+// this module's four members replaced.
+import type { FaceFinish, Finishes, LightSetting, RoomFinish, SavedView } from '@walkthrough/viewer';
 import { describe, expect, it } from 'vitest';
-import { hasScene, LOOK_GROUPS, mergeScene, overScene, sameScene, sceneBody, sceneEditsOf, viewOf } from '@/lib/sceneEdits';
+import { faceKeyOf, hasScene, LOOK_GROUPS, mergeScene, overScene, roomKeyOf, sameScene, sceneBody, sceneEditsOf, viewOf } from '@/lib/sceneEdits';
 
 const V = (id: string, over: Record<string, unknown> = {}): SavedView =>
   ({ id, name: `View ${id}`, mode: 'orbit', floor: 'L1', floors: 'all', at: [1, 2, 3], yaw: 10, pitch: -5, lens: 35, ...over }) as SavedView;
@@ -21,14 +22,18 @@ describe('sceneEditsOf: the lenient read', () => {
     })).toEqual({ looks: { stairs: '#00ff00' } });
   });
 
-  it('each key present only when not empty; anything that is not an object gives {}; the other members are not read', () => {
+  it('each key present only when not empty; anything that is not an object gives {}; lightKindEdits and the heights are not read', () => {
     expect(sceneEditsOf({ looks: {}, views: [] })).toStrictEqual({});
     expect(sceneEditsOf({ looks: { walls: 'red' }, views: [{}] })).toStrictEqual({});
     for (const odd of [null, undefined, 3, 'x', [], [V('v1')]]) expect(sceneEditsOf(odd)).toStrictEqual({});
-    expect(sceneEditsOf({ finishes: { on: true }, light: { mode: 'day', north: 0, hour: 12 }, lightKindEdits: { a: { label: 'x' } }, heights: { a: 1 } })).toStrictEqual({});
+    // M3c: finishes and light are read now (through the viewer package's finishesOf and lightOf); lightKindEdits and the heights are not
+    expect(sceneEditsOf({ finishes: { on: true }, light: { mode: 'day', north: 0, hour: 12 }, lightKindEdits: { a: { label: 'x' } }, heights: { a: 1 } }))
+      .toStrictEqual({ finishes: { on: true }, light: { mode: 'day', north: 0, hour: 12 } });
+    expect(sceneEditsOf({ lightKindEdits: { a: { label: 'x' } }, heights: { a: 1 } })).toStrictEqual({});
     expect(sceneEditsOf({ looks: { walls: '#112233' } })).toStrictEqual({ looks: { walls: '#112233' } });
     expect(sceneEditsOf({ looks: null, views: null })).toStrictEqual({});
     expect([hasScene({}), hasScene({ looks: { walls: '#112233' } }), hasScene({ views: [V('v1')] }), hasScene({ views: [] })]).toEqual([false, true, true, false]);
+    expect([hasScene({ finishes: { on: true } }), hasScene({ light: { mode: 'night', north: 1, hour: 12 } }), hasScene({ lightKindEdits: { a: { label: 'x' } } })]).toEqual([true, true, false]);
   });
 
   it('a view: the SavedView shape; the name trimmed; a deep copy', () => {
@@ -192,14 +197,193 @@ describe('sameScene and overScene', () => {
     expect(sameScene({ views: [V('v1', { yaw: 10 })] }, { views: [V('v1', { yaw: 10.001 })] })).toBe(false);
     expect(sameScene({ looks: { walls: '#112233' } }, {})).toBe(false);
     expect(sameScene({ views: [V('v1'), V('v2')] }, { views: [V('v2'), V('v1')] })).toBe(false);        // the order is the tour
-    expect(sameScene({ finishes: { on: true } }, {})).toBe(true);                                      // not this module's members
+    expect(sameScene({ lightKindEdits: { a: { label: 'x' } } }, {})).toBe(true);                       // not this module's member (M3c: finishes and light are)
+    expect(sameScene({ finishes: { on: true } }, {})).toBe(false);
   });
 
-  it("overScene: the viewer's own members other than looks and views stay; looks and views are replaced (or taken away)", () => {
-    const viewer = { looks: { walls: '#111111' }, views: [V('v1')], finishes: { on: true }, light: { mode: 'night', north: 0, hour: 12 } };
-    expect(overScene(viewer, { looks: { glass: '#222222' } })).toEqual({ finishes: { on: true }, light: { mode: 'night', north: 0, hour: 12 }, looks: { glass: '#222222' } });
-    expect(overScene(viewer, {})).toEqual({ finishes: { on: true }, light: { mode: 'night', north: 0, hour: 12 } });
+  it("overScene: the viewer's own member other than the four (lightKindEdits) stays; looks, views, finishes and light are replaced (or taken away)", () => {
+    const kinds = { downlight: { label: 'Spot' } };
+    const viewer = { looks: { walls: '#111111' }, views: [V('v1')], finishes: { on: true }, light: { mode: 'night', north: 0, hour: 12 }, lightKindEdits: kinds };
+    expect(overScene(viewer, { looks: { glass: '#222222' } })).toEqual({ looks: { glass: '#222222' }, lightKindEdits: kinds });
+    expect(overScene(viewer, {})).toEqual({ lightKindEdits: kinds });
+    expect(overScene(viewer, { finishes: { on: true }, light: { mode: 'day', north: 90, hour: 9 } }))
+      .toEqual({ finishes: { on: true }, light: { mode: 'day', north: 90, hour: 9 }, lightKindEdits: kinds });
     expect(overScene(undefined, { views: [V('v1')] })).toEqual({ views: [V('v1')] });
     expect(overScene(null, {})).toEqual({});
+  });
+});
+
+
+// ------------------------------------------------------------------------------------------- M3c: finishes and light
+const R = (floor: string, x: number, y: number, over: Partial<RoomFinish> = {}): RoomFinish => ({ floor, at: [x, y], floorFinish: 'oak', ...over });
+const F = (floor: string, x: number, y: number, nx: number, ny: number, finish = 'walnut'): FaceFinish => ({ floor, at: [x, y], n: [nx, ny], finish });
+const LIGHT: LightSetting = { mode: 'day', north: 90, hour: 9.25, shadows: true };
+const fin = (rooms?: RoomFinish[], faces?: FaceFinish[]): Finishes => ({ on: true, ...(rooms?.length ? { rooms } : {}), ...(faces?.length ? { faces } : {}) });
+
+describe('sceneEditsOf: finishes and light (the viewer package\'s own readers)', () => {
+  it('finishes: only while on is true; an odd entry dropped; keys the library lacks kept; members in the contract\'s order; a deep copy', () => {
+    expect(sceneEditsOf({ finishes: { on: false, rooms: [R('L1', 1, 2)] } })).toStrictEqual({});
+    expect(sceneEditsOf({ finishes: { rooms: [R('L1', 1, 2)] } })).toStrictEqual({});
+    expect(sceneEditsOf({ finishes: null, light: null })).toStrictEqual({});
+    expect(sceneEditsOf({ finishes: { on: true } })).toStrictEqual({ finishes: { on: true } });
+    const raw = {
+      on: true,
+      rooms: [R('L1', 1, 2, { wallFinish: 'gone-finish' }), { floor: 'L1', at: [3, 4] }, { floor: 'L1', at: [3] }, R('', 1, 2), 'x', R('L2', 5, 6, { floorFinish: undefined, ceilingFinish: 'white-paint' })],
+      faces: [F('L1', 1, 2, 0, 1), F('L1', 1, 2, 0, 0), { floor: 'L1', at: [1, 2], n: [0, 1] }],
+      extra: 1,
+    };
+    const read = sceneEditsOf({ finishes: raw }).finishes!;
+    expect(read).toEqual({
+      on: true,
+      rooms: [{ floor: 'L1', at: [1, 2], floorFinish: 'oak', wallFinish: 'gone-finish' }, { floor: 'L2', at: [5, 6], ceilingFinish: 'white-paint' }],
+      faces: [F('L1', 1, 2, 0, 1)],
+    });
+    expect(read).not.toHaveProperty('extra');
+    expect(read.rooms![0]!.at).not.toBe(raw.rooms[0]!.at);
+  });
+
+  it('finishes: at most 500 room entries and 1,000 face entries (the first ones kept)', () => {
+    const rooms = Array.from({ length: 520 }, (_, i) => R('L1', i, 0));
+    const faces = Array.from({ length: 1010 }, (_, i) => F('L1', i, 0, 0, 1));
+    const read = sceneEditsOf({ finishes: { on: true, rooms, faces } }).finishes!;
+    expect([read.rooms!.length, read.faces!.length]).toEqual([500, 1000]);
+    expect(read.rooms![499]!.at).toEqual([499, 0]);
+  });
+
+  it('light: the mode day or night; north into [0, 360); the hour to quarters in 6 - 18; shadows only when true', () => {
+    expect(sceneEditsOf({ light: LIGHT })).toEqual({ light: LIGHT });
+    expect(sceneEditsOf({ light: { mode: 'dusk', north: 0, hour: 12 } })).toStrictEqual({});
+    expect(sceneEditsOf({ light: 'day' })).toStrictEqual({});
+    expect(sceneEditsOf({ light: { mode: 'night', north: -90, hour: 3 } }).light).toEqual({ mode: 'night', north: 270, hour: 6 });
+    expect(sceneEditsOf({ light: { mode: 'day', north: 360, hour: 20 } }).light).toEqual({ mode: 'day', north: 0, hour: 18 });
+    expect(sceneEditsOf({ light: { mode: 'day', north: 10, hour: 9.1, shadows: false } }).light).toStrictEqual({ mode: 'day', north: 10, hour: 9 });
+    expect(sceneEditsOf({ light: LIGHT }).light).not.toBe(LIGHT);
+  });
+});
+
+describe('sceneBody: finishes and light (an object, an explicit null, or the key left out)', () => {
+  it('the tab has them: the object; the tab has none and the saved record has them: null (the removal); neither: no key', () => {
+    expect(sceneBody({ finishes: fin([R('L1', 1, 2)]), light: LIGHT })).toStrictEqual({ finishes: fin([R('L1', 1, 2)]), light: LIGHT });
+    expect(sceneBody({}, { finishes: { on: true }, light: LIGHT })).toStrictEqual({ finishes: null, light: null });
+    expect(sceneBody({ light: LIGHT }, { finishes: { on: true } })).toStrictEqual({ finishes: null, light: LIGHT });
+    expect(sceneBody({ finishes: { on: true } }, { light: LIGHT })).toStrictEqual({ finishes: { on: true }, light: null });
+    expect(sceneBody({}, {})).toStrictEqual({});
+    expect(sceneBody(undefined, undefined)).toStrictEqual({});
+  });
+
+  it('a body without finishes or light stays what it was (the same keys as before, looks and views as M2b gave them)', () => {
+    expect(sceneBody({ looks: { walls: '#112233' } })).toStrictEqual({ looks: { walls: '#112233' } });
+    expect(sceneBody({}, { looks: { walls: '#112233' }, views: [V('v1')] })).toStrictEqual({ looks: {}, views: [] });
+    const body = sceneBody({ looks: { walls: '#112233' }, views: [V('v1')] }, { looks: { glass: '#445566' } });
+    expect(Object.keys(body)).toEqual(['looks', 'views']);
+    expect(JSON.stringify(body)).not.toMatch(/finishes|light/);
+  });
+
+  it('the object is the lenient read of the tab (odd entries gone, a deep copy), also the saved one counts through it', () => {
+    const tab = { finishes: { on: true, rooms: [R('L1', 1, 2), { floor: 'L1', at: [1, 2] }] } };
+    const body = sceneBody(tab);
+    expect(body.finishes).toEqual(fin([R('L1', 1, 2)]));
+    expect(body.finishes).not.toBe(tab.finishes);
+    expect(sceneBody({}, { finishes: { on: false } })).toStrictEqual({});         // an off record is none
+    expect(sceneBody({}, { light: { mode: 'dusk' } })).toStrictEqual({});
+  });
+});
+
+describe('mergeScene: finishes and light', () => {
+  const A = R('L1', 1, 1, { floorFinish: 'oak' }), B = R('L1', 2, 2, { wallFinish: 'white-tile' }), C = R('L2', 3, 3, { ceilingFinish: 'white-paint' });
+
+  describe("the switch: this tab's change of `on`, else theirs'", () => {
+    it('turned on here (off in the base): on, even when theirs is off; their entries are merged in', () => {
+      expect(mergeScene({}, { finishes: fin() }, {}).finishes).toEqual({ on: true });
+      expect(mergeScene({}, { finishes: fin([A]) }, { finishes: fin([B]) }).finishes).toEqual(fin([B, A]));
+    });
+    it('turned off here: off, whatever theirs has', () => {
+      expect(mergeScene({ finishes: fin([A]) }, {}, { finishes: fin([A, B]) })).toStrictEqual({});
+    });
+    it('not changed here: theirs\' (turned off there: off; turned on there: on with their entries)', () => {
+      expect(mergeScene({ finishes: fin([A]) }, { finishes: fin([A, C]) }, {})).toStrictEqual({});
+      expect(mergeScene({}, {}, { finishes: fin([B]) }).finishes).toEqual(fin([B]));
+    });
+  });
+
+  describe('room entries by (floor, at)', () => {
+    it("the key this tab changed takes this tab's entry, the others theirs'; an entry only theirs added is kept", () => {
+      const mine = { finishes: fin([{ ...A, floorFinish: 'walnut' }, B]) };           // A changed here, B as the base has it
+      const theirs = { finishes: fin([A, { ...B, wallFinish: 'grey-tile' }, C]) };     // B changed there, C added there
+      const merged = mergeScene({ finishes: fin([A, B]) }, mine, theirs).finishes!;
+      expect(merged.rooms).toEqual([{ ...A, floorFinish: 'walnut' }, { ...B, wallFinish: 'grey-tile' }, C]);
+    });
+    it('removed here: removed; removed there and not touched here: removed; added in both tabs: both, theirs first (the later entry wins)', () => {
+      const base = { finishes: fin([A, B]) };
+      expect(mergeScene(base, { finishes: fin([B]) }, { finishes: fin([A, B, C]) }).finishes!.rooms).toEqual([B, C]);
+      expect(mergeScene(base, { finishes: fin([A, B]) }, { finishes: fin([A]) }).finishes!.rooms).toEqual([A]);
+      const D = R('L1', 4, 4), E = R('L2', 5, 5);
+      expect(mergeScene(base, { finishes: fin([A, B, E]) }, { finishes: fin([A, B, D]) }).finishes!.rooms).toEqual([A, B, D, E]);
+    });
+    it('the same floor and point read twice is one key (to 1e-6); another floor or point is another', () => {
+      expect(roomKeyOf(R('L1', 1, 2))).toBe(roomKeyOf(R('L1', 1.0000001, 2)));
+      expect(roomKeyOf(R('L1', 1, 2))).not.toBe(roomKeyOf(R('L2', 1, 2)));
+      expect(roomKeyOf(R('L1', 1, 2))).not.toBe(roomKeyOf(R('L1', 1, 2.001)));
+      const merged = mergeScene({ finishes: fin([A]) }, { finishes: fin([{ ...A, at: [1.0000001, 1], floorFinish: 'walnut' }]) }, { finishes: fin([A, B]) }).finishes!;
+      expect(merged.rooms).toEqual([{ ...A, at: [1.0000001, 1], floorFinish: 'walnut' }, B]);
+    });
+    it('at most 500 room entries, the extra dropped from the end', () => {
+      const theirs = Array.from({ length: 499 }, (_, i) => R('L1', i, 0));
+      const merged = mergeScene({ finishes: fin([]) }, { finishes: fin([R('L2', 0, 0), R('L2', 1, 1)]) }, { finishes: fin(theirs) }).finishes!;
+      expect(merged.rooms).toHaveLength(500);
+      expect(merged.rooms![499]).toEqual(R('L2', 0, 0));
+    });
+  });
+
+  describe('face entries by (floor, at, n)', () => {
+    const f1 = F('L1', 1, 1, 0, 1), f2 = F('L1', 1, 1, 1, 0), f3 = F('L1', 5, 5, 0, -1);
+    it('the normal is part of the key: the same point with another normal is another entry', () => {
+      expect(faceKeyOf(f1)).not.toBe(faceKeyOf(f2));
+      expect(faceKeyOf(f1)).toBe(faceKeyOf(F('L1', 1, 1, 0.0000001, 1)));
+      const merged = mergeScene({ finishes: fin([], [f1]) }, { finishes: fin([], [{ ...f1, finish: 'oak' }]) }, { finishes: fin([], [f1, f2]) }).finishes!;
+      expect(merged.faces).toEqual([{ ...f1, finish: 'oak' }, f2]);
+    });
+    it("changed here takes this tab's, removed here is removed, added there stays, added here goes last", () => {
+      const base = { finishes: fin([], [f1, f2]) };
+      expect(mergeScene(base, { finishes: fin([], [f2]) }, { finishes: fin([], [f1, f2, f3]) }).finishes!.faces).toEqual([f2, f3]);
+      expect(mergeScene(base, { finishes: fin([], [f1, f2, f3]) }, { finishes: fin([], [f1, f2]) }).finishes!.faces).toEqual([f1, f2, f3]);
+      expect(mergeScene(base, { finishes: fin([], []) }, { finishes: fin([], [f1, f2]) }).finishes).toEqual({ on: true });
+    });
+    it('rooms and faces merge on their own', () => {
+      const merged = mergeScene({ finishes: fin([A], [f1]) }, { finishes: fin([A, B], [f1]) }, { finishes: fin([A], [f1, f3]) }).finishes!;
+      expect(merged).toEqual(fin([A, B], [f1, f3]));
+    });
+  });
+
+  describe("light, whole: this tab's when it changed it, else theirs'", () => {
+    const night: LightSetting = { mode: 'night', north: 10, hour: 12 };
+    it("changed here: this tab's light, even when theirs changed too", () => {
+      expect(mergeScene({ light: LIGHT }, { light: night }, { light: { ...LIGHT, hour: 15 } }).light).toEqual(night);
+      expect(mergeScene({}, { light: night }, { light: LIGHT }).light).toEqual(night);
+    });
+    it("removed here (as built): none, even when theirs has one; set here with nothing there: this tab's", () => {
+      expect(mergeScene({ light: LIGHT }, {}, { light: { ...LIGHT, hour: 15 } })).toStrictEqual({});
+      expect(mergeScene({}, { light: night }, {}).light).toEqual(night);
+    });
+    it("not changed here: theirs' (changed there, set there, removed there)", () => {
+      expect(mergeScene({ light: LIGHT }, { light: LIGHT }, { light: night }).light).toEqual(night);
+      expect(mergeScene({}, {}, { light: night }).light).toEqual(night);
+      expect(mergeScene({ light: LIGHT }, { light: LIGHT }, {})).toStrictEqual({});
+    });
+    it('a change below the canonical form (1e-7) is no change', () => {
+      expect(mergeScene({ light: LIGHT }, { light: { ...LIGHT, north: 90.0000001 } }, { light: night }).light).toEqual(night);
+    });
+  });
+
+  it('looks, views, finishes and light merge independently; nothing changed anywhere: the record as it is, the inputs not touched', () => {
+    const rec = { looks: { walls: '#112233' }, views: [V('v1')], finishes: fin([A], [F('L1', 1, 1, 0, 1)]), light: LIGHT };
+    const before = JSON.stringify(rec);
+    const merged = mergeScene(rec, rec, rec);
+    expect(merged).toEqual(rec);
+    expect(merged.finishes).not.toBe(rec.finishes);
+    expect(JSON.stringify(rec)).toBe(before);
+    const mixed = mergeScene({ looks: { walls: '#112233' } }, { looks: { walls: '#999999' }, light: night() }, { views: [V('v1')], finishes: fin([B]) });
+    expect(mixed).toEqual({ looks: { walls: '#999999' }, views: [V('v1')], finishes: fin([B]), light: night() });
+    function night(): LightSetting { return { mode: 'night', north: 0, hour: 12 }; }
   });
 });

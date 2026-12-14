@@ -168,14 +168,30 @@ describe('looks and views saved elsewhere or normalised reach the viewer (setSce
     expect(puts(mock)).toEqual([]);                                         // a takeover is not a save
   });
 
-  it("a takeover keeps the viewer's other scene members (finishes, light) as they are", async () => {
+  it("a takeover keeps the viewer's other scene member (lightKindEdits: M3c made finishes and light the saver's) as it is", async () => {
     const mock = createMockApi();
     const { queryClient } = await openPage(mock);
-    await act(async () => { viewer().setSceneEdits!({ finishes: { on: true } }); });
+    const kinds = { downlight: { label: 'Spot' } };
+    await act(async () => { viewer().setSceneEdits!({ lightKindEdits: kinds }); });
     mock.setScene('bank-sampeng', 2, { looks: { glass: '#123456' } });
     await act(async () => { await queryClient.invalidateQueries({ queryKey: getFurnitureHeightsQueryKey({ path: { projectId: 'bank-sampeng', version: 2 } }) }); });
     await waitFor(() => viewer().scenes.length === 2);
-    expect(viewer().scenes.at(-1)).toEqual({ finishes: { on: true }, looks: { glass: '#123456' } });
+    expect(viewer().scenes.at(-1)).toEqual({ lightKindEdits: kinds, looks: { glass: '#123456' } });
+  });
+
+  it('a takeover brings finishes and light saved elsewhere to the viewer, and takes them away when they were removed there', async () => {
+    const mock = createMockApi();
+    const { queryClient } = await openPage(mock);
+    const refetch = async () => { await act(async () => { await queryClient.invalidateQueries({ queryKey: getFurnitureHeightsQueryKey({ path: { projectId: 'bank-sampeng', version: 2 } }) }); }); };
+    mock.setScene('bank-sampeng', 2, { finishes: { on: true }, light: { mode: 'day', north: 90, hour: 9.25, shadows: true } });
+    await refetch();
+    await waitFor(() => viewer().scenes.length === 1);
+    expect(viewer().scenes[0]).toEqual({ finishes: { on: true }, light: { mode: 'day', north: 90, hour: 9.25, shadows: true } });
+    mock.setScene('bank-sampeng', 2, { looks: { glass: '#123456' } });
+    await refetch();
+    await waitFor(() => viewer().scenes.length === 2);
+    expect(viewer().scenes[1]).toEqual({ looks: { glass: '#123456' } });
+    expect(puts(mock)).toEqual([]);                                         // a takeover is not a save
   });
 });
 

@@ -50,6 +50,11 @@
 // other way round. Whenever the tab's scene edits become something the viewer did not make (a merge, a takeover, the server's
 // answer), onRemoteScene shows them (viewer.setSceneEdits: plain, no event back, no save loop). A version without furniture
 // takes the same save: `{heights: {}, looks?, views?}`, no furniture member.
+// Work order M3c (FV-3.4, FV-3.8): `finishes` and `light` join looks and views in every one of those paths (the lenient read is
+// the viewer package's finishesOf / lightOf). The body carries each as an object when the tab has it and as an explicit `null`
+// when the tab has none and the saved record has one (the removal: finishes off, light "as built"); else the key is left out.
+// The 412 merge keeps this tab's own room entries (by floor and point), face entries (by floor, point and normal) and its light
+// over the newer record; the outbox entry's `scene` and `baseScene` carry both members, a removal included.
 //
 // createHeightsSaver is the framework-free core (unit-tested with fake timers); useHeightsSaver wires it into React.
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -108,16 +113,16 @@ export interface SendInit {
 }
 
 /** What a 412, a refetch or an answer says is saved now (the furniture edits read leniently). */
-type SavedNow = Pick<HeightOverrides, 'revision' | 'heights' | 'pieceEdits' | 'kindEdits' | 'addedKinds' | 'addedBoxes' | 'lastAdded' | 'maxScenes' | 'looks' | 'views'>;
+type SavedNow = Pick<HeightOverrides, 'revision' | 'heights' | 'pieceEdits' | 'kindEdits' | 'addedKinds' | 'addedBoxes' | 'lastAdded' | 'maxScenes' | 'looks' | 'views' | 'finishes' | 'light'>;
 
 /**
- * Step FV (M2b): the scene edits an outbox entry carries beside the furniture record (heightsOutbox.ts does not read them:
+ * Step FV (M2b, M3c): the scene edits an outbox entry carries beside the furniture record (heightsOutbox.ts does not read them:
  * this module writes and reads them on the same stored entry).
  */
 export interface SceneEntry {
-  /** The tab's looks and views, present only while they are unsaved ({} then: everything taken away). */
+  /** The tab's looks, views, finishes and light, present only while they are unsaved ({} then: everything taken away). */
   scene?: SceneEdits;
-  /** The saved looks and views the entry was typed over (the merge's base), present only when there are some. */
+  /** The saved looks, views, finishes and light the entry was typed over (the merge's base), present only when there are some. */
   baseScene?: SceneEdits;
 }
 /** An outbox entry with its scene edits. */
@@ -135,7 +140,7 @@ export interface SaverDeps {
   put(heights: HeightMap, init: SendInit, pieceEdits?: PieceEditMap, more?: MoreBody, scene?: SceneBody): Promise<HeightOverrides>;
   /** The saved heights the page started from (the version detail's overrides). Default: none saved (revision 0). */
   base?: SavedBase;
-  /** Step FV: the saved looks and views the page started from (the version detail's overrides). Default: none. */
+  /** Step FV: the saved looks, views, finishes and light the page started from (the version detail's overrides). Default: none. */
   baseScene?: SceneEdits;
   /** A map typed before and never saved (the outbox): it is the tab's map from the start and goes out at once. */
   unsent?: SaverEntry | null;
@@ -157,8 +162,8 @@ export interface SaverDeps {
    */
   onRemoteFurniture?(edits: FurnitureEdits): void;
   /**
-   * Step FV: the tab's looks and views became these without the viewer making them (a merge, a takeover, the server's
-   * answer): show them (viewer.setSceneEdits, plain: no event back). Never after close(); called only when they changed.
+   * Step FV: the tab's looks, views, finishes and light became these without the viewer making them (a merge, a takeover, the
+   * server's answer): show them (viewer.setSceneEdits, plain: no event back). Never after close(); called only when they changed.
    */
   onRemoteScene?(edits: SceneEdits): void;
   /** The newest unsaved map and its base, or null once the API has it (the outbox). Also called after close(). */
@@ -180,9 +185,9 @@ export interface HeightsSaverCore {
    */
   changeEdits(pieceEdits: PieceEditMap, edits?: FurnitureEdits): void;
   /**
-   * Step FV: new scene edits from the viewer (scenechange: the looks and views of the event's `edits`; the other members are
-   * not this saver's), sent with the same debounce. An event that leaves the tab's looks and views as they are (a finishes
-   * edit) is ignored while none of this tab's are unsaved.
+   * Step FV: new scene edits from the viewer (scenechange: the looks, views, finishes and light of the event's `edits`; the
+   * other member, lightKindEdits, is not this saver's), sent with the same debounce. An event that leaves the tab's four as
+   * they are is ignored while none of this tab's are unsaved.
    */
   changeScene(edits: SceneEdits): void;
   /** Send the newest map now (after an error; also cuts a running debounce short). */
@@ -208,7 +213,7 @@ export interface HeightsSaverCore {
    * From 3ds Max panel reads a file only while this is not null (BE-8.3).
    */
   settled(): SettledFurniture | null;
-  /** Step FV: the looks and views this tab shows, when nothing is unsaved (as settled); else null. */
+  /** Step FV: the looks, views, finishes and light this tab shows, when nothing is unsaved (as settled); else null. */
   settledScene(): SceneEdits | null;
   /** No more state callbacks or retries; requests already started (and a newest map queued behind them) still go out. */
   close(): void;
@@ -464,7 +469,7 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
     },
     changeScene(next) {
       const s = sceneEditsOf(next);
-      if (!sceneDirty && sameScene(s, scene)) return;   // none of this saver's members changed (a finishes or light edit)
+      if (!sceneDirty && sameScene(s, scene)) return;   // none of this saver's members changed (a light fitting's edit)
       scene = s;
       sceneDirty = true;
       sceneSeq++;
@@ -537,7 +542,8 @@ export type PutHeights = (path: VersionPath, heights: HeightMap, init: SendInit,
 
 /**
  * The PUT's body: `{heights}`, or `{heights, pieceEdits}` when the edits go too, or (step BE) with the five other keys.
- * Step FV: `scene` (sceneBody: `looks` and / or `views`, each only when there is something to say) goes beside them.
+ * Step FV: `scene` (sceneBody: `looks`, `views`, `finishes` and / or `light`, each only when there is something to say; the last
+ * two as an explicit `null` for a removal) goes beside them.
  */
 export const heightsBody = (heights: HeightMap, pieceEdits?: PieceEditMap, more?: MoreBody, scene?: SceneBody): HeightsUpdate => {
   const body: HeightsUpdate = pieceEdits ? (more ? { heights, pieceEdits, ...more } : { heights, pieceEdits }) : { heights };
@@ -602,7 +608,7 @@ export function readUnsentWithScene(p: VersionKey): SaverEntry | null {
   return entry ? { ...entry, ...storedScene(p) } : null;
 }
 
-/** The looks and views an outbox entry holds unsaved (the viewer starts with them), or undefined: none unsaved. */
+/** The looks, views, finishes and light an outbox entry holds unsaved (the viewer starts with them), or undefined: none unsaved. */
 export function readUnsentScene(p: VersionKey): SceneEdits | undefined {
   return readUnsentWithScene(p)?.scene;
 }
@@ -628,7 +634,7 @@ export interface HeightsSaver {
   change: (heights: HeightMap) => void;
   /** Give it the viewer's boxeschange maps and (step BE) the event's whole record (stable identity). */
   changeEdits: (pieceEdits: PieceEditMap, edits?: FurnitureEdits) => void;
-  /** Step FV: give it the viewer's scenechange edits (looks and views; stable identity). */
+  /** Step FV: give it the viewer's scenechange edits (looks, views, finishes and light; stable identity). */
   changeScene: (edits: SceneEdits) => void;
   /** Re-send the newest map (stable identity). */
   retry: () => void;
@@ -638,7 +644,7 @@ export interface HeightsSaver {
   adopt: (saved: SavedNow) => void;
   /** What the tab shows when nothing is unsaved, else null: see HeightsSaverCore.settled (stable identity). */
   settled: () => SettledFurniture | null;
-  /** Step FV: the looks and views the tab shows when nothing is unsaved, else null (stable identity). */
+  /** Step FV: the looks, views, finishes and light the tab shows when nothing is unsaved, else null (stable identity). */
   settledScene: () => SceneEdits | null;
   /** Step BE: the saved revision the tab's state is based on (the From 3ds Max panel's check, BE-8.3; stable identity). */
   revision: () => number;
@@ -657,7 +663,7 @@ export interface HeightsSaverOptions {
   onRemoteEdits?: (pieceEdits: PieceEditMap) => void;
   /** Step BE: the tab's furniture edits changed without the viewer making them: the page shows them (viewer.setFurnitureEdits). */
   onRemoteFurniture?: (edits: FurnitureEdits) => void;
-  /** Step FV: the tab's looks and views changed without the viewer making them: the page shows them (viewer.setSceneEdits). */
+  /** Step FV: the tab's looks, views, finishes or light changed without the viewer making them: the page shows them (viewer.setSceneEdits). */
   onRemoteScene?: (edits: SceneEdits) => void;
 }
 

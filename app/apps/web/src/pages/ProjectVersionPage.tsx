@@ -30,9 +30,14 @@
 // views) goes to the saver's changeScene (listened to only when the viewer has getSceneEdits; they are not furniture edits and
 // not on its undo stack); the viewer starts with the saved looks and views (this browser's unsaved ones first), and looks or
 // views saved elsewhere, merged or normalised by the API are shown through setSceneEdits (plain: no event back, no save loop).
+// Step FV, work order M3c (FV-3.1 items 2 and 3, FV-3.4, FV-3.8): the record's `finishes` and `light` travel the same way, the loader
+// also reads the library for a version with rooms (model.spaces) and its finish surfaces (null on a 404 or any failure: no finishes,
+// nothing breaks), the viewer starts with them, and "Finishes…" and "Light…" (beside Downloads) open the panels at the left of the
+// viewer (components/FinishesPanel.tsx, components/LightPanel.tsx; one side panel at a time, with From 3ds Max). The viewer's
+// `roompick` (a click on a floor or a wall in Orbit) is listened to like `scenechange` and given to the Finishes panel.
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import type { FurnitureEdits, HeightMap, PieceEditMap, Viewer, ViewerProject } from '@walkthrough/viewer';
-import { CircleAlert, FileUp, Info, RotateCw, Undo2, X } from 'lucide-react';
+import { surfacesOf, type FurnitureEdits, type HeightMap, type PieceEditMap, type Viewer, type ViewerProject } from '@walkthrough/viewer';
+import { CircleAlert, FileUp, Info, Palette, RotateCw, Sun, Undo2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLoaderData, useLocation, type LoaderFunctionArgs } from 'react-router';
 import { AppBar } from '@/components/AppBar';
@@ -40,6 +45,8 @@ import { ClientLink } from '@/components/ClientLink';
 import { ProjectActionsMenu } from '@/components/DeleteActions';
 import { DownloadsMenu } from '@/components/DownloadsMenu';
 import { DraftsMenu, NewVersionButton } from '@/components/DraftsMenu';
+import { FinishesPanel, type RoomPick } from '@/components/FinishesPanel';
+import { LightPanel } from '@/components/LightPanel';
 import { BoxesDeleted, BoxesEdited, HeightsStatus } from '@/components/HeightsStatus';
 import { MaxSendPanel } from '@/components/MaxSendPanel';
 import { BudgetLine, FAMILY_ASK_PX, FamilyAskLine, useVersionModels } from '@/components/VersionModels';
@@ -48,6 +55,7 @@ import { ViewerHost } from '@/components/ViewerHost';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
+  getFinishSurfacesOptions,
   getFurnitureHeightsOptions,
   getFurnitureHeightsQueryKey,
   getModelOptions,
@@ -57,13 +65,14 @@ import {
   getVersionOptions,
   listLibraryOptions,
 } from '@/api/generated/@tanstack/react-query.gen';
-import type { LibraryIndex, MaxSendAnswer, NotCarriedBox, Placements, ProjectDetail, VersionDetail } from '@/api/generated/types.gen';
+import type { FinishSurfaces, LibraryIndex, MaxSendAnswer, NotCarriedBox, Placements, ProjectDetail, VersionDetail } from '@/api/generated/types.gen';
 import {
   APPLY_MY_EDIT, applyMyEditTitle, carriedEditsHead, carriedEditsLines, errorReason, isEditsNote, isKeptRow, MAX_NOTE_BOXES,
   MAX_SEND_OPEN, MAX_SEND_OPEN_TITLE, maxSendAppliedText, maxSendKeptText, maxSendUndoneText, MY_EDIT_APPLIED, notCarriedEditText,
   versionTitle,
 } from '@/lib/format';
 import { applyEditTo, countEdits, furnitureEditsOf, sameFurnitureEdits } from '@/lib/furnitureEdits';
+import { FINISHES_OPEN, FINISHES_OPEN_TITLE, LIGHT_OPEN, LIGHT_OPEN_TITLE } from '@/lib/finishesPanel';
 import { readUnsent, sameEdits, sameHeights } from '@/lib/heightsOutbox';
 import { changeCount, fileState, inverse, proposedEdits, proposedHeights, swapHeights } from '@/lib/maxSend';
 import { checkProjectId, checkVersion, fetchOrCached, loadOr404 } from '@/lib/routeData';
@@ -72,7 +81,7 @@ import { overScene, sameScene } from '@/lib/sceneEdits';
 import { readUnsentScene, useHeightsSaver } from '@/lib/useHeightsSaver';
 import { cn } from '@/lib/utils';
 import { offlineModelsNote, toViewerLibrary, toViewerPlacements } from '@/lib/viewerLibrary';
-import { buildViewerProject, issueLines, viewerOptions } from '@/lib/viewerProject';
+import { buildViewerProject, issueLines, modelHasRooms, viewerOptions } from '@/lib/viewerProject';
 
 /**
  * The app bar's height (h-12) and the carried-over note's: 4 px above, 3 px and the 1 px border below, 24 px per line
@@ -124,6 +133,8 @@ export interface VersionPageData {
   library: LibraryIndex | null;
   /** Step FV: the version's block placements, or null (none: a version built before 9 Nov, or seeded). */
   placements: Placements | null;
+  /** Step FV (M3c): the version's finish surfaces, or null (no rooms: built before 11 Nov; or they could not be read: no finishes). */
+  surfaces: FinishSurfaces | null;
 }
 
 export function versionLoader(queryClient: QueryClient) {
@@ -137,9 +148,10 @@ export function versionLoader(queryClient: QueryClient) {
       fetchOrCached(queryClient, getVersionOptions({ path })),
     ]));
     // Step FV: the library and the placements beside them, each null when it cannot be read (the boxes show then).
+    const libraryOf = () => queryClient.ensureQueryData(listLibraryOptions()).catch(() => null);
     const fv = detail.hasFurniture
       ? Promise.all([
-        queryClient.ensureQueryData(listLibraryOptions()).catch(() => null),
+        libraryOf(),
         queryClient.ensureQueryData({ ...getPlacementsOptions({ path }), staleTime: Infinity }).catch(() => null),
       ])
       : Promise.resolve([null, null] as const);
@@ -148,8 +160,17 @@ export function versionLoader(queryClient: QueryClient) {
       queryClient.ensureQueryData({ ...getModelOptions({ path }), staleTime: Infinity }),
       detail.hasStages ? queryClient.ensureQueryData({ ...getStagesOptions({ path }), staleTime: Infinity }) : Promise.resolve(null),
     ]));
-    const [library, placements] = await fv;
-    return { project, detail, model, stages, library, placements };
+    // Step FV (M3c): a version with rooms (model.spaces) also reads the library (its finishes) and its finish surfaces, each null
+    // on a 404 or any failure (no finishes, nothing breaks); a version's surfaces never change (a fix is a new version).
+    const rooms = modelHasRooms(model);
+    const [[furnitureLibrary, placements], roomsLibrary, surfaces] = await Promise.all([
+      fv,
+      rooms && !detail.hasFurniture ? libraryOf() : Promise.resolve(null),
+      rooms
+        ? queryClient.ensureQueryData({ ...getFinishSurfacesOptions({ path }), staleTime: Infinity, retry: false }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    return { project, detail, model, stages, library: furnitureLibrary ?? roomsLibrary, placements, surfaces };
   };
 }
 
@@ -192,7 +213,7 @@ function ModelFailed({ error }: { error: unknown }) {
 }
 
 export function ProjectVersionPage() {
-  const { project, detail, model, stages, library, placements } = useLoaderData<VersionPageData>();
+  const { project, detail, model, stages, library, placements, surfaces } = useLoaderData<VersionPageData>();
   const location = useLocation();
   useDocumentTitle(versionTitle(project.name, detail.version));
 
@@ -207,7 +228,7 @@ export function ProjectVersionPage() {
   const { built, libraryRevision } = useMemo(() => {
     const unsent = readUnsent({ projectId: detail.projectId, version: detail.version });
     const dirty = unsent?.pieceEdits !== undefined;
-    const models = { library: toViewerLibrary(library), placements: toViewerPlacements(placements) };
+    const models = { library: toViewerLibrary(library), placements: toViewerPlacements(placements), surfaces };
     const unsentScene = readUnsentScene({ projectId: detail.projectId, version: detail.version });   // step FV: unsaved looks and views
     return {
       built: buildViewerProject(detail, model, stages, unsent?.heights, dirty ? unsent!.pieceEdits : detail.overrides.pieceEdits, dirty ? unsent : detail.overrides, models, unsentScene),
@@ -231,7 +252,12 @@ export function ProjectVersionPage() {
   // saved elsewhere are shown through it (setHeights: no heightschange, so no save loop).
   const viewerRef = useRef<Viewer | null>(null);
   const getViewer = useCallback(() => { const v = viewerRef.current; return v && !v.disposed ? v : null; }, []);
-  const models = useVersionModels({ enabled: detail.hasFurniture, getViewer, projectKey, startRevision: libraryRevision });
+  const rooms = useMemo(() => surfacesOf(surfaces, new Set(detail.floors.map(f => f.key))), [surfaces, detail.floors]);
+  const hasRooms = modelHasRooms(model);
+  // the library is read live for a version with furniture or with rooms (the Finishes panel lists its finishes; step FV, M3c)
+  const models = useVersionModels({ enabled: detail.hasFurniture || hasRooms, getViewer, projectKey, startRevision: libraryRevision });
+  const panelLibrary = useMemo(() => toViewerLibrary(models.library ?? library), [models.library, library]);
+  const [sceneTick, setSceneTick] = useState(0);        // step FV (M3c): the scene edits changed without the panels (a merge, a takeover, a look)
   const saver = useHeightsSaver(detail.projectId, detail.version, {
     base: detail.overrides,
     onRemote: heights => { const v = viewerRef.current; if (v && !v.disposed) v.setHeights(heights); },
@@ -247,11 +273,16 @@ export function ProjectVersionPage() {
     onRemoteScene: edits => {
       const v = viewerRef.current;
       if (v && !v.disposed && v.setSceneEdits) v.setSceneEdits(overScene(v.getSceneEdits?.(), edits));   // plain: no scenechange back
+      setSceneTick(t => t + 1);
     },
   });
   // Step FV (M2b): the viewer's scenechange goes to the saver; the listener of the viewer made last, taken off with the page.
   const sceneOff = useRef<(() => void) | null>(null);
-  useEffect(() => () => { sceneOff.current?.(); sceneOff.current = null; }, []);
+  // Step FV (M3c): the viewer's roompick (a click on a floor or a wall in Orbit) is listened to the same way, for the Finishes panel.
+  const pickOff = useRef<(() => void) | null>(null);
+  const pickSeq = useRef(0);
+  const [lastPick, setLastPick] = useState<{ key: string; pick: RoomPick } | null>(null);
+  useEffect(() => () => { sceneOff.current?.(); sceneOff.current = null; pickOff.current?.(); pickOff.current = null; }, []);
   const onPieceEditsChange = (pieceEdits: PieceEditMap, edits?: FurnitureEdits) => {
     if (edits) saver.changeEdits(pieceEdits, edits); else saver.changeEdits(pieceEdits);
     const v = viewerRef.current;
@@ -312,10 +343,13 @@ export function ProjectVersionPage() {
     // step FV: looks and views made in the viewer are saved with the rest; a viewer re-created with nothing unsaved is
     // brought to the looks and views the saver has (the same takeover as above)
     sceneOff.current?.();
-    sceneOff.current = viewer.getSceneEdits ? viewer.on('scenechange', e => saver.changeScene(e.edits)) : null;
+    sceneOff.current = viewer.getSceneEdits ? viewer.on('scenechange', e => { saver.changeScene(e.edits); setSceneTick(t => t + 1); }) : null;
+    pickOff.current?.();
+    pickOff.current = viewer.getSceneEdits ? viewer.on('roompick', e => setLastPick({ key: projectKey, pick: { ...e, seq: ++pickSeq.current } })) : null;
     const nowScene = saver.settledScene();
     if (nowScene && viewer.getSceneEdits && viewer.setSceneEdits && !sameScene(viewer.getSceneEdits(), nowScene)) {
       viewer.setSceneEdits(overScene(viewer.getSceneEdits(), nowScene));
+      setSceneTick(t => t + 1);
     }
     const shown = viewerEdits(viewer);
     countBoxes(shown);
@@ -327,6 +361,10 @@ export function ProjectVersionPage() {
   // From 3ds Max (step BE): the panel (closed by a version change), the Apply, and its line with Undo until the page is left.
   const [panelFor, setPanelFor] = useState<string | null>(null);
   const panelOpen = panelFor === projectKey && detail.hasFurniture;
+  // Finishes and Light (step FV, M3c): at the left of the viewer too, one side panel at a time (closed by a version change)
+  const [side, setSide] = useState<{ key: string; which: 'finishes' | 'light' } | null>(null);
+  const sideOpen = side && side.key === projectKey ? side.which : null;
+  const openSide = (which: 'finishes' | 'light') => { setPanelFor(null); setSide(sideOpen === which ? null : { key: projectKey, which }); };
   const [applied, setApplied] = useState<Applied | null>(null);
   const appliedNow = applied && applied.key === projectKey ? applied : null;
   // another version on screen: the line (and the note's marks below) belong to the version they were made on
@@ -433,6 +471,28 @@ export function ProjectVersionPage() {
           onOpen={saver.flush}
           offlineNote={() => offlineModelsNote(getViewer()?.furniture?.modelFiles?.())}
         />
+        <Button
+          variant={sideOpen === 'finishes' ? 'secondary' : 'outline'}
+          size="sm"
+          title={FINISHES_OPEN_TITLE}
+          aria-pressed={sideOpen === 'finishes'}
+          onClick={() => openSide('finishes')}
+          data-testid="finishes-open"
+        >
+          <Palette aria-hidden="true" />
+          {FINISHES_OPEN}
+        </Button>
+        <Button
+          variant={sideOpen === 'light' ? 'secondary' : 'outline'}
+          size="sm"
+          title={LIGHT_OPEN_TITLE}
+          aria-pressed={sideOpen === 'light'}
+          onClick={() => openSide('light')}
+          data-testid="light-open"
+        >
+          <Sun aria-hidden="true" />
+          {LIGHT_OPEN}
+        </Button>
         <ClientLink projectId={detail.projectId} version={detail.version} />
         {detail.hasFurniture && (
           <Button
@@ -440,7 +500,7 @@ export function ProjectVersionPage() {
             size="sm"
             title={MAX_SEND_OPEN_TITLE}
             aria-pressed={panelOpen}
-            onClick={() => setPanelFor(panelOpen ? null : projectKey)}
+            onClick={() => { setSide(null); setPanelFor(panelOpen ? null : projectKey); }}
             data-testid="max-send-open"
           >
             <FileUp aria-hidden="true" />
@@ -531,6 +591,21 @@ export function ProjectVersionPage() {
           refresh={refreshSaved}
         />
       )}
+      {sideOpen === 'finishes' && (
+        <FinishesPanel
+          top={areaTop}
+          viewer={getViewer}
+          saver={saver}
+          rooms={rooms}
+          floors={detail.floors}
+          offset={viewerProject?.model.offset ?? [0, 0]}
+          library={panelLibrary}
+          pick={lastPick && lastPick.key === projectKey ? lastPick.pick : null}
+          tick={sceneTick}
+          onClose={() => setSide(null)}
+        />
+      )}
+      {sideOpen === 'light' && <LightPanel top={areaTop} viewer={getViewer} saver={saver} tick={sceneTick} onClose={() => setSide(null)} />}
       <div
         className={cn('fixed inset-x-0 bottom-0', areaTop === APP_BAR_PX && 'top-12')}
         style={areaTop !== APP_BAR_PX ? { top: areaTop } : undefined}

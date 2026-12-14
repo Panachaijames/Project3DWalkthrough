@@ -1,9 +1,10 @@
 // Building the ViewerProject and the options (DESIGN.md 15.3): parse* on the API's JSON, pictures by floor -> asset URLs,
 // heights = the saved overrides, stamp, ids; options from the address with build 'skip', furnitureHeights 'host'.
 import { describe, expect, it, vi } from 'vitest';
-import { buildViewerProject, issueLines, picturesByFloor, toViewerProject, viewerOptions } from '@/lib/viewerProject';
+import { buildViewerProject, issueLines, modelHasRooms, picturesByFloor, toViewerProject, viewerOptions } from '@/lib/viewerProject';
 import { createMockApi } from './mock-api/core';
 import { readJson } from './mock-api/fixtures';
+import { SURFACES } from './scene/finish-fixtures';
 
 vi.mock('@walkthrough/viewer', async () => vi.importActual('./fake-viewer'));
 
@@ -123,5 +124,58 @@ describe('step BE: every furniture edit in the project', () => {
     // the unsent record of this browser: its piece edits and its five keys (a key it lacks is none, not the saved one)
     const u = toViewerProject(detail, model, null, null, { a: R }, { addedKinds: [] });
     expect([u.pieceEdits, u.kindEdits, u.addedBoxes]).toEqual([{ a: R }, undefined, undefined]);
+  });
+});
+
+// Step FV, work order M3c (FV-3.4, FV-3.8): the record's finishes and light, and the version's finish surfaces, in the project.
+describe('step FV (M3c): finishes, light and the finish surfaces in the project', () => {
+  const FIN = { on: true as const, rooms: [{ floor: 'L1', at: [3, 1.5] as [number, number], floorFinish: 'oak' }] };
+  const LIGHT = { mode: 'day' as const, north: 30, hour: 9.25, shadows: true as const };
+
+  it('the saved finishes and light go to the project, each key only when there is one', () => {
+    const m = createMockApi();
+    const model = readJson(m.source('bank-sampeng', 2)!.model);
+    const bare = toViewerProject(m.version('bank-sampeng', 2)!, model, null);
+    expect(bare).not.toHaveProperty('finishes');
+    expect(bare).not.toHaveProperty('light');
+    expect(bare).not.toHaveProperty('surfaces');
+    m.setScene('bank-sampeng', 2, { finishes: FIN, light: LIGHT });
+    const p = toViewerProject(m.version('bank-sampeng', 2)!, model, null);
+    expect([p.finishes, p.light]).toEqual([FIN, LIGHT]);
+    m.setScene('bank-sampeng', 2, { light: { mode: 'night', north: 0, hour: 12 } });
+    const only = toViewerProject(m.version('bank-sampeng', 2)!, model, null);
+    expect(only).not.toHaveProperty('finishes');
+    expect(only.light).toEqual({ mode: 'night', north: 0, hour: 12 });
+  });
+
+  it('an unsent scene of this browser wins as a whole (finishes taken away there are none, not the saved ones); odd values are read as none', () => {
+    const m = createMockApi();
+    const model = readJson(m.source('bank-sampeng', 2)!.model);
+    m.setScene('bank-sampeng', 2, { finishes: FIN, light: LIGHT });
+    const detail = m.version('bank-sampeng', 2)!;
+    const unsent = toViewerProject(detail, model, null, null, null, undefined, {}, { light: { mode: 'night', north: 5, hour: 7 } });
+    expect(unsent).not.toHaveProperty('finishes');
+    expect(unsent.light).toEqual({ mode: 'night', north: 5, hour: 7 });
+    expect(toViewerProject(detail, model, null, null, null, undefined, {}, {})).not.toHaveProperty('light');
+    const odd = toViewerProject(detail, model, null, null, null, undefined, {}, { finishes: { on: false }, light: { mode: 'dusk' } });
+    expect(odd).not.toHaveProperty('finishes');
+    expect(odd).not.toHaveProperty('light');
+  });
+
+  it('the surfaces are set only when they hold a room; left out, null or empty: no key', () => {
+    const m = createMockApi();
+    const model = readJson(m.source('bank-sampeng', 2)!.model);
+    const detail = m.version('bank-sampeng', 2)!;
+    expect(toViewerProject(detail, model, null, null, null, undefined, { surfaces: SURFACES }).surfaces).toBe(SURFACES);
+    for (const surfaces of [null, undefined, { format: 'finish-surfaces/1' as const, rooms: [] }]) {
+      expect(toViewerProject(detail, model, null, null, null, undefined, { surfaces })).not.toHaveProperty('surfaces');
+    }
+    expect(buildViewerProject(detail, model, null, null, null, undefined, { surfaces: SURFACES })).toMatchObject({ ok: true, project: { surfaces: SURFACES } });
+  });
+
+  it('modelHasRooms: a model with spaces; none, an empty list or anything else is no', () => {
+    expect(modelHasRooms({ spaces: [{ id: 'a' }] })).toBe(true);
+    expect([modelHasRooms({}), modelHasRooms({ spaces: [] }), modelHasRooms({ spaces: 'x' }), modelHasRooms(null), modelHasRooms(3), modelHasRooms(undefined)]).toEqual([false, false, false, false, false, false]);
+    expect(modelHasRooms(readJson(createMockApi().source('bank-sampeng', 2)!.model))).toBe(false);                 // built before 11 Nov
   });
 });

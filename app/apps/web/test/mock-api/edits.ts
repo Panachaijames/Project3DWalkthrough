@@ -20,9 +20,15 @@
 //     and SavedView take no other member, a mode of the three, `straight` only true, `at` and `target` three numbers, the
 //     types: FastAPI's 422), then the rules pydantic has not (checkLooks, checkViews: invalid_furniture_edits {problems,
 //     count}, looks first, then views); stored as sent (names trimmed), no rounding.
+//   * step FV (FV-3.4, FV-3.6, M3c; the API's fv_scene.canonical_finishes and canonical_light): `finishes` and `light` left out keep
+//     the saved member, an object replaces it, an explicit `null` REMOVES it (finishes cannot be {}: `on` is required); the request
+//     model's shape first (finishesShape, lightShape: FastAPI's 422), then the rules pydantic has not (checkFinishes, checkLight:
+//     invalid_furniture_edits {problems, count}: the finish keys must be in the library NOW, the floors of the version, at most 500
+//     rooms / 1,000 faces, the light's ranges), after looks and views; stored as sent. A version without furniture takes a PUT whose
+//     scene members are finishes or light (an object or an explicit null) too.
 import type {
-  AddedBox, AddedKind, BuiltModel, FurnitureEdits, KindEdit, Looks, MaxScene, ModelChoices, PieceEdit, PieceEditMap, PiecePlace,
-  SavedView,
+  AddedBox, AddedKind, BuiltModel, FaceFinish, Finishes, FurnitureEdits, KindEdit, LightSetting, Looks, MaxScene, ModelChoices, PieceEdit,
+  PieceEditMap, PiecePlace, RoomFinish, SavedView,
 } from '../../../../packages/viewer/src/contracts';
 import path from 'node:path';
 import { FIXTURES_DIR, readJson } from './fixtures';
@@ -159,6 +165,10 @@ export function shapeProblem(body: Record<string, unknown>): { loc: (string | nu
     }
     if (v.straight !== undefined && v.straight !== null && v.straight !== true) return { loc: at('straight'), msg: 'Input should be True', type: 'literal_error' };
   }
+  const f = finishesShape(body.finishes);
+  if (f) return f;
+  const l = lightShape(body.light);
+  if (l) return l;
   for (const [i, k] of (Array.isArray(body.addedKinds) ? body.addedKinds : []).entries()) {
     if (!isObj(k) || typeof k.key !== 'string' || typeof k.label !== 'string' || typeof k.colour !== 'string' || !Number.isInteger(k.height)
       || !Number.isInteger(k.base) || typeof k.onTop !== 'boolean' || typeof k.support !== 'boolean' || typeof k.blocks !== 'boolean') {
@@ -171,6 +181,64 @@ export function shapeProblem(body: Record<string, unknown>): { loc: (string | nu
       return { loc: ['body', 'addedBoxes', i], msg: 'Input should be a valid AddedBox', type: 'model_type' };
     }
   }
+  return null;
+}
+
+type Shape = { loc: (string | number)[]; msg: string; type: string };
+const NUMBER = 'Input should be a valid number';
+const pairOf = (v: unknown, loc: (string | number)[]): Shape | null => {
+  if (!Array.isArray(v)) return { loc, msg: 'Input should be a valid tuple', type: 'tuple_type' };
+  if (v.length !== 2) return { loc, msg: `Tuple should have at most 2 items after validation, not ${v.length}`, type: v.length < 2 ? 'missing' : 'too_long' };
+  const bad = v.findIndex(x => typeof x !== 'number');
+  return bad >= 0 ? { loc: [...loc, bad], msg: NUMBER, type: 'float_type' } : null;
+};
+
+/** The request model's own 422 for `finishes` (Finishes, RoomFinish, FaceFinish: no other member, the types, `on` exactly true). */
+export function finishesShape(v: unknown): Shape | null {
+  if (v === undefined || v === null) return null;
+  const at = (...loc: (string | number)[]) => ['body', 'finishes', ...loc];
+  if (!isObj(v)) return { loc: at(), msg: 'Input should be a valid dictionary or instance of Finishes', type: 'model_type' };
+  const extra = Object.keys(v).find(k => !['on', 'rooms', 'faces'].includes(k));
+  if (extra) return { loc: at(extra), msg: 'Extra inputs are not permitted', type: 'extra_forbidden' };
+  if (v.on === undefined) return { loc: at('on'), msg: 'Field required', type: 'missing' };
+  if (v.on !== true) return { loc: at('on'), msg: 'Input should be True', type: 'literal_error' };
+  for (const [list, members, required] of [
+    ['rooms', ['floor', 'at', 'floorFinish', 'wallFinish', 'ceilingFinish'], ['floor', 'at']],
+    ['faces', ['floor', 'at', 'n', 'finish'], ['floor', 'at', 'n', 'finish']],
+  ] as const) {
+    const entries = v[list];
+    if (entries === undefined || entries === null) continue;
+    if (!Array.isArray(entries)) return { loc: at(list), msg: 'Input should be a valid list', type: 'list_type' };
+    for (const [i, e] of entries.entries()) {
+      if (!isObj(e)) return { loc: at(list, i), msg: 'Input should be a valid dictionary', type: 'model_type' };
+      const x = Object.keys(e).find(k => !(members as readonly string[]).includes(k));
+      if (x) return { loc: at(list, i, x), msg: 'Extra inputs are not permitted', type: 'extra_forbidden' };
+      for (const k of required) if (e[k] === undefined) return { loc: at(list, i, k), msg: 'Field required', type: 'missing' };
+      if (typeof e.floor !== 'string') return { loc: at(list, i, 'floor'), msg: 'Input should be a valid string', type: 'string_type' };
+      for (const k of ['at', 'n'] as const) {
+        if (!(k in e)) continue;
+        const bad = pairOf(e[k], at(list, i, k));
+        if (bad) return bad;
+      }
+      for (const k of ['floorFinish', 'wallFinish', 'ceilingFinish', 'finish'] as const) {
+        if (k in e && e[k] !== null && typeof e[k] !== 'string') return { loc: at(list, i, k), msg: 'Input should be a valid string', type: 'string_type' };
+      }
+    }
+  }
+  return null;
+}
+
+/** The request model's own 422 for `light`: the mode, the numbers, `shadows` only true (or null). */
+export function lightShape(v: unknown): Shape | null {
+  if (v === undefined || v === null) return null;
+  const at = (...loc: (string | number)[]) => ['body', 'light', ...loc];
+  if (!isObj(v)) return { loc: at(), msg: 'Input should be a valid dictionary or instance of LightSetting', type: 'model_type' };
+  const extra = Object.keys(v).find(k => !['mode', 'north', 'hour', 'shadows'].includes(k));
+  if (extra) return { loc: at(extra), msg: 'Extra inputs are not permitted', type: 'extra_forbidden' };
+  for (const k of ['mode', 'north', 'hour'] as const) if (v[k] === undefined) return { loc: at(k), msg: 'Field required', type: 'missing' };
+  if (v.mode !== 'day' && v.mode !== 'night') return { loc: at('mode'), msg: "Input should be 'day' or 'night'", type: 'literal_error' };
+  for (const k of ['north', 'hour'] as const) if (typeof v[k] !== 'number') return { loc: at(k), msg: NUMBER, type: 'float_type' };
+  if (v.shadows !== undefined && v.shadows !== null && v.shadows !== true) return { loc: at('shadows'), msg: 'Input should be True', type: 'literal_error' };
   return null;
 }
 
@@ -369,8 +437,8 @@ function checkChoices(sent: unknown, ids: ReadonlySet<string>, kinds: ReadonlySe
 }
 
 // ------------------------------------------------------------------------------------- step FV: looks and views (M2b)
-/** The scene members of a saved record (each absent when empty): what the mock keeps beside the furniture record. */
-export interface MockScene { looks?: Looks; views?: SavedView[] }
+/** The scene members of a saved record (each absent when empty or off): what the mock keeps beside the furniture record. */
+export interface MockScene { looks?: Looks; views?: SavedView[]; finishes?: Finishes; light?: LightSetting }
 
 export const LOOK_GROUPS = ['walls', 'glass', 'columns', 'lintels', 'slabs', 'railings', 'stairs'] as const;
 const VIEW_MEMBERS = ['id', 'name', 'mode', 'floor', 'floors', 'at', 'yaw', 'pitch', 'target', 'lens', 'eye', 'straight'] as const;
@@ -449,13 +517,93 @@ export function checkViews(m: BuiltModel, sent: unknown): { views: SavedView[]; 
   return { views, problems };
 }
 
+const ENTRY_MAX = 10_000_000;
+const finishKeyProblem = (where: string, key: unknown, keys: ReadonlySet<string>): string | null =>
+  typeof key === 'string' && keys.has(key) ? null : `${where}: not a finish of the library`;
+
 /**
- * The scene a PUT leaves: `looks` / `views` left out (or null) keep `saved`, a value replaces it ({} / []: none). Each
- * problem list is the API's own (looks are raised first, then views).
+ * A PUT's finishes checked as fv_scene.canonical_finishes: `on` exactly true, at most 500 rooms and 1,000 faces, a room entry's floor
+ * a floor of the version, `at` two finite numbers within 10,000,000, at least one finish, every finish a key of the library NOW
+ * (`materialKeys`), a face entry's `n` of length 0.9 - 1.1; stored as sent, the members in the contract's order, `rooms` / `faces`
+ * left out when empty.
  */
-export function checkScene(m: BuiltModel, saved: MockScene, body: Record<string, unknown>): { scene: MockScene; looksProblems: string[]; viewsProblems: string[] } {
-  const scene: MockScene = { ...(saved.looks ? { looks: saved.looks } : {}), ...(saved.views ? { views: saved.views } : {}) };
-  let looksProblems: string[] = [], viewsProblems: string[] = [];
+export function checkFinishes(m: BuiltModel, sent: unknown, materialKeys: ReadonlySet<string>): { finishes: Finishes | null; problems: string[] } {
+  const problems: string[] = [];
+  if (!isObj(sent)) return { finishes: null, problems };
+  const floors = new Set(m.floors.map(f => f.key));
+  if (sent.on !== true) problems.push('finishes.on: the value must be true');
+  const rooms = Array.isArray(sent.rooms) ? sent.rooms as Record<string, unknown>[] : [];
+  const faces = Array.isArray(sent.faces) ? sent.faces as Record<string, unknown>[] : [];
+  if (rooms.length > 500) problems.push(`finishes.rooms: more than 500 rooms (${rooms.length.toLocaleString('en-US')})`);
+  if (faces.length > 1000) problems.push(`finishes.faces: more than 1,000 faces (${faces.length.toLocaleString('en-US')})`);
+  const point = (e: Record<string, unknown>, k: 'at' | 'n', where: string): [number, number] | null => {
+    const v = e[k];
+    if (Array.isArray(v) && v.length === 2 && v.every(isNum) && (k === 'n' || v.every(x => Math.abs(x) <= ENTRY_MAX))) return [v[0] as number, v[1] as number];
+    problems.push(`${where}.${k}: not two finite numbers`);
+    return null;
+  };
+  const outRooms: RoomFinish[] = [];
+  rooms.slice(0, 500).forEach((e, i) => {
+    const where = `finishes.rooms[${i}]`;
+    const floor = typeof e.floor === 'string' && floors.has(e.floor) ? e.floor : null;
+    if (floor === null) problems.push(`${where}.floor: not a floor of this version`);
+    const at = point(e, 'at', where);
+    const own: Partial<Record<'floorFinish' | 'wallFinish' | 'ceilingFinish', string>> = {};
+    let named = 0, bad = 0;
+    for (const k of ['floorFinish', 'wallFinish', 'ceilingFinish'] as const) {
+      if (e[k] === undefined || e[k] === null) continue;
+      named++;
+      const why = finishKeyProblem(`${where}.${k}`, e[k], materialKeys);
+      if (why) { problems.push(why); bad++; } else own[k] = e[k] as string;
+    }
+    if (!named) problems.push(`${where}: names no finish: leave the entry out`);
+    if (floor !== null && at && !bad && named) outRooms.push({ floor, at, ...own });
+  });
+  const outFaces: FaceFinish[] = [];
+  faces.slice(0, 1000).forEach((e, i) => {
+    const where = `finishes.faces[${i}]`;
+    const floor = typeof e.floor === 'string' && floors.has(e.floor) ? e.floor : null;
+    if (floor === null) problems.push(`${where}.floor: not a floor of this version`);
+    const at = point(e, 'at', where);
+    let n = point(e, 'n', where);
+    if (n && !(Math.hypot(n[0], n[1]) >= 0.9 && Math.hypot(n[0], n[1]) <= 1.1)) { problems.push(`${where}.n: not a normal of length 0.9 - 1.1`); n = null; }
+    const why = finishKeyProblem(`${where}.finish`, e.finish, materialKeys);
+    if (why) problems.push(why);
+    if (floor !== null && at && n && !why) outFaces.push({ floor, at, n, finish: e.finish as string });
+  });
+  const finishes: Finishes = { on: true };
+  if (outRooms.length) finishes.rooms = outRooms;
+  if (outFaces.length) finishes.faces = outFaces;
+  return { finishes: problems.length ? null : JSON.parse(JSON.stringify(finishes)) as Finishes, problems };
+}
+
+/** A PUT's light checked as fv_scene.canonical_light: the mode, 0 <= north < 360, 6 <= hour <= 18 in whole quarters, `shadows` only true. */
+export function checkLight(sent: unknown): { light: LightSetting | null; problems: string[] } {
+  const problems: string[] = [];
+  if (!isObj(sent)) return { light: null, problems };
+  if (sent.mode !== 'day' && sent.mode !== 'night') problems.push("light.mode: not 'day' or 'night'");
+  if (!(isNum(sent.north) && sent.north >= 0 && sent.north < 360)) problems.push('light.north: not a number from 0 up to 360 degrees');
+  if (!(isNum(sent.hour) && sent.hour >= 6 && sent.hour <= 18 && Number.isInteger(sent.hour * 4))) problems.push('light.hour: not a number from 6 to 18 in whole quarters of an hour');
+  if (sent.shadows !== undefined && sent.shadows !== null && sent.shadows !== true) problems.push('light.shadows: the value must be true (or left out)');
+  if (problems.length) return { light: null, problems };
+  const light: LightSetting = { mode: sent.mode as 'day' | 'night', north: sent.north as number, hour: sent.hour as number };
+  if (sent.shadows === true) light.shadows = true;
+  return { light, problems };
+}
+
+export interface SceneChecked { scene: MockScene; looksProblems: string[]; viewsProblems: string[]; finishesProblems: string[]; lightProblems: string[] }
+
+/**
+ * The scene a PUT leaves: `looks` / `views` left out (or null) keep `saved`, a value replaces it ({} / []: none); `finishes` / `light`
+ * (M3c) left out keep it, an object replaces it, an explicit `null` removes it. Each problem list is the API's own (looks are raised
+ * first, then views, finishes and light). `materialKeys`: the library's finish keys now (finishes' keys are checked against them).
+ */
+export function checkScene(m: BuiltModel, saved: MockScene, body: Record<string, unknown>, materialKeys: ReadonlySet<string> = new Set()): SceneChecked {
+  const scene: MockScene = {
+    ...(saved.looks ? { looks: saved.looks } : {}), ...(saved.views ? { views: saved.views } : {}),
+    ...(saved.finishes ? { finishes: saved.finishes } : {}), ...(saved.light ? { light: saved.light } : {}),
+  };
+  let looksProblems: string[] = [], viewsProblems: string[] = [], finishesProblems: string[] = [], lightProblems: string[] = [];
   if (body.looks !== undefined && body.looks !== null) {
     const r = checkLooks(body.looks);
     looksProblems = r.problems;
@@ -466,17 +614,31 @@ export function checkScene(m: BuiltModel, saved: MockScene, body: Record<string,
     viewsProblems = r.problems;
     if (r.views.length) scene.views = r.views; else delete scene.views;
   }
-  return { scene: JSON.parse(JSON.stringify(scene)) as MockScene, looksProblems, viewsProblems };
+  if (body.finishes === null) delete scene.finishes;
+  else if (body.finishes !== undefined) {
+    const r = checkFinishes(m, body.finishes, materialKeys);
+    finishesProblems = r.problems;
+    if (r.finishes) scene.finishes = r.finishes;
+  }
+  if (body.light === null) delete scene.light;
+  else if (body.light !== undefined) {
+    const r = checkLight(body.light);
+    lightProblems = r.problems;
+    if (r.light) scene.light = r.light;
+  }
+  return { scene: JSON.parse(JSON.stringify(scene)) as MockScene, looksProblems, viewsProblems, finishesProblems, lightProblems };
 }
 
 /**
- * A body a version WITHOUT furniture takes (the API's scene_only_body, M2a's decision 1): `heights` empty, every furniture
- * member empty or left out, and `looks` or `views` sent ({} / [] count: they remove the member), so it saves the scene only.
- * A heights member that is not an object is left to the shape check.
+ * A body a version WITHOUT furniture takes (the API's scene_only_body, M2a's decision 1; M3b's for the two new members):
+ * `heights` empty, every furniture member empty or left out, and `looks` or `views` sent ({} / [] count: they remove the member)
+ * or `finishes` or `light` sent (an object or an explicit null: null removes it), so it saves the scene only. A heights member
+ * that is not an object is left to the shape check.
  */
 export function sceneOnlyBody(body: unknown): boolean {
   if (!isObj(body)) return false;
-  if ((body.looks === undefined || body.looks === null) && (body.views === undefined || body.views === null)) return false;
+  if ((body.looks === undefined || body.looks === null) && (body.views === undefined || body.views === null)
+    && body.finishes === undefined && body.light === undefined) return false;
   const h = body.heights;
   if (isObj(h) && Object.keys(h).length) return false;
   const empty = (v: unknown) => v === undefined || v === null || (Array.isArray(v) ? v.length === 0 : isObj(v) && Object.keys(v).length === 0);

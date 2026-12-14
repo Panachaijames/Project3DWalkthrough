@@ -36,10 +36,16 @@
 // them without an event and records each call (`scenes`), and `changeScene(edits)` is a staff edit in the viewer: it replaces
 // them and fires `scenechange` {edits}. setFakeSceneSupport(false) makes viewers that have neither getSceneEdits nor
 // setSceneEdits (a viewer of before step FV); the switch is reset with the rest.
+// Step FV (M3c): the matching rules and lenient readers the staff app imports from the viewer package (faceOf, matchFinishes,
+// nameWords, roomIndexOf, ruleOf, finishesOf, surfacesOf, lightOf, sunAt, MAX_ROOM_ENTRIES, MAX_FACE_ENTRIES) are the REAL ones,
+// re-exported from the viewer's pure scene modules (the rules are written once); the scene edits keep `finishes` and `light` with
+// the rest (setSceneEdits / getSceneEdits pass every member), and `pickRoom(floor, at, face?)` emits `roompick` as a click on a floor
+// or a wall in Orbit does.
 import type {
   AddressOptions,
   BuiltModel,
   CreateViewer,
+  FinishSurfaces,
   FloorKey,
   BoxOutline,
   FurnitureApi,
@@ -66,6 +72,7 @@ import type {
   TestHookHost,
   TestHookThree,
   ToggleName,
+  Vec2,
   Viewer,
   ViewerEvents,
   ViewerLibrary,
@@ -76,6 +83,10 @@ import { furnitureEditsOf, sameFurnitureEdits, withRemoved } from '../src/lib/fu
 import { createFakeEditState, fakeEditOps } from './fake-furniture';
 
 export type * from '../../../packages/viewer/src/contracts';
+export { faceOf, matchFinishes, nameWords, roomIndexOf, ruleOf } from '../../../packages/viewer/src/scene/match';
+export type { FinishMatch, MatchRoom, RoomShows } from '../../../packages/viewer/src/scene/match';
+export { finishesOf, MAX_FACE_ENTRIES, MAX_ROOM_ENTRIES, surfacesOf } from '../../../packages/viewer/src/scene/finishes';
+export { lightOf, sunAt } from '../../../packages/viewer/src/scene/light';
 
 export const VIEWER_VERSION = '0.0.0-fake';
 
@@ -172,6 +183,8 @@ export interface FakeViewerRecord {
   placements: Record<string, Placement> | null;
   /** Step FV: the project's scene edits as given (looks, views, ...), or null when it has none. */
   scene: SceneEdits | null;
+  /** Step FV (M3c): the project's finish surfaces as given, or null when it has none. */
+  surfaces: FinishSurfaces | null;
   pictures: Partial<Record<FloorKey, string>>;
   hasStages: boolean;
   error?: string;
@@ -202,6 +215,8 @@ export interface FakeViewer extends Viewer {
   readonly scenes: SceneEdits[];
   /** Tests (step FV, M2b): a staff edit of the scene in the viewer: replaces the viewer's scene edits and fires scenechange. */
   changeScene(edits: SceneEdits): void;
+  /** Tests (step FV, M3c): a click on a floor (or, with `face`, a wall) in Orbit: fires roompick {floor, at, face?} (drawing frame). */
+  pickRoom(floor: FloorKey, at: Vec2, face?: { at: Vec2; n: Vec2 }): void;
   readonly fake: true;
 }
 
@@ -313,6 +328,7 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
     library: project.library ? JSON.parse(JSON.stringify(project.library)) as ViewerLibrary : null,
     placements: project.placements ? JSON.parse(JSON.stringify(project.placements)) as Record<string, Placement> : null,
     scene: Object.keys(startScene).length ? canonicalScene(startScene) : null,
+    surfaces: project.surfaces ? JSON.parse(JSON.stringify(project.surfaces)) as FinishSurfaces : null,
   });
 
   const undo: (() => void)[] = [];
@@ -804,6 +820,7 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
     } : {}),
     scenes,
     changeScene: edits => { if (!disposed) { scene = canonicalScene(edits); emit('scenechange', { edits: canonicalScene(scene) }); } },
+    pickRoom: (floor, at, face) => { if (!disposed) emit('roompick', { floor, at: [at[0], at[1]], ...(face ? { face: { at: [face.at[0], face.at[1]], n: [face.n[0], face.n[1]] } } : {}) }); },
     on: (event, fn) => {
       let set = listeners.get(event);
       if (!set) { set = new Set(); listeners.set(event, set); }
