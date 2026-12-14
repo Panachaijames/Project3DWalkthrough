@@ -51,7 +51,8 @@ export function AppBar({ title, back = false, children, className }: AppBarProps
         </>
       )}
       {title === undefined && <div className="flex-1" />}
-      <div className="flex shrink-0 items-center gap-2">
+      {/* may shrink: a child with min-w-0 (the budget line) gives way first, so nothing leaves the window (FV7 fault 2) */}
+      <div className="flex min-w-0 items-center gap-2">
         {children}
         {signInRequired && <SignOutButton />}
       </div>

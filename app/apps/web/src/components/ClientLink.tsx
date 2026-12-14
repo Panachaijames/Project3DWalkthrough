@@ -50,13 +50,16 @@ export function ClientLink({ projectId, version }: ClientLinkProps) {
       <Button
         variant={open ? 'secondary' : 'outline'}
         size="sm"
+        aria-label={CLIENT_LINK_LABEL}
+        title={CLIENT_LINK_LABEL}
         aria-expanded={open}
         aria-controls="client-link-panel"
         onClick={() => setOpen(o => !o)}
         data-testid="client-link-toggle"
       >
         <Link2 aria-hidden="true" />
-        {CLIENT_LINK_LABEL}
+        {/* words on a wide screen only, as the version page's other app-bar buttons (FV7 fault 2) */}
+        <span className="hidden 2xl:inline">{CLIENT_LINK_LABEL}</span>
       </Button>
       {open && <ClientLinkPanel key={`${projectId}/${version}`} projectId={projectId} version={version} onClose={() => setOpen(false)} />}
     </>

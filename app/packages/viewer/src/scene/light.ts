@@ -18,6 +18,7 @@
 import {
   Box3, Color, PCFShadowMap, PMREMGenerator, PointLight, Vector3,
   type DirectionalLight, type HemisphereLight, type Material, type Mesh, type Object3D, type Texture, type WebGLRenderer,
+  type WebGLRenderTarget,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { FinishRoom, LightSetting, ViewerContext } from '../contracts';
@@ -97,7 +98,8 @@ export function createLight(ctx: ViewerContext, rooms: () => readonly FinishRoom
     sun: sun ? { color: sun.color.clone(), intensity: sun.intensity, position: sun.position.clone(), target: sun.target.position.clone() } : null,
   };
   let setting: LightSetting | null = null;
-  let env: Texture | null = null, envTried = false;
+  // the image light's render target is kept whole: disposing only its texture leaves it on the GPU (FV7 fault 1)
+  let envTarget: WebGLRenderTarget | null = null, envTried = false;
   let lamps: PointLight[] | null = null;
   let frames = 0;
   const flagged = new Set<Mesh>();
@@ -120,16 +122,16 @@ export function createLight(ctx: ViewerContext, rooms: () => readonly FinishRoom
   }
 
   function environment(): Texture | null {
-    if (envTried) return env;
+    if (envTried) return envTarget?.texture ?? null;
     envTried = true;
     try {
       const pmrem = new PMREMGenerator(ctx.renderer);
       const room = new RoomEnvironment();
-      env = pmrem.fromScene(room, 0.04).texture;
+      envTarget = pmrem.fromScene(room, 0.04);
       room.dispose();
       pmrem.dispose();
-    } catch { env = null; }                                   // a stub renderer (tests): no image light
-    return env;
+    } catch { envTarget = null; }                             // a stub renderer (tests): no image light
+    return envTarget?.texture ?? null;
   }
 
   /** The shown floors' bounds (world), or null. */
@@ -295,8 +297,8 @@ export function createLight(ctx: ViewerContext, rooms: () => readonly FinishRoom
     if (sun?.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
     if (lamps) for (const l of lamps) { scene.remove(l); l.dispose(); }
     lamps = null;
-    env?.dispose();
-    env = null;
+    envTarget?.dispose();
+    envTarget = null;
   });
 
   return {

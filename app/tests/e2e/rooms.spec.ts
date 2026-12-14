@@ -221,7 +221,10 @@ test('RA-12 point 3: the fixes on the reference building, each written by its pa
   const st2 = ov.floors[0]!.stairs!.find(x => x.state === 'lines' && x.why === 'no direction')!;
   expect(st2, 'the stair whose bottom was not found').toBeTruthy();
   expect(ov.flags.some(f => f.kind === 'stair' && f.ref.stair === st2.id && /which end is the bottom was not found/.test(f.detail))).toBe(true);
-  const at2 = (await hookStairs(page)).find(x => x.id === st2.id)!.at;
+  // the plan canvas takes a new overlay a moment after the rebuild returns (BE-GAPS 4.11): read the stairs until it holds this one
+  let stair2 = undefined as Awaited<ReturnType<typeof hookStairs>>[number] | undefined;
+  await expect.poll(async () => { stair2 = (await hookStairs(page)).find(x => x.id === st2.id); return stair2 !== undefined; }, { timeout: 30_000 }).toBe(true);
+  const at2 = stair2!.at;
   await clickPlan(page, at2);
   await expect(T(page, TID.stairPanel)).toHaveAttribute('data-id', st2.id);
   await T(page, TID.stairBottom).click();
@@ -243,8 +246,14 @@ test('RA-12 point 3: the fixes on the reference building, each written by its pa
     expect(model.stairways.length, 'two stairways now').toBe(2);
   }
   // "Keep as lines" -> no treads, the lines are back
-  const climbing = (await hookStairs(page)).find(x => x.state === 'climb' && x.id !== 'S1');
-  await clickPlan(page, (climbing ?? (await hookStairs(page)).find(x => x.id === st2.id)!).at);
+  // the same wait (BE-GAPS 4.11): until the plan's list holds the stair that climbs, or the second stair by its id
+  let toKeep = undefined as Awaited<ReturnType<typeof hookStairs>>[number] | undefined;
+  await expect.poll(async () => {
+    const list = await hookStairs(page);
+    toKeep = list.find(x => x.state === 'climb' && x.id !== 'S1') ?? list.find(x => x.id === st2.id);
+    return toKeep !== undefined;
+  }, { timeout: 30_000 }).toBe(true);
+  await clickPlan(page, toKeep!.at);
   await expect(T(page, TID.stairPanel)).toBeVisible();
   await T(page, TID.stairLines).click();
   s = await settingsNow(page, request, projectId, buildId);

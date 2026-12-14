@@ -190,7 +190,7 @@ export function BudgetLine({ getViewer }: { getViewer: () => Viewer | null }) {
   if (!shown) return null;
   const title = shown.heaviest ? `${shown.text}. ${shown.heaviest}` : shown.text;
   return (
-    <span className={cn('hidden truncate text-xs whitespace-nowrap xl:inline', LEVEL_CLASS[shown.level])} title={title} data-testid="budget-line" data-level={shown.level}>
+    <span className={cn('hidden min-w-0 truncate text-xs whitespace-nowrap xl:inline', LEVEL_CLASS[shown.level])} title={title} data-testid="budget-line" data-level={shown.level}>
       {shown.text}
     </span>
   );

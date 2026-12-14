@@ -8,10 +8,12 @@
 // Where: the core harness page when the harness server runs (WT_SERVE=harness: builder A's own run), else the offline file
 // of the bank v2 (E2E_TARGET=app, ?test=1: the offline entry installs the same window.__wtvMount).
 //   WT_SERVE=harness WT_WEB_PORT=5721 WT_TMP="$TEMP/wt-a" E2E_TARGET=prototype npx playwright test -c tests/e2e/playwright.config.ts --project=e2e tests/e2e/leak.spec.ts
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { isApp, pageUrl, VERSIONS } from './lib/target';
+import { APP, isApp, pageUrl, TMP, VERSIONS } from './lib/target';
 
 interface LeakProbe {
   contexts(): number;
@@ -348,4 +350,109 @@ test('a viewer that edits the boxes (step BE): boxes framed with Alt, one added,
   }
   expect(warnings).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+// Step FV (docs/fv/FV-DESIGN.md FV-7 item 3, FV-10; FV7): the models layer goes with nothing left behind: a library with one
+// model (a 12-triangle GLB as a data: url, made by tools/fv/make-test-glb.mjs), chosen for the seats' kind, drawn in place of
+// the boxes, one seat selected (the card's Model row with its choice), then unmounted: gpu 0 / 0 (the model's geometries,
+// materials and textures included), no live viewer, no registration, no element, no hook, as the cases above measure.
+test('a viewer with models shown (step FV): a model chosen for a kind, drawn, a seat selected with its Model row, then unmounted, leaves nothing behind', async ({ page }) => {
+  test.setTimeout(300_000);
+  const fixt = path.join(TMP, 'fv-leak-fixt');
+  execFileSync(process.execPath, [path.join(APP, 'tools', 'fv', 'make-test-glb.mjs'), '--out', fixt], { cwd: APP, stdio: 'ignore' });
+  const url = `data:model/gltf-binary;base64,${readFileSync(path.join(fixt, 'tiny.glb')).toString('base64')}`;
+  const containerId = onHarness ? 'app' : 'wtv-app';
+  const warnings: string[] = [];
+  const errors: string[] = [];
+  page.on('console', m => {
+    if (m.type() === 'warning' && /\[viewer\] dispose left/.test(m.text())) warnings.push(m.text());
+    if (m.type() === 'error' && !/WebGL|favicon/.test(m.text()) && !/favicon\.ico$/.test(m.location().url)) errors.push(m.text());
+  });
+  page.on('pageerror', e => errors.push(`[exception] ${e.message}`));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(installProbe, containerId);
+  if (onHarness) {
+    await page.goto('/core/viewer.html?project=bank-v2&build=0&nodownload=1&nomount=1');
+    await page.waitForFunction(() => window.__core?.status === 'loaded' || window.__core?.status === 'error');
+    expect(await page.evaluate(() => window.__core!.error ?? null)).toBeNull();
+  } else {
+    await page.goto(bankV2('?test=1&build=0&nodownload=1'));
+    await page.waitForFunction(() => !!window.__wtvMount?.viewer);
+    await page.evaluate(() => window.__wtvMount!.viewer!.ready);
+    await page.evaluate(() => window.__wtvMount!.unmount());
+  }
+  const baseline = await state(page, containerId);
+  for (let i = 0; i < 2; i++) {
+    expect(await page.evaluate(async () => {
+      const failed = window.__wtvMount!.mount({ editBoxes: true });
+      if (failed === null) await window.__wtvMount!.viewer!.ready;
+      return failed;
+    }), `mount ${i + 1}`).toBeNull();
+    // the library, the kind's choice, one seat selected; then until the models are drawn (they load after the box)
+    const seat = await page.evaluate(async (u: string) => {
+      const w = window.__walkthrough!, F = window.__host!.furniture!, M = window.__host!.models!;
+      w.viewer.setLibrary!({
+        models: [{ key: 'm0123456789ab', name: 'Leak seat', kind: 'seat', families: [], origin: 'centre', size: [300, 300, 300], copies: { piece: { url: u, triangles: 12 } } }],
+        materials: [], nameRules: [],
+      });
+      const first = F.pieces().find(p => p.kind === 'seat')!;
+      F.chooseModel!({ kind: 'seat' }, 'm0123456789ab');
+      F.select!([first.id]);
+      return first.id;
+    }, url);
+    await page.waitForFunction(id => window.__host!.models!.infoOf!(id)?.state === 'shown', seat, { timeout: 60_000 });
+    expect(await page.evaluate(() => window.__host!.models!.shown().triangles)).toBeGreaterThan(0);
+    await expect(page.locator('[data-wt=box-card] [data-wt=box-model-line]')).toContainText('Leak seat');
+    const gone = await page.evaluate(() => {
+      const w = window.__walkthrough!;
+      window.__wtvMount!.unmount();
+      return { gpu: w.gpu(), live: w.live() };
+    });
+    expect(gone, `unmount ${i + 1}`).toMatchObject({ gpu: { geometries: 0, textures: 0 }, live: 0 });
+    expect(await state(page, containerId), `after unmount ${i + 1}`).toEqual(baseline);
+  }
+  expect(warnings).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// FV7 finding (docs/contract-issues/FV7.md section 3, fault 1): a viewer in Daylight leaves one texture on the GPU at dispose
+// ("[viewer] dispose left 0 geometries and 1 textures on the GPU"; Night and As built leave none). Suspected:
+// packages/viewer/src/scene/light.ts environment() keeps `pmrem.fromScene(...).texture` only (the render target is never
+// disposed) and the module's disposer calls env.dispose() on that texture (lines 128 and 298). Fixed by the main session:
+// light.ts keeps the whole render target and disposes it.
+test('a viewer in Daylight (step FV) goes with nothing left behind: gpu 0 / 0 after the unmount', async ({ page }) => {
+  test.setTimeout(300_000);
+  const containerId = onHarness ? 'app' : 'wtv-app';
+  const warnings: string[] = [];
+  page.on('console', m => { if (m.type() === 'warning' && /\[viewer\] dispose left/.test(m.text())) warnings.push(m.text()); });
+  await page.addInitScript(installProbe, containerId);
+  if (onHarness) {
+    await page.goto('/core/viewer.html?project=bank-v2&build=0&nodownload=1&nomount=1');
+    await page.waitForFunction(() => window.__core?.status === 'loaded' || window.__core?.status === 'error');
+  } else {
+    await page.goto(bankV2('?test=1&build=0&nodownload=1'));
+    await page.waitForFunction(() => !!window.__wtvMount?.viewer);
+    await page.evaluate(() => window.__wtvMount!.viewer!.ready);
+    await page.evaluate(() => window.__wtvMount!.unmount());
+  }
+  const baseline = await state(page, containerId);
+  for (const light of [{ mode: 'day', north: 0, hour: 12 }, { mode: 'day', north: 90, hour: 15, shadows: true }] as const) {
+    expect(await page.evaluate(async () => {
+      const failed = window.__wtvMount!.mount({ editBoxes: true });
+      if (failed === null) await window.__wtvMount!.viewer!.ready;
+      return failed;
+    })).toBeNull();
+    await page.evaluate(async l => {
+      window.__walkthrough!.viewer.setSceneEdits!({ light: l });
+      for (let i = 0; i < 6; i++) await new Promise<void>(r => requestAnimationFrame(() => r()));
+    }, light);
+    const gone = await page.evaluate(() => {
+      const w = window.__walkthrough!;
+      window.__wtvMount!.unmount();
+      return { gpu: w.gpu(), live: w.live() };
+    });
+    expect(gone, JSON.stringify(light)).toMatchObject({ gpu: { geometries: 0, textures: 0 }, live: 0 });
+    expect(await state(page, containerId), JSON.stringify(light)).toEqual(baseline);
+  }
+  expect(warnings).toEqual([]);
 });

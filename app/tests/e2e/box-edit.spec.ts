@@ -457,11 +457,11 @@ test.describe('the real API and viewer', () => {
     const s3 = await entry();
     expect(s3).toMatchObject({ kind: 'seat', name: HOSTILE, place: { rot: 90 } });
 
-    // 4. a turn: +90 degrees folds 180 to 0 (the long side keeps its line)
+    // 4. a turn: +90 degrees keeps the real turn, 90 to 180 (R1-6, docs/fv/FV-DESIGN.md FV-9.3: changed on purpose by FV7)
     await card.locator('[data-wt=box-turn-right]').click();
-    await expect.poll(async () => (await entry())?.place?.rot ?? null).toBe(0);
+    await expect.poll(async () => (await entry())?.place?.rot ?? null).toBe(180);
     await expect(status).toHaveText('Furniture saved');
-    expect((await page.evaluate(id => window.__bee!.piece(id), TABLE))!.rot).toBe(0);
+    expect((await page.evaluate(id => window.__bee!.piece(id), TABLE))!.rot).toBe(180);
     const s4 = await entry();
     expect(s4!.place).toMatchObject({ x: s3!.place!.x, y: s3!.place!.y, w: 1.8, d: 1 });
 

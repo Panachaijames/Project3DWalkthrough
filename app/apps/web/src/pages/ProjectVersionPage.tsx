@@ -92,6 +92,11 @@ const NOTE_PAD_PX = 8;
 const NOTE_LINE_PX = 24;
 /** Step BE: the line under the app bar after a 3ds Max file was applied. */
 const APPLIED_PX = 32;
+/**
+ * The app bar's Finishes, Light and From 3ds Max buttons show their words only on a wide screen (2xl, 1536 px); narrower
+ * they are icons (the name stays: aria-label and title), so the bar's counts stay inside a 1366 px window (FV7 fault 2).
+ */
+const BAR_LABEL = 'hidden 2xl:inline';
 
 /** Every furniture edit a viewer holds (step BE; a viewer without getFurnitureEdits: its deleted boxes). */
 const viewerEdits = (v: Viewer): FurnitureEdits => (v.getFurnitureEdits ? v.getFurnitureEdits() : furnitureEditsOf({ pieceEdits: v.getPieceEdits() }));
@@ -475,23 +480,25 @@ export function ProjectVersionPage() {
           variant={sideOpen === 'finishes' ? 'secondary' : 'outline'}
           size="sm"
           title={FINISHES_OPEN_TITLE}
+          aria-label={FINISHES_OPEN}
           aria-pressed={sideOpen === 'finishes'}
           onClick={() => openSide('finishes')}
           data-testid="finishes-open"
         >
           <Palette aria-hidden="true" />
-          {FINISHES_OPEN}
+          <span className={BAR_LABEL}>{FINISHES_OPEN}</span>
         </Button>
         <Button
           variant={sideOpen === 'light' ? 'secondary' : 'outline'}
           size="sm"
           title={LIGHT_OPEN_TITLE}
+          aria-label={LIGHT_OPEN}
           aria-pressed={sideOpen === 'light'}
           onClick={() => openSide('light')}
           data-testid="light-open"
         >
           <Sun aria-hidden="true" />
-          {LIGHT_OPEN}
+          <span className={BAR_LABEL}>{LIGHT_OPEN}</span>
         </Button>
         <ClientLink projectId={detail.projectId} version={detail.version} />
         {detail.hasFurniture && (
@@ -499,12 +506,13 @@ export function ProjectVersionPage() {
             variant={panelOpen ? 'secondary' : 'outline'}
             size="sm"
             title={MAX_SEND_OPEN_TITLE}
+            aria-label={MAX_SEND_OPEN}
             aria-pressed={panelOpen}
             onClick={() => { setSide(null); setPanelFor(panelOpen ? null : projectKey); }}
             data-testid="max-send-open"
           >
             <FileUp aria-hidden="true" />
-            {MAX_SEND_OPEN}
+            <span className={BAR_LABEL}>{MAX_SEND_OPEN}</span>
           </Button>
         )}
         {detail.hasFurniture && <HeightsStatus state={saver.state} onRetry={saver.retry} />}
