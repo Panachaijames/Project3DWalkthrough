@@ -47,7 +47,7 @@ BODIES: dict[str, tuple[str, str, dict]] = {
 #: answer 501 (the four finishes operations and getFinishSurfaces still did)
 BUILT_BY_M1A = {'listLibrary', 'putLibraryBlob', 'getLibraryBlob', 'createLibraryModel', 'putLibraryModel', 'deleteLibraryModel'}
 #: the library's four finishes operations, written by work order M3a (14 Dec 2026; docs/contract-issues/M3a.md): they no longer
-#: answer 501 either (only getFinishSurfaces still does); test_fv_finishes_library.py answers for them
+#: answer 501 either; test_fv_finishes_library.py answers for them (getFinishSurfaces: test_fv_surfaces.py)
 BUILT_BY_M3A = {'createLibraryMaterial', 'putLibraryMaterial', 'deleteLibraryMaterial', 'putNameRules'}
 
 
@@ -62,6 +62,9 @@ def test_the_twelve_new_operations_answer_501_until_fv3(client) -> None:
         r = client.request(method, url, **kw)
         if op == 'getPlacements':                  # built by M1b (11 Dec 2026): a seeded version has no source/pieces.json
             assert r.status_code == 404 and r.json()['error']['code'] == 'no_placements', (op, r.status_code, r.text)
+            continue
+        if op == 'getFinishSurfaces':              # built by the main session (14 Dec 2026): a seeded version has no rooms
+            assert r.status_code == 404 and r.json()['error']['code'] == 'no_rooms', (op, r.status_code, r.text)
             continue
         assert r.status_code == 501, (op, r.status_code, r.text)
         assert r.json() == {'error': {'code': 'not_implemented', 'message': f'{op} is not implemented yet', 'details': None}}, op

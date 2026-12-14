@@ -87,3 +87,24 @@ the bytes as they were).
 
 19. **Views never reach the script** (`SCRIPT_MEMBERS` has no `views`): a version whose record holds only views downloads its
    stored script byte for byte. With no colour saved, every download is as before.
+
+## 6. Finishes, first part (14 Dec; FV-3.1, FV-3.3, FV-3.4)
+
+20. **The matching rules** (Q1 - Q6 of `fixtures/fv/finish-match.cases.json` settled as M6 - M10, six new cases, 18 in
+   all; `packages/viewer/src/scene/match.ts` and `services/api/walkthrough_api/fv_finishes.py` pass every one): a room's
+   name is A-Z lower-cased and split at every ASCII character that is not a-z0-9, and a rule word takes a name word that
+   STARTS with it ("bath" takes "Bathroom", "wc" takes "WC2", "hall" does not take "STAIRHALL"); the first rule in the
+   list wins; entries apply in the record's order (the later wins, per member); overlapping rooms: the first in plan order;
+   several faces in reach: the nearest key; a finish the library lacks counts as absent (the name rule's, else as built)
+   and the entry still counts as matched. The library refuses a rule word that is not one such word (M3a).
+21. **The library's finishes** (work order M3a, Sonnet; `M3a.md`): ten seeded finishes and seven seeded name rules, shown
+   before any write. The main session added: an index with no name rules was saved before the finishes existed (since
+   M3a a saved index always keeps the default row), so it takes the seeded rules, and the seeded finishes when it has none.
+22. **The finish surfaces** (`surfaces.py`, `getFinishSurfaces`; the main session): as FV-3.3, with two readings made
+   explicit. Columns and posts count as walls (their faces in a room take the room's walls finish). An opening cuts a face
+   when its centre is within half its wall's thickness + 5 cm of the face line (the opening's point is on the wall's middle
+   line, so "within 5 cm of the face line" would miss walls thicker than 10 cm). Faces shorter than 5 cm and pieces under
+   1 cm are left out; a ring is walked from where a face begins, so no face is split at the ring's first vertex. Cached as
+   compact JSON at `<cache>/surfaces/<model sha1>-1.json` (the number changes when the rules do). On the stored versions:
+   test-bank v2 29 rooms, 266 faces; test2 13 rooms, 141 faces; under 0.1 s each. Every room's key and every face's key
+   finds itself through the matching (tested on both fixture versions).

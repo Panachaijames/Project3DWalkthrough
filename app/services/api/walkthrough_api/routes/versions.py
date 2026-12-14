@@ -6,19 +6,21 @@ Raw files are returned as stored with `ETag: "<sha1>"`, `Cache-Control: no-cache
 Step FV (docs/fv/FV-DESIGN.md FV-2.7, FV-3.3, FV-8; the scaffold FV0, 10 Dec 2026): `getPlacements` (where each furniture
 box's block stood in the drawing, from the version's source/pieces.json) and `getFinishSurfaces` (the floors, ceilings and wall
 faces finishes apply to, computed once per model). Their decorators are the scaffold's (frozen); `getPlacements`' body is
-M1b's (11 Dec 2026: placements.py, docs/contract-issues/M1b.md); `getFinishSurfaces`' answers 501 not_implemented until FV3.
+M1b's (11 Dec 2026: placements.py, docs/contract-issues/M1b.md); `getFinishSurfaces`' the main session's (14 Dec 2026:
+surfaces.py, computed once per model and kept in the cache by the model's sha1; 404 no_rooms for a model without spaces).
 """
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 
-from .. import deletes, placements, views
-from ..deps import get_jobs, get_store
+from .. import deletes, placements, surfaces, views
+from ..deps import get_jobs, get_settings, get_store
+from ..errors import ApiError
 from ..jobs.base import JobRunner
 from ..jsonio import read_bytes, sha1_hex
-from ..errors import not_implemented
 from ..models import FinishSurfaces, Placements, VersionDetail
+from ..settings import Settings
 from ..store.base import NotFound, Store
 from .params import NOT_MODIFIED, RAW_HEADERS, FileName, IfNoneMatch, ProjectId, VersionNo, error
 
@@ -170,5 +172,12 @@ def get_placements(project_id: ProjectId, version: VersionNo, store: Store = Dep
                 'each room with its outline, its ceiling height and its wall faces cut at the doors and windows.',
     response_description='The surfaces, by room.',
 )
-def get_finish_surfaces(project_id: ProjectId, version: VersionNo, store: Store = Depends(get_store)) -> FinishSurfaces:
-    raise not_implemented('getFinishSurfaces')
+def get_finish_surfaces(project_id: ProjectId, version: VersionNo, store: Store = Depends(get_store),
+                        settings: Settings = Depends(get_settings)) -> Response:
+    v = store.get_version(project_id, version)
+    model = views.model_of(store, v)
+    if not model.get('spaces'):
+        raise ApiError(404, 'no_rooms',
+                       f'{project_id} v{version} has no rooms (built before 11 Nov): a new version from the drawing gets them')
+    data = surfaces.cached_bytes(settings.cache_dir, v.model_sha1, model)
+    return Response(content=data, media_type='application/json')
