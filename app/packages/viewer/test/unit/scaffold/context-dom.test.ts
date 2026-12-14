@@ -21,7 +21,8 @@ describe('makeTestContext (happy-dom)', () => {
     expect(root.querySelector('[data-wt=hint]')).not.toBeNull();
     expect(root.querySelector('canvas')).not.toBeNull();
     const slots = [...root.querySelectorAll('[data-wt=panel] [data-slot]')].map(s => s.getAttribute('data-slot'));
-    expect(slots).toEqual(['title', 'intro', 'floors', 'modes', 'shows', 'legend', 'build', 'furniture']);
+    // step FV2 (a pin changed on purpose): the views slot after the legend, the lights slot last
+    expect(slots).toEqual(['title', 'intro', 'floors', 'modes', 'shows', 'legend', 'views', 'build', 'furniture', 'lights']);
     ctx.ui.setFlag('camopen', true);
     expect(root.hasAttribute('data-camopen')).toBe(true);
     ctx.reportError(new Error('shown'));
@@ -35,7 +36,7 @@ describe('makeTestContext (happy-dom)', () => {
   it('orders the slots of a one-floor model with modes after the ticks', () => {
     const ctx = makeTestContext({ model: model('suite') });
     const slots = [...ctx.panel.el.querySelectorAll('[data-slot]')].map(s => s.getAttribute('data-slot'));
-    expect(slots).toEqual(['title', 'intro', 'shows', 'modes', 'legend', 'build', 'furniture']);
+    expect(slots).toEqual(['title', 'intro', 'shows', 'modes', 'legend', 'views', 'build', 'furniture', 'lights']);
     ctx.disposer.dispose();
   });
 });

@@ -15,8 +15,14 @@
 //     value replaces them ({} clears); checked strictly (pieces and flips: a piece of the model or an added box of the
 //     record; kinds: a kind of the version; families: 1 - 200 characters in the family form; a value a model key or 'box',
 //     a flip exactly true); keys in code-point order, a map left out when empty.
+//   * step FV (FV-4, FV-5, M2b; the API's fv_scene.canonical_looks and canonical_views): `looks` and `views` left out (or
+//     null) keep the saved ones, a value replaces them ({} / [] clears); the request model's shape first (shapeProblem: Looks
+//     and SavedView take no other member, a mode of the three, `straight` only true, `at` and `target` three numbers, the
+//     types: FastAPI's 422), then the rules pydantic has not (checkLooks, checkViews: invalid_furniture_edits {problems,
+//     count}, looks first, then views); stored as sent (names trimmed), no rounding.
 import type {
-  AddedBox, AddedKind, BuiltModel, FurnitureEdits, KindEdit, MaxScene, ModelChoices, PieceEdit, PieceEditMap, PiecePlace,
+  AddedBox, AddedKind, BuiltModel, FurnitureEdits, KindEdit, Looks, MaxScene, ModelChoices, PieceEdit, PieceEditMap, PiecePlace,
+  SavedView,
 } from '../../../../packages/viewer/src/contracts';
 import path from 'node:path';
 import { FIXTURES_DIR, readJson } from './fixtures';
@@ -119,6 +125,39 @@ export function shapeProblem(body: Record<string, unknown>): { loc: (string | nu
         }
       }
     }
+  }
+  if (body.looks != null) {
+    if (!isObj(body.looks)) return { loc: ['body', 'looks'], msg: 'Input should be a valid dictionary or instance of Looks', type: 'model_type' };
+    for (const [g, c] of Object.entries(body.looks)) {
+      if (!(LOOK_GROUPS as readonly string[]).includes(g)) return { loc: ['body', 'looks', g], msg: 'Extra inputs are not permitted', type: 'extra_forbidden' };
+      if (c !== null && typeof c !== 'string') return { loc: ['body', 'looks', g], msg: 'Input should be a valid string', type: 'string_type' };
+    }
+  }
+  if (body.views != null && !Array.isArray(body.views)) return { loc: ['body', 'views'], msg: 'Input should be a valid list', type: 'list_type' };
+  for (const [i, v] of (Array.isArray(body.views) ? body.views : []).entries()) {
+    const at = (...loc: (string | number)[]) => ['body', 'views', i, ...loc];
+    if (!isObj(v)) return { loc: at(), msg: 'Input should be a valid dictionary or instance of SavedView', type: 'model_type' };
+    const extra = Object.keys(v).find(k => !(VIEW_MEMBERS as readonly string[]).includes(k));
+    if (extra) return { loc: at(extra), msg: 'Extra inputs are not permitted', type: 'extra_forbidden' };
+    for (const k of ['id', 'name', 'floor', 'floors'] as const) {
+      if (v[k] === undefined) return { loc: at(k), msg: 'Field required', type: 'missing' };
+      if (typeof v[k] !== 'string') return { loc: at(k), msg: 'Input should be a valid string', type: 'string_type' };
+    }
+    if (v.mode === undefined) return { loc: at('mode'), msg: 'Field required', type: 'missing' };
+    if (!['orbit', 'walk', 'ghost'].includes(v.mode as string)) return { loc: at('mode'), msg: "Input should be 'orbit', 'walk' or 'ghost'", type: 'literal_error' };
+    for (const k of ['at', 'target'] as const) {
+      const p = v[k];
+      if (p === undefined || p === null) { if (k === 'at') return { loc: at(k), msg: 'Field required', type: 'missing' }; continue; }
+      if (!Array.isArray(p)) return { loc: at(k), msg: 'Input should be a valid tuple', type: 'tuple_type' };
+      if (p.length !== 3) return { loc: at(k), msg: `Tuple should have at most 3 items after validation, not ${p.length}`, type: p.length < 3 ? 'missing' : 'too_long' };
+      const bad = p.findIndex(x => typeof x !== 'number');
+      if (bad >= 0) return { loc: at(k, bad), msg: 'Input should be a valid number', type: 'float_type' };
+    }
+    for (const k of ['yaw', 'pitch', 'lens', 'eye'] as const) {
+      if (v[k] === undefined || v[k] === null) { if (k !== 'eye') return { loc: at(k), msg: 'Field required', type: 'missing' }; continue; }
+      if (typeof v[k] !== 'number') return { loc: at(k), msg: 'Input should be a valid number', type: 'float_type' };
+    }
+    if (v.straight !== undefined && v.straight !== null && v.straight !== true) return { loc: at('straight'), msg: 'Input should be True', type: 'literal_error' };
   }
   for (const [i, k] of (Array.isArray(body.addedKinds) ? body.addedKinds : []).entries()) {
     if (!isObj(k) || typeof k.key !== 'string' || typeof k.label !== 'string' || typeof k.colour !== 'string' || !Number.isInteger(k.height)
@@ -327,6 +366,123 @@ function checkChoices(sent: unknown, ids: ReadonlySet<string>, kinds: ReadonlySe
     if (Object.keys(kept).length) (out as Record<string, unknown>)[name] = kept;
   }
   return Object.keys(out).length ? out : undefined;
+}
+
+// ------------------------------------------------------------------------------------- step FV: looks and views (M2b)
+/** The scene members of a saved record (each absent when empty): what the mock keeps beside the furniture record. */
+export interface MockScene { looks?: Looks; views?: SavedView[] }
+
+export const LOOK_GROUPS = ['walls', 'glass', 'columns', 'lintels', 'slabs', 'railings', 'stairs'] as const;
+const VIEW_MEMBERS = ['id', 'name', 'mode', 'floor', 'floors', 'at', 'yaw', 'pitch', 'target', 'lens', 'eye', 'straight'] as const;
+const VIEW_ID = /^v[1-9][0-9]{0,8}$/;
+const MAX_VIEWS = 50;
+const XY_MAX = 10_000_000, Z_MAX = 1000;
+const shownId = (v: unknown): string => {
+  const t = (typeof v === 'string' ? v : JSON.stringify(v) ?? String(v)).replace(new RegExp(CONTROL.source, 'g'), '?');
+  return t.length <= 20 ? t : `${t.slice(0, 20)}...`;
+};
+const inRange = (v: unknown, low: number, high: number, highOpen = false): v is number =>
+  isNum(v) && v >= low && (highOpen ? v < high : v <= high);
+const pointOk = (v: unknown): v is [number, number, number] =>
+  Array.isArray(v) && v.length === 3 && inRange(v[0], -XY_MAX, XY_MAX) && inRange(v[1], -XY_MAX, XY_MAX) && inRange(v[2], -Z_MAX, Z_MAX);
+
+/** A PUT's looks checked as fv_scene.canonical_looks: the seven groups only, each '#rrggbb' lower case, never the selection colour. */
+export function checkLooks(sent: unknown): { looks: Looks; problems: string[] } {
+  const problems: string[] = [];
+  const looks: Looks = {};
+  if (!isObj(sent)) return { looks, problems };
+  for (const name of Object.keys(sent).filter(k => !(LOOK_GROUPS as readonly string[]).includes(k)).sort()) {
+    problems.push(`looks (${shownId(name)}): not a group of structure (${LOOK_GROUPS.join(', ')})`);
+  }
+  for (const group of LOOK_GROUPS) {
+    const c = sent[group];
+    if (c === undefined || c === null) continue;
+    if (typeof c === 'string' && /^#[0-9a-f]{6}$/.test(c) && c !== MAGENTA) looks[group] = c;
+    else problems.push(`looks.${group}: not a colour #rrggbb in lower case (or the selection colour ${MAGENTA})`);
+  }
+  return { looks, problems };
+}
+
+/** A PUT's views checked as fv_scene.canonical_views against the model's floors; stored as sent, the members in order, names trimmed. */
+export function checkViews(m: BuiltModel, sent: unknown): { views: SavedView[]; problems: string[] } {
+  const problems: string[] = [];
+  const views: SavedView[] = [];
+  if (!Array.isArray(sent)) return { views, problems };
+  const floors = new Set(m.floors.map(f => f.key));
+  if (sent.length > MAX_VIEWS) problems.push(`views: more than ${MAX_VIEWS} views (${sent.length})`);
+  const firstAt = new Map<string, number>();
+  sent.forEach((entry: unknown, i) => {
+    const id = isObj(entry) ? entry.id : undefined;
+    const where = typeof id === 'string' ? `views[${i}] (${shownId(id)})` : `views[${i}]`;
+    if (!isObj(entry)) { problems.push(`${where}: not an object`); return; }
+    const mine: string[] = [];
+    const fault = (member: string, why: string) => mine.push(`${where}.${member}: ${why}`);
+    for (const key of Object.keys(entry).filter(k => !(VIEW_MEMBERS as readonly string[]).includes(k)).sort()) mine.push(`${where} (${shownId(key)}): not a member of a view`);
+    const out: Record<string, unknown> = {};
+    if (typeof entry.id === 'string' && VIEW_ID.test(entry.id)) out.id = entry.id; else fault('id', "not 'v' and a whole number (v1, v2, ...)");
+    const name = typeof entry.name === 'string' ? entry.name.trim() : '';
+    if (name && name.length <= 60 && !CONTROL.test(name)) out.name = name; else fault('name', 'not a text of 1 - 60 characters without a control character');
+    if (typeof entry.mode === 'string' && ['orbit', 'walk', 'ghost'].includes(entry.mode)) out.mode = entry.mode; else fault('mode', 'not one of orbit, walk, ghost');
+    if (typeof entry.floor === 'string' && floors.has(entry.floor)) out.floor = entry.floor; else fault('floor', 'not a floor of this version');
+    if (typeof entry.floors === 'string' && (entry.floors === 'all' || floors.has(entry.floors))) out.floors = entry.floors; else fault('floors', "not 'all' or a floor of this version");
+    for (const member of ['at', 'target'] as const) {
+      const v = entry[member];
+      if (v === undefined || v === null) { if (member === 'at') fault('at', `not three finite numbers (x and y within ${XY_MAX.toLocaleString('en-US')}, z within ${Z_MAX.toLocaleString('en-US')})`); continue; }
+      if (pointOk(v)) out[member] = [...v]; else fault(member, `not three finite numbers (x and y within ${XY_MAX.toLocaleString('en-US')}, z within ${Z_MAX.toLocaleString('en-US')})`);
+    }
+    const number = (member: 'yaw' | 'pitch' | 'lens' | 'eye', low: number, high: number, open: boolean, why: string) => {
+      const v = entry[member];
+      if (v === undefined || v === null) { if (member !== 'eye') fault(member, why); return; }
+      if (inRange(v, low, high, open)) out[member] = v; else fault(member, why);
+    };
+    number('yaw', 0, 360, true, 'not a number from 0 up to 360 degrees');
+    number('pitch', -90, 90, false, 'not a number from -90 to 90 degrees');
+    number('lens', 12, 85, false, 'not a number from 12 to 85 mm');
+    number('eye', 0.8, 2.2, false, 'not a number from 0.8 to 2.2 m');
+    if (entry.straight !== undefined && entry.straight !== null) { if (entry.straight === true) out.straight = true; else fault('straight', 'the value must be true (or left out)'); }
+    problems.push(...mine);
+    if (mine.length) return;
+    if (firstAt.has(out.id as string)) { problems.push(`${where}.id: not unique (views[${firstAt.get(out.id as string)}] has it)`); return; }
+    firstAt.set(out.id as string, i);
+    views.push(Object.fromEntries(VIEW_MEMBERS.filter(k => k in out).map(k => [k, out[k]])) as unknown as SavedView);
+  });
+  return { views, problems };
+}
+
+/**
+ * The scene a PUT leaves: `looks` / `views` left out (or null) keep `saved`, a value replaces it ({} / []: none). Each
+ * problem list is the API's own (looks are raised first, then views).
+ */
+export function checkScene(m: BuiltModel, saved: MockScene, body: Record<string, unknown>): { scene: MockScene; looksProblems: string[]; viewsProblems: string[] } {
+  const scene: MockScene = { ...(saved.looks ? { looks: saved.looks } : {}), ...(saved.views ? { views: saved.views } : {}) };
+  let looksProblems: string[] = [], viewsProblems: string[] = [];
+  if (body.looks !== undefined && body.looks !== null) {
+    const r = checkLooks(body.looks);
+    looksProblems = r.problems;
+    if (Object.keys(r.looks).length) scene.looks = r.looks; else delete scene.looks;
+  }
+  if (body.views !== undefined && body.views !== null) {
+    const r = checkViews(m, body.views);
+    viewsProblems = r.problems;
+    if (r.views.length) scene.views = r.views; else delete scene.views;
+  }
+  return { scene: JSON.parse(JSON.stringify(scene)) as MockScene, looksProblems, viewsProblems };
+}
+
+/**
+ * A body a version WITHOUT furniture takes (the API's scene_only_body, M2a's decision 1): `heights` empty, every furniture
+ * member empty or left out, and `looks` or `views` sent ({} / [] count: they remove the member), so it saves the scene only.
+ * A heights member that is not an object is left to the shape check.
+ */
+export function sceneOnlyBody(body: unknown): boolean {
+  if (!isObj(body)) return false;
+  if ((body.looks === undefined || body.looks === null) && (body.views === undefined || body.views === null)) return false;
+  const h = body.heights;
+  if (isObj(h) && Object.keys(h).length) return false;
+  const empty = (v: unknown) => v === undefined || v === null || (Array.isArray(v) ? v.length === 0 : isObj(v) && Object.keys(v).length === 0);
+  if (![body.pieceEdits, body.kindEdits, body.addedKinds, body.addedBoxes, body.lastAdded, body.maxScenes].every(empty)) return false;
+  const c = body.modelChoices;
+  return c === undefined || c === null || (isObj(c) && Object.values(c).every(empty));
 }
 
 /** The kind keys whose heights a record allows: the model's kinds and the record's added kinds. */

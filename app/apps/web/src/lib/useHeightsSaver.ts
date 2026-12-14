@@ -40,9 +40,20 @@
 // and a height of an added kind the record no longer has (Ctrl+Z took the kind away) leaves the tab's heights, as the
 // PUT would refuse it (heightsFor).
 //
+// Step FV (docs/fv/FV-DESIGN.md FV-4, FV-5; work order M2b), the same core for the scene edits (lib/sceneEdits.ts): the viewer's
+// `scenechange` (a colour per kind of structure, the saved views) goes to changeScene. They are not furniture edits (not on
+// the furniture's undo stack, not in FurnitureEdits) but travel in the same PUT after the same debounce, the same outbox
+// entry (`scene`: the tab's looks and views while unsaved; `baseScene`: the saved ones it was typed over), the same 412 merge
+// (mergeScene: looks per group, views per id, this tab's own changes over theirs, read from the 412's details) and the same
+// adopt; `looks` / `views` are in the body only while this tab or the saved record has some ({} / [] clears), so a body
+// without scene edits stays what it was. A scene-only change leaves the heights and the furniture edits as they are, and the
+// other way round. Whenever the tab's scene edits become something the viewer did not make (a merge, a takeover, the server's
+// answer), onRemoteScene shows them (viewer.setSceneEdits: plain, no event back, no save loop). A version without furniture
+// takes the same save: `{heights: {}, looks?, views?}`, no furniture member.
+//
 // createHeightsSaver is the framework-free core (unit-tested with fake timers); useHeightsSaver wires it into React.
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import type { FurnitureEdits, HeightMap, PieceEditMap } from '@walkthrough/viewer';
+import type { FurnitureEdits, HeightMap, PieceEditMap, SceneEdits } from '@walkthrough/viewer';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   getFurnitureHeightsQueryKey,
@@ -51,16 +62,17 @@ import {
 } from '../api/generated/@tanstack/react-query.gen';
 import { putFurnitureHeights } from '../api/generated/sdk.gen';
 import type { HeightOverrides, HeightsUpdate, VersionDetail } from '../api/generated/types.gen';
-import { conflictOf, isRetryable, isUnreachable } from '../api/client';
+import { ApiError, conflictOf, isRetryable, isUnreachable } from '../api/client';
 import { errorReason } from './format';
 import {
   addedKindKeys, copyFurnitureEdits, deletionOnly, furnitureEditsOf, heightsFor, mergeFurnitureEdits, moreBody, moreOf,
   sameFurnitureEdits, withRemoved, type MoreBody,
 } from './furnitureEdits';
 import {
-  allUnsent, baseOf, copyEdits, mergeChanges, readUnsent, recordOf, sameEdits, sameHeights, writeUnsent,
+  allUnsent, baseOf, copyEdits, mergeChanges, readUnsent, recordOf, sameEdits, sameHeights, UNSENT_PREFIX, writeUnsent,
   type SavedBase, type UnsentEntry, type VersionKey,
 } from './heightsOutbox';
+import { hasScene, mergeScene, sameScene, sceneBody, sceneEditsOf, type SceneBody } from './sceneEdits';
 
 export const SAVE_DEBOUNCE_MS = 600;
 /** When a failed save is sent again by itself (ms after each failure; the last one repeats). */
@@ -96,7 +108,20 @@ export interface SendInit {
 }
 
 /** What a 412, a refetch or an answer says is saved now (the furniture edits read leniently). */
-type SavedNow = Pick<HeightOverrides, 'revision' | 'heights' | 'pieceEdits' | 'kindEdits' | 'addedKinds' | 'addedBoxes' | 'lastAdded' | 'maxScenes'>;
+type SavedNow = Pick<HeightOverrides, 'revision' | 'heights' | 'pieceEdits' | 'kindEdits' | 'addedKinds' | 'addedBoxes' | 'lastAdded' | 'maxScenes' | 'looks' | 'views'>;
+
+/**
+ * Step FV (M2b): the scene edits an outbox entry carries beside the furniture record (heightsOutbox.ts does not read them:
+ * this module writes and reads them on the same stored entry).
+ */
+export interface SceneEntry {
+  /** The tab's looks and views, present only while they are unsaved ({} then: everything taken away). */
+  scene?: SceneEdits;
+  /** The saved looks and views the entry was typed over (the merge's base), present only when there are some. */
+  baseScene?: SceneEdits;
+}
+/** An outbox entry with its scene edits. */
+export type SaverEntry = UnsentEntry & SceneEntry;
 
 /** What the tab shows when nothing is unsaved (settled): the heights, the piece edits and the five other members. */
 export type SettledFurniture = { heights: HeightMap; pieceEdits: PieceEditMap } & Omit<FurnitureEdits, 'pieceEdits'>;
@@ -107,11 +132,13 @@ export interface SaverDeps {
    * BE: `more` (the five other members, every one present) only when the tab's edits or the saved ones hold more than
    * deleted boxes (else the body is BX's `{heights, pieceEdits}`).
    */
-  put(heights: HeightMap, init: SendInit, pieceEdits?: PieceEditMap, more?: MoreBody): Promise<HeightOverrides>;
+  put(heights: HeightMap, init: SendInit, pieceEdits?: PieceEditMap, more?: MoreBody, scene?: SceneBody): Promise<HeightOverrides>;
   /** The saved heights the page started from (the version detail's overrides). Default: none saved (revision 0). */
   base?: SavedBase;
+  /** Step FV: the saved looks and views the page started from (the version detail's overrides). Default: none. */
+  baseScene?: SceneEdits;
   /** A map typed before and never saved (the outbox): it is the tab's map from the start and goes out at once. */
-  unsent?: UnsentEntry | null;
+  unsent?: SaverEntry | null;
   /** After each successful save, with the API's answer. Also called after close() (the cache outlives the page). */
   onSaved?(result: HeightOverrides, sent: HeightMap): void;
   /** Every state change until close(). */
@@ -129,8 +156,13 @@ export interface SaverDeps {
    * server's normalisation): show them (viewer.setFurnitureEdits, plain: no event back, no save loop). Never after close().
    */
   onRemoteFurniture?(edits: FurnitureEdits): void;
+  /**
+   * Step FV: the tab's looks and views became these without the viewer making them (a merge, a takeover, the server's
+   * answer): show them (viewer.setSceneEdits, plain: no event back). Never after close(); called only when they changed.
+   */
+  onRemoteScene?(edits: SceneEdits): void;
   /** The newest unsaved map and its base, or null once the API has it (the outbox). Also called after close(). */
-  onUnsent?(entry: UnsentEntry | null): void;
+  onUnsent?(entry: SaverEntry | null): void;
   debounceMs?: number;
   retryDelaysMs?: readonly number[];
 }
@@ -147,6 +179,12 @@ export interface HeightsSaverCore {
    * only and every other edit stays.
    */
   changeEdits(pieceEdits: PieceEditMap, edits?: FurnitureEdits): void;
+  /**
+   * Step FV: new scene edits from the viewer (scenechange: the looks and views of the event's `edits`; the other members are
+   * not this saver's), sent with the same debounce. An event that leaves the tab's looks and views as they are (a finishes
+   * edit) is ignored while none of this tab's are unsaved.
+   */
+  changeScene(edits: SceneEdits): void;
   /** Send the newest map now (after an error; also cuts a running debounce short). */
   retry(): void;
   /** A failed save that may go again by itself goes now (the window came back online or into focus). */
@@ -170,6 +208,8 @@ export interface HeightsSaverCore {
    * From 3ds Max panel reads a file only while this is not null (BE-8.3).
    */
   settled(): SettledFurniture | null;
+  /** Step FV: the looks and views this tab shows, when nothing is unsaved (as settled); else null. */
+  settledScene(): SceneEdits | null;
   /** No more state callbacks or retries; requests already started (and a newest map queued behind them) still go out. */
   close(): void;
 }
@@ -192,6 +232,13 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
   let edits: FurnitureEdits = unsentEdits ? recordOf(deps.unsent) : recordOf(deps.base ?? base);
   let editsDirty = unsentEdits;
   let editsSeq = 0;                                  // + 1 per changeEdits: a save clears the dirty flag only if none came since
+  // Step FV: the tab's looks and views as the viewer shows them (the outbox's unsaved ones, else the saved ones the page
+  // started from), the saved ones this tab's revision stands for, and the same dirty flag and counter as the edits'.
+  const sceneUnsent = deps.unsent?.scene !== undefined;
+  let baseScene: SceneEdits = sceneEditsOf(deps.unsent ? deps.unsent.baseScene : deps.baseScene);
+  let scene: SceneEdits = sceneEditsOf(sceneUnsent ? deps.unsent!.scene : deps.baseScene);
+  let sceneDirty = sceneUnsent;
+  let sceneSeq = 0;
   // Every key this tab has known as an added kind (saved, sent, from the viewer or elsewhere): when the record no longer
   // has the kind (Ctrl+Z took it away), its height leaves the tab's heights, as the PUT would refuse it (heightsFor).
   const addedSeen = new Set<string>();
@@ -224,9 +271,11 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
 
   /** The outbox follows `unsaved` and the dirty edits (also after close: a keepalive that lands removes the entry). */
   function keep() {
-    deps.onUnsent?.(unsaved || editsDirty ? {
+    deps.onUnsent?.(unsaved || editsDirty || sceneDirty ? {
       heights: { ...(unsaved ?? base.heights) },
       ...(editsDirty ? entryEdits(edits) : {}),
+      ...(sceneDirty ? { scene: sceneEditsOf(scene) } : {}),
+      ...(hasScene(baseScene) ? { baseScene: sceneEditsOf(baseScene) } : {}),
       base: copyBase(base),
       at: new Date().toISOString(),
     } : null);
@@ -240,6 +289,12 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
     if (closed) return;
     deps.onRemoteFurniture?.(copyFurnitureEdits(next));
     if (!sameEdits(next.pieceEdits ?? {}, prev.pieceEdits ?? {})) deps.onRemoteEdits?.(copyEdits(next.pieceEdits ?? {}));
+  }
+
+  /** The viewer is told of looks and views it did not make, only when they differ from what it shows (step FV). */
+  function showScene(next: SceneEdits, prev: SceneEdits) {
+    if (closed || sameScene(next, prev)) return;
+    deps.onRemoteScene?.(sceneEditsOf(next));
   }
 
   /**
@@ -279,6 +334,8 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
     const heights = pending;
     const sentEdits = editsDirty ? copyFurnitureEdits(edits) : undefined;   // only a change of this tab goes out (else `{heights}`)
     const sentSeq = editsSeq;
+    const sentScene = sceneDirty ? sceneBody(scene, baseScene) : undefined;   // only a change of this tab goes out (step FV)
+    const sentSceneSeq = sceneSeq;
     pending = null;
     failed = null;
     stopRetry();
@@ -287,9 +344,12 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
     let request: Promise<HeightOverrides>;
     try {
       const init2: SendInit = { ...init, ifRevision: base.revision };
-      request = !sentEdits ? deps.put(heights, init2)
-        : deletionOnly(sentEdits) && deletionOnly(base) ? deps.put(heights, init2, sentEdits.pieceEdits ?? {})
-          : deps.put(heights, init2, sentEdits.pieceEdits ?? {}, moreBody(sentEdits, base));
+      const pe = sentEdits ? (sentEdits.pieceEdits ?? {}) : undefined;
+      const more = sentEdits && !(deletionOnly(sentEdits) && deletionOnly(base)) ? moreBody(sentEdits, base) : undefined;
+      request = sentScene ? deps.put(heights, init2, pe, more, sentScene)       // the argument lists below are those of before step FV
+        : more ? deps.put(heights, init2, pe, more)
+          : pe ? deps.put(heights, init2, pe)
+            : deps.put(heights, init2);
     } catch (err) {
       request = Promise.reject(err);
     }
@@ -298,6 +358,7 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
       result => {
         inFlight = false;
         base = baseOf(result);
+        baseScene = sceneEditsOf(result);
         seeAdded(base);
         retries = 0;
         conflicts = 0;
@@ -309,6 +370,12 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
           edits = copyFurnitureEdits(saved);
           // the server closed or normalised what was sent, or kept edits made elsewhere: shown; the same: nothing
           if (!sameFurnitureEdits(saved, shown)) showEdits(saved, shown);
+        }
+        if (sceneSeq === sentSceneSeq) {             // no newer looks or views from the viewer while this one was out
+          const shown = scene;
+          sceneDirty = false;
+          scene = sceneEditsOf(baseScene);
+          showScene(baseScene, shown);               // the server's answer means something else (or others saved): shown
         }
         deps.onSaved?.(result, heights);
         keep();
@@ -327,6 +394,11 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
           const merged = mergeChanges(base.heights, m ? m.heights : mine, now.heights);
           const nextEdits = m ? m.edits : theirs;
           const prev = edits;
+          // step FV: the looks and views of the 412's details; this tab's own over theirs while dirty, else theirs
+          const theirsScene = sceneEditsOf(err instanceof ApiError ? err.details : null);
+          const prevScene = scene;
+          scene = sceneDirty ? mergeScene(baseScene, scene, theirsScene) : theirsScene;
+          baseScene = theirsScene;
           const editsMoved = !sameFurnitureEdits(nextEdits, edits);
           edits = copyFurnitureEdits(nextEdits);
           base = baseOf(now);
@@ -336,6 +408,7 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
           stopTimer();
           // the record first (step BE): the viewer takes a height only for a kind it has (a merged-in added kind)
           if (editsMoved) showEdits(edits, prev);
+          showScene(scene, prevScene);
           if (!closed) deps.onRemote?.({ ...merged });
           keep();
           next();
@@ -389,6 +462,16 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
       tidyHeights();                                 // an added kind gone (Ctrl+Z): its height goes too
       changed();
     },
+    changeScene(next) {
+      const s = sceneEditsOf(next);
+      if (!sceneDirty && sameScene(s, scene)) return;   // none of this saver's members changed (a finishes or light edit)
+      scene = s;
+      sceneDirty = true;
+      sceneSeq++;
+      if (!pending) pending = { ...(unsaved ?? base.heights) };   // the tab's latest heights go with them
+      unsaved = pending;
+      changed();
+    },
     retry() {
       stopTimer();
       retries = 0;
@@ -406,11 +489,18 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
       // only newer heights: a refetch that started before this tab's own save can land after it with the revision before
       // (revisions only grow; a store reset by the seed's --reset-overrides meets this tab's next save as a 412 instead)
       if (saved.revision <= base.revision) return;
-      if (unsaved || pending || inFlight || timer !== null || editsDirty) return;
+      if (unsaved || pending || inFlight || timer !== null || editsDirty || sceneDirty) return;
       const was = base.heights;
       base = baseOf(saved);
       seeAdded(base);
       failed = null;
+      const theirsScene = sceneEditsOf(saved);          // step FV: looks and views saved elsewhere are shown
+      baseScene = theirsScene;
+      if (!sameScene(scene, theirsScene)) {
+        const prevScene = scene;
+        scene = sceneEditsOf(theirsScene);
+        showScene(scene, prevScene);
+      }
       // the record first (step BE): the viewer takes a height only for a kind it has (an added kind saved elsewhere)
       const theirs = recordOf(base);
       if (!sameFurnitureEdits(edits, theirs)) {
@@ -422,8 +512,12 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
       emit();
     },
     settled() {
-      if (unsaved || pending || inFlight || timer !== null || failed !== null || editsDirty) return null;
+      if (unsaved || pending || inFlight || timer !== null || failed !== null || editsDirty || sceneDirty) return null;
       return { heights: { ...base.heights }, pieceEdits: copyEdits(edits.pieceEdits ?? {}), ...moreOf(edits) };
+    },
+    settledScene() {
+      if (unsaved || pending || inFlight || timer !== null || failed !== null || editsDirty || sceneDirty) return null;
+      return sceneEditsOf(scene);
     },
     close() {
       closed = true;
@@ -439,11 +533,16 @@ export type VersionPath = VersionKey;
  * The PUT of one version: `pieceEdits` only while the tab's furniture edits are unsaved (the body is then
  * `{heights, pieceEdits}`); step BE: with `more` the body is `{heights, pieceEdits, ...more}` (every one of the five keys).
  */
-export type PutHeights = (path: VersionPath, heights: HeightMap, init: SendInit, pieceEdits?: PieceEditMap, more?: MoreBody) => Promise<HeightOverrides>;
+export type PutHeights = (path: VersionPath, heights: HeightMap, init: SendInit, pieceEdits?: PieceEditMap, more?: MoreBody, scene?: SceneBody) => Promise<HeightOverrides>;
 
-/** The PUT's body: `{heights}`, or `{heights, pieceEdits}` when the edits go too, or (step BE) with the five other keys. */
-export const heightsBody = (heights: HeightMap, pieceEdits?: PieceEditMap, more?: MoreBody): HeightsUpdate =>
-  (pieceEdits ? (more ? { heights, pieceEdits, ...more } : { heights, pieceEdits }) : { heights });
+/**
+ * The PUT's body: `{heights}`, or `{heights, pieceEdits}` when the edits go too, or (step BE) with the five other keys.
+ * Step FV: `scene` (sceneBody: `looks` and / or `views`, each only when there is something to say) goes beside them.
+ */
+export const heightsBody = (heights: HeightMap, pieceEdits?: PieceEditMap, more?: MoreBody, scene?: SceneBody): HeightsUpdate => {
+  const body: HeightsUpdate = pieceEdits ? (more ? { heights, pieceEdits, ...more } : { heights, pieceEdits }) : { heights };
+  return scene ? { ...body, ...scene } : body;
+};
 
 /** Whether a body may go as a keepalive request (at most KEEPALIVE_MAX_BYTES of JSON, UTF-8). */
 export const keepaliveFits = (body: unknown): boolean => new TextEncoder().encode(JSON.stringify(body)).length <= KEEPALIVE_MAX_BYTES;
@@ -452,19 +551,60 @@ export const keepaliveFits = (body: unknown): boolean => new TextEncoder().encod
  * The generated client's PUT (DESIGN.md 10.2), with If-Match: "<revision>" when the core gives one. A keepalive asked for
  * with a body over KEEPALIVE_MAX_BYTES goes as an ordinary request (the browser would refuse it).
  */
-export const putHeights: PutHeights = async (path, heights, init, pieceEdits, more) => {
+export const putHeights: PutHeights = async (path, heights, init, pieceEdits, more, scene) => {
   const headers = init.ifRevision !== undefined ? { 'If-Match': `"${init.ifRevision}"` } : undefined;
-  const body = heightsBody(heights, pieceEdits, more);
+  const body = heightsBody(heights, pieceEdits, more, scene);
   const keepalive = init.keepalive && !keepaliveFits(body) ? undefined : init.keepalive;
   const { data } = await putFurnitureHeights({ path, body, throwOnError: true, keepalive, headers });
   return data;
 };
 
 /** One PUT of an unsaved record with the body the core would choose (BX's while both records hold deleted boxes only). */
-function putRecord(put: PutHeights, path: VersionPath, heights: HeightMap, init: SendInit, edits: FurnitureEdits, base: SavedBase) {
-  return deletionOnly(edits) && deletionOnly(base)
-    ? put(path, heights, init, edits.pieceEdits ?? {})
-    : put(path, heights, init, edits.pieceEdits ?? {}, moreBody(edits, base));
+function putRecord(put: PutHeights, path: VersionPath, heights: HeightMap, init: SendInit, edits: FurnitureEdits, base: SavedBase, scene?: SceneBody) {
+  const more = deletionOnly(edits) && deletionOnly(base) ? undefined : moreBody(edits, base);
+  return scene ? put(path, heights, init, edits.pieceEdits ?? {}, more, scene)
+    : more ? put(path, heights, init, edits.pieceEdits ?? {}, more)
+      : put(path, heights, init, edits.pieceEdits ?? {});
+}
+
+// ------------------------------------------------------------------------------------- the stored scene (step FV, M2b)
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * The scene members of a stored outbox entry's text (heightsOutbox.ts reads the furniture record only and drops these):
+ * `scene` when the entry has it (an object: the tab's unsaved looks and views, {} included), `baseScene` when it has some.
+ */
+export function sceneOfEntryText(raw: string | null): SceneEntry {
+  if (!raw) return {};
+  try {
+    const v: unknown = JSON.parse(raw);
+    if (!isRecord(v)) return {};
+    const out: SceneEntry = {};
+    if (isRecord(v.scene)) out.scene = sceneEditsOf(v.scene);
+    const base = sceneEditsOf(v.baseScene);
+    if (hasScene(base)) out.baseScene = base;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+const unsentKey = (p: VersionKey) => `${UNSENT_PREFIX}${p.projectId}:${p.version}`;
+
+/** The scene members stored with a version's outbox entry ({} without one, or when this browser's storage cannot be read). */
+function storedScene(p: VersionKey): SceneEntry {
+  try { return typeof localStorage === 'undefined' ? {} : sceneOfEntryText(localStorage.getItem(unsentKey(p))); } catch { return {}; }
+}
+
+/** The outbox entry of a version with its scene edits (readUnsent drops them); null without a valid entry. */
+export function readUnsentWithScene(p: VersionKey): SaverEntry | null {
+  const entry = readUnsent(p);
+  return entry ? { ...entry, ...storedScene(p) } : null;
+}
+
+/** The looks and views an outbox entry holds unsaved (the viewer starts with them), or undefined: none unsaved. */
+export function readUnsentScene(p: VersionKey): SceneEdits | undefined {
+  return readUnsentWithScene(p)?.scene;
 }
 
 /**
@@ -488,6 +628,8 @@ export interface HeightsSaver {
   change: (heights: HeightMap) => void;
   /** Give it the viewer's boxeschange maps and (step BE) the event's whole record (stable identity). */
   changeEdits: (pieceEdits: PieceEditMap, edits?: FurnitureEdits) => void;
+  /** Step FV: give it the viewer's scenechange edits (looks and views; stable identity). */
+  changeScene: (edits: SceneEdits) => void;
   /** Re-send the newest map (stable identity). */
   retry: () => void;
   /** Send a debounced map now, e.g. before a download that carries the saved heights (stable identity). */
@@ -496,6 +638,8 @@ export interface HeightsSaver {
   adopt: (saved: SavedNow) => void;
   /** What the tab shows when nothing is unsaved, else null: see HeightsSaverCore.settled (stable identity). */
   settled: () => SettledFurniture | null;
+  /** Step FV: the looks and views the tab shows when nothing is unsaved, else null (stable identity). */
+  settledScene: () => SceneEdits | null;
   /** Step BE: the saved revision the tab's state is based on (the From 3ds Max panel's check, BE-8.3; stable identity). */
   revision: () => number;
 }
@@ -513,6 +657,8 @@ export interface HeightsSaverOptions {
   onRemoteEdits?: (pieceEdits: PieceEditMap) => void;
   /** Step BE: the tab's furniture edits changed without the viewer making them: the page shows them (viewer.setFurnitureEdits). */
   onRemoteFurniture?: (edits: FurnitureEdits) => void;
+  /** Step FV: the tab's looks and views changed without the viewer making them: the page shows them (viewer.setSceneEdits). */
+  onRemoteScene?: (edits: SceneEdits) => void;
 }
 
 /** The heights saver of one version. */
@@ -526,7 +672,9 @@ export function useHeightsSaver(projectId: string, version: number, opts: Height
   const remote = useEffectEvent((heights: HeightMap) => opts.onRemote?.(heights));
   const remoteEdits = useEffectEvent((pieceEdits: PieceEditMap) => opts.onRemoteEdits?.(pieceEdits));
   const remoteFurniture = useEffectEvent((edits: FurnitureEdits) => opts.onRemoteFurniture?.(edits));
+  const remoteScene = useEffectEvent((edits: SceneEdits) => opts.onRemoteScene?.(edits));
   const startBase = useEffectEvent((): SavedBase => (opts.base ? baseOf(opts.base) : { revision: 0, heights: {} }));
+  const startScene = useEffectEvent((): SceneEdits => sceneEditsOf(opts.base));
 
   useEffect(() => {
     const path: VersionPath = { projectId, version };
@@ -536,14 +684,17 @@ export function useHeightsSaver(projectId: string, version: number, opts: Height
       debounceMs,
       retryDelaysMs,
       base: startBase(),
-      unsent: readUnsent(path),
-      put: (heights, init, pieceEdits, more) => (!pieceEdits ? put(path, heights, init)
-        : more ? put(path, heights, init, pieceEdits, more) : put(path, heights, init, pieceEdits)),
+      baseScene: startScene(),
+      unsent: readUnsentWithScene(path),
+      put: (heights, init, pieceEdits, more, scene) => (scene ? put(path, heights, init, pieceEdits, more, scene)
+        : !pieceEdits ? put(path, heights, init)
+          : more ? put(path, heights, init, pieceEdits, more) : put(path, heights, init, pieceEdits)),
       onSaved: result => updateHeightCaches(queryClient, path, result),
       onState: setState,
       onRemote: heights => remote(heights),
       onRemoteEdits: pieceEdits => remoteEdits(pieceEdits),
       onRemoteFurniture: edits => remoteFurniture(edits),
+      onRemoteScene: edits => remoteScene(edits),
       onUnsent: entry => writeUnsent(path, entry),
     });
     coreRef.current = core;
@@ -567,12 +718,14 @@ export function useHeightsSaver(projectId: string, version: number, opts: Height
 
   const change = useCallback((heights: HeightMap) => { coreRef.current?.change(heights); }, []);
   const changeEdits = useCallback((pieceEdits: PieceEditMap, edits?: FurnitureEdits) => { coreRef.current?.changeEdits(pieceEdits, edits); }, []);
+  const changeScene = useCallback((edits: SceneEdits) => { coreRef.current?.changeScene(edits); }, []);
   const retry = useCallback(() => { coreRef.current?.retry(); }, []);
   const flush = useCallback(() => { coreRef.current?.flush(); }, []);
   const adopt = useCallback((saved: SavedNow) => { coreRef.current?.adopt(saved); }, []);
   const settled = useCallback(() => coreRef.current?.settled() ?? null, []);
+  const settledScene = useCallback(() => coreRef.current?.settledScene() ?? null, []);
   const revision = useCallback(() => coreRef.current?.base.revision ?? 0, []);
-  return { state, change, changeEdits, retry, flush, adopt, settled, revision };
+  return { state, change, changeEdits, changeScene, retry, flush, adopt, settled, settledScene, revision };
 }
 
 // ------------------------------------------------------------------------------------------------------- other versions
@@ -583,15 +736,19 @@ export function useHeightsSaver(projectId: string, version: number, opts: Height
  * carries them). Resolves true once the API has it (the entry is then removed), false while it cannot (the entry stays
  * for the next try).
  */
-export async function sendUnsent(path: VersionKey, entry: UnsentEntry, put: PutHeights, queryClient: QueryClient): Promise<boolean> {
+export async function sendUnsent(path: VersionKey, entry: SaverEntry, put: PutHeights, queryClient: QueryClient): Promise<boolean> {
   let base = entry.base, heights = entry.heights;
   let edits = entry.pieceEdits !== undefined ? recordOf(entry) : undefined;
+  let scene = entry.scene !== undefined ? sceneEditsOf(entry.scene) : undefined;     // step FV: the unsaved looks and views
+  let baseScene = sceneEditsOf(entry.baseScene);
   const known = new Set([...addedKindKeys(entry), ...addedKindKeys(entry.base)]);
   for (let i = 0; i < MAX_CONFLICTS; i++) {
     try {
       const init: SendInit = { ifRevision: base.revision };
       heights = heightsFor(heights, edits ?? recordOf(base), known);   // no height of an added kind the record lacks
-      const result = await (edits ? putRecord(put, path, heights, init, edits, base) : put(path, heights, init));
+      const body = scene ? sceneBody(scene, baseScene) : undefined;
+      const result = await (edits ? putRecord(put, path, heights, init, edits, base, body)
+        : body ? put(path, heights, init, undefined, undefined, body) : put(path, heights, init));
       if (!isClaimed(path)) writeUnsent(path, null);      // a saver that opened meanwhile keeps its own entry
       updateHeightCaches(queryClient, path, result);
       return true;
@@ -606,8 +763,16 @@ export async function sendUnsent(path: VersionKey, entry: UnsentEntry, put: PutH
       }
       heights = mergeChanges(base.heights, mine, now.heights);
       base = baseOf(now);
+      const theirsScene = sceneEditsOf(err instanceof ApiError ? err.details : null);
+      if (scene) scene = mergeScene(baseScene, scene, theirsScene);
+      baseScene = theirsScene;
       for (const k of [...addedKindKeys(base), ...addedKindKeys(edits)]) known.add(k);
-      if (!isClaimed(path)) writeUnsent(path, { heights, ...(edits ? entryEdits(edits) : {}), base, at: new Date().toISOString() });
+      if (!isClaimed(path)) {
+        writeUnsent(path, {
+          heights, ...(edits ? entryEdits(edits) : {}), ...(scene ? { scene } : {}), ...(hasScene(baseScene) ? { baseScene } : {}), base,
+          at: new Date().toISOString(),
+        });
+      }
     }
   }
   return false;
@@ -623,7 +788,7 @@ export function startUnsentSender(queryClient: QueryClient, put: PutHeights = pu
     if (running) return;
     running = true;
     try {
-      for (const { path, entry } of allUnsent()) if (!isClaimed(path)) await sendUnsent(path, entry, put, queryClient);
+      for (const { path, entry } of allUnsent()) if (!isClaimed(path)) await sendUnsent(path, { ...entry, ...storedScene(path) }, put, queryClient);
     } finally {
       running = false;
     }

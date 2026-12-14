@@ -177,8 +177,9 @@ def test_the_3ds_max_download_is_unchanged_with_the_tracer(client, data_copy: Pa
         url = f'/api/projects/{project}/versions/{version}/downloads/max-script'
         before = client.get(url)
         assert before.status_code == 200
-        _put_overrides(data_copy, project, version, {'looks': {'walls': '#d0c8b8'}, 'modelChoices': {'kinds': {'seat': 'box'}},
-                                                     'finishes': {'on': True}})
+        # the looks reach the script since FV2 (14 Dec 2026, docs/contract-issues/FV2.md): test_fv_max.py answers for them;
+        # the members that still leave it unchanged stay here
+        _put_overrides(data_copy, project, version, {'modelChoices': {'kinds': {'seat': 'box'}}, 'finishes': {'on': True}})
         after = client.get(url)
         assert after.status_code == 200 and after.content == before.content, (project, version)
         assert after.headers['content-disposition'] == before.headers['content-disposition']

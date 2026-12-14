@@ -65,8 +65,12 @@ export function installInput(ctx: ViewerContext, s: ModesState, ui: ModesUi, wal
     if (e.code === 'Digit1') { d.setMode('orbit'); return; }
     if (e.code === 'Digit2') { d.setMode('walk'); return; }
     if (e.code === 'Digit3') { d.setMode('ghost'); return; }
+    // Presenting (step FV, FV-5: the root's data-present): Page Up / Page Down step the views and Esc ends the presentation
+    // (scene/present.ts), so the floor keys and Esc's way back to Orbit pause.
+    const presenting = root.hasAttribute('data-present');
+    if (presenting && (e.code === 'PageUp' || e.code === 'PageDown')) return;
     if (s.mode === 'orbit') return;
-    if (e.code === 'Escape') { if (!locked()) d.setMode('orbit'); return; }
+    if (e.code === 'Escape') { if (!presenting && !locked()) d.setMode('orbit'); return; }
     if (e.code === 'PageUp' || e.code === 'PageDown') { d.changeFloor(e.code === 'PageUp' ? 1 : -1); e.preventDefault(); return; }
     // Jump (the owner, 12 Nov): one hop a press, on the press itself, so a quick tap between two frames is not lost.
     if (e.code === 'Space' && s.mode === 'walk' && !e.repeat) walk.jump();

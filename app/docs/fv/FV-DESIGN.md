@@ -270,7 +270,8 @@ and listed in `carried-edits.json`'s `notCarried`, `what: 'model'`). The seed's 
   as `data:` URLs) and `placements` (only the pieces showing a model), **each key only when not empty**, so a version
   without them gives today's bytes (`offline.py:84-92` [checked]). Above 40 MB of models the close-up copies are left
   out (the Downloads line says the size). `check_viewer` (`offline.py:56-63` [checked]) also wants FV's word
-  (`modelChoices`) in the template. `scripts/make-offline.mjs` (the build's files for tests) stays as it is: Node =
+  (`furniture-models-tick`, as built: `modelChoices` was in the scaffold's template already; only for a file with models,
+  `docs/contract-issues/FV1.md` decision 31) in the template. `scripts/make-offline.mjs` (the build's files for tests) stays as it is: Node =
   Python holds for versions without FV data, and the client's file comes from Downloads [inferred: the Node side would
   need the library and FV-3.3's Python geometry].
 - **Furniture list**: a trailing `model` column (the model's name) only when a live box shows a model (as BE's `name`
@@ -278,7 +279,8 @@ and listed in `carried-edits.json`'s `notCarried`, `what: 'model'`). The seed's 
 - **3ds Max** (`max_fv.py`, FV6): each box with a model gets `setUserProp o "<PX>_model" "<file>"` and
   `"<PX>_ins" "x,y,z,turn,mirror"` (DWG frame), and one function and button **Swap in models**: asks for the team's
   folder (`getSavePath`), merges `<folder>\<family>.max` once per family (characters `\/:*?"<>|` as `_`, as the bank's
-  family list asked, `furniture_test/FOR_3D_TEAM.md` [checked]), places an instance at each box's frame on a layer
+  family list asked, `furniture_test/FOR_3D_TEAM.md` [checked]; as built, one file per MODEL named after the file the team
+  sent, `docs/contract-issues/FV1.md` decision 33), places an instance at each box's frame on a layer
   `<PX>_<floor>_Models`, leaves the boxes as Box primitives, and names files it could not find. [untested]
 
 ---

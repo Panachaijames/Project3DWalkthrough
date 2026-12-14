@@ -4,8 +4,8 @@
 //  2. createContext: root, renderer, scene, lights, camera (a fixed start), controls, resize
 //  3. buildScene -> floors and groups in the scene, the ground plane; pictures; visibility; heights; readouts
 //  4. panel (C); then the fitSlabs camera start (it needs the panel)
-//  5. modes (B)    6. furniture (C), then the two modules of step FV (models, scene: tracers that answer null until FV1 /
-//     FV2 write them)    7. replay (D) when there are stages
+//  5. modes (B)    6. furniture (C), then the two modules of step FV (models: FV1; scene: FV2, the looks, saved views and
+//     Present so far)    7. replay (D) when there are stages
 //  8. labels; the test hook when asked; then the start-up in the prototypes' order: replay.start (else applyFloor),
 //     applyToggles, modes.applyAddress, the four loop hooks (registered here and only here), loop.start
 // Any throw after step 1 tears down whatever exists (root, context, listeners, timers, stylesheet, window hooks) and is
@@ -82,7 +82,7 @@ export const createViewer: CreateViewer = (container, project, options) => {
     c.modes = installModes(c);
     failAt('furniture');
     c.furniture = installFurniture(c);
-    c.models = installModels(c);                                    // step FV (FV-8): tracers, null until FV1 / FV2
+    c.models = installModels(c);                                    // step FV (FV-8): FV1's model layer, FV2's scene module
     c.scenery = installScene(c);
     failAt('replay');
     c.replay = stages ? installReplay(c) : null;
@@ -231,8 +231,8 @@ function makeViewer(c: CoreContext): Viewer {
     // boxeschange 'edited')
     getFurnitureEdits(): FurnitureEdits { return c.furniture?.edits ? deepCopy(c.furniture.edits()) : {}; },
     setFurnitureEdits(e: FurnitureEdits, o?: { undoable?: true }) { if (!disposed && c.furniture?.setEdits) c.furniture.setEdits(e ?? {}, o); },
-    // step FV (FV-8): the scene module's and the model layer's seams; with the tracers (no module) the reads answer empty
-    // and the writes do nothing
+    // step FV (FV-8): the scene module's and the model layer's seams; without a module (a model layer with no furniture)
+    // the reads answer empty and the writes do nothing
     getSceneEdits(): SceneEdits { return c.scenery ? deepCopy(c.scenery.edits()) : {}; },
     setSceneEdits(e: SceneEdits) { if (!disposed && c.scenery) c.scenery.setEdits(e ?? {}); },
     getView(): ViewPose | null { return !disposed && c.scenery ? c.scenery.view() : null; },

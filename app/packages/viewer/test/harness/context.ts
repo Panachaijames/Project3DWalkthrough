@@ -455,7 +455,7 @@ export function makeTestContext(o: TestContextOptions): TestContext {
   const panelEl = mk('div', 'panel');
   if (dom) panelEl.className = 'wtv-panel';
   const many = model.floors.length > 1;
-  const order: PanelSlot[] = many ? ['title', 'intro', 'floors', 'modes', 'shows', 'legend', 'build', 'furniture'] : ['title', 'intro', 'shows', 'modes', 'legend', 'build', 'furniture'];
+  const order: PanelSlot[] = many ? ['title', 'intro', 'floors', 'modes', 'shows', 'legend', 'views', 'build', 'furniture', 'lights'] : ['title', 'intro', 'shows', 'modes', 'legend', 'views', 'build', 'furniture', 'lights'];
   const slots = new Map<PanelSlot, HTMLDivElement>();
   for (const name of [...order, ...(many ? [] : (['floors'] as PanelSlot[]))]) {
     const s = mk('div', `slot-${name}`);

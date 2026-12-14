@@ -17,6 +17,8 @@
 //    userData.stairTo, the stairway's upper floor (core/heights.ts scales it with the storey);
 //  * ceilings: one merged mesh per floor (`<key> ceilings`), the down-facing face only, FrontSide, no edges, no BVH, not a
 //    collider, late; userData.ceiling (core/visibility.ts shows it in Walk and Ghost only, with the Ceilings tick).
+// Step FV (FV-4, the wall looks): each merged mesh of 1. carries userData[LOOK_RUNS] (model/looks.ts), which of its vertices
+// are which look group, so the scene module can colour a group without building anything again; nothing else changes.
 // The floor groups and the ground plane are not added to a scene here (viewer.ts does that).
 import {
   BufferGeometry, Color, DoubleSide, EdgesGeometry, Float32BufferAttribute, FrontSide, Group, LineBasicMaterial,
@@ -26,6 +28,7 @@ import {
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { BuildScene, BuiltScene, FitMode, FloorRecord, Part, PartStyle } from '../contracts';
 import { extrudePart, planBounds, ringCentre, sweepDelay, type PlanBounds } from '../model/geometry';
+import { LOOK_RUNS, lookIndexOf, lookRuns } from '../model/looks';
 import { withBvh } from './bvh';
 
 /** fit ?? (follow ? 'scale' : 'fixed') (contracts.ts FitMode). */
@@ -186,6 +189,7 @@ export const buildScene: BuildScene = (model, presentation) => {
     }
     for (const [name, { style, fit, parts, steps, to }] of groups) {
       const geos = parts.map(p => extrudePart(p, level, delayOf(p.o)));
+      const runs = lookRuns(parts.map(p => lookIndexOf(p.kind)), geos.map(x => x.getAttribute('position').count));
       const merged = mergeAll(geos, `${f.key} ${name}`);
       const g = toCreasedNormals(merged, MathUtils.degToRad(crease));
       let e: BufferGeometry;
@@ -203,6 +207,7 @@ export const buildScene: BuildScene = (model, presentation) => {
       const mesh = new Mesh(g, partMaterial(style));
       mesh.name = `${f.key} ${name}`;
       mesh.renderOrder = style.renderOrder ?? 0;
+      mesh.userData[LOOK_RUNS] = runs;                         // step FV (FV-4): the look groups' vertices
       if (to !== undefined) mesh.userData.stairTo = to;
       if (steps) {
         // single-sided (outward faces): a ray that starts inside a block passes out of it (R-9.2)

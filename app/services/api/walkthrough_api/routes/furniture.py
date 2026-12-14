@@ -33,8 +33,19 @@ Model choices (step FV, M1d, 11 Dec 2026; docs/fv/FV-DESIGN.md FV-2.5, FV-2.7, d
 carries `modelChoices` (fv_choices.canonical_choices). Absent in the body: the saved choices are kept; a value replaces
 them (an empty object: none). Checked after the record's checks against the record as it will stand (an added box or kind
 sent in the same PUT counts): 422 invalid_furniture_edits with details {problems, count}, the code and shape of the
-record's own. The other FV members of the saved file (looks, finishes, light, lightKindEdits, views) are kept as they are.
-Every answer and the 412's details carry the live choices (fv_choices.live_choices) when there are any.
+record's own. Every answer and the 412's details carry the live choices (fv_choices.live_choices) when there are any.
+
+Looks and saved views (step FV, M2a, 11 Dec 2026; docs/fv/FV-DESIGN.md FV-4, FV-5, docs/contract-issues/M2a.md): the same PUT
+carries `looks` (fv_scene.canonical_looks: a colour per group of structure) and `views` (fv_scene.canonical_views: at most 50,
+each checked against the version's floors), after the record's and the choices' checks: 422 invalid_furniture_edits with
+details {problems, count}. Absent in the body: the saved member stays; a value replaces it; `{}` / `[]`: the member is removed.
+Every answer and the 412's details carry the live ones (fv_scene.live_looks, views.live_saved_views) when there are any.
+A version WITHOUT furniture (404 no_furniture to every PUT before) takes a PUT that saves the scene only: it sends `looks`
+or `views` (a `{}` / `[]` counts: it removes the member), `heights` is empty and every furniture member is empty or absent
+(pieceEdits {}, the five step-BE keys empty, modelChoices absent or {}); it writes `looks` and `views` and touches no
+furniture member. Any other body to such a version is still 404 no_furniture (a body with no scene member included: it would
+save nothing). The GET and readMaxSend still answer 404 no_furniture for it (the version detail carries the saved `looks` and
+`views`). The other FV members of the saved file (finishes, light, lightKindEdits) are not read yet: they are kept as they are.
 
 `readMaxSend` reads a 3ds Max "Send to walkthrough" file against the version and answers what it would change; it writes
 nothing (Apply goes through the PUT above with If-Match = the answer's revision). Its decorator is the scaffold BE0's;
@@ -47,7 +58,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 
-from .. import furniture_edits, fv_choices, max_send, piece_edits, views
+from .. import furniture_edits, fv_choices, fv_scene, max_send, piece_edits, views
 from ..deps import get_store
 from ..errors import ApiError
 from ..models import HeightOverrides, HeightsUpdate, MaxSendAnswer, MaxSendRequest
@@ -113,7 +124,8 @@ def get_furniture_heights(project_id: ProjectId, version: VersionNo, store: Stor
 def put_furniture_heights(project_id: ProjectId, version: VersionNo, body: HeightsUpdate, request: Request,
                           store: Store = Depends(get_store)) -> HeightOverrides:
     v = store.get_version(project_id, version)
-    if not views.has_furniture(v):
+    scene_only = not views.has_furniture(v)
+    if scene_only and not scene_only_body(body):
         raise views.no_furniture(v)
     model = views.model_of(store, v)
     sent = sent_record(body)
@@ -130,11 +142,13 @@ def put_furniture_heights(project_id: ProjectId, version: VersionNo, body: Heigh
     # dropped there, so a save that does not touch it never fails on it), with the body rule
     kept = views.live_record(old, model) if old is not None else furniture_edits.empty_record()
     record = furniture_edits.merge_body(sent, kept)
-    kinds = furniture_edits.derived_kinds(model, record)
-    heights = views.canonical_heights(model, body.heights, kinds)                    # 422 invalid_heights
+    heights: dict[str, int] = {}
+    if not scene_only:                                       # no furniture: no heights, no record to check
+        kinds = furniture_edits.derived_kinds(model, record)
+        heights = views.canonical_heights(model, body.heights, kinds)                # 422 invalid_heights
     pieces = five = None                                                             # left out: the saved record stays
     rec: dict[str, Any] = record                                                     # what the choices are checked against
-    if touched:
+    if touched and not scene_only:
         if body.piece_edits is not None:
             piece_edits.canonical(model, body.piece_edits)                           # 422 invalid_piece_edits (BX's ids)
         # 422 invalid_furniture_edits; with a current If-Match an added id or custom key the saved record once held is
@@ -142,17 +156,36 @@ def put_furniture_heights(project_id: ProjectId, version: VersionNo, body: Heigh
         rec = furniture_edits.canonical(model, record, views.record_json(old), reuse=expected is not None)
         pieces = rec['pieceEdits']
         five = {k: rec[k] for k in furniture_edits.NEW_KEYS}
-    fv = None                                                                        # left out: the saved choices stay
-    if body.model_choices is not None:
+    members: dict[str, Any] = {}                                                     # the FV members this PUT sends
+    if body.model_choices is not None and not scene_only:
         # step FV (M1d): after the record's checks, against the record as it will stand (added boxes and kinds sent in
         # this PUT count); 422 invalid_furniture_edits; an empty object clears the choices
-        fv = {'modelChoices': fv_choices.canonical_choices(model, rec, _plain(body.model_choices))}
+        members['modelChoices'] = fv_choices.canonical_choices(model, rec, _plain(body.model_choices))
+    if body.looks is not None:
+        # step FV (M2a): a colour per group of structure; {} removes the member
+        members['looks'] = fv_scene.canonical_looks(_plain(body.looks)) or None
+    if body.views is not None:
+        # step FV (M2a): the saved views, against the version's floors; [] removes the member
+        members['views'] = fv_scene.canonical_views(model, _plain(body.views)) or None
+    fv = members or None                                                             # left out: the saved members stay
     try:
         saved = store.write_overrides(project_id, version, heights, if_revision=expected, piece_edits=pieces,
                                       edits=five, fv=fv)
     except RevisionConflict as exc:
         raise ApiError(412, 'revision_conflict', str(exc), views.conflict_details(exc.current, model)) from exc
     return views.overrides_of(saved, model)
+
+
+def scene_only_body(body: HeightsUpdate) -> bool:
+    """A body a version without furniture takes (step FV, M2a): it sends `looks` or `views` (a `{}` / `[]` removes the member),
+    `heights` is empty and every furniture member is empty or left out (pieceEdits {}, kindEdits {}, addedKinds [],
+    addedBoxes [], lastAdded {}, maxScenes {}, modelChoices absent or with no entry), so it saves `looks` and `views` only.
+    A body that sends neither would save nothing: it keeps the 404 (test_routes.test_no_furniture)."""
+    if body.heights or (body.looks is None and body.views is None):
+        return False
+    if any(value for value in sent_record(body).values()):
+        return False
+    return body.model_choices is None or not any(_plain(body.model_choices).values())
 
 
 def sent_record(body: HeightsUpdate) -> dict[str, Any]:

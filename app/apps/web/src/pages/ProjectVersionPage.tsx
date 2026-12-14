@@ -26,6 +26,10 @@
 // every newer library (setLibrary), and the record's modelChoices go to the saver with the other edits. The budget line
 // sits beside the save line; after a family choice a line under the app bar asks "Use <model> for this family in every
 // project?".
+// Step FV, work order M2b (FV-4, FV-5; lib/sceneEdits.ts): the viewer's `scenechange` (a colour per kind of structure, the saved
+// views) goes to the saver's changeScene (listened to only when the viewer has getSceneEdits; they are not furniture edits and
+// not on its undo stack); the viewer starts with the saved looks and views (this browser's unsaved ones first), and looks or
+// views saved elsewhere, merged or normalised by the API are shown through setSceneEdits (plain: no event back, no save loop).
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { FurnitureEdits, HeightMap, PieceEditMap, Viewer, ViewerProject } from '@walkthrough/viewer';
 import { CircleAlert, FileUp, Info, RotateCw, Undo2, X } from 'lucide-react';
@@ -64,7 +68,8 @@ import { readUnsent, sameEdits, sameHeights } from '@/lib/heightsOutbox';
 import { changeCount, fileState, inverse, proposedEdits, proposedHeights, swapHeights } from '@/lib/maxSend';
 import { checkProjectId, checkVersion, fetchOrCached, loadOr404 } from '@/lib/routeData';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
-import { useHeightsSaver } from '@/lib/useHeightsSaver';
+import { overScene, sameScene } from '@/lib/sceneEdits';
+import { readUnsentScene, useHeightsSaver } from '@/lib/useHeightsSaver';
 import { cn } from '@/lib/utils';
 import { offlineModelsNote, toViewerLibrary, toViewerPlacements } from '@/lib/viewerLibrary';
 import { buildViewerProject, issueLines, viewerOptions } from '@/lib/viewerProject';
@@ -203,8 +208,9 @@ export function ProjectVersionPage() {
     const unsent = readUnsent({ projectId: detail.projectId, version: detail.version });
     const dirty = unsent?.pieceEdits !== undefined;
     const models = { library: toViewerLibrary(library), placements: toViewerPlacements(placements) };
+    const unsentScene = readUnsentScene({ projectId: detail.projectId, version: detail.version });   // step FV: unsaved looks and views
     return {
-      built: buildViewerProject(detail, model, stages, unsent?.heights, dirty ? unsent!.pieceEdits : detail.overrides.pieceEdits, dirty ? unsent : detail.overrides, models),
+      built: buildViewerProject(detail, model, stages, unsent?.heights, dirty ? unsent!.pieceEdits : detail.overrides.pieceEdits, dirty ? unsent : detail.overrides, models, unsentScene),
       libraryRevision: library?.revision ?? null,
     };
   }, [projectKey, location.search]);
@@ -238,7 +244,14 @@ export function ProjectVersionPage() {
       countBoxes(shown);
       models.remote(shown);
     },
+    onRemoteScene: edits => {
+      const v = viewerRef.current;
+      if (v && !v.disposed && v.setSceneEdits) v.setSceneEdits(overScene(v.getSceneEdits?.(), edits));   // plain: no scenechange back
+    },
   });
+  // Step FV (M2b): the viewer's scenechange goes to the saver; the listener of the viewer made last, taken off with the page.
+  const sceneOff = useRef<(() => void) | null>(null);
+  useEffect(() => () => { sceneOff.current?.(); sceneOff.current = null; }, []);
   const onPieceEditsChange = (pieceEdits: PieceEditMap, edits?: FurnitureEdits) => {
     if (edits) saver.changeEdits(pieceEdits, edits); else saver.changeEdits(pieceEdits);
     const v = viewerRef.current;
@@ -295,6 +308,14 @@ export function ProjectVersionPage() {
         if (!sameFurnitureEdits(viewer.getFurnitureEdits(), record)) viewer.setFurnitureEdits(record);
       } else if (!sameEdits(viewer.getPieceEdits(), now.pieceEdits)) viewer.setPieceEdits(now.pieceEdits);
       if (!sameHeights(viewer.getHeights(), now.heights)) viewer.setHeights(now.heights);
+    }
+    // step FV: looks and views made in the viewer are saved with the rest; a viewer re-created with nothing unsaved is
+    // brought to the looks and views the saver has (the same takeover as above)
+    sceneOff.current?.();
+    sceneOff.current = viewer.getSceneEdits ? viewer.on('scenechange', e => saver.changeScene(e.edits)) : null;
+    const nowScene = saver.settledScene();
+    if (nowScene && viewer.getSceneEdits && viewer.setSceneEdits && !sameScene(viewer.getSceneEdits(), nowScene)) {
+      viewer.setSceneEdits(overScene(viewer.getSceneEdits(), nowScene));
     }
     const shown = viewerEdits(viewer);
     countBoxes(shown);

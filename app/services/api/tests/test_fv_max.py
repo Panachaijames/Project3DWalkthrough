@@ -205,3 +205,136 @@ def test_a_choice_of_box_and_a_deleted_box_leave_their_rows_out(client: TestClie
     after = script_of(client).decode('ascii')
     added = re.findall(r'_wtModelAdd "([^"]+)"', after)
     assert len(added) == count - 2 and ids[0] not in added and ids[1] not in added
+
+
+# ---------------------------------------------------------------------------------------------------- the structure colours (FV-4)
+TT_MS = '\r\n'.join([
+    'fn TT_makeMaterials =',
+    '(',
+    '    TT_mats = #()',
+    '    append TT_mats (standardMaterial name:"TT Wall" diffuse:(color 227 221 211))',
+    '    append TT_mats (standardMaterial name:"TT Glass" diffuse:(color 170 200 214) opacity:30 specularLevel:60 glossiness:60)',
+    '    append TT_mats (standardMaterial name:"TT Rail" diffuse:(color 119 114 124))',
+    '    append TT_mats (standardMaterial name:"TT Single" diffuse:(color 224 164 88))',
+    '    append TT_mats (standardMaterial name:"TT Balustrade" diffuse:(color 170 200 214) opacity:30 specularLevel:60 glossiness:60)',
+    ')',
+    'fn TT_part kind nm loops z0 z1 follow fi c mn mx =',
+    '(',
+    '    local info = case kind of',
+    '    (',
+    '        #wall: #("Walls", "Wall")',
+    '        #glass: #("Glass", "Glass")',
+    '        #railing: #("Railings", "Rail")',
+    '        #single: #("SingleLines", "Single")',
+    '        #balustrade: #("Balustrades", "Balustrade")',
+    '    )',
+    '    info',
+    ')',
+]) + '\r\n'
+
+
+def test_a_groups_case_lines_name_its_look_material_solid_or_see_through_as_the_line_was() -> None:
+    out = max_fv.add_looks(TT_MS.encode('ascii'), 'TT', {'railings': '#0a0b0c'}).decode('ascii')
+    lines, old = out[:-2].split('\r\n'), TT_MS[:-2].split('\r\n')
+    at = lines.index('    append TT_mats (standardMaterial name:"TT Balustrade" diffuse:(color 170 200 214) opacity:30 '
+                     'specularLevel:60 glossiness:60)')
+    assert lines[at + 1:at + 3] == [
+        '    append TT_mats (standardMaterial name:"TT Look Railings" diffuse:(color 10 11 12))',
+        '    append TT_mats (standardMaterial name:"TT Look Railings Glass" diffuse:(color 10 11 12) opacity:30 specularLevel:60 '
+        'glossiness:60)']
+    assert '        #railing: #("Railings", "Look Railings")' in lines
+    assert '        #balustrade: #("Balustrades", "Look Railings Glass")' in lines
+    changed = [(a, b) for a, b in zip(old, lines[:at + 1] + lines[at + 3:]) if a != b]
+    assert [a.split(':')[0].strip() for a, _ in changed] == ['#railing', '#balustrade']   # nothing else moves
+    # the glass group is see-through, the walls solid; single lines are in no group; a group with no kind here adds nothing
+    out = max_fv.add_looks(TT_MS.encode('ascii'), 'TT', {'walls': '#ffffff', 'glass': '#000000', 'stairs': '#123456'})
+    text = out.decode('ascii')
+    assert '"TT Look Walls" diffuse:(color 255 255 255))' in text and '#wall: #("Walls", "Look Walls")' in text
+    assert '"TT Look Glass" diffuse:(color 0 0 0) opacity:30 specularLevel:60 glossiness:60)' in text
+    assert 'Stairs' not in text and '#single: #("SingleLines", "Single")' in text
+    assert max_fv.add_looks(TT_MS.encode('ascii'), 'TT', {'stairs': '#123456', 'lintels': '#000000'}) == TT_MS.encode('ascii')
+    assert max_fv.add_looks(TT_MS.encode('ascii'), 'TT', {}) == TT_MS.encode('ascii')
+
+
+def test_the_colours_need_the_generators_materials_and_case_block() -> None:
+    looks = {'walls': '#112233'}
+
+    def refused(text: str, why: str, coded: bytes | None = None) -> None:
+        with pytest.raises(StoreError, match=why):
+            max_fv.add_looks(coded if coded is not None else text.encode('ascii'), 'TT', looks)
+
+    refused(TT_MS.replace('\r\n', '\n'), 'CRLF')
+    refused('', 'not plain ASCII', TT_MS.replace('Wall', 'Wäll').encode('utf-8'))
+    refused(TT_MS.replace('fn TT_makeMaterials =', 'fn TT_otherMaterials ='), 'not once')
+    refused(TT_MS.replace('    append TT_mats (standardMaterial name:"TT Rail"', '    x = 1\r\n    append TT_mats '
+                          '(standardMaterial name:"TT Rail"'), 'not one run')
+    refused(TT_MS.replace('name:"TT Rail" ', 'name:"XX Rail" '), 'not as the generator writes it')
+    refused(TT_MS + 'fn TT_part kind =\r\n', 'not once')
+    refused(TT_MS.replace('    local info = case kind of', '    local info = case kind of -- note'), 'case kind of')
+    refused(TT_MS.replace('        #single:', '        #wall:'), 'twice')
+    refused(TT_MS.replace('#("Glass", "Glass")', '#("Glass", "Glass", 1)'), 'not as the generator writes it')
+    refused(TT_MS.replace('#("Walls", "Wall")', '#("Walls", "Stone")'), 'is not in TT_makeMaterials')
+    once = max_fv.add_looks(TT_MS.encode('ascii'), 'TT', looks).decode('ascii')
+    refused(once, 'already')
+
+
+V1 = f'{P}/bank-sampeng/versions/1'
+
+
+def test_a_saved_look_colours_the_furnished_versions_script_and_none_leaves_it_as_before(client: TestClient) -> None:
+    before = script_of(client)
+    r = client.put(HEIGHTS, json={'heights': {}, 'looks': {'columns': '#336699', 'glass': '#aabbcc'}})
+    assert r.status_code == 200, r.text
+    after = script_of(client).decode('ascii')
+    assert after.endswith('\r\n') and '\n' not in after.replace('\r\n', '')
+    px = re.search(r'^fn ([A-Za-z0-9]+)_furnAll =\r$', after, re.M).group(1)            # type: ignore[union-attr]
+    lines = after[:-2].split('\r\n')
+    mats = [i for i, x in enumerate(lines) if x.startswith(f'    append {px}_mats ')]
+    assert lines[mats[-2]:mats[-1] + 1] == [
+        f'    append {px}_mats (standardMaterial name:"{px} Look Glass" diffuse:(color 170 187 204) opacity:30 specularLevel:60 '
+        'glossiness:60)',
+        f'    append {px}_mats (standardMaterial name:"{px} Look Columns" diffuse:(color 51 102 153))']
+    for kind, layer, name in (('column', 'Columns', 'Look Columns'), ('mullion', 'GlassFrames', 'Look Columns'),
+                              ('glass', 'Glass', 'Look Glass'), ('wall', 'Walls', 'Wall'), ('slab', 'Slab', 'Slab')):
+        assert lines.count(f'        #{kind}: #("{layer}", "{name}")') == 1, kind
+    old = before.decode('ascii')[:-2].split('\r\n')
+    assert len(lines) == len(old) + 2
+    assert sum(a != b for a, b in zip(old, lines[:mats[-2]] + lines[mats[-1] + 1:])) == 3        # three case lines
+    r = client.put(HEIGHTS, json={'heights': {}, 'looks': {}})
+    assert r.status_code == 200 and script_of(client) == before
+
+
+def test_a_version_without_furniture_takes_the_colours_and_its_views_alone_change_nothing(client: TestClient,
+                                                                                          data_copy: Path) -> None:
+    stored = (data_copy / 'projects' / 'bank-sampeng' / 'versions' / '1' / 'downloads' / 'Bangkok_Bank_Sampeng.ms').read_bytes()
+
+    def script() -> bytes:
+        r = client.get(f'{V1}/downloads/max-script')
+        assert r.status_code == 200, r.text[:300]
+        return r.content
+
+    assert script() == stored
+    floor = client.get(V1).json()['floors'][0]['key']
+    view = {'id': 'v1', 'name': 'Entrance', 'mode': 'orbit', 'floor': floor, 'floors': 'all', 'at': [0, 0, 1.6],
+            'yaw': 0, 'pitch': 0, 'lens': 35}
+    r = client.put(f'{V1}/furniture-heights', json={'heights': {}, 'views': [view]})
+    assert r.status_code == 200, r.text
+    assert script() == stored                                                         # views never reach the script
+    r = client.put(f'{V1}/furniture-heights', json={'heights': {}, 'looks': {'walls': '#204060'}})
+    assert r.status_code == 200, r.text
+    text = script().decode('ascii')
+    assert '(standardMaterial name:"BB Look Walls" diffuse:(color 32 64 96))' in text
+    assert '        #wall: #("Walls", "Look Walls")' in text and 'wtSend' not in text and 'wtSwap' not in text
+    r = client.put(f'{V1}/furniture-heights', json={'heights': {}, 'looks': {}})
+    assert r.status_code == 200 and script() == stored
+
+
+def test_the_models_and_the_colours_together(client: TestClient, data_copy: Path) -> None:
+    family, count = bank_family(data_copy)
+    add(client, [family])
+    r = client.put(HEIGHTS, json={'heights': {}, 'looks': {'stairs': '#010203'}})
+    assert r.status_code == 200, r.text
+    after = script_of(client).decode('ascii')
+    assert len(re.findall(r'_wtModelAdd "', after)) == count and 'button wtSwap' in after
+    assert re.search(r'name:"[A-Z]+ Look Stairs" diffuse:\(color 1 2 3\)\)\r\n', after)
+    assert '        #step: #("Steps", "Look Stairs")\r\n' in after

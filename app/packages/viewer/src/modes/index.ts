@@ -9,15 +9,18 @@
 // through ctx.options.download unless nodownload, and each photo emits `photo`; the start-up options come as parsed
 // AddressOptions (applyAddress); the frame hook is registered by viewer.ts (tick), never here; window.__viewer is set by
 // the test hook (A), not here.
+// Step FV (FV-5, the main session): view() and goToView() read and set the Camera tool's settings as a saved view
+// (contracts.ts SavedView: x, y in the drawing frame, z above the view's floor level), for the scene module's Views.
 import { Vector3 } from 'three';
-import type { AddressOptions, FloorRecord, InstallModes, ModesApi, ViewerContext, ViewMode } from '../contracts';
+import type { AddressOptions, FloorRecord, InstallModes, ModesApi, Vec3, ViewerContext, ViewGo, ViewMode, ViewPose } from '../contracts';
 import { createProjection } from './camera';
 import { installInput } from './input';
 import { createPhotos } from './photo';
 import { createProbe } from './probe';
 import {
   clamp, createState, D2R, DT_CAP, EYE_EASE, EYE_MAX, EYE_MIN, FLOOR_TOLERANCE, FRAMES, FREE_FROM_BUTTON, FREE_MIN_ROOM, finite,
-  GHOST_FAST, GHOST_ON_FLOOR, isClimbing, LENS_MAX, LENS_MIN, NEAR_FIRST_PERSON, RUN_SPEED, SHOT_DELAY, STICK_DEAD, WALK_SPEED,
+  GHOST_FAST, GHOST_ON_FLOOR, isClimbing, LENS_MAX, LENS_MIN, NEAR_FIRST_PERSON, RUN_SPEED, SHOT_DELAY, STICK_DEAD,
+  WALK_SPEED,
 } from './state';
 import { buildUi, createHud } from './ui';
 import { createWalker } from './walk';
@@ -42,6 +45,9 @@ export function floorAtHeight(floors: FloorRecord[], current: FloorRecord, y: nu
 /** In Ghost you are "on" a floor once your eye is 0.3 m above it (not a full eye height), so a small dip keeps the floor. */
 export const currentFloor = (floors: FloorRecord[], s: { mode: ViewMode; floor: FloorRecord; pos: Vector3 }): FloorRecord =>
   s.mode === 'ghost' ? floorAtHeight(floors, s.floor, s.pos.y - GHOST_ON_FLOOR) : s.floor;
+
+/** A Walk view's spot that is no longer free: the nearest free spot within this many metres, else the saved spot (FV-5). */
+export const VIEW_FREE_WITHIN = 1.0;
 
 // ------------------------------------------------------------------------------------------------------------ install
 export const installModes: InstallModes = (ctx: ViewerContext) => {
@@ -238,6 +244,95 @@ export const installModes: InstallModes = (ctx: ViewerContext) => {
     if (a.shot === true) ctx.disposer.timeout(() => { photos.takePhoto().catch(report); }, SHOT_DELAY);
   }
 
+  // -------------------------------------------------------------- saved views (step FV, FV-5)
+  const [ox, oy] = ctx.model.offset ?? [0, 0];
+  const round = (v: number, places: number) => { const k = 10 ** places; return Math.round(v * k) / k || 0; };
+  const yawDeg = (rad: number) => { const d = round((((rad / D2R) % 360) + 360) % 360, 2); return d >= 360 ? 0 : d; };
+  /** A three.js point as a view's point: x, y in the drawing frame (model + offset), z above `level`; to the mm. */
+  const toView = (p: Vector3, level: number): Vec3 => [round(p.x + ox, 3), round(-p.z + oy, 3), round(p.y - level, 3)];
+  /** The view on screen. Orbit: the floor shown alone, else the lowest showing; the eye and the orbit point. */
+  function view(): ViewPose {
+    const floorsShown = ctx.visibility.floorMode;
+    const straight = s.straight ? { straight: true as const } : {};
+    if (s.mode === 'orbit') {
+      const f = (floorsShown !== 'all' ? ctx.floorByKey.get(floorsShown) : undefined) ?? pickFloor(floors);
+      const dir = controls.target.clone().sub(camera.position);
+      const ok = dir.lengthSq() > 1e-12;
+      if (ok) dir.normalize();
+      return {
+        mode: 'orbit', floor: f.key, floors: floorsShown, at: toView(camera.position, f.level),
+        yaw: ok ? yawDeg(Math.atan2(-dir.x, -dir.z)) : 0, pitch: ok ? round(Math.asin(clamp(dir.y, -1, 1)) / D2R, 2) : 0,
+        target: toView(controls.target, f.level), lens: round(s.orbitLens, 1), ...straight,
+      };
+    }
+    const f = here();
+    return {
+      mode: s.mode, floor: f.key, floors: floorsShown, at: toView(s.pos, f.level), yaw: yawDeg(s.yaw),
+      pitch: round(s.pitch / D2R, 2), lens: round(s.lens, 1), ...(s.mode === 'walk' ? { eye: round(s.eye, 2) } : {}), ...straight,
+    };
+  }
+  /**
+   * Goes to a view, a cut. null when refused: the replay plays (locked), an odd view, a floor this version lacks. A Walk view
+   * stands where it was saved; a spot no longer free goes to the nearest free one within VIEW_FREE_WITHIN by the
+   * double-click's search ('moved'), else stays ('blocked': the caller says so). Climbing: on the surface under the saved
+   * foot (a landing), else the floor's level.
+   */
+  function goToView(v: ViewPose): ViewGo | null {
+    if (s.locked || !v || typeof v !== 'object' || !['orbit', 'walk', 'ghost'].includes(v.mode)) return null;
+    const f = typeof v.floor === 'string' ? ctx.floorByKey.get(v.floor) : undefined;
+    const pt = (p: unknown): Vec3 | null => (Array.isArray(p) && p.length === 3 && p.every(finite) ? (p as Vec3) : null);
+    const at = pt(v.at), target = v.target === undefined ? null : pt(v.target);
+    if (!f || !at || (v.target !== undefined && !target) || !finite(v.yaw) || !finite(v.pitch) || !finite(v.lens)) return null;
+    const three = (p: Vec3) => new Vector3(p[0] - ox, f.level + p[2], -(p[1] - oy));
+    const lens = clamp(v.lens, LENS_MIN, LENS_MAX);
+    s.straight = v.straight === true;
+    if (v.floors === 'all' || (typeof v.floors === 'string' && ctx.floorByKey.has(v.floors))) ctx.visibility.setFloorMode(v.floors);
+    let result: ViewGo = 'ok';
+    if (v.mode === 'orbit') {
+      if (s.mode !== 'orbit') setMode('orbit');
+      s.orbitLens = lens;
+      camera.position.copy(three(at));
+      if (target) controls.target.copy(three(target));
+      else {
+        const yaw = v.yaw * D2R, pitch = v.pitch * D2R, cp = Math.cos(pitch);
+        controls.target.copy(camera.position).add(new Vector3(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp).multiplyScalar(10));
+      }
+      proj.applyProjection();
+      controls.update();
+    } else {
+      const p = three(at);
+      if (v.mode === 'walk' && finite(v.eye)) s.eye = clamp(v.eye, EYE_MIN, EYE_MAX);
+      s.lens = lens;
+      if (s.mode !== v.mode) setMode(v.mode, { floor: f, point: { x: p.x, z: p.z } });
+      s.floor = f;
+      if (v.mode === 'ghost') s.pos.copy(p);
+      else {
+        walk.land();
+        let foot = f.level;
+        if (walk.climbing) {
+          const land = walk.surfaceUnder(p, p.y - s.eye + GHOST_ON_FLOOR, f);
+          if (land) { s.floor = land.floor; foot = land.y; }
+        }
+        s.foot = foot;
+        s.pos.set(p.x, foot + s.eye, p.z);
+        const was = s.pos.clone();
+        const free = walk.findFree(s.pos, FREE_MIN_ROOM);
+        const moved = Math.hypot(s.pos.x - was.x, s.pos.z - was.z);
+        if (!free || moved > VIEW_FREE_WITHIN) { s.pos.copy(was); result = 'blocked'; }
+        else if (moved > 0.005) result = 'moved';
+        if (walk.climbing) walk.nameFloor();
+        walk.settle();
+      }
+      s.yaw = v.yaw * D2R;
+      s.pitch = v.pitch * D2R;
+      proj.clampPitch();
+      applyVisibility();
+      proj.applyCamera();
+    }
+    hud.markModes(); hud.updateHud(); hud.syncCamPanel();
+    return result;
+  }
+
   // -------------------------------------------------------------- lock: while the build replay runs, Orbit only
   function lock(on: boolean) {
     s.locked = !!on;
@@ -277,6 +372,8 @@ export const installModes: InstallModes = (ctx: ViewerContext) => {
     lock,
     applyAddress,
     tick,
+    view,
+    goToView,
   };
   return api;
 };

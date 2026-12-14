@@ -31,9 +31,17 @@ The model's frame: fv_models.frame (R5, R6: the INSERT point and turn when the v
 turn otherwise; mirrors; the staff flip) taken into the frame the box was BUILT in (its centre and the turn its furnBox line
 writes: folded for a placed, following or added box, max_edits.box_line), so the swap follows the box wherever it is now.
 
-Not written yet: the structure colours (FV-4) and the finish objects (FV-3.8). Nothing of it has run in 3ds Max 2025
-(FV-11 risk 16): the 3D team's run decides (FVA-23, step FVM). With no box showing a model, every download is byte for byte
-as before (`wants` keeps a version without furniture away; the rest returns the same bytes).
+The STRUCTURE COLOURS (FV-4, the main session, 14 Dec 2026), after the models, with or without furniture: for each group the
+saved `looks` colour (fv_scene.live_looks), the case lines of its kinds in `fn <PX>_part`'s `case kind of` block
+(`        #column: #("Columns", "Wall")`; the kinds of LOOK_KINDS, the viewer's model/looks.ts) name a look material
+(`"Look Columns"`), and that material is appended after the last `append <PX>_mats` line: `<PX> Look <Word>` with the
+colour as its diffuse, or `<PX> Look <Word> Glass` with the glass settings when the line's own material is see-through
+(it has `opacity:`), as the viewer tints a glass mesh and keeps it clear. A kind the script does not have is passed over;
+a group none of whose kinds it has adds nothing. The layers and the objects stay as they are.
+
+Not written yet: the finish objects (FV-3.8). Nothing of it has run in 3ds Max 2025 (FV-11 risk 16): the 3D team's run
+decides (FVA-23, step FVM). With no box showing a model and no colour saved, every download is byte for byte as before
+(`wants` keeps a version without furniture away; the rest returns the same bytes).
 """
 from __future__ import annotations
 
@@ -42,7 +50,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from . import furniture_edits, fv_models, offline_models, piece_edits
+from . import furniture_edits, fv_models, fv_scene, offline_models, piece_edits
 from .max_edits import ascii_name, mismatch, num, numx, whole_mm
 
 #: The saved record's members the script reads (FV-2.9 modelChoices, FV-3.8 finishes, FV-4 looks). `light`, `lightKindEdits`
@@ -325,10 +333,128 @@ def add_models(script: bytes, px: str, rows: list[dict[str, Any]]) -> bytes:
     return result.encode('ascii')
 
 
+# ---------------------------------------------------------------------------------------------------- the structure colours
+#: FV-4: each look group's kinds in the script's `case kind of` block (the generator's base and extra kinds), as the
+#: viewer groups them (packages/viewer/src/model/looks.ts GROUP_OF); single lines and ceilings are in no group
+LOOK_KINDS: dict[str, tuple[str, ...]] = {
+    'walls': ('wall', 'sill', 'parapet', 'low', 'builtin'),
+    'glass': ('glass', 'pane'),
+    'columns': ('column', 'post', 'mullion'),
+    'lintels': ('lintel',),
+    'slabs': ('slab', 'deck'),
+    'railings': ('railing', 'balustrade'),
+    'stairs': ('step', 'tread', 'landing'),
+}
+#: the word a group's materials carry: the viewer's label (LOOK_LABELS: the slabs are Floors)
+LOOK_WORDS = {'walls': 'Walls', 'glass': 'Glass', 'columns': 'Columns', 'lintels': 'Lintels', 'slabs': 'Floors',
+              'railings': 'Railings', 'stairs': 'Stairs'}
+#: the generator's glass settings (out/maxscript.py: Glass, Pane, Balustrade), after the diffuse
+SEE_THROUGH = 'opacity:30 specularLevel:60 glossiness:60'
+_CASE_HEAD = ('(', '    local info = case kind of', '    (')
+_CASE_END = '    )'
+_CASE_LINE = re.compile(r'        #([a-z]+): #\("([A-Za-z0-9_]+)", "([A-Za-z0-9 ]+)"\)')
+
+
+def look_name(group: str, clear: bool) -> str:
+    """The key of a group's look material (`<PX>_mat key` finds `"<PX> " + key`)."""
+    word = LOOK_WORDS[group]
+    if group == 'glass':
+        return 'Look Glass' if clear else 'Look Glass Solid'
+    return f'Look {word} Glass' if clear else f'Look {word}'
+
+
+def _rgb(colour: str) -> str:
+    return f'(color {int(colour[1:3], 16)} {int(colour[3:5], 16)} {int(colour[5:7], 16)})'
+
+
+def add_looks(script: bytes, px: str, looks: Mapping[str, str]) -> bytes:
+    """The script with the structure colours (the docstring's last part): every other line kept, in order; ASCII; CRLF.
+    `looks`: fv_scene.live_looks' answer (groups in order, colours '#rrggbb'). 500 store_error (`mismatch`) when the
+    materials or the case block are not as the generator writes them, a kind is there twice, or the colours are there
+    already."""
+    try:
+        text = script.decode('ascii')
+    except UnicodeDecodeError as exc:
+        raise mismatch('it is not plain ASCII') from exc
+    if not text.endswith('\r\n'):
+        raise mismatch('it does not end with CRLF')
+    lines = text[:-2].split('\r\n')
+    # the materials: a run of `append <PX>_mats` lines in `fn <PX>_makeMaterials`
+    make_at = _one(lines, f'fn {px}_makeMaterials =')
+    mat_line = re.compile(rf'    append {re.escape(px)}_mats \(standardMaterial name:"{re.escape(px)} ([^"]+)" (.*)\)')
+    mats = [i for i, x in enumerate(lines) if x.startswith(f'    append {px}_mats ')]
+    if not mats or mats[0] < make_at or mats[-1] - mats[0] != len(mats) - 1:
+        raise mismatch(f'its `append {px}_mats` lines are not one run in {px}_makeMaterials')
+    props: dict[str, str] = {}
+    for i in mats:
+        m = mat_line.fullmatch(lines[i])
+        if m is None:
+            raise mismatch(f'a material line is not as the generator writes it: {lines[i].strip()[:80]!r}')
+        if m.group(1).startswith('Look '):
+            raise mismatch('it has the structure colours already')
+        props[m.group(1)] = m.group(2)
+    # the case block of `fn <PX>_part`
+    part = [i for i, x in enumerate(lines) if x.startswith(f'fn {px}_part ')]
+    if len(part) != 1:
+        raise mismatch(f'the line \'fn {px}_part ...\' is there {len(part)} times, not once')
+    head = part[0] + 1
+    if tuple(lines[head:head + 3]) != _CASE_HEAD:
+        raise mismatch(f'{px}_part does not start with its `case kind of` block')
+    try:
+        end = lines.index(_CASE_END, head + 3)
+    except ValueError as exc:
+        raise mismatch(f'{px}_part\'s `case kind of` block has no end') from exc
+    at: dict[str, tuple[int, str, str]] = {}
+    for i in range(head + 3, end):
+        m = _CASE_LINE.fullmatch(lines[i])
+        if m is None:
+            raise mismatch(f'a line of {px}_part\'s case block is not as the generator writes it: {lines[i].strip()[:80]!r}')
+        if m.group(1) in at:
+            raise mismatch(f'the kind #{m.group(1)} is in {px}_part\'s case block twice')
+        at[m.group(1)] = (i, m.group(2), m.group(3))
+    out = list(lines)
+    added: list[str] = []
+    for group, colour in looks.items():
+        made: set[bool] = set()
+        for kind in LOOK_KINDS.get(group, ()):
+            if kind not in at:
+                continue
+            i, layer, mat = at[kind]
+            if mat not in props:
+                raise mismatch(f'the material "{px} {mat}" of #{kind} is not in {px}_makeMaterials')
+            clear = 'opacity:' in props[mat]
+            name = look_name(group, clear)
+            out[i] = f'        #{kind}: #("{layer}", "{name}")'
+            if clear not in made:
+                made.add(clear)
+                added.append(f'    append {px}_mats (standardMaterial name:"{px} {name}" diffuse:{_rgb(colour)}'
+                             + (f' {SEE_THROUGH})' if clear else ')'))
+    if not added:
+        return script
+    out[mats[-1] + 1:mats[-1] + 1] = added
+    result = '\r\n'.join(out) + '\r\n'
+    if any(ord(ch) > 127 for ch in result):
+        raise mismatch('the script with the structure colours is not plain ASCII')
+    return result.encode('ascii')
+
+
 def rewrite(script: bytes, model: Mapping[str, Any], record: Mapping[str, Any], saved: Any = None, *, store: Any = None,
             project_id: str = '', version: int = 0) -> bytes:
     """C: the models' additions when some live box shows a library model (the library and the placements read through
-    the store); else the script as it is."""
+    the store), then the structure colours when the saved record has looks; else the script as it is."""
+    script = _with_models(script, model, record, saved, store=store, project_id=project_id, version=version)
+    looks = fv_scene.live_looks(getattr(saved, 'looks', None)) if saved is not None else {}
+    if not looks:
+        return script
+    px = model.get('maxPrefix')
+    if not isinstance(px, str) or not px:
+        raise mismatch('the model has no maxPrefix')
+    return add_looks(script, px, looks)
+
+
+def _with_models(script: bytes, model: Mapping[str, Any], record: Mapping[str, Any], saved: Any, *, store: Any,
+                 project_id: str, version: int) -> bytes:
+    """The models' additions (1 - 3 of the docstring) when some live box shows a library model; else the script."""
     if store is None or not piece_edits.pieces_of(model) and not record.get('addedBoxes'):
         return script
     library = offline_models.library_models(store)

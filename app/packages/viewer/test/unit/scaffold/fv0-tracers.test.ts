@@ -10,6 +10,8 @@ import { installScene } from '../../../src/scene/index';
 import { installTestHook } from '../../../src/testhook/hook';
 import { guardFurniture } from '../../../src/viewer';
 import { json, kitContext } from '../core/kit';
+import { makeTestContext } from '../../harness/context';
+import { fixtureModel } from '../modes/synthetic';
 
 const PRESENTATION: Presentation = {
   documentTitle: 't', heading: 'h', intro: [], accent: '#2f6f8f', legend: { layout: 'inline', items: [] },
@@ -27,11 +29,18 @@ function payload(extra: Partial<OfflinePayload> = {}, overrides: OfflinePayload[
 }
 const REC = { format: 'walkthrough-overrides/1' as const, heights: {}, revision: 1, updatedAt: 't' };
 
-describe('the two module stubs', () => {
-  it('answer null, so ctx.models and ctx.scenery stay null and a viewer behaves as before', () => {
+describe('the two modules (the stubs of FV0, written since)', () => {
+  // step FV2 (a pin changed on purpose): the scene module answers an API on every viewer (Views and Present for clients
+  // too); the model layer still answers null on a model without furniture (FV1)
+  it('the model layer answers null without furniture; the scene module answers its API', () => {
     const ctx = kitContext('mini');
     expect(installModels(ctx)).toBeNull();
-    expect(installScene(ctx)).toBeNull();
+    const dom = makeTestContext({ model: fixtureModel('mini') });  // the scene module needs a DOM root (the kit's is a stand-in)
+    const scene = installScene(dom);
+    dom.disposer.dispose();
+    expect(scene).not.toBeNull();
+    expect(scene!.edits()).toEqual({});
+    expect(scene!.presenting).toBe(false);
   });
 });
 

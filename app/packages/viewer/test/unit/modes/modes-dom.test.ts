@@ -840,7 +840,8 @@ describe('ModesApi shape', { timeout: 60_000 }, () => {
   it('has the contract members', () => {
     const { modes } = mount();
     const api: ModesApi = modes;
-    expect(Object.keys(api).sort()).toEqual(['applyAddress', 'changeFloor', 'goToFloor', 'lock', 'mode', 'openCam', 'probe', 'setMode', 'state', 'takePhoto', 'tick'].sort());
+    // step FV2 (FV-5, a pin changed on purpose): view and goToView, the saved views' settings
+    expect(Object.keys(api).sort()).toEqual(['applyAddress', 'changeFloor', 'goToFloor', 'goToView', 'lock', 'mode', 'openCam', 'probe', 'setMode', 'state', 'takePhoto', 'tick', 'view'].sort());
     expect(api.mode).toBe('orbit');
     expect(Object.keys(api.probe).sort()).toEqual(['camera', 'clearance', 'crosses', 'foot', 'ground', 'onFloor', 'open', 'visible', 'walk']);
     expect(api.probe.camera().dir).toHaveLength(3);

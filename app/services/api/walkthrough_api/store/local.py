@@ -578,15 +578,20 @@ class LocalStore(DraftFiles, LibraryFiles):
                         if found is not None:
                             parts, record_of_carry = found
                             self._place(dumps_pretty(record_of_carry), staging / 'source' / piece_edits.CARRIED_FILE)
+                    # step FV (M2a): the looks and the saved views carry too, even when nothing else does (fv_scene.carry_scene)
+                    scene: dict[str, Any] = {}
+                    if old is not None and (old.looks or old.views):
+                        scene = self.carry_scene(project_id, draft.carry_overrides_from, old, model)
                     heights = {**carried, **(parts.get('heights') or {})}
                     # written when a height or an edit carried (the counter alone is no edit: BX writes no file then)
                     if heights or any(parts.get(k) for k in ('pieceEdits', 'kindEdits', 'addedKinds', 'addedBoxes',
-                                                             'modelChoices')):
+                                                             'modelChoices')) or scene:
                         (staging / 'overrides.json').write_bytes(dumps_pretty(HeightOverridesFile(
                             format=OVERRIDES_FORMAT, heights=heights, piece_edits=parts.get('pieceEdits') or None,
                             **{f: (json_copy(parts.get(k)) or None) for k, f in _FIVE.items()},
-                            model_choices=json_copy(parts.get('modelChoices')) or None, revision=1,
-                            updated_at=now).to_json()))
+                            model_choices=json_copy(parts.get('modelChoices')) or None,
+                            looks=json_copy(scene.get('looks')) or None, views=json_copy(scene.get('views')) or None,
+                            revision=1, updated_at=now).to_json()))
                 self.commit_version(project_id, n, staging, keep=())
             except BaseException:
                 self.discard_staging(staging)
@@ -615,6 +620,17 @@ class LocalStore(DraftFiles, LibraryFiles):
         record = {'pieceEdits': saved.piece_edits, **{k: getattr(saved, f) for k, f in _FIVE.items()},
                   'modelChoices': saved.model_choices}
         return furniture_edits.carry(self.stored_model(project_id, n), record, new_model, n, saved.heights)
+
+    def carry_scene(self, project_id: str, n: int, saved: HeightOverridesFile,
+                    new_model: Mapping[str, Any]) -> dict[str, Any]:
+        """Version n's saved looks and views carried into `new_model` (step FV, M2a, docs/fv/FV-DESIGN.md FV-4, FV-5;
+        fv_scene.carry_scene): {'looks'?, 'views'?}, each only when something carries. The looks are carried as they are;
+        the views through the floor pairing of the two models, a view whose floor has no pair dropped. Version n's model
+        is read (as stored, checked against its modelSha1) only when it has views: the looks need none."""
+        from .. import fv_scene                                       # noqa: PLC0415 (it imports the API's errors)
+
+        old_model = self.stored_model(project_id, n) if saved.views else None
+        return fv_scene.carry_scene(old_model, saved.looks, saved.views, new_model)
 
     def stored_model(self, project_id: str, n: int) -> Any:
         """Version n's model.json, parsed strictly and checked against its modelSha1 (a model changed on disk:

@@ -2,7 +2,9 @@
 //   <div class="wtv-panel" data-wt="panel"> with its slots in order (contracts.ts PanelSlot): title (the heading, h1), intro
 //   (the presentation's runs as text, bold runs in <b>), floors (only with more than one floor: All + one button per floor),
 //   modes (B: after the floors row, or after the ticks when there is none), shows (the ticks the project has anything for),
-//   legend (inline or one item a line), build (D), furniture (the furniture legend, last).
+//   legend (inline or one item a line), views (step FV: saved views and Present, scene/views.ts), build (D), furniture (the
+//   furniture legend), lights (step FV: the light fittings' legend, last). The scene module fills views and lights; with
+//   nothing in them they are empty divs.
 //   Floor buttons: in Walk they change the floor you walk on (All -> the first floor); otherwise they show or hide floors.
 //   They follow the walked floor in Walk, else the floor mode (bus 'mode' / 'floorMode'); the active one has aria-pressed="true".
 //   Ticks follow bus 'toggles' (an API call, ?picture=1). The side panel is shorter by 30 px when the model has furniture
@@ -19,8 +21,8 @@ export const createPanel: CreatePanel = ctx => {
   if ((ctx.model.furniture ?? []).length) panel.setAttribute('data-furniture', '');
   const many = ctx.floors.length > 1;
   const order: PanelSlot[] = many
-    ? ['title', 'intro', 'floors', 'modes', 'shows', 'legend', 'build', 'furniture']
-    : ['title', 'intro', 'shows', 'modes', 'legend', 'build', 'furniture'];
+    ? ['title', 'intro', 'floors', 'modes', 'shows', 'legend', 'views', 'build', 'furniture', 'lights']
+    : ['title', 'intro', 'shows', 'modes', 'legend', 'views', 'build', 'furniture', 'lights'];
   const slots = new Map<PanelSlot, HTMLDivElement>();
   for (const name of [...order, ...(many ? [] : (['floors'] as PanelSlot[]))]) {
     const slot = el('div', { attrs: { 'data-slot': name } });

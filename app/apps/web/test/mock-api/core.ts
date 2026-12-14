@@ -29,6 +29,12 @@
 // Step FV (docs/fv/FV-DESIGN.md FV-2.5, FV-2.7): the furniture library's routes (mock-api/library.ts); the record's
 // modelChoices kept and checked as the API does (mock-api/edits.ts); GET .../placements answers what a test set with
 // setPlacements (else 404 no_placements).
+// Step FV (FV-4, FV-5, M2b): the record's `looks` and `views` are kept beside it and answered (the version detail's overrides, the
+// offline stand-in's), checked as the API's fv_scene does (mock-api/edits.ts: left out keeps, {} / [] clears; 422
+// invalid_furniture_edits, after the request model's own 422s); a version WITHOUT furniture takes a PUT that saves them only
+// (heights empty, no furniture member, looks or views sent: the API's scene_only_body; any other body is still 404 no_furniture);
+// setScene sets them directly. The mock has no 412 on
+// this PUT (If-Match is read only for an id the record once held).
 import type {
   AssetInfo,
   HeightOverrides,
@@ -44,7 +50,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { BuiltModel, FurnitureEdits, HeightMap, PieceEditMap } from '../../../../packages/viewer/src/contracts';
 import { createUploadMock, type UploadMock } from './builds';
-import { beyondDeletions, checkPut, kindKeys, MORE_KEYS, shapeProblem, type MockRecord } from './edits';
+import { beyondDeletions, checkPut, checkScene, kindKeys, MORE_KEYS, sceneOnlyBody, shapeProblem, type MockRecord, type MockScene } from './edits';
 import { APP_DIR, MOCK_VERSIONS, readBytes, readJson, sha1, type MockVersionSource } from './fixtures';
 import { createHostingMock, type HostingMock } from './hosting';
 import { createLibraryMock, type LibraryMock } from './library';
@@ -57,6 +63,8 @@ interface SavedHeights {
   heights: HeightMap; pieceEdits: PieceEditMap; revision: number; updatedAt: string | null;
   /** Step BE: the five other members of the record (each absent when empty). */
   more: Omit<MockRecord, 'pieceEdits'>;
+  /** Step FV: the looks and views (each absent when empty). */
+  scene: MockScene;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -168,6 +176,11 @@ export interface MockApi {
    * and places too).
    */
   setSaved(projectId: string, version: number, heights: HeightMap, pieceEdits?: PieceEditMap, more?: Omit<FurnitureEdits, 'pieceEdits'>): void;
+  /**
+   * Step FV: sets the saved looks and views directly (as if saved earlier; checked as a PUT checks them, a problem throws; the
+   * furniture record and the heights stay), revision + 1.
+   */
+  setScene(projectId: string, version: number, scene: MockScene): void;
   /** Projects as the list returns them (newest first). */
   list(): ProjectSummary[];
   project(projectId: string): ProjectDetail | null;
@@ -220,19 +233,20 @@ export function createMockApi(): MockApi {
   const allVersions = () => everyVersion().filter(v => !deletedVersions.has(keyOf(v.projectId, v.version)));
   const source = (id: string, n: number) => allVersions().find(v => v.projectId === id && v.version === n) ?? null;
   const versionsOf = (id: string) => allVersions().filter(v => v.projectId === id).sort((a, b) => a.version - b.version);
-  const savedOf = (id: string, n: number): SavedHeights => saved.get(keyOf(id, n)) ?? { heights: {}, pieceEdits: {}, more: {}, revision: 0, updatedAt: null };
+  const savedOf = (id: string, n: number): SavedHeights => saved.get(keyOf(id, n)) ?? { heights: {}, pieceEdits: {}, more: {}, scene: {}, revision: 0, updatedAt: null };
   const recordOf = (sv: SavedHeights): MockRecord => ({ ...(Object.keys(sv.pieceEdits).length ? { pieceEdits: sv.pieceEdits } : {}), ...sv.more });
   const overridesOf = (id: string, n: number): HeightOverrides => {
     const s = savedOf(id, n);
     return {
       heights: { ...s.heights }, pieceEdits: JSON.parse(JSON.stringify(s.pieceEdits)) as PieceEditMap,
-      ...(JSON.parse(JSON.stringify(s.more)) as Omit<MockRecord, 'pieceEdits'>), revision: s.revision, updatedAt: s.updatedAt,
+      ...(JSON.parse(JSON.stringify(s.more)) as Omit<MockRecord, 'pieceEdits'>),
+      ...(JSON.parse(JSON.stringify(s.scene)) as MockScene), revision: s.revision, updatedAt: s.updatedAt,
     };
   };
-  /** Stores a checked record (the pieceEdits map always there, {} when none; the five each when not empty). */
-  const store = (id: string, n: number, heights: HeightMap, r: MockRecord, revision: number, updatedAt: string | null) => {
+  /** Stores a checked record (the pieceEdits map always there, {} when none; the five each when not empty); the scene stays unless one is given. */
+  const store = (id: string, n: number, heights: HeightMap, r: MockRecord, revision: number, updatedAt: string | null, scene?: MockScene) => {
     const { pieceEdits = {}, ...more } = r;
-    saved.set(keyOf(id, n), { heights, pieceEdits, more, revision, updatedAt });
+    saved.set(keyOf(id, n), { heights, pieceEdits, more, scene: scene ?? savedOf(id, n).scene, revision, updatedAt });
   };
 
   function versionSummary(s: MockVersionSource): VersionSummary {
@@ -328,9 +342,13 @@ export function createMockApi(): MockApi {
 
   function putHeights(s: MockVersionSource, body: string | null | undefined, ifMatch?: string): MockResponse {
     const m = modelOf(s);
-    if (!(m.furniture ?? []).length) return error(404, 'no_furniture', 'This version has no furniture.');
+    // step FV (M2b): a version without furniture takes only a body that saves looks and views (the API's scene_only_body)
+    const noFurniture = !(m.furniture ?? []).length;
     let parsed: unknown;
-    try { parsed = JSON.parse(body ?? ''); } catch { return json(422, { detail: [{ loc: ['body'], msg: 'JSON decode error', type: 'json_invalid' }] }); }
+    let undecodable = false;
+    try { parsed = JSON.parse(body ?? ''); } catch { undecodable = true; }
+    if (noFurniture && (undecodable || !sceneOnlyBody(parsed))) return error(404, 'no_furniture', 'This version has no furniture.');
+    if (undecodable) return json(422, { detail: [{ loc: ['body'], msg: 'JSON decode error', type: 'json_invalid' }] });
     const heights = (parsed as { heights?: unknown } | null)?.heights;
     if (!heights || typeof heights !== 'object' || Array.isArray(heights)) {
       return json(422, { detail: [{ loc: ['body', 'heights'], msg: 'Field required', type: 'missing' }] });
@@ -339,6 +357,15 @@ export function createMockApi(): MockApi {
     const shape = shapeProblem(parsed as Record<string, unknown>);
     if (shape) return json(422, { detail: [shape] });
     const prev = savedOf(s.projectId, s.version);
+    if (noFurniture) {                                 // looks and views only: no heights, no record to check
+      const sceneChecked = checkScene(m, prev.scene, parsed as Record<string, unknown>);
+      const refused = sceneRefusal(sceneChecked);
+      if (refused) return refused;
+      const stamp = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+      store(s.projectId, s.version, {}, {}, prev.revision + 1, stamp, sceneChecked.scene);
+      updated.set(s.projectId, stamp);
+      return json(200, overridesOf(s.projectId, s.version));
+    }
     // as the API since the review BER (R4-3): an If-Match naming the saved revision takes back an id the record once held
     const checked = checkPut(m, recordOf(prev), parsed as Record<string, unknown>, ifMatch === `"${prev.revision}"`);
     // heights: kinds of the model, or (step BE) of the record's added kinds
@@ -364,10 +391,25 @@ export function createMockApi(): MockApi {
       return error(422, 'invalid_furniture_edits', `The furniture edits are not valid: ${checked.problems[0]}${checked.problems.length > 1 ? ` and ${checked.problems.length - 1} more` : ''}`,
         { problems: checked.problems.slice(0, 20), count: checked.problems.length });
     }
+    // step FV (M2b): after the record's and the choices' checks, looks and then views (each its own 422)
+    const sceneChecked = checkScene(m, prev.scene, parsed as Record<string, unknown>);
+    const refused = sceneRefusal(sceneChecked);
+    if (refused) return refused;
     const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-    store(s.projectId, s.version, out, checked.record, prev.revision + 1, now);
+    store(s.projectId, s.version, out, checked.record, prev.revision + 1, now, sceneChecked.scene);
     updated.set(s.projectId, now);
     return json(200, overridesOf(s.projectId, s.version));
+  }
+
+  /** 422 invalid_furniture_edits for a looks or views problem, as the API's _refuse: the sentence and {problems: the first 20, count}. */
+  function sceneRefusal(c: { looksProblems: string[]; viewsProblems: string[] }): MockResponse | null {
+    for (const [what, problems] of [['looks', c.looksProblems], ['views', c.viewsProblems]] as const) {
+      if (!problems.length) continue;
+      const shown = problems.slice(0, 20);
+      return error(422, 'invalid_furniture_edits', `the ${what} do not pass: ${shown.join('; ')}${problems.length > shown.length ? ` and ${problems.length - shown.length} more` : ''}`,
+        { problems: shown, count: problems.length });
+    }
+    return null;
   }
 
   /** POST .../furniture-max-send (step BE): the mock's simple reader over the version's saved record. */
@@ -432,7 +474,7 @@ export function createMockApi(): MockApi {
     };
     const sv = savedOf(s.projectId, s.version);
     const overrides = sv.revision
-      ? { format: 'walkthrough-overrides/1', heights: sv.heights, ...(Object.keys(sv.pieceEdits).length ? { pieceEdits: sv.pieceEdits } : {}), ...sv.more, revision: sv.revision, updatedAt: sv.updatedAt }
+      ? { format: 'walkthrough-overrides/1', heights: sv.heights, ...(Object.keys(sv.pieceEdits).length ? { pieceEdits: sv.pieceEdits } : {}), ...sv.more, ...sv.scene, revision: sv.revision, updatedAt: sv.updatedAt }
       : null;
     const pictures = Object.fromEntries(s.pictures.map(pic => [pic.floor, `data:image/png;base64,${readBytes(pic.file).toString('base64')}`]));
     const payload = `{"format":"walkthrough-offline/1","project":${JSON.stringify(meta)},"version":${JSON.stringify(version)},"model":${readBytes(s.model).toString('utf8')},`
@@ -556,7 +598,8 @@ export function createMockApi(): MockApi {
       if (d === 'offline-html') return offlineHtml(s);
     }
     if (c === 'furniture-heights' && parts.length === 6) {
-      if (!(modelOf(s).furniture ?? []).length) return error(404, 'no_furniture', 'This version has no furniture.');
+      // no furniture: the GET is 404, and so is the PUT unless it saves looks and views only (putHeights decides, step FV)
+      if (!(modelOf(s).furniture ?? []).length && method !== 'PUT') return error(404, 'no_furniture', 'This version has no furniture.');
       return method === 'PUT' ? putHeights(s, req.body, req.headers?.['if-match']) : json(200, overridesOf(id, ver));
     }
     if (sendRoute) return method === 'POST' ? maxSend(s, req.body) : error(405, 'method_not_allowed', `${method} is not allowed here.`);
@@ -586,7 +629,16 @@ export function createMockApi(): MockApi {
         return;
       }
       const edits = pieceEdits && s ? closedEdits(modelOf(s), Object.keys(pieceEdits).filter(k => pieceEdits[k]?.removed === true)) : prev.pieceEdits;
-      saved.set(keyOf(id, n), { heights: { ...heights }, pieceEdits: edits, more: prev.more, revision: prev.revision + 1, updatedAt: new Date().toISOString() });
+      saved.set(keyOf(id, n), { heights: { ...heights }, pieceEdits: edits, more: prev.more, scene: prev.scene, revision: prev.revision + 1, updatedAt: new Date().toISOString() });
+    },
+    setScene: (id, n, scene) => {
+      const prev = savedOf(id, n);
+      const s = source(id, n);
+      if (!s) throw new Error(`mock setScene: no version ${n} of ${id}`);
+      const checked = checkScene(modelOf(s), {}, { looks: scene.looks ?? null, views: scene.views ?? null });
+      const problems = [...checked.looksProblems, ...checked.viewsProblems];
+      if (problems.length) throw new Error(`mock setScene: ${problems.join('; ')}`);
+      saved.set(keyOf(id, n), { ...prev, scene: checked.scene, revision: prev.revision + 1, updatedAt: new Date().toISOString() });
     },
     list,
     project,

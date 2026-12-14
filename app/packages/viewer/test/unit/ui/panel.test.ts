@@ -41,11 +41,12 @@ const pressed = (panel: PanelApi) => [...panel.el.querySelectorAll('[data-wt=flo
   .filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.getAttribute('data-floor'));
 
 describe('createPanel: the slots', () => {
-  it('two floors: title, intro, floors, modes, shows, legend, build, furniture; one floor: title, intro, shows, modes, legend, build, furniture', () => {
+  // step FV2 (a pin changed on purpose): the views slot after the legend, the lights slot last
+  it('two floors: title, intro, floors, modes, shows, legend, views, build, furniture, lights; one floor: title, intro, shows, modes, legend, views, build, furniture, lights', () => {
     const two = mount(loadModel('bank-v2'), loadPresentation('bank-sampeng-v2'));
-    expect([...two.panel.el.children].map(s => s.getAttribute('data-slot'))).toEqual(['title', 'intro', 'floors', 'modes', 'shows', 'legend', 'build', 'furniture']);
+    expect([...two.panel.el.children].map(s => s.getAttribute('data-slot'))).toEqual(['title', 'intro', 'floors', 'modes', 'shows', 'legend', 'views', 'build', 'furniture', 'lights']);
     const one = mount(loadModel('suite'), loadPresentation('presidential-suite'));
-    expect([...one.panel.el.children].map(s => s.getAttribute('data-slot'))).toEqual(['title', 'intro', 'shows', 'modes', 'legend', 'build', 'furniture']);
+    expect([...one.panel.el.children].map(s => s.getAttribute('data-slot'))).toEqual(['title', 'intro', 'shows', 'modes', 'legend', 'views', 'build', 'furniture', 'lights']);
     expect(one.panel.slot('floors')).toBeTruthy();
     expect(one.panel.slot('floors').isConnected).toBe(false);
     expect(one.panel.el.querySelector('[data-wt=floors]')).toBeNull();

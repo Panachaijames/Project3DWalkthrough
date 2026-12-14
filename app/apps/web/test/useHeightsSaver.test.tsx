@@ -1,7 +1,7 @@
 // The heights saver (DESIGN.md 15.5, 17.2 web): debounce 600 ms, one request in flight, the newest map wins, Retry
 // re-sends the newest map, a pending save is flushed on unmount / version change / pagehide, and the caches updated.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { HeightMap, PieceEditMap } from '@walkthrough/viewer';
+import type { HeightMap, PieceEditMap, SavedView, SceneEdits } from '@walkthrough/viewer';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getFurnitureHeightsQueryKey, getVersionQueryKey, listProjectsQueryKey } from '@/api/generated/@tanstack/react-query.gen';
@@ -12,13 +12,17 @@ import {
   heightsBody,
   keepaliveFits,
   putHeights,
+  readUnsentScene,
+  sceneOfEntryText,
   useHeightsSaver,
   type HeightsSaver,
   type PutHeights,
+  type SaverEntry,
   type SaverState,
   type SendInit,
   type VersionPath,
 } from '@/lib/useHeightsSaver';
+import type { SceneBody } from '@/lib/sceneEdits';
 import { render, waitFor } from './helpers';
 
 vi.mock('@walkthrough/viewer', async () => vi.importActual('./fake-viewer'));
@@ -495,5 +499,377 @@ describe('useHeightsSaver: the model choices (step FV)', () => {
     await waitFor(() => saved(3));
     expect(calls[2]).toEqual({ ...BE, kindEdits: { seat: { label: 'Chair' } } });
     await v.unmount();
+  });
+});
+
+// Step FV (docs/fv/FV-DESIGN.md FV-4, FV-5; work order M2b; lib/sceneEdits.ts): the viewer's looks and views go through the
+// same core as the furniture edits (changeScene), in the same PUT, outbox entry, 412 merge and adopt, and never disturb them.
+describe('createHeightsSaver: looks and views (step FV, M2b)', () => {
+  const R = { removed: true } as const;
+  const V = (id: string, over: Record<string, unknown> = {}): SavedView =>
+    ({ id, name: `View ${id}`, mode: 'orbit', floor: 'L1', floors: 'all', at: [1, 2, 3], yaw: 10, pitch: -5, lens: 35, ...over }) as SavedView;
+
+  interface SCall { heights: HeightMap; init: SendInit; pieceEdits?: PieceEditMap; more?: unknown; scene?: SceneBody; resolve(r?: Partial<HeightOverrides>): void; reject(e: unknown): void }
+  /** A put that answers as the API does: the scene it was sent replaces the saved one (`api.saved`), a member left out keeps it. */
+  function scenePut(saved: SceneEdits = {}, savedBoxes: PieceEditMap = {}) {
+    const api = { saved: { ...saved } as SceneEdits, boxes: { ...savedBoxes }, revision: 0 };
+    const calls: SCall[] = [];
+    const put = vi.fn((heights: HeightMap, init: SendInit, pieceEdits?: PieceEditMap, more?: unknown, scene?: SceneBody) => new Promise<HeightOverrides>((resolve, reject) => {
+      calls.push({
+        heights, init, pieceEdits, more, scene,
+        resolve: r => {
+          if (scene?.looks) { if (Object.keys(scene.looks).length) api.saved.looks = scene.looks; else delete api.saved.looks; }
+          if (scene?.views) { if (scene.views.length) api.saved.views = scene.views; else delete api.saved.views; }
+          if (pieceEdits) api.boxes = { ...pieceEdits };
+          resolve({ heights, pieceEdits: api.boxes, ...api.saved, revision: ++api.revision, updatedAt: '2026-12-11T05:00:00Z', ...r } as HeightOverrides);
+        },
+        reject,
+      });
+    }));
+    return { put: put as unknown as PutHeights & typeof put, calls, api };
+  }
+  const args = (put: { mock: { calls: unknown[][] } }, i: number) => put.mock.calls[i]!;
+  const LOOKS = { walls: '#aabbcc' };
+
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('a scene change is saved after the debounce: {heights: {}} and the scene members, no pieceEdits, no furniture member', async () => {
+    const { put, calls } = scenePut();
+    const onRemoteScene = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteScene });
+    s.changeScene({ looks: LOOKS, views: [V('v1')] });
+    expect(s.state).toEqual({ status: 'saving', reason: null });          // the furniture edits are not unsaved
+    vi.advanceTimersByTime(599);
+    expect(put).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(args(put, 0)).toEqual([{}, { ifRevision: 0 }, undefined, undefined, { looks: LOOKS, views: [V('v1')] }]);
+    calls[0]!.resolve();
+    await flush();
+    expect(s.state).toEqual({ status: 'saved', reason: null });
+    expect(onRemoteScene).not.toHaveBeenCalled();                          // the answer means what the tab shows
+    expect(s.settledScene()).toEqual({ looks: LOOKS, views: [V('v1')] });
+    expect(s.base.revision).toBe(1);
+  });
+
+  it('a body without scene edits stays what it was: heights alone, BX\'s pieceEdits, the five keys', async () => {
+    const { put, calls } = scenePut();
+    const s = createHeightsSaver({ put });
+    s.change({ table: 600 });
+    vi.advanceTimersByTime(600);
+    expect(args(put, 0)).toEqual([{ table: 600 }, { ifRevision: 0 }]);
+    expect(args(put, 0)).toHaveLength(2);
+    calls[0]!.resolve();
+    await flush();
+    s.changeEdits({ 'L1-seat-001': R });
+    vi.advanceTimersByTime(600);
+    expect(args(put, 1)).toEqual([{ table: 600 }, { ifRevision: 1 }, { 'L1-seat-001': R }]);
+    expect(args(put, 1)).toHaveLength(3);
+    calls[1]!.resolve();
+    await flush();
+    s.changeEdits({}, { kindEdits: { seat: { label: 'Stool' } } });
+    vi.advanceTimersByTime(600);
+    expect(args(put, 2)).toHaveLength(4);
+    expect(args(put, 2)[3]).toEqual({ kindEdits: { seat: { label: 'Stool' } }, addedKinds: [], addedBoxes: [], lastAdded: {}, maxScenes: {} });
+  });
+
+  it('a scene change with the saved record holding some: {} and [] clear; a scene change leaves heights and saved furniture edits as they are, and the other way round', async () => {
+    const { put, calls } = scenePut({ looks: LOOKS, views: [V('v1')] }, { 'L1-seat-001': R });
+    const s = createHeightsSaver({
+      put, base: { revision: 2, heights: { seat: 300 }, pieceEdits: { 'L1-seat-001': R } }, baseScene: { looks: LOOKS, views: [V('v1')] },
+    });
+    s.changeScene({ views: [V('v1')] });                                   // the looks taken away, the views as they were
+    vi.advanceTimersByTime(600);
+    expect(args(put, 0)).toEqual([{ seat: 300 }, { ifRevision: 2 }, undefined, undefined, { looks: {}, views: [V('v1')] }]);
+    calls[0]!.resolve();
+    await flush();
+    expect(s.settled()).toEqual({ heights: { seat: 300 }, pieceEdits: { 'L1-seat-001': R } });   // the same heights and deleted boxes
+    expect(s.settledScene()).toEqual({ views: [V('v1')] });
+    s.changeScene({});                                                     // every view taken away: [] clears
+    vi.advanceTimersByTime(600);
+    expect(args(put, 1)[4]).toEqual({ views: [] });
+    calls[1]!.resolve();
+    await flush();
+    s.changeEdits({ 'L1-seat-001': R, 'L1-seat-002': R });                // a furniture edit: no scene member
+    vi.advanceTimersByTime(600);
+    expect(args(put, 2)).toHaveLength(3);
+    expect(args(put, 2)[2]).toEqual({ 'L1-seat-001': R, 'L1-seat-002': R });
+  });
+
+  it('a scene change and a furniture edit in the same debounce go in one PUT, the scene last', async () => {
+    const { put } = scenePut();
+    const s = createHeightsSaver({ put });
+    s.changeEdits({ 'L1-seat-001': R });
+    s.changeScene({ looks: LOOKS });
+    s.change({ table: 600 });
+    vi.advanceTimersByTime(600);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(args(put, 0)).toEqual([{ table: 600 }, { ifRevision: 0 }, { 'L1-seat-001': R }, undefined, { looks: LOOKS }]);
+    expect(s.state).toEqual({ status: 'saving', reason: null, editsUnsaved: true });
+  });
+
+  it('a 412 merges the scene edits: looks per group, views per id; the merged record is sent and shown', async () => {
+    const { put, calls } = scenePut();
+    const onRemoteScene = vi.fn();
+    const s = createHeightsSaver({
+      put, onRemoteScene, base: { revision: 2, heights: {} }, baseScene: { looks: { walls: '#111111', glass: '#222222' }, views: [V('v1')] },
+    });
+    s.changeScene({ looks: { walls: '#aaaaaa', glass: '#222222' }, views: [V('v1'), V('v2')] });
+    vi.advanceTimersByTime(600);
+    expect(args(put, 0)[4]).toEqual({ looks: { walls: '#aaaaaa', glass: '#222222' }, views: [V('v1'), V('v2')] });
+    calls[0]!.reject(new ApiError(412, 'revision_conflict', 'changed elsewhere', {
+      revision: 3, heights: {}, updatedAt: null, looks: { walls: '#333333', glass: '#444444' }, views: [V('v1', { name: 'Renamed there' }), V('v3')],
+    }));
+    await flush();
+    const merged = { looks: { walls: '#aaaaaa', glass: '#444444' }, views: [V('v1', { name: 'Renamed there' }), V('v2'), V('v3')] };
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(calls[1]!.init.ifRevision).toBe(3);
+    expect(calls[1]!.scene).toEqual(merged);
+    expect(onRemoteScene).toHaveBeenCalledTimes(1);
+    expect(onRemoteScene).toHaveBeenCalledWith(merged);
+    calls[1]!.resolve();
+    await flush();
+    expect(s.state).toEqual({ status: 'saved', reason: null });
+    expect(onRemoteScene).toHaveBeenCalledTimes(1);                         // saved as shown
+  });
+
+  it('a 412 while the scene is not dirty takes theirs and shows it; a heights-only save then sends no scene member', async () => {
+    const { put, calls, api } = scenePut();
+    const onRemoteScene = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteScene, base: { revision: 1, heights: {} } });
+    s.change({ table: 600 });
+    vi.advanceTimersByTime(600);
+    calls[0]!.reject(new ApiError(412, 'revision_conflict', 'changed elsewhere', { revision: 2, heights: {}, updatedAt: null, looks: LOOKS, views: [V('v1')] }));
+    api.saved = { looks: LOOKS, views: [V('v1')] };                          // what the API has: a body without scene members keeps it
+    await flush();
+    expect(onRemoteScene).toHaveBeenCalledWith({ looks: LOOKS, views: [V('v1')] });
+    expect(args(put, 1)).toEqual([{ table: 600 }, { ifRevision: 2 }]);
+    calls[1]!.resolve();
+    await flush();
+    expect(onRemoteScene).toHaveBeenCalledTimes(1);
+    // a 412 without looks or views in its details: nothing saved there, nothing to show
+    const t = createHeightsSaver({ put, onRemoteScene, base: { revision: 1, heights: {} } });
+    t.change({ seat: 300 });
+    vi.advanceTimersByTime(600);
+    calls[2]!.reject(new ApiError(412, 'revision_conflict', 'changed elsewhere', { revision: 2, heights: {}, updatedAt: null }));
+    await flush();
+    expect(onRemoteScene).toHaveBeenCalledTimes(1);
+  });
+
+  it('what the answer says reaches onRemoteScene when it differs from what the tab shows (canonical comparison)', async () => {
+    const { put, calls } = scenePut();
+    const onRemoteScene = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteScene });
+    s.changeScene({ looks: LOOKS });
+    vi.advanceTimersByTime(600);
+    calls[0]!.resolve({ views: [V('v9')] });                               // the server kept views saved elsewhere
+    await flush();
+    expect(onRemoteScene).toHaveBeenCalledTimes(1);
+    expect(onRemoteScene).toHaveBeenCalledWith({ looks: LOOKS, views: [V('v9')] });
+    s.changeScene({ looks: LOOKS, views: [V('v9', { yaw: 10.0000001 }), V('v10')] });
+    vi.advanceTimersByTime(600);
+    calls[1]!.resolve({ views: [V('v9'), V('v10')] });                      // the answer's yaw is 1e-7 off: the same
+    await flush();
+    expect(onRemoteScene).toHaveBeenCalledTimes(1);
+  });
+
+  it('a scene change made while a save is out waits for its own debounce and is not shown over by the first answer', async () => {
+    const { put, calls } = scenePut();
+    const onRemoteScene = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteScene });
+    s.changeScene({ looks: { walls: '#111111' } });
+    vi.advanceTimersByTime(600);
+    s.changeScene({ looks: { walls: '#222222' } });                         // while the first is in flight
+    calls[0]!.resolve();
+    await flush();
+    expect(onRemoteScene).not.toHaveBeenCalled();
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(s.settledScene()).toBeNull();                                    // still unsaved
+    vi.advanceTimersByTime(600);
+    expect(args(put, 1)).toEqual([{}, { ifRevision: 1 }, undefined, undefined, { looks: { walls: '#222222' } }]);
+    calls[1]!.resolve();
+    await flush();
+    expect(s.settledScene()).toEqual({ looks: { walls: '#222222' } });
+    expect(onRemoteScene).not.toHaveBeenCalled();
+  });
+
+  it('adopt: looks and views saved elsewhere are shown while nothing is unsaved; ignored while this tab has scene edits unsaved', async () => {
+    const { put } = scenePut();
+    const onRemoteScene = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteScene, base: { revision: 1, heights: {} } });
+    s.adopt({ revision: 2, heights: {}, looks: LOOKS });
+    expect(onRemoteScene).toHaveBeenCalledWith({ looks: LOOKS });
+    s.adopt({ revision: 2, heights: {}, looks: { walls: '#ffffff' } });      // not newer
+    s.adopt({ revision: 3, heights: {}, looks: LOOKS });                     // newer, the same scene
+    expect(onRemoteScene).toHaveBeenCalledTimes(1);
+    s.adopt({ revision: 4, heights: {} });                                   // taken away elsewhere
+    expect(onRemoteScene).toHaveBeenLastCalledWith({});
+    s.changeScene({ views: [V('v1')] });
+    s.adopt({ revision: 5, heights: {}, looks: { glass: '#ffffff' } });
+    expect(onRemoteScene).toHaveBeenCalledTimes(2);
+    expect(s.base.revision).toBe(4);
+  });
+
+  it('a scene change that leaves the looks and views as they are (a finishes edit) is not saved', async () => {
+    const { put } = scenePut();
+    const s = createHeightsSaver({ put, baseScene: { looks: LOOKS } });
+    s.changeScene({ looks: LOOKS, finishes: { on: true } });
+    s.changeScene({ looks: { walls: '#AABBCC' } });                         // not a colour of the form: read as none... and so a change
+    expect(s.state.status).toBe('saving');
+    vi.advanceTimersByTime(600);
+    expect(args(put, 0)[4]).toEqual({ looks: {} });
+    const t = createHeightsSaver({ put });
+    t.changeScene({ finishes: { on: true } });
+    t.changeScene({});
+    vi.advanceTimersByTime(1000);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(t.state).toEqual({ status: 'saved', reason: null });
+  });
+
+  it('the outbox entry keeps the scene edits while unsaved (and the saved ones they were typed over), and goes once the API has them', async () => {
+    const { put, calls } = scenePut();
+    const kept: (SaverEntry | null)[] = [];
+    const s = createHeightsSaver({ put, onUnsent: e => kept.push(e), base: { revision: 2, heights: {} }, baseScene: { looks: { glass: '#222222' } } });
+    s.changeScene({ looks: { glass: '#222222', walls: '#111111' }, views: [V('v1')] });
+    const entry = kept.at(-1)!;
+    expect(entry).toMatchObject({
+      heights: {}, scene: { looks: { glass: '#222222', walls: '#111111' }, views: [V('v1')] }, baseScene: { looks: { glass: '#222222' } },
+      base: { revision: 2, heights: {} },
+    });
+    expect(entry).not.toHaveProperty('pieceEdits');                           // the furniture edits are not unsaved
+    // what the page's reload reads back, and a saver started from it sends it at once
+    const stored = sceneOfEntryText(JSON.stringify(entry));
+    expect(stored).toEqual({ scene: entry.scene, baseScene: entry.baseScene });
+    const t = createHeightsSaver({ put, unsent: { ...entry, ...stored } });
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(calls[0]!.init.ifRevision).toBe(2);
+    expect(calls[0]!.scene).toEqual({ looks: { glass: '#222222', walls: '#111111' }, views: [V('v1')] });
+    expect(t.state.status).toBe('saving');
+    vi.advanceTimersByTime(600);
+    s.flush();
+    calls[1]!.resolve();
+    await flush();
+    expect(kept.at(-1)).toBeNull();
+  });
+
+  it('the stored scene: {} when everything was taken away; nothing for an entry of before; odd text gives {}', () => {
+    expect(sceneOfEntryText(JSON.stringify({ heights: {}, scene: {}, base: { revision: 1, heights: {} } }))).toEqual({ scene: {} });
+    expect(sceneOfEntryText(JSON.stringify({ heights: {}, base: { revision: 1, heights: {} } }))).toEqual({});
+    expect(sceneOfEntryText(JSON.stringify({ scene: { looks: { walls: 'red' }, views: [{}] }, baseScene: { views: 'x' } }))).toEqual({ scene: {} });
+    expect([sceneOfEntryText(null), sceneOfEntryText('not json'), sceneOfEntryText('[]'), sceneOfEntryText('3')]).toEqual([{}, {}, {}, {}]);
+  });
+
+  it('a failed scene save says why, never throws, goes again by itself and on Retry with the same scene; a put that throws counts too', async () => {
+    const { put, calls } = scenePut();
+    const s = createHeightsSaver({ put, retryDelaysMs: [2_000] });
+    s.changeScene({ looks: LOOKS });
+    vi.advanceTimersByTime(600);
+    calls[0]!.reject(new ApiError(503, 'unavailable', 'the store is busy'));
+    await flush();
+    expect(s.state).toEqual({ status: 'error', reason: 'the store is busy' });
+    expect(s.settledScene()).toBeNull();
+    vi.advanceTimersByTime(2_000);
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(calls[1]!.scene).toEqual({ looks: LOOKS });
+    calls[1]!.reject(new ApiError(503, 'unavailable', 'the store is busy'));
+    await flush();
+    s.retry();
+    expect(calls[2]!.scene).toEqual({ looks: LOOKS });
+    calls[2]!.resolve();
+    await flush();
+    expect(s.state).toEqual({ status: 'saved', reason: null });
+    const bad = createHeightsSaver({ put: vi.fn(() => { throw new Error('bad options'); }) });
+    bad.changeScene({ looks: LOOKS });
+    vi.advanceTimersByTime(600);
+    await flush();
+    expect(bad.state).toEqual({ status: 'error', reason: 'bad options' });
+  });
+});
+
+describe('useHeightsSaver and putHeights: looks and views (step FV, M2b)', () => {
+  const V = (id: string, over: Record<string, unknown> = {}): SavedView =>
+    ({ id, name: `View ${id}`, mode: 'orbit', floor: 'L1', floors: 'all', at: [1, 2, 3], yaw: 10, pitch: -5, lens: 35, ...over }) as SavedView;
+  const LOOKS = { walls: '#aabbcc' };
+  const path = { projectId: 'bank-sampeng', version: 2 };
+  beforeEach(() => { localStorage.clear(); });
+  afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); });
+
+  it('heightsBody and putHeights: the scene members go beside the others, only when given', async () => {
+    expect(heightsBody({ a: 1 })).toEqual({ heights: { a: 1 } });
+    expect(heightsBody({ a: 1 }, undefined, undefined, { looks: LOOKS })).toEqual({ heights: { a: 1 }, looks: LOOKS });
+    expect(heightsBody({}, {}, undefined, { views: [] })).toEqual({ heights: {}, pieceEdits: {}, views: [] });
+    const more = { kindEdits: {}, addedKinds: [], addedBoxes: [], lastAdded: {}, maxScenes: {} };
+    expect(heightsBody({}, {}, more, { looks: {}, views: [V('v1')] })).toEqual({ heights: {}, pieceEdits: {}, ...more, looks: {}, views: [V('v1')] });
+    const seen: unknown[] = [];
+    vi.stubGlobal('fetch', async (req: Request) => {
+      seen.push(JSON.parse(await req.text()));
+      return new Response(JSON.stringify({ heights: {}, pieceEdits: {}, revision: 1, updatedAt: null }), { headers: { 'content-type': 'application/json' } });
+    });
+    await putHeights(path, {}, { ifRevision: 1 }, undefined, undefined, { looks: LOOKS, views: [V('v1')] });
+    await putHeights(path, { table: 600 }, { ifRevision: 2 });
+    expect(seen[0]).toEqual({ heights: {}, looks: LOOKS, views: [V('v1')] });          // exactly this: no pieceEdits, no furniture member
+    expect(Object.keys(seen[0] as object).sort()).toEqual(['heights', 'looks', 'views']);
+    expect(seen[1]).toEqual({ heights: { table: 600 } });
+  });
+
+  it('the hook: changeScene is saved, the answer goes into the caches, a different answer reaches onRemoteScene', async () => {
+    const qc = new QueryClient();
+    qc.setQueryData<VersionDetail>(getVersionQueryKey({ path }), { overrides: { heights: {}, revision: 0, updatedAt: null } } as VersionDetail);
+    const calls: { scene?: SceneBody; pieceEdits?: PieceEditMap }[] = [];
+    const put: PutHeights = async (_p, heights, _init, pieceEdits, _more, scene) => {
+      calls.push({ scene, pieceEdits });
+      return { heights, looks: LOOKS, views: [V('v9')], revision: 5, updatedAt: null };
+    };
+    const onRemoteScene = vi.fn();
+    let saver!: HeightsSaver;
+    function Probe() {
+      const s = useHeightsSaver('bank-sampeng', 2, { put, debounceMs: 10, onRemoteScene });
+      saver = s;
+      return <span data-status={s.state.status} />;
+    }
+    const v = await render(<QueryClientProvider client={qc}><Probe /></QueryClientProvider>);
+    expect(saver.settledScene()).toEqual({});
+    await act(async () => { saver.changeScene({ looks: LOOKS }); });
+    await waitFor(() => v.host.querySelector('span')!.getAttribute('data-status') === 'saved' && calls.length === 1);
+    expect(calls[0]).toEqual({ scene: { looks: LOOKS }, pieceEdits: undefined });
+    expect(onRemoteScene).toHaveBeenCalledWith({ looks: LOOKS, views: [V('v9')] });
+    expect(saver.settledScene()).toEqual({ looks: LOOKS, views: [V('v9')] });
+    expect(qc.getQueryData<VersionDetail>(getVersionQueryKey({ path }))?.overrides).toMatchObject({ looks: LOOKS, views: [V('v9')], revision: 5 });
+    await v.unmount();
+  });
+
+  it('the hook: an unsaved scene survives a reload (the stored entry), is read back for the viewer and sent at once by the next saver', async () => {
+    const qc = new QueryClient();
+    let fail = true;
+    const calls: { scene?: SceneBody; ifRevision?: number }[] = [];
+    const put: PutHeights = async (_p, heights, init, _pe, _more, scene) => {
+      calls.push({ scene, ifRevision: init.ifRevision });
+      if (fail) throw new ApiError(503, 'unavailable', 'the store is busy');
+      return { heights, ...(scene?.looks && Object.keys(scene.looks).length ? { looks: scene.looks } : {}), revision: 6, updatedAt: null };
+    };
+    let saver!: HeightsSaver;
+    const noRetry = [60_000];                                                // a stable array: the hook restarts its saver on a new one
+    const Probe = ({ base }: { base?: HeightOverrides }) => {
+      saver = useHeightsSaver('bank-sampeng', 2, { put, debounceMs: 10, retryDelaysMs: noRetry, ...(base ? { base } : {}) });
+      return <span data-status={saver.state.status} />;
+    };
+    const v = await render(<QueryClientProvider client={qc}><Probe base={{ heights: {}, revision: 5, updatedAt: null, views: [V('v1')] }} /></QueryClientProvider>);
+    await act(async () => { saver.changeScene({ looks: LOOKS, views: [V('v1')] }); });
+    await waitFor(() => v.host.querySelector('span')!.getAttribute('data-status') === 'error');
+    expect(calls[0]).toEqual({ scene: { looks: LOOKS, views: [V('v1')] }, ifRevision: 5 });
+    const stored = JSON.parse(localStorage.getItem(`walkthrough-unsaved-heights:${path.projectId}:${path.version}`)!) as Record<string, unknown>;
+    expect(stored.scene).toEqual({ looks: LOOKS, views: [V('v1')] });
+    expect(stored.baseScene).toEqual({ views: [V('v1')] });
+    expect(stored).not.toHaveProperty('pieceEdits');
+    expect(readUnsentScene(path)).toEqual({ looks: LOOKS, views: [V('v1')] });
+    await v.unmount();
+    // the next visit: a saver started from the entry sends it at once, with the saved scene it was typed over
+    fail = false;
+    const w = await render(<QueryClientProvider client={qc}><Probe base={{ heights: {}, revision: 5, updatedAt: null, views: [V('v1')] }} /></QueryClientProvider>);
+    await waitFor(() => calls.length >= 2 && w.host.querySelector('span')!.getAttribute('data-status') === 'saved');
+    expect(calls.at(-1)).toEqual({ scene: { looks: LOOKS, views: [V('v1')] }, ifRevision: 5 });
+    expect(localStorage.getItem(`walkthrough-unsaved-heights:${path.projectId}:${path.version}`)).toBeNull();
+    expect(readUnsentScene(path)).toBeUndefined();
+    await w.unmount();
   });
 });

@@ -6,7 +6,9 @@
 // furniture edit (pieceEdits with kinds, names and places; kindEdits, addedKinds, addedBoxes, lastAdded, maxScenes), the
 // unsent record of this browser, else the saved one, each key only when not empty. Step FV (docs/fv/FV-DESIGN.md FV-2.6,
 // FV-2.8): the record's modelChoices go the same way, and the project carries the company library and the version's block
-// placements (lib/viewerLibrary.ts), each only when there is one.
+// placements (lib/viewerLibrary.ts), each only when there is one. Step FV, work order M2b (FV-4, FV-5): the record's `looks` and
+// `views` (lib/sceneEdits.ts) go to the project the same way: this browser's unsaved ones (the outbox entry's `scene`), else
+// the saved ones of the version detail, each key only when not empty.
 import {
   parseAddressOptions,
   parseBuiltModel,
@@ -24,6 +26,7 @@ import { apiUrl } from '../api/client';
 import type { AssetInfo, HeightOverrides, VersionDetail } from '../api/generated/types.gen';
 import { moreOf } from './furnitureEdits';
 import { editsOf } from './heightsOutbox';
+import { sceneEditsOf } from './sceneEdits';
 
 /** The piece edits a project starts from: the viewer's map (the outbox) or the API's (read leniently). */
 type StartEdits = PieceEditMap | HeightOverrides['pieceEdits'] | null;
@@ -45,17 +48,20 @@ export function picturesByFloor(assets: readonly AssetInfo[]): Partial<Record<Fl
  * not saved yet (heightsOutbox.ts), else the version detail's saved ones; `pieceEdits` is set only when a box has an edit.
  * Step BE: `more`, the five other members of the furniture edits that go with an unsent `pieceEdits` (the outbox entry);
  * without an unsent `pieceEdits` they are the version detail's saved ones. Each key is set only when not empty. Step FV:
- * modelChoices with them; `models`, the library and the placements (each key only when given).
+ * modelChoices with them; `models`, the library and the placements (each key only when given). `scene`: the looks and views
+ * typed earlier in this browser and not saved yet (an outbox entry's `scene`, {} when they were all taken away); left out,
+ * the version detail's saved ones. Each of `looks` and `views` is set only when not empty.
  */
 export function toViewerProject(
   detail: VersionDetail, model: unknown, stages: unknown, heights?: HeightMap | null, pieceEdits?: StartEdits, more?: unknown,
-  models: ProjectModels = {},
+  models: ProjectModels = {}, scene?: unknown,
 ): ViewerProject {
   const parsedModel = parseBuiltModel(model);
   const presentation = parsePresentation(detail.presentation);
   const parsedStages = detail.hasStages && stages != null ? parseReplayData(stages, parsedModel) : null;
   const edits = editsOf(pieceEdits ?? detail.overrides.pieceEdits);
   const rest = moreOf(pieceEdits != null ? more : detail.overrides);   // the unsent record's, else the saved one's
+  const looksAndViews = sceneEditsOf(scene !== undefined ? scene : detail.overrides);   // step FV: likewise
   return {
     model: parsedModel,
     presentation,
@@ -64,6 +70,7 @@ export function toViewerProject(
     heights: { ...(heights ?? detail.overrides.heights) },   // heights typed earlier and not saved yet win (heightsOutbox.ts)
     ...(Object.keys(edits).length ? { pieceEdits: edits } : {}),
     ...rest,
+    ...looksAndViews,
     ...(models.library ? { library: models.library } : {}),
     ...(models.placements ? { placements: models.placements } : {}),
     stamp: detail.stamp,
@@ -76,10 +83,10 @@ export type BuiltViewerProject = { ok: true; project: ViewerProject } | { ok: fa
 /** toViewerProject without throwing. */
 export function buildViewerProject(
   detail: VersionDetail, model: unknown, stages: unknown, heights?: HeightMap | null, pieceEdits?: StartEdits, more?: unknown,
-  models: ProjectModels = {},
+  models: ProjectModels = {}, scene?: unknown,
 ): BuiltViewerProject {
   try {
-    return { ok: true, project: toViewerProject(detail, model, stages, heights, pieceEdits, more, models) };
+    return { ok: true, project: toViewerProject(detail, model, stages, heights, pieceEdits, more, models, scene) };
   } catch (error) {
     return { ok: false, error };
   }

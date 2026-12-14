@@ -549,6 +549,11 @@ export interface SavedView {
 }
 /** What Viewer.getView answers and goToView takes: a saved view without its id and name. */
 export type ViewPose = Omit<SavedView, 'id' | 'name'>;
+/**
+ * ModesApi.goToView's answer (step FV2): 'ok'; 'moved' (a Walk view's spot is no longer free: the nearest free spot within
+ * 1 m); 'blocked' (none within 1 m: the saved spot, the caller says so).
+ */
+export type ViewGo = 'ok' | 'moved' | 'blocked';
 
 /**
  * The scene edits (step FV): the record's members that are not furniture edits (FV-3.4, FV-4, FV-5). Each absent when empty
@@ -1127,8 +1132,8 @@ export interface RootApi {
    * inside the root where constructed sheets are missing). Each module adds its chunk once. DESIGN.md 11.6.
    */
   addStyle(css: string): void;
-  /** Root flags for CSS: fp, camopen, crowded, touchui, replay (data-<flag> attributes). */
-  setFlag(flag: 'fp' | 'camopen' | 'crowded' | 'touchui' | 'replay', on: boolean): void;
+  /** Root flags for CSS: fp, camopen, crowded, touchui, replay; step FV: present (data-<flag> attributes). */
+  setFlag(flag: 'fp' | 'camopen' | 'crowded' | 'touchui' | 'replay' | 'present', on: boolean): void;
 }
 export type CreateRoot = (container: HTMLElement, accent: string, stamp: string, disposer: Disposer) => RootApi;
 
@@ -1233,6 +1238,10 @@ export interface ModesApi {
   applyAddress(a: AddressOptions): void;
   /** Called by the loop in the 'modes' phase (registered by viewer.ts only). */
   tick(now: number): void;
+  /** Step FV (FV-5): the view on screen as a saved view's settings (the scene module's Views). */
+  view?(): ViewPose;
+  /** Step FV (FV-5): a cut to a view; null when refused (the replay plays, an odd view, a floor this version lacks). */
+  goToView?(v: ViewPose): ViewGo | null;
 }
 export type InstallModes = (ctx: ViewerContext) => ModesApi;
 

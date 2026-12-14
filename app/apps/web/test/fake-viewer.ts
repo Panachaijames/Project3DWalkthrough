@@ -31,6 +31,11 @@
 // every create records the project's library and placements, setLibrary records each library it is given (`libraries`),
 // and the FurnitureApi counts a budget only when a test set one (setFakeBudget) before the viewer was made; likewise
 // modelFiles (setFakeModelFiles: the offline file's models, FV-2.9), read at every call.
+// Step FV (FV-4, FV-5, M2b): the scene edits (looks, views; the other members pass through) start from the project's, every
+// create records them (`scene`), getSceneEdits answers them canonical (each key only when not empty), setSceneEdits replaces
+// them without an event and records each call (`scenes`), and `changeScene(edits)` is a staff edit in the viewer: it replaces
+// them and fires `scenechange` {edits}. setFakeSceneSupport(false) makes viewers that have neither getSceneEdits nor
+// setSceneEdits (a viewer of before step FV); the switch is reset with the rest.
 import type {
   AddressOptions,
   BuiltModel,
@@ -57,6 +62,7 @@ import type {
   Presentation,
   ReplayData,
   ReplayPhase,
+  SceneEdits,
   TestHookHost,
   TestHookThree,
   ToggleName,
@@ -164,6 +170,8 @@ export interface FakeViewerRecord {
   /** Step FV: the project's library and placements as given, or null. */
   library: ViewerLibrary | null;
   placements: Record<string, Placement> | null;
+  /** Step FV: the project's scene edits as given (looks, views, ...), or null when it has none. */
+  scene: SceneEdits | null;
   pictures: Partial<Record<FloorKey, string>>;
   hasStages: boolean;
   error?: string;
@@ -190,6 +198,10 @@ export interface FakeViewer extends Viewer {
   outlines(): readonly BoxOutline[];
   /** Tests (step FV): every library setLibrary was given, in order. */
   readonly libraries: (ViewerLibrary | null)[];
+  /** Tests (step FV, M2b): every scene edits setSceneEdits was given, in order (as the fake keeps them: canonical). */
+  readonly scenes: SceneEdits[];
+  /** Tests (step FV, M2b): a staff edit of the scene in the viewer: replaces the viewer's scene edits and fires scenechange. */
+  changeScene(edits: SceneEdits): void;
   readonly fake: true;
 }
 
@@ -211,7 +223,23 @@ export function resetFakeViewer(): void {
   createdCount = 0;
   fakeBudget = null;
   fakeModelFiles = null;
+  fakeSceneSupport = true;
 }
+
+/** Step FV (M2b): whether viewers made now have getSceneEdits and setSceneEdits (true: a viewer of step FV). */
+let fakeSceneSupport = true;
+export function setFakeSceneSupport(on: boolean): void { fakeSceneSupport = on; }
+/** Scene edits as the viewer keeps them: a deep copy, every key only when not empty (an array or an object with something in it). */
+const canonicalScene = (e: unknown): SceneEdits => {
+  const out: Record<string, unknown> = {};
+  if (typeof e !== 'object' || e === null) return out as SceneEdits;
+  for (const [k, v] of Object.entries(e)) {
+    if (v === undefined || v === null) continue;
+    if (typeof v === 'object' && Object.keys(v).length === 0) continue;
+    out[k] = JSON.parse(JSON.stringify(v)) as unknown;
+  }
+  return out as SceneEdits;
+};
 
 /** Step FV: what FurnitureApi.budget answers (viewers made while it is null have no budget()); read at every call. */
 let fakeBudget: FurnitureBudget | null = null;
@@ -263,6 +291,12 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
   const stages = project.stages ? parseReplayData(project.stages, model) : null;
   if (!container.isConnected) throw new Error('[viewer] createViewer: the container is not in the document');
 
+  /** Step FV: the project's scene edits as given (each key only when set), kept and changed by the viewer. */
+  const startScene = canonicalScene({
+    looks: project.looks, finishes: project.finishes, light: project.light, lightKindEdits: project.lightKindEdits, views: project.views,
+  });
+  let scene: SceneEdits = canonicalScene(startScene);
+  const scenes: SceneEdits[] = [];
   /** The project's furniture edits as given (step BE), or null when it has none. */
   const startRecord = (): FurnitureEdits | null => {
     const r: Record<string, unknown> = {};
@@ -278,6 +312,7 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
     edits: startRecord(), hasStages: !!stages, ...(error ? { error } : {}),
     library: project.library ? JSON.parse(JSON.stringify(project.library)) as ViewerLibrary : null,
     placements: project.placements ? JSON.parse(JSON.stringify(project.placements)) as Record<string, Placement> : null,
+    scene: Object.keys(startScene).length ? canonicalScene(startScene) : null,
   });
 
   const undo: (() => void)[] = [];
@@ -763,6 +798,12 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
     outlines: () => outlines.map(o => ({ ...o })),
     libraries: [],
     setLibrary: lib => { if (!disposed) viewer.libraries.push(lib ? JSON.parse(JSON.stringify(lib)) as ViewerLibrary : null); },
+    ...(fakeSceneSupport ? {
+      getSceneEdits: () => canonicalScene(scene),
+      setSceneEdits: (e: SceneEdits) => { if (!disposed) { scene = canonicalScene(e); scenes.push(canonicalScene(scene)); } },
+    } : {}),
+    scenes,
+    changeScene: edits => { if (!disposed) { scene = canonicalScene(edits); emit('scenechange', { edits: canonicalScene(scene) }); } },
     on: (event, fn) => {
       let set = listeners.get(event);
       if (!set) { set = new Set(); listeners.set(event, set); }
