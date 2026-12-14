@@ -10,12 +10,16 @@
 //   PUT    /api/library/models/{key}   If-Match; 404 model_not_found; a member left out stays; family_taken except its own;
 //                                      reviewNote '' takes the note away; reviewedAt when the review is set
 //   DELETE /api/library/models/{key}   If-Match; 200 {revision}; the blobs no entry names any more are dropped
-// The finishes and the name rules answer 501 not_implemented, as the API does until its own order. A write whose If-Match
+// The index carries the API's ten seeded finishes and seven seeded name rules (library/finishes.py SEEDED_MATERIALS /
+// SEEDED_NAME_RULES, work order M3a; the main session, 14 Dec 2026): `materials` and `nameRules` hooks set them.
+// The finishes' and name rules' writes answer 501 not_implemented until their own order (M3d). A write whose If-Match
 // names another revision answers 412 revision_conflict (details.revision) before any other check; without the header it is
 // made against the revision there is. Hooks for tests: `seed` (models saved "earlier"), `bumpRevision` (the library was
 // changed elsewhere: the page's revision is stale), `models`, `index`, `hasBlob`, `knownFamilies`.
 import { createHash } from 'node:crypto';
-import type { KnownFamily, LibraryIndex, LibraryModel, LibraryModelCreate, LibraryModelUpdate } from '../../src/api/generated/types.gen';
+import type {
+  KnownFamily, LibraryIndex, LibraryMaterial, LibraryModel, LibraryModelCreate, LibraryModelUpdate, NameRule,
+} from '../../src/api/generated/types.gen';
 import { error, json, type MockRequest, type MockResponse, validation } from './http';
 
 const KINDS = [
@@ -28,6 +32,26 @@ const BUDGETS: Record<string, number> = {
   partition: 2000, curtain: 2000, 'seat-back': 2000, other: 2500,
 };
 const NAME_MAX = 60;
+const SEEDED_AT = '2026-12-14T00:00:00Z';
+const seed = (key: string, name: string, colour: string, roughness: number): LibraryMaterial => ({ key, name, colour, roughness, added: SEEDED_AT, updated: SEEDED_AT });
+/** The API's seeded finishes (library/finishes.py SEEDED_MATERIALS), in its order. */
+export const SEEDED_MATERIALS: readonly LibraryMaterial[] = [
+  seed('white-paint', 'White paint', '#f2f0eb', 0.9), seed('warm-white-paint', 'Warm white paint', '#efe6d6', 0.9),
+  seed('light-concrete', 'Light concrete', '#c9c6bf', 0.85), seed('grey-stone', 'Grey stone', '#9a9893', 0.6),
+  seed('beige-stone', 'Beige stone', '#d8cbb3', 0.6), seed('oak', 'Oak', '#b48a5a', 0.55), seed('walnut', 'Walnut', '#6b4a33', 0.5),
+  seed('grey-tile', 'Grey tile', '#a7aaa9', 0.35), seed('white-tile', 'White tile', '#eef0ee', 0.3), seed('grey-carpet', 'Grey carpet', '#85878a', 1.0),
+];
+const rule = (words: string[], floor: string, walls: string, ceiling: string): NameRule => ({ words, floor, walls, ceiling });
+/** The API's seeded name rules (library/finishes.py SEEDED_NAME_RULES), the default (no words) last. */
+export const SEEDED_NAME_RULES: readonly NameRule[] = [
+  rule(['bath', 'toilet', 'wc', 'shower'], 'grey-tile', 'white-tile', 'white-paint'),
+  rule(['kitchen', 'pantry'], 'grey-stone', 'white-tile', 'white-paint'),
+  rule(['bed', 'bedroom'], 'oak', 'warm-white-paint', 'white-paint'),
+  rule(['living', 'lounge', 'lobby', 'reception'], 'beige-stone', 'warm-white-paint', 'white-paint'),
+  rule(['corridor', 'hall', 'lift'], 'grey-stone', 'white-paint', 'white-paint'),
+  rule(['office', 'meeting', 'work'], 'grey-carpet', 'white-paint', 'white-paint'),
+  rule([], 'light-concrete', 'white-paint', 'white-paint'),
+];
 const FAMILY_MAX = 200;
 const REVIEW_NOTE_MAX = 500;
 const SHA1 = /^[0-9a-f]{40}$/;
@@ -53,6 +77,10 @@ export interface LibraryMock {
   seed(models: ModelSeed[]): LibraryModel[];
   /** The library was changed elsewhere: the revision goes up by one, the models stay. */
   bumpRevision(): void;
+  /** The finishes (a copy); with `next`, replaces them as if saved earlier (the revision goes up by one). Seeded at first. */
+  materials(next?: LibraryMaterial[]): LibraryMaterial[];
+  /** The name rules, the same way (the seeded seven at first). */
+  nameRules(next?: NameRule[]): NameRule[];
 }
 
 /** What a test says of a seeded model; the rest is a fixture (4,998 / 9,996 triangles, a clean check). */
@@ -120,13 +148,23 @@ export function createLibraryMock(): LibraryMock {
   let revision = 0;
   let updatedAt: string | null = null;
   let models: LibraryModel[] = [];
+  let materials: LibraryMaterial[] = SEEDED_MATERIALS.map(m => ({ ...m }));
+  let nameRules: NameRule[] = SEEDED_NAME_RULES.map(r => ({ ...r, words: [...r.words] }));
   const blobs = new Map<string, Buffer>();
   const mock: LibraryMock = {
     handle, knownFamilies: KNOWN_FAMILIES.map(k => ({ ...k })),
     get revision() { return revision; },
     index: () => JSON.parse(JSON.stringify({
-      format: 'walkthrough-library/1', knownFamilies: mock.knownFamilies, materials: [], models, nameRules: [], revision, updatedAt,
+      format: 'walkthrough-library/1', knownFamilies: mock.knownFamilies, materials, models, nameRules, revision, updatedAt,
     })) as LibraryIndex,
+    materials: (next?: LibraryMaterial[]) => {
+      if (next) { materials = JSON.parse(JSON.stringify(next)) as LibraryMaterial[]; revision += 1; }
+      return JSON.parse(JSON.stringify(materials)) as LibraryMaterial[];
+    },
+    nameRules: (next?: NameRule[]) => {
+      if (next) { nameRules = JSON.parse(JSON.stringify(next)) as NameRule[]; revision += 1; }
+      return JSON.parse(JSON.stringify(nameRules)) as NameRule[];
+    },
     models: () => JSON.parse(JSON.stringify(models)) as LibraryModel[],
     hasBlob: sha1 => blobs.has(sha1),
     seed(seeds) {

@@ -73,11 +73,13 @@ describe('the version page gives the viewer the library and the placements (FV-2
     expect(toViewerPlacements({ format: 'model-placements/1', pieces: { a: { x: 1, y: 2, turn: 0, flip: null, variant: null } } })).toEqual({ a: { x: 1, y: 2, turn: 0 } });
   });
 
-  it('no placements (404) and no library model: the viewer starts with an empty library and none', async () => {
+  it('no placements (404) and no library model: the viewer starts with no models and none', async () => {
     await openPage();
     const made = fakeViewerLog.filter(r => r.event === 'create').at(-1)!;
     expect(made.placements).toBeNull();
-    expect(made.library).toEqual({ models: [], materials: [], nameRules: [] });
+    // the mock answers like the API since M3a: the ten seeded finishes and seven name rules (main session, 14 Dec)
+    expect(made.library).toMatchObject({ models: [] });
+    expect([made.library!.materials.length, made.library!.nameRules.length]).toEqual([10, 7]);
   });
 });
 
