@@ -17,15 +17,23 @@ Step H1 (putting the staff app online, 10 Dec 2026; auth.py, docs/contract-issue
 with the one shared staff password) and `share` (a version's client link), `app.state.auth`, the part size from the settings
 for the body guard, and, only when WALKTHROUGH_STAFF_PASSWORD_HASH is set, the sign-in guard between CORS and the body guard.
 Without the hash the middleware stack is exactly what it was.
+
+The store in Supabase (work order SB, 14 Dec 2026; docs/hosting/SUPABASE-DESIGN.md): with WALKTHROUGH_STORE=supabase the store is a
+`SyncedStore` (store/supabase_sync.py), a LocalStore whose changes are copied up to the owner's Supabase project. The lifespan
+starts it (an empty data folder is filled from Supabase first; a pull that fails stops the start) and, when the server stops,
+gives it at most 20 s for a last push. `create_app()` itself touches no network and starts no thread. WALKTHROUGH_STORE unset:
+the LocalStore and the lifespan are exactly what they were (supabase_sync is not even imported).
 """
 from __future__ import annotations
 
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -45,16 +53,28 @@ from .store.local import LocalStore
 log = logging.getLogger('walkthrough_api.main')
 
 
+#: the last push when the server stops (SUPABASE-DESIGN.md section 4)
+SHUTDOWN_PUSH_S = 20.0
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    sync = getattr(app.state, 'sync', None)               # the SyncedStore with WALKTHROUGH_STORE=supabase, else None
+    if sync is not None:
+        await run_in_threadpool(sync.start)               # fills an empty folder first; a failed pull raises: nothing to serve
     try:
         cleanup.startup(app.state.store, app.state.jobs)
     except Exception:                                   # the API still starts; the next start or run cleans up
         log.exception('the start-up clean-up failed')
-    yield
+    try:
+        yield
+    finally:
+        if sync is not None:
+            await run_in_threadpool(sync.stop, SHUTDOWN_PUSH_S)
 
 
-def create_app(settings: Settings | None = None, jobs: JobRunner | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, jobs: JobRunner | None = None, *,
+               supabase_transport: Any = None) -> FastAPI:
     settings = settings or Settings.from_env()
     app = FastAPI(
         title='Walkthrough API',
@@ -64,7 +84,13 @@ def create_app(settings: Settings | None = None, jobs: JobRunner | None = None) 
         lifespan=lifespan,
     )
     app.state.settings = settings
-    app.state.store = LocalStore(settings.data_dir)
+    if settings.store_in_supabase:                        # work order SB: a LocalStore that copies every change to Supabase
+        from .store.supabase_sync import make_synced_store   # noqa: PLC0415 (only this set-up imports it)
+        app.state.sync = synced = make_synced_store(settings, transport=supabase_transport)
+        app.state.store = synced
+    else:
+        app.state.sync = None
+        app.state.store = LocalStore(settings.data_dir)
     app.state.jobs = jobs if jobs is not None else LocalJobRunner(settings)
     app.state.auth = auth = Auth(settings)
     install_error_handlers(app)

@@ -29,6 +29,15 @@ WALKTHROUGH_UPLOAD_PART_BYTES the upload part size, 1 MiB to 8 MiB (default 8 Mi
 WALKTHROUGH_WEB_DIR           the built screens (`npm run build:web` writes `dist/web`): set, the API also serves them and
                               the client links at `/s/<code>`, so one address does everything (the owner's PC-only set-up of
                               11 Dec, webapp.py); it must hold an index.html. Unset (the default): nothing changes.
+The store in Supabase (work order SB, 14 Dec 2026; docs/hosting/SUPABASE-DESIGN.md), all optional:
+WALKTHROUGH_STORE             `local` (default, unset or empty: the PC's folder only, as always) or `supabase` (the folder is a
+                              working copy of the owner's Supabase project: every change is copied up, an empty folder is
+                              filled from it first; store/supabase_sync.py)
+SUPABASE_URL                  `https://<ref>.supabase.co`; required when the store is `supabase`
+SUPABASE_SECRET_KEY           the project's secret key (`sb_secret_...`); required when the store is `supabase`; only in
+                              app/hosting.env, never in a log, an error text or a repr
+SUPABASE_BUCKET               the private bucket for the files' bytes (default `walkthrough`)
+SUPABASE_TABLE                the table listing the synced files (default `wt_files`)
 A setting that cannot be used stops the start with a ConfigError saying which and why.
 
 Relative paths resolve against `app/` (two folders above services/api), whatever the working folder.
@@ -36,6 +45,7 @@ Relative paths resolve against `app/` (two folders above services/api), whatever
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -58,6 +68,12 @@ PART_BYTES = 8 * 1024 * 1024
 MIN_PART_BYTES = 1024 * 1024
 #: the session secret's shortest length when sign-in is on (WALKTHROUGH_SESSION_SECRET)
 MIN_SESSION_SECRET = 32
+#: WALKTHROUGH_STORE
+STORE_KINDS = ('local', 'supabase')
+DEFAULT_SUPABASE_BUCKET = 'walkthrough'
+DEFAULT_SUPABASE_TABLE = 'wt_files'
+_BUCKET_NAME = re.compile(r'[a-z0-9][a-z0-9_-]{1,62}')
+_TABLE_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,62}')
 
 
 class ConfigError(ValueError):
@@ -119,6 +135,12 @@ class Settings:
     upload_part_bytes: int = PART_BYTES
     # the PC-only set-up (11 Dec): the built screens the API serves beside /api; None = it serves none (as always)
     web_dir: Path | None = None
+    # the store in Supabase (work order SB, 14 Dec): 'local' = the PC's folder only, as always. The key is never in a repr.
+    store: str = 'local'
+    supabase_url: str | None = None
+    supabase_secret_key: str | None = field(default=None, repr=False)
+    supabase_bucket: str = DEFAULT_SUPABASE_BUCKET
+    supabase_table: str = DEFAULT_SUPABASE_TABLE
 
     def __post_init__(self) -> None:
         from .auth import parse_hash                       # auth.py reads Settings only for typing: no import cycle
@@ -136,6 +158,16 @@ class Settings:
         if self.web_dir is not None and not (self.web_dir / 'index.html').is_file():
             raise ConfigError(f'WALKTHROUGH_WEB_DIR has no index.html ({self.web_dir}): build the screens first '
                               f'(npm run build:web)')
+        if self.store not in STORE_KINDS:
+            raise ConfigError(f'WALKTHROUGH_STORE must be local or supabase, not {self.store!r}')
+        if self.store == 'supabase':
+            check_supabase_settings(self.supabase_url, self.supabase_secret_key, self.supabase_bucket, self.supabase_table,
+                                    needs='WALKTHROUGH_STORE=supabase needs')
+
+    @property
+    def store_in_supabase(self) -> bool:
+        """WALKTHROUGH_STORE=supabase: the data folder is a working copy of the owner's Supabase project."""
+        return self.store == 'supabase'
 
     @property
     def sign_in_on(self) -> bool:
@@ -170,4 +202,34 @@ class Settings:
             cookie_secure=_flag(env.get('WALKTHROUGH_COOKIE_SECURE'), 'WALKTHROUGH_COOKIE_SECURE'),
             upload_part_bytes=_int(env.get('WALKTHROUGH_UPLOAD_PART_BYTES'), 'WALKTHROUGH_UPLOAD_PART_BYTES', PART_BYTES),
             web_dir=_resolve(env['WALKTHROUGH_WEB_DIR'].strip()) if (env.get('WALKTHROUGH_WEB_DIR') or '').strip() else None,
+            store=(env.get('WALKTHROUGH_STORE') or '').strip().lower() or 'local',
+            supabase_url=(env.get('SUPABASE_URL') or '').strip().rstrip('/') or None,
+            supabase_secret_key=(env.get('SUPABASE_SECRET_KEY') or '').strip() or None,
+            supabase_bucket=(env.get('SUPABASE_BUCKET') or '').strip() or DEFAULT_SUPABASE_BUCKET,
+            supabase_table=(env.get('SUPABASE_TABLE') or '').strip() or DEFAULT_SUPABASE_TABLE,
         )
+
+
+def check_supabase_settings(url: str | None, key: str | None, bucket: str, table: str, needs: str = 'this needs') -> None:
+    """ConfigError (a plain message that names the setting, never the key's value) unless the four Supabase settings can be
+    used. Settings.__post_init__ calls it when the store is `supabase`; the command of store/supabase_sync.py calls it too."""
+    if not url:
+        raise ConfigError(f'{needs} SUPABASE_URL (https://<project>.supabase.co) in app/hosting.env')
+    if not key:
+        raise ConfigError(f'{needs} SUPABASE_SECRET_KEY (the project\'s secret key, sb_secret_...) in app/hosting.env')
+    if re.search(r'\s', key):
+        raise ConfigError('SUPABASE_SECRET_KEY has a space or a line break in it: copy it again, whole and alone')
+    if not _supabase_url_ok(url):
+        raise ConfigError(f'SUPABASE_URL must be https://<project>.supabase.co (a plain address, no path), not {url!r}')
+    if not _BUCKET_NAME.fullmatch(bucket):
+        raise ConfigError(f'SUPABASE_BUCKET must be 2 to 63 lower-case letters, digits, - or _, not {bucket!r}')
+    if not _TABLE_NAME.fullmatch(table):
+        raise ConfigError(f'SUPABASE_TABLE must be a plain table name (letters, digits, _), not {table!r}')
+
+
+def _supabase_url_ok(url: str) -> bool:
+    """https://<host> with no path, query or user part (http only for this PC's own address, a test's fake)."""
+    m = re.fullmatch(r'(https?)://([A-Za-z0-9.-]+)(:[0-9]{1,5})?', url)
+    if m is None:
+        return False
+    return m.group(1) == 'https' or m.group(2) in ('127.0.0.1', 'localhost')

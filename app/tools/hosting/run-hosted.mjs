@@ -17,6 +17,10 @@
 // PC-only set-up (11 Dec 2026, no Vercel): the server also serves the built screens and the client links (WALKTHROUGH_WEB_DIR,
 // services/api webapp.py), so `https://<pc>.<tailnet>.ts.net` is the one address. The start message says when the screens were
 // built (index.html's modified time), so the owner sees whether they are older than the last `git pull`. Built-in Node modules only.
+// The store (work order SB, 14 Dec 2026; docs/hosting/SUPABASE-DESIGN.md): the start message and the dry run show one line, `store: Supabase
+// (<url>), working copy <folder>` when WALKTHROUGH_STORE=supabase (hosting.env, else the shell) or `store: this PC only`. The settings
+// themselves (WALKTHROUGH_STORE, SUPABASE_URL, SUPABASE_SECRET_KEY ...) reach the API through the environment like every other one; the
+// secret key is never printed (the line shows the URL only).
 import { spawn } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -27,6 +31,20 @@ import {
 } from './lib.mjs';
 
 export const HOSTED_PORT = 8710;
+/** The store settings the API reads (services/api settings.py, work order SB). */
+export const STORE_KEY = 'WALKTHROUGH_STORE';
+export const SUPABASE_URL_KEY = 'SUPABASE_URL';
+
+/** `store: Supabase (<url>), working copy <folder>` when the store is Supabase, else `store: this PC only`. The value is the
+ *  settings file's, else the shell's (the file wins, as it does for the server). Only the URL is shown, never the secret key. */
+export function storeLine(fileEnv, dataDir, shellEnv = process.env) {
+  const pick = key => String((fileEnv && Object.hasOwn(fileEnv, key) ? fileEnv[key] : shellEnv[key]) ?? '').trim();
+  if (pick(STORE_KEY).toLowerCase() !== 'supabase') return 'run-hosted: store: this PC only';
+  const url = pick(SUPABASE_URL_KEY).replace(/\/+$/, '');
+  // only a plain address is echoed (a wrong paste, a key in this setting, is never printed back)
+  const shown = !url ? 'SUPABASE_URL is not set' : /^https?:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?$/.test(url) ? url : 'SUPABASE_URL is not a plain https://<project>.supabase.co address';
+  return `run-hosted: store: Supabase (${shown}), working copy ${dataDir}`;
+}
 
 /** The lines printed when the server starts: the Funnel must be on, and where to look. `address` is the public address
  *  (`https://<name>`, see publicAddress) or null, then the placeholder is shown. */
@@ -184,12 +202,14 @@ export async function main(args = process.argv.slice(2)) {
     console.log(`run-hosted: dry run, all checks passed. Would start: node tools/run-api.mjs --port ${port} --data ${dataDir}`);
     console.log(`run-hosted: with the settings ${[HASH_KEY, SECRET_KEY, COOKIE_KEY, PART_KEY].join(', ')} (values not shown)`);
     console.log(`run-hosted: and ${WEB_KEY}=${env[WEB_KEY]} (the built screens, served by the API)`);
+    console.log(storeLine(fileEnv, dataDir));
     console.log(builtLine(webDir));
     console.log(addressLine);
     return 0;
   }
 
   console.log(`run-hosted: starting the hosted server on http://127.0.0.1:${port} (store ${dataDir}, screens ${webDir}), sign-in ON`);
+  console.log(storeLine(fileEnv, dataDir));
   console.log(builtLine(webDir));
   console.log(addressLine);
   for (const line of startupReminder(address)) console.log(line);

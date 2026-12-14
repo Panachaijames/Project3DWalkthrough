@@ -18,7 +18,7 @@ import {
   parseEnv, publicHostsIn, secretProblem, updateEnvText,
 } from './lib.mjs';
 import {
-  STARTUP_REMINDER, ageText, hostWarning, localStamp, publicAddress, serverEnv, startupReminder, webDirFor, webProblem,
+  STARTUP_REMINDER, STORE_KEY, ageText, hostWarning, localStamp, publicAddress, serverEnv, startupReminder, storeLine, webDirFor, webProblem,
 } from './run-hosted.mjs';
 import { applyPassword, applyPublicHost, passwordProblem, readHidden } from './set-password.mjs';
 
@@ -339,6 +339,60 @@ describe('run-hosted refusals (always with --dry-run, never a real start)', () =
     assert.match(r.stdout, /dry run, all checks passed/);
     assert.match(r.stdout, /run-api\.mjs --port \d+ --data /);
     assert.ok(!r.stdout.includes(GOOD_SECRET) && !r.stdout.includes(GOOD_HASH));
+  });
+});
+
+describe('run-hosted: the store line (work order SB, 14 Dec; dry runs and pure functions only)', () => {
+  const URL_ = 'https://abcdefghijklmnop.supabase.co';
+  const KEY_ = 'sb_secret_Test0123456789abcdefghijklmnopqrstuv';
+  const DATA = path.join(os.tmpdir(), 'some-store');
+
+  test('without WALKTHROUGH_STORE the line says this PC only', () => {
+    assert.equal(storeLine({}, DATA, {}), 'run-hosted: store: this PC only');
+    assert.equal(storeLine(null, DATA, {}), 'run-hosted: store: this PC only');
+    assert.equal(storeLine({ [STORE_KEY]: 'local', SUPABASE_URL: URL_ }, DATA, {}), 'run-hosted: store: this PC only');
+    assert.equal(storeLine({ [STORE_KEY]: '' }, DATA, {}), 'run-hosted: store: this PC only');
+  });
+  test('with WALKTHROUGH_STORE=supabase it names the project address and the working copy, never the key', () => {
+    const line = storeLine({ [STORE_KEY]: 'supabase', SUPABASE_URL: URL_, SUPABASE_SECRET_KEY: KEY_ }, DATA, {});
+    assert.equal(line, `run-hosted: store: Supabase (${URL_}), working copy ${DATA}`);
+    assert.ok(!line.includes(KEY_) && !line.includes('sb_secret'));
+    assert.match(storeLine({ [STORE_KEY]: ' Supabase ', SUPABASE_URL: `${URL_}/` }, DATA, {}), /Supabase \(https:\/\/abcdefghijklmnop\.supabase\.co\), working copy/);
+  });
+  test('the file wins over the shell, the shell is used for what the file does not have', () => {
+    assert.match(storeLine({ [STORE_KEY]: 'local' }, DATA, { [STORE_KEY]: 'supabase', SUPABASE_URL: URL_ }), /this PC only/);
+    assert.match(storeLine({}, DATA, { [STORE_KEY]: 'supabase', SUPABASE_URL: URL_ }), /Supabase \(https:\/\/abcdefghijklmnop\.supabase\.co\)/);
+    assert.match(storeLine({ [STORE_KEY]: 'supabase' }, DATA, { SUPABASE_URL: URL_ }), /Supabase \(https:\/\/abcdefghijklmnop/);
+  });
+  test('a missing or odd address is said plainly and never echoed (a key pasted there stays out of the line)', () => {
+    assert.match(storeLine({ [STORE_KEY]: 'supabase' }, DATA, {}), /SUPABASE_URL is not set/);
+    const odd = storeLine({ [STORE_KEY]: 'supabase', SUPABASE_URL: KEY_ }, DATA, {});
+    assert.match(odd, /is not a plain https/);
+    assert.ok(!odd.includes(KEY_));
+  });
+  const dry = async (envText, extra = []) => {
+    const dir = fresh('st');
+    const file = path.join(dir, 'hosting.env');
+    mkdirSync(path.join(dir, 'store'));
+    writeFileSync(file, goodEnvText() + envText);
+    const env = { ...process.env };
+    for (const k of [STORE_KEY, 'SUPABASE_URL', 'SUPABASE_SECRET_KEY']) delete env[k];
+    const port = String(await freePort());
+    const r = await new Promise(resolve => execFile(process.execPath, [RUN_HOSTED, '--dry-run', '--settings', file, '--data', path.join(dir, 'store'),
+      '--web', goodWeb(), '--port', port, ...extra], { encoding: 'utf8', env, timeout: 60000 },
+    (error, stdout, stderr) => resolve({ status: error ? (error.code ?? 1) : 0, stdout, stderr })));
+    return { ...r, store: path.join(dir, 'store') };
+  };
+
+  test('the dry run prints the line for the PC-only store and for Supabase, and no secret', async () => {
+    const local = await dry('');
+    assert.equal(local.status, 0, local.stderr);
+    assert.match(local.stdout, /run-hosted: store: this PC only/);
+    const sb = await dry(`${STORE_KEY}=supabase\nSUPABASE_URL=${URL_}\nSUPABASE_SECRET_KEY=${KEY_}\n`);
+    assert.equal(sb.status, 0, sb.stderr);
+    assert.ok(sb.stdout.includes(`run-hosted: store: Supabase (${URL_}), working copy ${sb.store}`), sb.stdout);
+    assert.ok(!sb.stdout.includes(KEY_) && !sb.stderr.includes(KEY_));
+    assert.ok(!sb.stdout.includes(GOOD_SECRET) && !sb.stdout.includes(GOOD_HASH));
   });
 });
 

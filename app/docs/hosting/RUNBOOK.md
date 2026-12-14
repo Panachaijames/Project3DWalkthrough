@@ -219,6 +219,72 @@ screens were built: older than your last `git pull` means the build was skipped.
 from <address>`. If that address is `127.0.0.1` for everyone, the tunnel does not pass on who is asking, and five wrong
 passwords from anyone pause sign-in for everyone for 10 minutes. Tell Claude if you see that: the limits can be changed.
 
+## l. The store in Supabase (your own project; added 14 Dec)
+
+With this on, the PC keeps its folder (`app/data`) as a **working copy**, and every change is copied up to your own Supabase project
+(Free plan) within a second or two: the drawings, the versions, the saved heights, the client links, the library, the offices'
+memory. If this PC's folder is lost, the next start fills it again from Supabase. Pages are as fast as before (every read is
+local). Background and decisions: `SUPABASE-DESIGN.md`. **Every command below is YOU RUN**, in `app`. The key (`sb_secret_...`)
+lives only in `hosting.env`; no program, log line or message prints it.
+
+**Once**
+
+1. In the Supabase dashboard, SQL editor, paste the whole of `docs/hosting/supabase-setup.sql` and Run (it makes the table
+   `wt_files` and switches row level security on). Check it: Table editor > `wt_files` says **RLS enabled** and shows no policy
+   (the commands below cannot see this; without it anyone holding the publishable key could read the table).
+2. `hosting.env` needs these lines (the URL is your project's, e.g. `https://tevyevogltqdfrhzgbug.supabase.co`, no slash at the end;
+   the key is the **secret** key, not the publishable one). Optional: `SUPABASE_BUCKET` (default `walkthrough`), `SUPABASE_TABLE` (default `wt_files`):
+   ```
+   SUPABASE_URL=https://<project>.supabase.co
+   SUPABASE_SECRET_KEY=sb_secret_...
+   ```
+3. Make the private bucket and check the table answers:
+   ```powershell
+   node tools/run-py.mjs -m walkthrough_api.store.supabase_sync setup --env-file hosting.env
+   ```
+   It says `made the private bucket walkthrough` (or `is there`), `the table wt_files answers with the secret key`, and repeats the
+   RLS reminder. `the table wt_files is not there`: step 1 was not run (it prints the SQL). `the bucket ... is PUBLIC`: switch it
+   to private in the dashboard (Storage) and run it again.
+4. Add the line `WALKTHROUGH_STORE=supabase` to `hosting.env`. Stop the server (Ctrl+C in its window: it sends what is left, for
+   at most 20 seconds; or `Stop-ScheduledTask -TaskName 'Walkthrough hosted server'`) and start it again (part d). The start
+   shows `run-hosted: store: Supabase (https://<project>.supabase.co), working copy ...\app\data` (and `store: this PC only`
+   when the line is not set). The first start sends today's 14.7 MB in the background; the sign-in page works at once.
+5. A minute later: `node tools/run-py.mjs -m walkthrough_api.store.supabase_sync status --env-file hosting.env` shows the files
+   listed and `waiting to be pushed: 0 added, 0 changed, 0 removed`; then `... check --env-file hosting.env` ends with
+   `every file is in Supabase and the working copy equals the table`.
+6. A restore test (writes nothing in `app/data`; the folder must not exist or be empty):
+   ```powershell
+   node tools/run-py.mjs -m walkthrough_api.store.supabase_sync pull --data "$env:TEMP\wt-sb-restore" --env-file hosting.env
+   ```
+   It prints how many files it wrote; the number equals `status`'s files listed. Delete the folder afterwards.
+
+**Day to day**
+
+- Nothing to do. A change shows in Supabase after a second or two; `app/data/.sync/log.jsonl` (one line per push: the files
+  added, changed, removed, the bytes, ok or the error; never the key) says what was sent. The PC's folder is the copy that works:
+  if Supabase cannot be reached the staff still work, the push is tried again every minute, and the server says so in its window.
+- **The server stopped without its last push** (the PC lost power, `Stop-ScheduledTask`, a crash): nothing is lost on the PC; the next
+  start sends what changed (the PC's copy wins).
+- **`the local copy looks emptied`** in the server window: a push would have removed more than half of the files from Supabase
+  (a wrong `WALKTHROUGH_DATA_DIR`, or an emptied folder). Nothing was removed. Look at the folder first. If the deletes are real,
+  stop the server and run `... supabase_sync push --allow-deletes --env-file hosting.env`. (Projects and versions you delete in the
+  app are never refused by this.) Removed files stay in Storage for 30 days.
+- **Never run `push` while the server runs** (two writers on one Supabase project); `status` and `check` are always safe. Only one
+  server may use one Supabase project at a time: not this PC and a test copy together.
+- Free plan: 1 GB of files, at most 50 MB per object (bigger files go up in 45 MiB parts by themselves), 5 GB downloads a month;
+  `status` shows the files used. A quota used up (HTTP 402) is logged plainly: the files stay on the PC and go up later. A project with no
+  database use for 7 days is **paused** (data kept a year): Supabase dashboard > Resume project. There are no backups on Free: keep
+  the nightly zips (part h) too.
+- Now and then, **with the server stopped**: `... supabase_sync gc --env-file hosting.env` removes the objects no file uses any
+  more that are older than 30 days (`--days N` changes the 30). Not while the server runs: a push that reuses an old object at the
+  same moment could be left pointing at one gc just removed (`check` would then report it missing).
+
+**Going back to this PC only:** remove the `WALKTHROUGH_STORE` line from `hosting.env` and restart the server. The folder is the
+store again, as before; Supabase keeps what it has until you delete the project.
+
+**A new PC, or the folder lost:** make an empty `app\data` folder, keep the same `hosting.env`, start the server: it fills the folder
+from Supabase first (a minute for 15 MB), then serves. A failed fill stops the start with the reason; the folder stays empty.
+
 ## Appendix 1. Optional: the screens on Vercel
 
 Nobody needs this now: the PC serves the screens itself. It stays for a later set-up in which Vercel (free Hobby plan: non-commercial
