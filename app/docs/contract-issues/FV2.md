@@ -147,3 +147,14 @@ the bytes as they were).
     saw); FV-3.8 named only "when finishes are on". A file with finish surfaces wants a template holding the word
     `finish-surfaces/1` (`offline.VIEWER_OF_FINISHES`), else 503 as for the models. Without finishes and without a night
     light, the bytes are today's.
+29. **The 3ds Max finish objects** (`max_fv.py`, FV6's file, written by the main session as FV6's step was folded in):
+    with finishes on and rooms, the download gains an "Add finishes..." button (after "Collapse all now"), its handler
+    (before `on col pressed do`, reading the levels and the shift with BUILD's own two lines) and a block before the
+    window. A press makes one LIVE object per surface (the model's shape function + Extrude, output Mesh; never Editable
+    Poly) on `<PX>_<floor>_Finishes`: each floor 5 mm on the slab, each ceiling 5 mm under the ceiling (its top where the
+    viewer's overlay sits), the wall pieces as 5 mm plan rectangles in front of their faces, cut as the viewer cuts them.
+    Which finish each shows is `fv_finishes.match_finishes`, as the viewer and the offline file. Each takes the material
+    `<PX> <finish name>` (ASCII, made unique): the scene's material of that name when there is one, else a Standard one
+    with the finish's colour; a second press deletes the objects the first made (`<PX>_finishOf`). Textures are not
+    carried (the Max side keeps its own maps by material name). Never run in 3ds Max: FVM decides. Without finishes the
+    bytes are today's (`tests/test_fv_max_finishes.py`).

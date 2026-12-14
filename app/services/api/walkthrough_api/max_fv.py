@@ -39,9 +39,18 @@ colour as its diffuse, or `<PX> Look <Word> Glass` with the glass settings when 
 (it has `opacity:`), as the viewer tints a glass mesh and keeps it clear. A kind the script does not have is passed over;
 a group none of whose kinds it has adds nothing. The layers and the objects stay as they are.
 
-Not written yet: the finish objects (FV-3.8). Nothing of it has run in 3ds Max 2025 (FV-11 risk 16): the 3D team's run
-decides (FVA-23, step FVM). With no box showing a model and no colour saved, every download is byte for byte as before
-(`wants` keeps a version without furniture away; the rest returns the same bytes).
+The FINISH OBJECTS (FV-3.8, the main session, 14 Dec 2026), last, when the saved record has finishes on and the model has
+rooms: FINISHES_HEAD's block before `try (destroyDialog <PX>_UI) catch ()` (the material table and one `<PX>_wtFin` line per
+object: the room's floor, its ceiling, its walls' pieces, each a closed spline in the drawing frame + Extrude of its height,
+output Mesh), a button "Add finishes..." after "Collapse all now" and its handler before `on col pressed do` (it reads the
+levels and the shift with the BUILD handler's own two lines). Which finish each surface shows is the viewer's matching
+(fv_finishes.match_finishes). The materials are `<PX> <finish name>` (ASCII, made unique with _2), Standard with the finish's
+colour unless the scene has a material of that name (the team's V-Ray or Corona one). Every anchor is the generator's
+template's (out/maxscript.py), in every stored script, furnished or not.
+
+Nothing of it has run in 3ds Max 2025 (FV-11 risk 16): the 3D team's run decides (FVA-23, step FVM). With no box showing a
+model, no colour saved and finishes off, every download is byte for byte as before (`wants` keeps a version without
+furniture away; the rest returns the same bytes).
 """
 from __future__ import annotations
 
@@ -51,7 +60,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from . import furniture_edits, fv_models, fv_scene, offline_models, piece_edits
-from .max_edits import ascii_name, mismatch, num, numx, whole_mm
+from .max_edits import ascii_name, mismatch, num, numx, pt, whole_mm
 
 #: The saved record's members the script reads (FV-2.9 modelChoices, FV-3.8 finishes, FV-4 looks). `light`, `lightKindEdits`
 #: and `views` never reach the script (no lights in the script, FV-1; the views' cameras are Phase 3).
@@ -441,15 +450,29 @@ def add_looks(script: bytes, px: str, looks: Mapping[str, str]) -> bytes:
 def rewrite(script: bytes, model: Mapping[str, Any], record: Mapping[str, Any], saved: Any = None, *, store: Any = None,
             project_id: str = '', version: int = 0) -> bytes:
     """C: the models' additions when some live box shows a library model (the library and the placements read through
-    the store), then the structure colours when the saved record has looks; else the script as it is."""
+    the store), then the structure colours when the saved record has looks, then the finish objects when it has finishes
+    on and the model has rooms (FV-3.8: the library's finishes and name rules read through the store); else the script as
+    it is."""
     script = _with_models(script, model, record, saved, store=store, project_id=project_id, version=version)
     looks = fv_scene.live_looks(getattr(saved, 'looks', None)) if saved is not None else {}
-    if not looks:
+    finishes = fv_scene.live_finishes(getattr(saved, 'finishes', None)) if saved is not None else None
+    rows: list[dict[str, Any]] = []
+    keys: list[str] = []
+    materials: list[Any] = []
+    if finishes is not None and model.get('spaces'):
+        from .offline_finishes import library_lists                    # noqa: PLC0415 (only a finished version needs it)
+        materials, rules = library_lists(store)
+        rows, keys = finish_rows(model, finishes, materials, rules)
+    if not looks and not rows:
         return script
     px = model.get('maxPrefix')
     if not isinstance(px, str) or not px:
         raise mismatch('the model has no maxPrefix')
-    return add_looks(script, px, looks)
+    if looks:
+        script = add_looks(script, px, looks)
+    if rows:
+        script = add_finishes(script, px, rows, keys, materials)
+    return script
 
 
 def _with_models(script: bytes, model: Mapping[str, Any], record: Mapping[str, Any], saved: Any, *, store: Any,
@@ -471,3 +494,204 @@ def _with_models(script: bytes, model: Mapping[str, Any], record: Mapping[str, A
                                            set(shown))
     rows = model_rows(model, record, choices, library, placed)
     return add_models(script, px, rows) if rows else script
+
+
+# ---------------------------------------------------------------------------------------------------- the finish objects
+#: FV-3.8: a finish object is this thick (metres): floors on the slab, ceilings under the ceiling, walls in front of the face
+FINISH_THICK = 0.005
+FIN_AFTER_BUTTON = '        button col "Collapse all now (Editable Mesh)" width:300'
+FIN_BUTTON = '        button wtFin "Add finishes..." width:300'
+FIN_BEFORE_HANDLER = '    on col pressed do'
+FIN_FUNCTIONS = ('wtFinMat', 'wtFin', 'wtFinishes')
+
+FINISHES_HEAD = r'''-- =====================================================================================================================
+-- The finishes of the walkthrough (step FV, FV-3.8), added by the download: __COUNT__ finish objects in __MATS__.
+-- "Add finishes..." (in "After the build") puts one thin LIVE object per finish surface of the rooms (an editable spline
+-- + Extrude, output Mesh: never Editable Poly) on layer __PX___<floor>_Finishes: each floor 5 mm on the slab, each
+-- ceiling 5 mm under the ceiling, the walls 5 mm in front of each wall face, cut at its doors and windows. Each takes the
+-- material "__PX__ <finish name>": the scene's material of that name when there is one (swap in V-Ray or Corona by name
+-- and press again), else a Standard material with the finish's colour. A second press first deletes the finish objects the
+-- first made (they carry __PX___finishOf). Press it after BUILD THE MODEL, and again after "Update levels and heights".
+-- =====================================================================================================================
+global __PX___wtFinMats = #()
+global __PX___wtFinNodes = #()
+fn __PX___wtFinMat nm r g b =
+(
+    local m = undefined
+    for x in sceneMaterials where x.name == nm do m = x
+    if m == undefined do for x in __PX___wtFinMats where x.name == nm do m = x
+    if m == undefined do
+    (
+        m = standardMaterial name:nm diffuse:(color r g b)
+        append __PX___wtFinMats m
+    )
+    m
+)
+fn __PX___wtFin nm fi z0 ht mat loops c part key room =
+(
+    local o = __PX___shape nm loops
+    o.pos = [c.x - __PX___shift.x, c.y - __PX___shift.y, __PX___levels[fi] + z0]
+    addModifier o (Extrude amount:ht segs:1 capStart:true capEnd:true output:1 smooth:false)
+    o.material = mat
+    try (o.wirecolor = mat.diffuse) catch ()
+    setUserProp o "__PX___finishOf" part
+    setUserProp o "__PX___finish" key
+    setUserProp o "__PX___room" room
+    (__PX___layer ("__PX___" + __PX___floorNames[fi] + "_Finishes")).addNode o
+    append __PX___wtFinNodes o
+    o
+)
+fn __PX___wtFinishes =
+(
+    if abs(units.systemScale - 1.0) > 0.0001 or units.systemType != #meters then
+    (
+        messageBox "Build the model first (it sets System Units to metres), then add the finishes." title:"Finishes"
+        return false
+    )
+    local old = for o in objects where getUserProp o "__PX___finishOf" != undefined collect o
+    local replaced = old.count
+    delete old
+    __PX___wtFinMats = #()
+    __PX___wtFinNodes = #()'''
+FINISHES_TAIL = r'''    format "__PX__ FINISHES ADDED: % objects (% replaced)\n" __PX___wtFinNodes.count replaced
+    messageBox ("Added " + (__PX___wtFinNodes.count as string) + " finish objects on the Finishes layers" + (if replaced > 0 then (" (the " + (replaced as string) + " made before were deleted first).") else ".")) title:"Finishes"
+    true
+)'''
+FIN_HANDLER = r'''    on wtFin pressed do
+    (
+__READ__
+        try (__PX___wtFinishes()) catch (messageBox (getCurrentException()) title:"Finishes stopped")
+    )'''
+
+
+def _loop_text(loop: list[tuple[float, float]], c: tuple[float, float]) -> str:
+    return '#(' + ','.join(f'[{num(x - c[0])},{num(y - c[1])}]' for x, y in loop) + ')'
+
+
+def _box_of(loops: list[list[tuple[float, float]]]) -> tuple[float, float]:
+    xs = [p[0] for loop in loops for p in loop]
+    ys = [p[1] for loop in loops for p in loop]
+    return (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+
+
+def finish_rows(model: Mapping[str, Any], finishes: Mapping[str, Any], materials: list[Any],
+                rules: list[Any]) -> tuple[list[dict[str, Any]], list[str]]:
+    """The finish objects of a version (FV-3.8) and the finish keys they use, in the library's order. Rows: {'name', 'fi',
+    'z0', 'ht', 'key', 'loops' (drawing frame, as the parts), 'part' ('floor', 'ceiling', 'walls'), 'room'}: per floor in
+    the model's order, per room in the surfaces' order, its floor, its ceiling, then its walls' pieces face by face. Which
+    finish each surface shows: the viewer's matching (fv_finishes.match_finishes, finish-match.cases.json)."""
+    from . import fv_finishes, surfaces                                  # noqa: PLC0415 (only a finished version needs them)
+    found = surfaces.surfaces_of(model)['rooms']
+    if not found:
+        return [], []
+    known = [m['key'] for m in materials if isinstance(m, Mapping) and isinstance(m.get('key'), str)]
+    off = furniture_edits.offset_of(model)
+    matched = fv_finishes.match_finishes(found, off, rules, finishes, set(known))
+    floors = [f['key'] for f in model.get('floors') or []]
+    rows: list[dict[str, Any]] = []
+    for fi, floor in enumerate(floors, start=1):
+        count = 0
+
+        def row(key: str, loops: list[list[tuple[float, float]]], z0: float, ht: float, part: str, room: str) -> None:
+            nonlocal count
+            count += 1
+            rows.append({'name': f'{floor}_Finish_{count:03d}', 'fi': fi, 'z0': z0, 'ht': ht, 'key': key, 'loops': loops,
+                         'part': part, 'room': room})
+
+        for r in found:
+            if r['floor'] != floor:
+                continue
+            shows = matched['rooms'][r['id']]
+            room = ascii_name(r.get('name') or '') or r['id']
+            rings = [[(x + off[0], y + off[1]) for x, y in ring] for ring in [r['o'], *r['h']]]
+            if shows['floor']:
+                row(shows['floor'], rings, 0.0, FINISH_THICK, 'floor', room)
+            if shows['ceiling'] and r['ceilingZ'] is not None:
+                row(shows['ceiling'], rings, r['ceilingZ'] + 0.003 - FINISH_THICK, FINISH_THICK, 'ceiling', room)
+            for i, face in enumerate(r['faces']):
+                key = matched['faces'].get(f'{r["id"]}#{i}') or shows['walls']
+                if not key:
+                    continue
+                (ax, ay), (bx, by), (nx, ny) = face['a'], face['b'], face['n']
+                length = math.hypot(bx - ax, by - ay)
+                nl = math.hypot(nx, ny)
+                if length <= 0 or nl <= 0:
+                    continue
+                dx, dy, nx, ny = (bx - ax) / length, (by - ay) / length, nx / nl, ny / nl
+                for s0, s1, z0, z1 in face['pieces']:
+                    p0 = (ax + dx * s0 + off[0], ay + dy * s0 + off[1])
+                    p1 = (ax + dx * s1 + off[0], ay + dy * s1 + off[1])
+                    t = FINISH_THICK
+                    loop = [p0, p1, (p1[0] + nx * t, p1[1] + ny * t), (p0[0] + nx * t, p0[1] + ny * t)]
+                    row(key, [loop], z0, z1 - z0, 'walls', room)
+    used = {r['key'] for r in rows}
+    return rows, [k for k in known if k in used]
+
+
+def material_names(px: str, keys: list[str], materials: list[Any]) -> dict[str, tuple[str, tuple[int, int, int]]]:
+    """key -> ('<PX> <finish name>' in ASCII, made unique with _2, _3 ...; its colour as 0 - 255)."""
+    by_key = {m['key']: m for m in materials if isinstance(m, Mapping) and isinstance(m.get('key'), str)}
+    out: dict[str, tuple[str, tuple[int, int, int]]] = {}
+    taken: set[str] = set()
+    for k in keys:
+        m = by_key[k]
+        base = f'{px} {ascii_name(str(m.get("name") or "")) or k}'
+        name, n = base, 1
+        while name.lower() in taken:
+            n += 1
+            name = f'{base}_{n}'
+        taken.add(name.lower())
+        colour = str(m.get('colour') or '#cccccc')
+        out[k] = (name, (int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16)))
+    return out
+
+
+def finishes_block(px: str, rows: list[dict[str, Any]], keys: list[str], materials: list[Any]) -> list[str]:
+    names = material_names(px, keys, materials)
+    var = {k: f'm{i + 1}' for i, k in enumerate(keys)}
+    head = (FINISHES_HEAD.replace('__COUNT__', str(len(rows)))
+            .replace('__MATS__', f'{len(keys)} material{"s" if len(keys) != 1 else ""}').replace('__PX__', px))
+    lines = head.split('\n')
+    for k in keys:
+        nm, (r, g, b) = names[k]
+        lines.append(f'    local {var[k]} = {px}_wtFinMat "{nm}" {r} {g} {b}')
+    for row in rows:
+        c = _box_of(row['loops'])
+        loops = '#(' + ','.join(_loop_text(loop, c) for loop in row['loops']) + ')'
+        lines.append(f'    {px}_wtFin "{px}_{row["name"]}" {row["fi"]} {num(row["z0"])} {num(row["ht"])} {var[row["key"]]} '
+                     f'{loops} {pt(c)} "{row["part"]}" "{row["key"]}" "{row["room"]}"')
+    return lines + FINISHES_TAIL.replace('__PX__', px).split('\n')
+
+
+def add_finishes(script: bytes, px: str, rows: list[dict[str, Any]], keys: list[str], materials: list[Any]) -> bytes:
+    """The script with the finish objects (FV-3.8): the block before `try (destroyDialog <PX>_UI) catch ()`, the button
+    after "Collapse all now", its handler before `on col pressed do` (reading the levels and the shift as BUILD does). Every
+    line kept, in order; ASCII; CRLF; each anchor found exactly once, else 500 store_error."""
+    try:
+        text = script.decode('ascii')
+    except UnicodeDecodeError as exc:
+        raise mismatch('it is not plain ASCII') from exc
+    if not text.endswith('\r\n'):
+        raise mismatch('it does not end with CRLF')
+    lines = text[:-2].split('\r\n')
+    if any(x.startswith(f'fn {px}_{f} ') for x in lines for f in FIN_FUNCTIONS):
+        raise mismatch('it has the finishes\' additions already')
+    _one(lines, f'fn {px}_shape nm loops =')
+    _one(lines, f'fn {px}_layer n =')
+    block_at = _one(lines, f'try (destroyDialog {px}_UI) catch ()')
+    button_at = _one(lines, FIN_AFTER_BUTTON)
+    build_at = _one(lines, '    on build pressed do')
+    handler_at = _one(lines, FIN_BEFORE_HANDLER)
+    if not block_at < button_at < build_at < handler_at:
+        raise mismatch('the window is not in the order of the template')
+    reads = [x for x in lines[build_at:handler_at]
+             if x.startswith(f'        {px}_levels = ') or x.startswith(f'        {px}_shift = if dwg.checked then ')]
+    if len(reads) != 2 or not reads[0].startswith(f'        {px}_levels = '):
+        raise mismatch('the BUILD handler does not read the levels and the shift as the template does')
+    handler = FIN_HANDLER.replace('__PX__', px).replace('__READ__', '\n'.join(reads)).split('\n')
+    out = (lines[:block_at] + finishes_block(px, rows, keys, materials) + lines[block_at:button_at + 1] + [FIN_BUTTON]
+           + lines[button_at + 1:handler_at] + handler + lines[handler_at:])
+    result = '\r\n'.join(out) + '\r\n'
+    if any(ord(ch) > 127 for ch in result):
+        raise mismatch('the script with the finishes is not plain ASCII')
+    return result.encode('ascii')

@@ -31,7 +31,7 @@ def _record_member(record: Any, key: str) -> Any:
     return record.get(key) if isinstance(record, Mapping) else None
 
 
-def _library_lists(store: Store) -> tuple[list[Any], list[Any]]:
+def library_lists(store: Any) -> tuple[list[Any], list[Any]]:
     """(finishes, name rules) as every reader takes them (library/finishes.py effective_lists): the seeded ones while no
     index is saved, or for a store without a library side."""
     read = getattr(store, 'read_library', None)
@@ -67,7 +67,7 @@ def parts(store: Store, model: Mapping[str, Any], record: Any) -> tuple[list[dic
         return [], [], None
     if finishes is None:
         return [], [], found                                          # the night lamps only
-    materials, rules = _library_lists(store)
+    materials, rules = library_lists(store)
     known = {m['key'] for m in materials if isinstance(m, Mapping) and isinstance(m.get('key'), str)}
     matched = fv_finishes.match_finishes(found['rooms'], model.get('offset') or (0, 0), rules, finishes, known)
     used = {k for shows in matched['rooms'].values() for k in shows.values() if k} | set(matched['faces'].values())
