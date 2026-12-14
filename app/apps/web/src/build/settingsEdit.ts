@@ -21,6 +21,7 @@ import type {
   LayerRole,
   OpeningFix,
   OutlineEdgeFix,
+  PdfSetting,
   ProjectNaming,
   RoomFix,
   RoomFixMemory,
@@ -79,6 +80,16 @@ export const setUnits = (sha1: Sha1, units: Units): Change => s => ({
 export const confirmUnits = (sha1: Sha1): Change => s => ({
   ...s,
   sources: s.sources.map(src => (src.sha1 === sha1 ? { ...src, unitsConfirmed: true } : src)),
+});
+
+/** Step FV (FV-6 point 3): the plan pages of one layered PDF and its drawing scale, confirmed (a changed set of pages or a
+ *  changed scale re-reads that file at once). A PDF is read in millimetres always, so the units go with it. The pages are
+ *  sorted and repeat-free; the other sources are left as they are. */
+export const setPdf = (sha1: Sha1, pdf: PdfSetting): Change => s => ({
+  ...s,
+  sources: s.sources.map(src => (src.sha1 === sha1
+    ? { ...src, units: 'mm' as const, unitsConfirmed: true, pdf: { pages: [...new Set(pdf.pages)].sort((a, b) => a - b), scale: pdf.scale } }
+    : src)),
 });
 
 /** A floor's set-up changed. A new key takes the floor's doors and windows added by hand with it (OR, R2-2: the API

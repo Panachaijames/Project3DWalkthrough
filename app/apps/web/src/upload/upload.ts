@@ -17,7 +17,7 @@ export const PART_RETRY_DELAYS_MS: readonly number[] = [1_000, 2_000, 5_000, 10_
 /** Parts in flight at once. */
 export const PARTS_IN_FLIGHT = 2;
 /** The kinds the API takes (U-5.1): a name ending in .dwg or .dxf, any case. */
-export const DRAWING_FILE = /\.(dwg|dxf)$/i;
+export const DRAWING_FILE = /\.(dwg|dxf|pdf)$/i;          // step FV: a layered PDF too (FV-6)
 
 export interface FileLike { name: string; size: number; lastModified: number; slice(start?: number, end?: number): Blob }
 

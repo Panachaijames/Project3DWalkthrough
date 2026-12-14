@@ -91,7 +91,10 @@ export function checklist(d: BuildDetail, s: BuildSettings | null,
   const reread = rereadText(d, s);
   if (reread) out.push({ id: 'reread', step: 'files', text: reread, level: 'block' });
   for (const src of s.sources) {
-    if (!src.unitsConfirmed) out.push({ id: `units:${src.sha1}`, step: 'files', text: `Confirm the units of ${src.name}`, level: 'block' });
+    if (!src.unitsConfirmed) {
+      out.push({ id: `units:${src.sha1}`, step: 'files', level: 'block',
+                 text: src.kind === 'pdf' ? `Tick the plan pages of ${src.name} and confirm its scale` : `Confirm the units of ${src.name}` });
+    }
     const against = unitsAgainstVotes(src.units, opts.votes?.[src.sha1]);
     if (against) out.push({ id: `units-votes:${src.sha1}`, step: 'files', text: `${src.name}: ${against}`, level: 'warn' });
   }

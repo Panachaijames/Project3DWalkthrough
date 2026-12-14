@@ -4,7 +4,9 @@
 // source (enabled once the proposal is in and no run goes: a change rescales and re-reads that source) and Confirm, with a
 // warning when the chosen units have no door votes; "Start again with other files"; the advice to export a DXF from
 // AutoCAD when the verdict is loss. The reading's run panel has Cancel, and a first reading that ended without a proposal
-// offers "Read the drawings again" (UR, V2-4 / V3-4). Every name is drawing text: text only.
+// offers "Read the drawings again" (UR, V2-4 / V3-4). A layered PDF (step FV, FV-6) has the page panel in place of the units
+// block (PdfPages.tsx): its pages are ticked and its scale confirmed there, and it is read in millimetres always. Every name
+// is drawing text: text only.
 import { CircleAlert, FileWarning, RotateCcw, RotateCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -19,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { errorReason, formatNumber } from '@/lib/format';
 import { useBuildContext, useConversion, useDrawing, usePlan } from './context';
 import { NativeSelect } from './fields';
+import { PdfPages } from './PdfPages';
 import { RunPanel } from './RunPanel';
 import { confirmUnits, roleOf, setUnits, UNIT_NAMES, UNITS } from './settingsEdit';
 import { firstReadingEnded, LOSS_WARNING, proposalIn, readingNow, runGoing, unitsAgainstVotes } from './steps';
@@ -67,6 +70,7 @@ function SourceCard({ src, index }: { src: BuildSourceInfo; index: number }) {
   // no units change while any run goes (the API refuses it, and the select kept showing the unsaved value: UR, V2-11)
   const unitsDisabled = !editable || !proposalIn(detail) || !setting || runGoing(detail.run);
   const against = unitsAgainstVotes(setting?.units ?? src.units?.used, votes);
+  const isPdf = src.kind === 'pdf';
 
   return (
     <article className="grid gap-3 rounded-lg border bg-background p-4" data-testid="source-card" data-sha1={src.sha1}>
@@ -132,9 +136,11 @@ function SourceCard({ src, index }: { src: BuildSourceInfo; index: number }) {
           )}
         </div>
       )}
-      {report && report.verdict !== 'not-converted' && <p className="text-xs text-muted-foreground">{CANNOT_SEE}</p>}
+      {report && report.verdict !== 'not-converted' && !isPdf && <p className="text-xs text-muted-foreground">{CANNOT_SEE}</p>}
 
-      {src.units && (
+      {isPdf && <PdfPages src={src} setting={setting} disabled={unitsDisabled} reread={reread} />}
+
+      {src.units && !isPdf && (
         <div className="grid gap-2 rounded-md bg-muted/40 p-3 text-sm" data-testid="units-info">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span>{`Declared: ${src.units.declared ? UNIT_NAMES[src.units.declared] : 'none'}`}</span>

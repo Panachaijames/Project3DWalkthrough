@@ -40,8 +40,11 @@ export function useBuildContext(): BuildContextValue {
   return v;
 }
 
-/** The token a source's raw files are keyed by: they change only when the source is read again (other units). */
-export const sourceToken = (src: BuildSourceInfo) => `${src.units?.used ?? ''}:${src.conversion?.verdict ?? ''}`;
+/** The token a source's raw files are keyed by: they change only when the source is read again (other units; for a
+ *  layered PDF, step FV, other pages or another scale: its conversion's first note says which, "Read pages 8, 9 of 104
+ *  at 1:100.", and it changes only when the new reading is published, so nothing is cached early under the new token). */
+export const sourceToken = (src: BuildSourceInfo) =>
+  `${src.units?.used ?? ''}:${src.conversion?.verdict ?? ''}${src.kind === 'pdf' ? `:${src.conversion?.notes[0] ?? ''}` : ''}`;
 
 export function useConversion(src: BuildSourceInfo | undefined): UseQueryResult<ConversionReport> {
   return useQuery(rawQueryOptions<ConversionReport>(src?.urls?.conversion, src ? sourceToken(src) : ''));

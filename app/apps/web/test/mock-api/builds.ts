@@ -7,7 +7,10 @@
 // (run_in_progress, not_prepared, build_saved, units_unconfirmed, layers_not_reviewed); Cancel sets cancelRequested and
 // ends the run `config.cancelAfter` requests later; saveBuild makes a version in memory (the bank's v2 files) once.
 // Sources: the bank's two DWGs read as the fixtures of I1201 / I1202 (by sha1, else by position); a DXF reads as the
-// synthetic hostile drawing (synthetic.ts). Raw files are served as stored, with the source's own sha1 and name.
+// synthetic hostile drawing (synthetic.ts). Step FV (M5w): a layered PDF (a name ending .pdf, `%PDF-` in the first 1,024
+// bytes) reads as three synthetic pages (PDF_PAGES), its proposal takes pages 1 and 2 at 1:100 with the units not confirmed,
+// and a settings PUT that changes its pages (as a set) or its scale starts a one-source prepare, as a units change does.
+// Raw files are served as stored, with the source's own sha1 and name.
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -121,9 +124,10 @@ export interface UploadHost {
   projectName(id: string): { name: string; shortName: string; projectNo: string | null } | null;
 }
 
-interface SourceRec { sha1: string; name: string; bytes: number; kind: 'dwg' | 'dxf'; formatVersion: string | null; uploadedAt: string; data: Buffer }
+interface SourceRec { sha1: string; name: string; bytes: number; kind: C.SourceKind; formatVersion: string | null; uploadedAt: string; data: Buffer }
 interface SessionRec { s: C.UploadSession; parts: Map<number, Buffer>; createdAt: string }
-interface ReadRec { units: C.Units; index: number }
+/** `pdf`: the pages and scale a PDF was last read at (its conversion's first note names them, as the worker's does). */
+interface ReadRec { units: C.Units; index: number; pdf?: C.PdfSetting }
 interface RunRec {
   info: C.RunInfo;
   cursor: number;
@@ -172,7 +176,7 @@ export interface UploadMock {
   /** The settings saved with a version made by saveBuild. */
   versionSettings(projectId: string, version: number): C.BuildSettings | null;
   /** Adds a build directly (tests): its sources must have been added with addSource. */
-  addSource(projectId: string, src: { name: string; bytes: Buffer; kind?: 'dwg' | 'dxf' }): C.SourceFile;
+  addSource(projectId: string, src: { name: string; bytes: Buffer; kind?: C.SourceKind }): C.SourceFile;
   createBuildNow(projectId: string, sources: string[], opts?: { finish?: boolean; reviewed?: boolean; built?: boolean }): BuildRec;
   /** The ids of the project's drafts with a run queued or running (deleteProject / deleteVersion answer 409 busy). */
   busy(projectId: string): string[];
@@ -186,6 +190,40 @@ const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const hex = (n: number) => randomBytes(Math.ceil(n / 2)).toString('hex').slice(0, n);
 const UNIT_M: Record<C.Units, number> = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254, ft: 0.3048 };
+
+/** The pages the mock's scan finds in every PDF (FV-6: a real file lists every page, about 100). */
+export const PDF_PAGES: readonly C.PdfPage[] = [
+  { n: 1, title: 'GROUND FLOOR PLAN', size: [1191, 842], paths: 5200, layers: 30, scaleText: '1:100' },
+  { n: 2, title: 'FIRST FLOOR PLAN', size: [1191, 842], paths: 4100, layers: 28, scaleText: '1:100' },
+  { n: 3, title: 'SECTIONS', size: [1191, 842], paths: 900, layers: 9, scaleText: '1:50' },
+];
+/** What the first prepare proposes for a PDF: the pages that name rooms, at the usual scale. */
+export const pdfProposal = (): C.PdfSetting => ({ pages: [1, 2], scale: 100 });
+/** Where the proposal puts the first two pages on the sheet (metres: A3 landscape at 1:100, 5 m apart): bbox of each floor's area. */
+const PDF_SHEET_BOXES: readonly (readonly [number, number, number, number])[] = [[0, 0, 42.0, 29.7], [47.0, 0, 89.0, 29.7]];
+/** The API's refusals of a PDF's choice (FV-6): at most 50 pages, each a whole number 1 - 5000 and none twice, a whole scale 20 - 1000. */
+function pdfIssues(src: C.SourceSetting, i: number): { path: string; message: string }[] {
+  const out: { path: string; message: string }[] = [];
+  const at = `sources/${i}`;
+  if (src.kind !== 'pdf') {
+    if (src.pdf) out.push({ path: `${at}/pdf`, message: 'only a PDF source has plan pages' });
+    return out;
+  }
+  if (src.units !== null && src.units !== 'mm') out.push({ path: `${at}/units`, message: 'a PDF is read in millimetres' });
+  if (!src.pdf) {
+    if (src.unitsConfirmed) out.push({ path: `${at}/pdf`, message: 'a confirmed PDF needs its plan pages' });
+    return out;
+  }
+  const { pages, scale } = src.pdf;
+  if (!Array.isArray(pages) || pages.length === 0) out.push({ path: `${at}/pdf/pages`, message: 'tick at least one page' });
+  else {
+    if (pages.length > 50) out.push({ path: `${at}/pdf/pages`, message: 'at most 50 pages' });
+    if (new Set(pages).size !== pages.length) out.push({ path: `${at}/pdf/pages`, message: 'a page is named twice' });
+    if (!pages.every(n => Number.isInteger(n) && n >= 1 && n <= 5000)) out.push({ path: `${at}/pdf/pages`, message: 'a page is a whole number from 1 to 5000' });
+  }
+  if (!Number.isInteger(scale) || scale < 20 || scale > 1000) out.push({ path: `${at}/pdf/scale`, message: 'the scale is a whole number from 20 to 1000' });
+  return out;
+}
 
 function buildId(): string {
   const d = new Date();
@@ -219,6 +257,8 @@ function prepareSteps(sources: SourceRec[], only: string[] | null): { name: stri
   const out: { name: string; label: string }[] = [];
   sources.forEach((s, i) => {
     if (only && !only.includes(s.sha1)) return;
+    // a PDF's pages are read again at every prepare (FV-6: a page or scale change re-reads it), a DWG is converted once
+    if (s.kind === 'pdf') out.push({ name: `convert:${i}`, label: PREPARE_LABEL('Reading the pages of', s.name) });
     if (s.kind === 'dwg' && !only) {
       out.push({ name: `convert:${i}`, label: PREPARE_LABEL('Converting', s.name) });
       out.push({ name: `check:${i}`, label: PREPARE_LABEL('Checking', s.name) });
@@ -245,7 +285,15 @@ function buildSteps(settings: C.BuildSettings): { name: string; label: string }[
 const magic = (b: Buffer) => b.subarray(0, 32).toString('latin1');
 
 /** U-5.1's first-bytes check: the kind, or an error code. */
-export function checkMagic(kind: 'dwg' | 'dxf', data: Buffer): { ok: true; formatVersion: string | null } | { ok: false; code: string; message: string } {
+export function checkMagic(kind: C.SourceKind, data: Buffer): { ok: true; formatVersion: string | null } | { ok: false; code: string; message: string } {
+  if (kind === 'pdf') {
+    // FV-6: `%PDF-` within the first 1,024 bytes (a viewer takes some junk before it); the version is the header's number
+    const first = data.subarray(0, 1024).toString('latin1');
+    const at = first.indexOf('%PDF-');
+    if (at < 0) return { ok: false, code: 'bad_kind', message: 'This file is not a PDF drawing.' };
+    const v = /^%PDF-(\d\.\d)/.exec(first.slice(at));
+    return { ok: true, formatVersion: v ? v[1]! : null };
+  }
   const head = magic(data);
   if (kind === 'dwg') {
     const m = /^AC(\d{4})/.exec(head);
@@ -306,7 +354,7 @@ export function createUploadMock(host: UploadHost): UploadMock {
   // ------------------------------------------------------------------------------------------- raw files per source
   const fixtureOf = (b: BuildRec, sha1: string) => {
     const s = srcRec(b, sha1);
-    if (s.kind === 'dxf') return null;
+    if (s.kind === 'dxf' || s.kind === 'pdf') return null;
     const byHash = BANK_FIXTURES.find(f => f.sha1 === sha1);
     if (byHash) return byHash;
     const i = b.sources.indexOf(sha1);
@@ -321,6 +369,21 @@ export function createUploadMock(host: UploadHost): UploadMock {
     const s = srcRec(b, sha1);
     const fx = fixtureOf(b, sha1);
     const over = config.conversionFixture[sha1];
+    if (s.kind === 'pdf') {
+      // no LibreDWG run: verdict ok, the scan's page list (FV-6 point 2); the first note names the pages and scale it was
+      // read at, as the worker's does (the staff app's cache token for the raw files holds it)
+      const read = b.read.get(sha1)?.pdf;
+      return {
+        ...syntheticConversion(s),
+        source: { sha1, name: s.name, bytes: s.bytes, kind: 'pdf', formatVersion: s.formatVersion },
+        verdict: 'ok',
+        notes: [
+          ...(read ? [`Read page${read.pages.length === 1 ? '' : 's'} ${read.pages.join(', ')} of ${PDF_PAGES.length} at 1:${read.scale}.`] : []),
+          'A PDF gives lines and texts only: no furniture boxes and no door blocks.',
+        ],
+        pdf: { pages: PDF_PAGES.map(p => ({ ...p, size: [...p.size] as C.PdfPage['size'] })) },
+      };
+    }
     if (!fx && !over) return syntheticConversion(s);
     const r = clone(readJson(over ?? fx!.conversion) as C.ConversionReport);
     r.source = { ...r.source, sha1, name: s.name, bytes: s.bytes };
@@ -396,29 +459,59 @@ export function createUploadMock(host: UploadHost): UploadMock {
         ...naming,
         exportedFrom: allDxf ? null : base.project.exportedFrom,
       },
-      sources: srcs.map(s => ({ sha1: s.sha1, name: s.name, kind: s.kind, units: b.read.get(s.sha1)?.units ?? 'mm', unitsConfirmed: true })),
+      sources: srcs.map(s => (s.kind === 'pdf'
+        ? { sha1: s.sha1, name: s.name, kind: s.kind, units: 'mm' as const, unitsConfirmed: false, pdf: pdfProposal() }
+        : { sha1: s.sha1, name: s.name, kind: s.kind, units: b.read.get(s.sha1)?.units ?? 'mm', unitsConfirmed: true })),
       layers,
-      floors: srcs.map((s, i) => {
-        const f = base.floors[i];
-        return {
-          key: f?.key ?? `L${i + 1}`,
-          name: f?.name ?? `Level ${i + 1}`,
-          source: s.sha1,
-          area: { kind: 'wholeFile' as const },
-          level: f?.level ?? Math.round(i * 3.7 * 1000) / 1000,
-          wallHeight: f?.wallHeight ?? 3.7,
+      floors: bankFloors(base, srcs),
+    };
+  }
+  /** One floor per source (the bank's own levels where it has them); a PDF read at pages [1, 2] has one floor per proposed
+   *  page (FV-6: the builder's first reading proposes L1, L2 ... with a box area each, the page's place on the sheet in metres;
+   *  a later change of pages adds or removes none). Without a PDF this is what the proposal always was. */
+  function bankFloors(base: C.BuildSettings, srcs: SourceRec[]): C.FloorSetup[] {
+    const one = (s: SourceRec, i: number): C.FloorSetup => {
+      const f = base.floors[i];
+      return {
+        key: f?.key ?? `L${i + 1}`,
+        name: f?.name ?? `Level ${i + 1}`,
+        source: s.sha1,
+        area: { kind: 'wholeFile' as const },
+        level: f?.level ?? Math.round(i * 3.7 * 1000) / 1000,
+        wallHeight: f?.wallHeight ?? 3.7,
+        slabThickness: null, doorHead: null, windowSill: null, windowHead: null,
+        align: { method: 'auto' as const },
+      };
+    };
+    if (!srcs.some(s => s.kind === 'pdf')) return srcs.map(one);
+    const used = new Set(srcs.flatMap((s, i) => (s.kind === 'pdf' ? [] : [one(s, i).key])));
+    let n = 0;
+    const freshKey = () => { do n++; while (used.has(`L${n}`)); used.add(`L${n}`); return `L${n}`; };
+    const out: C.FloorSetup[] = [];
+    srcs.forEach((s, i) => {
+      if (s.kind !== 'pdf') { out.push(one(s, i)); return; }
+      for (const place of PDF_SHEET_BOXES.slice(0, pdfProposal().pages.length)) {
+        const r = out.length;
+        const f = base.floors[r];
+        out.push({
+          key: freshKey(), name: f?.name ?? `Level ${r + 1}`, source: s.sha1,
+          area: { kind: 'box', bbox: [...place] as C.Bbox, pad: 0.5, match: 'all' },
+          level: f?.level ?? Math.round(r * 3.7 * 1000) / 1000, wallHeight: f?.wallHeight ?? 3.7,
           slabThickness: null, doorHead: null, windowSill: null, windowHead: null,
           align: { method: 'auto' as const },
-        };
-      }),
-    };
+        });
+      }
+    });
+    // levels rise strictly (the API's check), whatever mix of files the draft has
+    out.forEach((f, i) => { if (i > 0 && !(f.level > out[i - 1]!.level)) f.level = Math.round((out[i - 1]!.level + 3.7) * 1000) / 1000; });
+    return out;
   }
   function suggestionsOf(b: BuildRec): Record<string, C.LayerSuggestion> {
     const out: Record<string, C.LayerSuggestion> = {};
     for (const sha of b.sources) {
       const s = srcRec(b, sha);
       const fromFile = referenceFloorOf(s) >= 0 ? referenceSuggestions()
-        : s.kind === 'dxf' ? syntheticSuggestions() : (readJson(BUILD_FILES.suggestions) as C.LayerSuggestions).layers;
+        : s.kind !== 'dwg' ? syntheticSuggestions() : (readJson(BUILD_FILES.suggestions) as C.LayerSuggestions).layers;
       for (const [k, v] of Object.entries(fromFile)) if (!(k in out)) out[k] = clone(v);
     }
     return out;
@@ -462,7 +555,8 @@ export function createUploadMock(host: UploadHost): UploadMock {
     if (run.info.kind === 'prepare') {
       for (const sha of run.info.only ?? b.sources) {
         const d = run.settings.sources.find(s => s.sha1 === sha);
-        b.read.set(sha, { units: d?.units ?? b.read.get(sha)?.units ?? 'mm', index: b.sources.indexOf(sha) });
+        const pdf = srcRec(b, sha).kind === 'pdf' ? (d?.pdf ?? pdfProposal()) : undefined;
+        b.read.set(sha, { units: d?.units ?? b.read.get(sha)?.units ?? 'mm', index: b.sources.indexOf(sha), ...(pdf ? { pdf } : {}) });
       }
       adoptIfReady(b);
     } else {
@@ -483,7 +577,10 @@ export function createUploadMock(host: UploadHost): UploadMock {
       s.sources = b.sources.map(sha => {
         const prev = s.sources.find(x => x.sha1 === sha);
         const r = srcRec(b, sha);
-        return prev ?? { sha1: sha, name: r.name, kind: r.kind, units: b.read.get(sha)?.units ?? 'mm', unitsConfirmed: true };
+        if (prev) return prev;
+        return r.kind === 'pdf'
+          ? { sha1: sha, name: r.name, kind: r.kind, units: 'mm' as const, unitsConfirmed: false, pdf: pdfProposal() }
+          : { sha1: sha, name: r.name, kind: r.kind, units: b.read.get(sha)?.units ?? 'mm', unitsConfirmed: true };
       });
       // floors re-pointed at sources by file name (U-3.3)
       s.floors = s.floors.map(f => {
@@ -706,6 +803,7 @@ export function createUploadMock(host: UploadHost): UploadMock {
     if (s.furniture.minDepth !== null && !(s.furniture.minDepth >= 0 && s.furniture.minDepth <= 10)) out.push({ path: 'furniture/minDepth', message: 'the smallest depth is 0 - 10 m' });
     if (s.fixes.setAside.length > 20_000) out.push({ path: 'fixes/setAside', message: 'at most 20,000 set-asides' });
     if (s.sources.some(x => x.units === null)) out.push({ path: 'sources', message: 'every source needs its units' });
+    s.sources.forEach((x, i) => out.push(...pdfIssues(x, i)));
     if (s.office !== null && !/^[a-z0-9][a-z0-9-]{1,62}$/.test(s.office)) out.push({ path: 'office', message: 'not an office id' });
     // the rooms milestone (R-1.2, R-12.4; R5.md section 1)
     const o = s.options ?? ({} as C.BuilderOptions);
@@ -807,8 +905,8 @@ export function createUploadMock(host: UploadHost): UploadMock {
       return error(413, 'too_large', `${req.fileName} is ${mb(req.bytes)}; at most ${mb(config.maxUploadBytes)} can be uploaded`);
     }
     // eslint-disable-next-line no-control-regex
-    if (!/\.(dwg|dxf)$/i.test(req.fileName) || req.fileName.length > 255 || /[\x00-\x1f\x7f]/.test(req.fileName)) {
-      return error(422, 'bad_kind', 'Only DWG and DXF drawings can be uploaded (a name ending in .dwg or .dxf).');
+    if (!/\.(dwg|dxf|pdf)$/i.test(req.fileName) || req.fileName.length > 255 || /[\x00-\x1f\x7f]/.test(req.fileName)) {
+      return error(422, 'bad_kind', 'Only DWG, DXF and PDF drawings can be uploaded (a name ending in .dwg, .dxf or .pdf).');
     }
     const id = `u${hex(24)}`;
     const parts = Math.max(1, Math.ceil(req.bytes / config.partBytes));
@@ -839,7 +937,7 @@ export function createUploadMock(host: UploadHost): UploadMock {
     for (let i = 1; i <= s.parts; i++) if (!rec.parts.has(i)) missing.push(i);
     if (missing.length) return error(409, 'incomplete', `${missing.length} part(s) are missing.`, { missing });
     const data = Buffer.concat([...Array(s.parts)].map((_, i) => rec.parts.get(i + 1)!));
-    const kind: 'dwg' | 'dxf' = /\.dxf$/i.test(s.fileName) ? 'dxf' : 'dwg';
+    const kind: C.SourceKind = /\.dxf$/i.test(s.fileName) ? 'dxf' : /\.pdf$/i.test(s.fileName) ? 'pdf' : 'dwg';
     const m = checkMagic(kind, data);
     if (!m.ok) { sessions.delete(s.id); return error(422, m.code, m.message); }
     const sha1 = sha1Hex(data);
@@ -935,6 +1033,16 @@ export function createUploadMock(host: UploadHost): UploadMock {
       if (old && old.units && src.units && old.units !== src.units) {
         next = rescale(next, src.sha1, UNIT_M[src.units] / UNIT_M[old.units]);
         changed.push(src.sha1);
+      }
+      // a layered PDF (FV-6): other pages (as a set) or another scale read that file again; a scale change rescales its sheet
+      const before = old?.pdf ?? null;
+      const after = src.pdf ?? null;
+      if (old && after && !changed.includes(src.sha1)) {
+        const samePages = !!before && before.pages.length === after.pages.length && after.pages.every(n => before.pages.includes(n));
+        if (!samePages || before!.scale !== after.scale) {
+          if (before && before.scale !== after.scale) next = rescale(next, src.sha1, after.scale / before.scale);
+          changed.push(src.sha1);
+        }
       }
     }
     b.settings = clone(next);
@@ -1130,9 +1238,9 @@ export function createUploadMock(host: UploadHost): UploadMock {
     sessions: () => [...sessions.values()].map(r => clone(r.s)),
     versionSettings: (pid, n) => (versionSettings.has(`${pid}/${n}`) ? clone(versionSettings.get(`${pid}/${n}`)!) : null),
     addSource(pid, src) {
-      const kind = src.kind ?? (/\.dxf$/i.test(src.name) ? 'dxf' : 'dwg');
+      const kind: C.SourceKind = src.kind ?? (/\.dxf$/i.test(src.name) ? 'dxf' : /\.pdf$/i.test(src.name) ? 'pdf' : 'dwg');
       const sha1 = sha1Hex(src.bytes);
-      const rec: SourceRec = { sha1, name: src.name, bytes: src.bytes.length, kind, formatVersion: kind === 'dwg' ? 'AC1032' : null, uploadedAt: now(), data: src.bytes };
+      const rec: SourceRec = { sha1, name: src.name, bytes: src.bytes.length, kind, formatVersion: kind === 'dwg' ? 'AC1032' : kind === 'pdf' ? '1.7' : null, uploadedAt: now(), data: src.bytes };
       if (!sourcesOf(pid).has(sha1)) sourcesOf(pid).set(sha1, rec);
       return sourceFile(sourcesOf(pid).get(sha1)!);
     },
