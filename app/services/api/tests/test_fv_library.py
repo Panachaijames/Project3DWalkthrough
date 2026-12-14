@@ -1,7 +1,8 @@
 """Work order M1a (11 Dec 2026; docs/contract-issues/M1a.md, docs/fv/FV-DESIGN.md FV-2.2, FV-2.7): the company furniture-model
 library on the server: the empty library, the blobs, createLibraryModel's checks, the entry, getLibraryBlob (copies and
 textures only), putLibraryModel with If-Match, deleteLibraryModel and its blobs, knownFamilies, and that a read writes
-nothing. The finishes' four routes are not in this file (they still answer 501: test_fv0_scaffold.py).
+nothing. The finishes' four routes are not in this file (work order M3a, 14 Dec 2026: test_fv_finishes_library.py; since then
+the empty library lists the ten seeded finishes and the seven seeded name rules).
 
 The test files are made by the fixture tools into WT_TMP (tools/fv/make-test-glb.mjs, make-test-fbx.mjs: never committed) and
 by `make_glb` below, which writes a small valid GLB with the size, triangle count and faults a test asks for.
@@ -23,7 +24,7 @@ import pytest
 
 from kit import APP, FIXTURES, RUN
 from walkthrough_api.bodyguard import MIB
-from walkthrough_api.library import glb, rules
+from walkthrough_api.library import finishes, glb, rules
 from walkthrough_api.store import library as store_library
 from walkthrough_api.store.base import LibraryRevisionConflict, NotFound
 from walkthrough_api.store.local import LocalStore
@@ -196,7 +197,8 @@ def test_the_empty_library_is_listed_with_the_defaults_and_a_read_writes_nothing
     assert r.status_code == 200
     d = r.json()
     assert d['format'] == 'walkthrough-library/1' and d['revision'] == 0 and d['updatedAt'] is None
-    assert d['models'] == [] and d['materials'] == [] and d['nameRules'] == []
+    # M3a (14 Dec 2026): the defaults are the seeded finishes and name rules (they were two empty lists before)
+    assert d['models'] == [] and d['materials'] == finishes.SEEDED_MATERIALS and d['nameRules'] == finishes.SEEDED_NAME_RULES
     assert isinstance(d['knownFamilies'], list)
     err(client.get(f'{LIB}/blobs/{"0" * 40}'), 404, 'blob_not_found')
     assert client.get(LIB).json() == d
@@ -446,7 +448,9 @@ def test_a_good_create_makes_the_entry_and_lists_it(lib: Lib, data_copy: Path, f
     assert listed['revision'] == 1 and listed['updatedAt'].startswith(ISO) and listed['models'] == [m]
     index = json.loads((data_copy / 'library' / 'index.json').read_text(encoding='utf-8'))
     assert list(index) == ['format', 'revision', 'updatedAt', 'models', 'materials', 'nameRules'] and index['models'] == [m]
-    assert index['materials'] == [] and index['nameRules'] == [] and index['format'] == 'walkthrough-library/1'
+    # M3a: the first write saves the seeded finishes and name rules along (two empty lists before)
+    assert index['materials'] == finishes.SEEDED_MATERIALS and index['nameRules'] == finishes.SEEDED_NAME_RULES
+    assert index['format'] == 'walkthrough-library/1'
     assert blobs_on_disk(data_copy) == {m['original']['sha1'], m['copies']['piece']['sha1'], m['copies']['close']['sha1']}
     assert not list((data_copy / 'library').rglob('.tmp-*'))
 

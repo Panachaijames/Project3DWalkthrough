@@ -2,13 +2,14 @@
 room-name rules, one library for every project and office. The decorators are the scaffold FV0's (frozen from then on: they
 are apps/web/openapi.json and the generated client). The six model operations are written (work order M1a, 11 Dec 2026;
 docs/contract-issues/M1a.md); the finishes' four (`createLibraryMaterial`, `putLibraryMaterial`, `deleteLibraryMaterial`,
-`putNameRules`) still answer 501 not_implemented until their own order. Each takes the store from the dependency, as every
-route does (test_routes.py pins it); the library's side of it is `LibraryStore` (store/base.py, implemented in
-store/library.py), its pure checks are in walkthrough_api/library/.
+`putNameRules`) are written by work order M3a (14 Dec 2026; docs/contract-issues/M3a.md). Each takes the store from the
+dependency, as every route does (test_routes.py pins it); the library's side of it is `LibraryStore` (store/base.py,
+implemented in store/library.py), its pure checks are in walkthrough_api/library/.
 
-* `listLibrary`: the index as saved, or the empty defaults (revision 0, nothing is written by a GET) when there is no file
-  yet. Also `knownFamilies`: each family of every project's latest version, with its kind and count, for the import's family
-  proposal (library/known.py).
+* `listLibrary`: the index as saved, or the defaults (revision 0, nothing is written by a GET) when there is no file yet: no
+  models, the ten seeded finishes and the seven seeded name rules (library/finishes.py). The first write of any kind (a model
+  too) saves them along. Also `knownFamilies`: each family of every project's latest version, with its kind and count, for
+  the import's family proposal (library/known.py).
 * `putLibraryBlob`: the raw bytes of a file (an original, a copy or a texture) at most 64 MiB (the body guard's own rule for
   these paths, bodyguard.py); the body's sha1 must equal the path (422 blob_mismatch); the same bytes again change nothing.
   `getLibraryBlob`: copies and textures only, as the saved index names them (an original or an unknown blob is 404), an
@@ -24,9 +25,18 @@ store/library.py), its pure checks are in walkthrough_api/library/.
   other refusal is 422 invalid_library_entry with `details.problems` (the first 20) and `details.count`. It does not repeat the
   browser's geometric check.
 * Deleting a model removes it from the index and, in the same locked save, the blobs no entry names any more.
+* The finishes (library/finishes.py): `createLibraryMaterial` (201) makes the key from the name (a slug, '-2', '-3' ... when
+  taken), stores the name trimmed and checks every field (name, colour '#rrggbb' lower case and not the selection colour,
+  roughness 0 - 1, and a texture: stored, at most 2 MiB and 1,024 px, JPEG or PNG by its first bytes and as it says, its real
+  size 0.01 - 100 m) with 422 invalid_library_entry, as the models do. `putLibraryMaterial` replaces name, colour, roughness and
+  texture (404 material_not_found; key and `added` stay). `deleteLibraryMaterial` also takes the finish out of every name
+  rule (the rule stays). `putNameRules` replaces the list: at most 30 rows, each row's words one word each (a-z, 0-9, letters
+  outside ASCII), floor / walls / ceiling keys of the saved finishes, exactly one row without words and it is the last. A
+  texture no entry names any more is swept in the same locked save, as a model's files are.
 """
 from __future__ import annotations
 
+import copy
 import re
 from collections.abc import Callable
 from typing import Annotated, Any, cast
@@ -37,9 +47,9 @@ from pydantic import ValidationError
 
 from .. import views
 from ..deps import get_store
-from ..errors import ApiError, not_implemented
+from ..errors import ApiError
 from ..jsonio import iso_utc, sha1_hex
-from ..library import glb, rules
+from ..library import finishes, glb, rules
 from ..library.known import known_families
 from ..models import (
     LibraryBlobAnswer, LibraryIndex, LibraryMaterial, LibraryMaterialAnswer, LibraryMaterialBody, LibraryModel,
@@ -71,7 +81,7 @@ _STALE = error_or_validation('invalid_library_entry (details.problems: the first
 _IF_MATCH = re.compile(r'\s*(?:W/)?"?(\d{1,9})"?\s*')
 IMMUTABLE = 'private, max-age=31536000, immutable'                  # staff files: the browser's cache only (main session)
 _COMMIT_TRIES = 8
-#: what the library holds when nothing was ever saved: the finishes' order adds its seeded finishes and name rules here
+#: what the library holds when nothing was ever saved: no models, the seeded finishes and name rules (M3a)
 _Lists = tuple[list[Any], list[Any], list[Any]]
 
 
@@ -81,11 +91,20 @@ def _library(store: Store) -> LibraryStore:
 
 
 def _defaults() -> _Lists:
-    return [], [], []
+    """Copies, so nothing a route does to its lists reaches the seeded constants."""
+    return [], copy.deepcopy(finishes.SEEDED_MATERIALS), copy.deepcopy(finishes.SEEDED_NAME_RULES)
 
 
 def _lists(lib: LibraryIndexFile | None) -> _Lists:
-    return (list(lib.models), list(lib.materials), list(lib.name_rules)) if lib is not None else _defaults()
+    """The saved lists, else the defaults. An index with no name rules was saved before the finishes existed (the code of
+    11 Dec saved empty lists; since M3a putNameRules always keeps the default row and deleting a finish keeps the rows): it
+    takes the seeded rules, and the seeded finishes when it has none (the main session, 14 Dec 2026)."""
+    if lib is None:
+        return _defaults()
+    if not lib.name_rules:
+        _, seeded_materials, seeded_rules = _defaults()
+        return list(lib.models), list(lib.materials) or seeded_materials, seeded_rules
+    return list(lib.models), list(lib.materials), list(lib.name_rules)
 
 
 def _expected(request: Request) -> int | None:
@@ -173,6 +192,36 @@ def _model_answer(entry: dict[str, Any]) -> LibraryModel:
         return LibraryModel.model_validate(entry)
     except ValidationError as exc:
         raise StoreError(f'library model {entry.get("key")} is not valid: {str(exc)[:300]}') from exc
+
+
+def _material_entry(key: str, name: str, body: LibraryMaterialBody, added: Any, updated: str) -> dict[str, Any]:
+    """The index JSON of a finish: the model's own dump, so the members and their order are the contract's."""
+    try:
+        material = LibraryMaterial(key=key, name=name, colour=body.colour, roughness=body.roughness, texture=body.texture,
+                                   added=added, updated=updated)
+    except ValidationError as exc:
+        raise StoreError(f'library finish {key} is not valid: {str(exc)[:300]}') from exc
+    return cast(dict[str, Any], material.model_dump(mode='json', by_alias=True))
+
+
+def _material_answer(entry: dict[str, Any]) -> LibraryMaterial:
+    try:
+        return LibraryMaterial.model_validate(entry)
+    except ValidationError as exc:
+        raise StoreError(f'library finish {entry.get("key")} is not valid: {str(exc)[:300]}') from exc
+
+
+def _material_checks(lib: LibraryStore, body: LibraryMaterialBody) -> None:
+    """422 for every problem of a finish's fields; opens the texture's blob (when it names one) to check it."""
+    data: bytes | None = None
+    if body.texture is not None and rules.SHA1.fullmatch(body.texture.sha1):
+        try:
+            data = lib.library_blob_bytes(body.texture.sha1)
+        except NotFound:
+            data = None
+    problems = finishes.material_problems(body, data)
+    if problems:
+        raise _refuse(problems)
 
 
 def _file_problems(lib: LibraryStore, body: LibraryModelCreate) -> list[str]:
@@ -463,8 +512,22 @@ def delete_library_model(key: ModelKey, request: Request, store: Store = Depends
                 'putLibraryBlob, at most 2 MiB and 1,024 px) with its real size in metres.',
     response_description='The new finish and the library\'s new revision.',
 )
-def create_library_material(body: LibraryMaterialBody, store: Store = Depends(get_store)) -> LibraryMaterialAnswer:
-    raise not_implemented('createLibraryMaterial')
+def create_library_material(body: LibraryMaterialBody, request: Request,
+                            store: Store = Depends(get_store)) -> LibraryMaterialAnswer:
+    lib = _library(store)
+    expected = _expected(request)
+    _check_revision(lib, expected)                                  # a stale If-Match first
+    _material_checks(lib, body)
+    name = rules.clean_name(body.name)[0]
+    now = iso_utc()
+
+    def change(models: list[Any], materials: list[Any], name_rules: list[Any]) -> tuple[_Lists, Any]:
+        taken = [m.get('key') for m in materials if isinstance(m, dict)]
+        entry = _material_entry(finishes.material_key(name, taken), name, body, now, now)
+        return (models, [*materials, entry], name_rules), entry
+
+    revision, entry = _commit(lib, expected, change)
+    return LibraryMaterialAnswer(revision=revision, material=_material_answer(entry))
 
 
 @router.put(
@@ -481,8 +544,23 @@ def create_library_material(body: LibraryMaterialBody, store: Store = Depends(ge
     description='Replaces the whole finish (name, colour, roughness, texture).',
     response_description='The finish as saved and the library\'s new revision.',
 )
-def put_library_material(key: MaterialKey, body: LibraryMaterialBody, store: Store = Depends(get_store)) -> LibraryMaterialAnswer:
-    raise not_implemented('putLibraryMaterial')
+def put_library_material(key: MaterialKey, body: LibraryMaterialBody, request: Request,
+                         store: Store = Depends(get_store)) -> LibraryMaterialAnswer:
+    lib = _library(store)
+    expected = _expected(request)
+    _check_revision(lib, expected)                                  # a stale If-Match first
+    _material_checks(lib, body)
+    name = rules.clean_name(body.name)[0]
+
+    def change(models: list[Any], materials: list[Any], name_rules: list[Any]) -> tuple[_Lists, Any]:
+        at = next((i for i, m in enumerate(materials) if isinstance(m, dict) and m.get('key') == key), None)
+        if at is None:
+            raise ApiError(404, 'material_not_found', f'no finish {key} in the library')
+        new = _material_entry(key, name, body, materials[at].get('added'), iso_utc())       # the whole finish; key and added stay
+        return (models, [*materials[:at], new, *materials[at + 1:]], name_rules), new
+
+    revision, entry = _commit(lib, expected, change)                # the store sweeps a texture no entry names any more
+    return LibraryMaterialAnswer(revision=revision, material=_material_answer(entry))
 
 
 @router.delete(
@@ -499,8 +577,18 @@ def put_library_material(key: MaterialKey, body: LibraryMaterialBody, store: Sto
                 'left without one for that surface. Cannot be undone.',
     response_description="The library's new revision.",
 )
-def delete_library_material(key: MaterialKey, store: Store = Depends(get_store)) -> LibraryRevision:
-    raise not_implemented('deleteLibraryMaterial')
+def delete_library_material(key: MaterialKey, request: Request, store: Store = Depends(get_store)) -> LibraryRevision:
+    lib = _library(store)
+    expected = _expected(request)
+
+    def change(models: list[Any], materials: list[Any], name_rules: list[Any]) -> tuple[_Lists, Any]:
+        if not any(isinstance(m, dict) and m.get('key') == key for m in materials):
+            raise ApiError(404, 'material_not_found', f'no finish {key} in the library')
+        kept = [m for m in materials if not (isinstance(m, dict) and m.get('key') == key)]
+        return (models, kept, finishes.without_material(name_rules, key)), None
+
+    revision, _ = _commit(lib, expected, change)                    # the store sweeps a texture no entry names any more
+    return LibraryRevision(revision=revision)
 
 
 @router.put(
@@ -517,5 +605,17 @@ def delete_library_material(key: MaterialKey, store: Store = Depends(get_store))
                 'the whole list; the last row, with no words, is the default.',
     response_description="The library's new revision.",
 )
-def put_name_rules(body: NameRulesBody, store: Store = Depends(get_store)) -> LibraryRevision:
-    raise not_implemented('putNameRules')
+def put_name_rules(body: NameRulesBody, request: Request, store: Store = Depends(get_store)) -> LibraryRevision:
+    lib = _library(store)
+    expected = _expected(request)
+    sent = [cast(dict[str, Any], rule.model_dump(mode='json', by_alias=True)) for rule in body.rules]
+
+    def change(models: list[Any], materials: list[Any], name_rules: list[Any]) -> tuple[_Lists, Any]:
+        keys = [m.get('key') for m in materials if isinstance(m, dict)]       # a stale If-Match was refused before this runs
+        problems = finishes.rules_problems(sent, keys)
+        if problems:
+            raise _refuse(problems)
+        return (models, materials, finishes.trimmed_rules(sent)), None
+
+    revision, _ = _commit(lib, expected, change)
+    return LibraryRevision(revision=revision)

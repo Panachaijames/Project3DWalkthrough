@@ -44,8 +44,11 @@ BODIES: dict[str, tuple[str, str, dict]] = {
 
 
 #: the library's six model operations, written by work order M1a (11 Dec 2026; docs/contract-issues/M1a.md): they no longer
-#: answer 501 (the four finishes operations and getFinishSurfaces still do)
+#: answer 501 (the four finishes operations and getFinishSurfaces still did)
 BUILT_BY_M1A = {'listLibrary', 'putLibraryBlob', 'getLibraryBlob', 'createLibraryModel', 'putLibraryModel', 'deleteLibraryModel'}
+#: the library's four finishes operations, written by work order M3a (14 Dec 2026; docs/contract-issues/M3a.md): they no longer
+#: answer 501 either (only getFinishSurfaces still does); test_fv_finishes_library.py answers for them
+BUILT_BY_M3A = {'createLibraryMaterial', 'putLibraryMaterial', 'deleteLibraryMaterial', 'putNameRules'}
 
 
 def test_the_twelve_new_operations_answer_501_until_fv3(client) -> None:
@@ -53,6 +56,8 @@ def test_the_twelve_new_operations_answer_501_until_fv3(client) -> None:
     assert set(BODIES) == FV_OPERATION_IDS
     for op, (method, url, kw) in BODIES.items():
         if op in BUILT_BY_M1A:                     # built by M1a (11 Dec 2026): test_fv_library.py answers for them
+            continue
+        if op in BUILT_BY_M3A:                     # built by M3a (14 Dec 2026): test_fv_finishes_library.py answers for them
             continue
         r = client.request(method, url, **kw)
         if op == 'getPlacements':                  # built by M1b (11 Dec 2026): a seeded version has no source/pieces.json
