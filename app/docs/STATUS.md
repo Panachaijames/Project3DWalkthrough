@@ -1,8 +1,94 @@
-# Where the application stands (25 Nov 2026)
+# Where the application stands (14 Dec 2026)
 
-**Newest (24-25 Nov, reviewed 8 Dec): box editing and the 3ds Max round trip** are built on the branch `box-edit`,
-checked once and reviewed; the review's fixes are in. Everything is in the section just below. **Restart the app first,
-and build the client's offline template once** (Ctrl+C, `npm run build:offline:template`, then `npm run dev`).
+**Newest (8-14 Dec): the rest of the first working version** (furniture models, finishes, light and light fittings, colours
+per kind of structure, saved views and Present, the layered PDF as input) is built on the branch `first-version-rest`
+and has had its one full test run; its one review is next. Everything is in the section just below. **Nothing is deployed
+and nothing is pushed.** After the branch is merged and you pull it into the working copy the live site serves, build the
+screens and the client's offline template again and restart the server (the commands are in the section, "What you run").
+Earlier: box editing and the 3ds Max round trip (24-25 Nov, reviewed 8 Dec; merged into `main` on 8 Dec), the section
+after the next one.
+
+## Added on 14 Dec: the rest of the first working version (step FV)
+
+**What you run, after the review and the merge (yours: no agent runs these).** The live site serves this working copy from
+`app` on this PC (`docs/hosting/RUNBOOK.md` part k): `git pull` (or merge the branch), then in `app`
+`npm run build:web` and `npm run build:offline:template`, then restart the server (`Stop-ScheduledTask` and
+`Start-ScheduledTask` with the task name `Walkthrough hosted server`). Until you do, the old API refuses the new members of
+a version's record, and the client links refuse the new offline file (the old template has no word for models, finishes or
+fittings: it says so in a sentence). The **Library** (`data/library/`) starts with ten finishes and seven name rules and
+no models, and is written when staff first change it; it is never committed (`app/.gitignore`).
+
+**What staff can now do** (all on the PC, in the staff app):
+
+* **A Library page** (new, beside Projects). **Models**: add the 3D team's `.glb` files (an FBX is converted in the browser).
+  Each is read, squared up, slimmed once into two copies (one for every piece, one close-up copy at twice the detail),
+  checked against the original, looked at once ("Looks right" or "Flag for the 3D team") and filed under its CAD family
+  names; the original stays in the library for 3ds Max and is never sent to a browser. **Finishes** (a name, a colour,
+  optionally a photo texture with its real size) and **name rules** (bathroom: tiles; bedroom: wood...).
+* **Real models in place of the boxes.** A box whose family has a model shows it at its CAD block's insertion point, turn
+  and mirror. On a box's card pick a model (or "Box") for this box, the selected boxes, its family or its kind (a box's
+  choice beats its family's, its family's beats its kind's); **Mirror** and **Mirror like this one** fix Revit's flipped
+  copies; "Use this model for this family in every project?" writes the library. **Walk still stops at the box.** The top
+  bar says how heavy the version is ("Furniture 0.7 M of 2 M triangles", amber before it gets slow). Turning a box now
+  keeps its real turn (this also ends the left-over fault of 8 Dec: "Turn +90" no longer puts a desk's computer on its far
+  side).
+* **Finishes per room** (a Finishes button on the version page): switch them on and every room takes the library's
+  finishes by its name; change any room's floor, walls or ceiling; click one wall face for a feature wall. They need rooms:
+  versions built before 11 Nov have none (a new version from the drawing does; the hotel has no drawing).
+* **Light** (a Light button): As built, **Daylight** (a north arrow and the hour of the day, a sun-shadows tick) and
+  **Night** (the fittings glow and the four nearest light the room). **Light fittings** (downlights, ceiling lights,
+  pendants, floor lamps...) are read from the drawing's lighting layer for every new version; each kind can be renamed,
+  given a colour and a hanging height in a legend.
+* **A colour per kind of structure** (walls, glass, columns, lintels, floors, railings, stairs) in a legend like the
+  furniture's; glass stays see-through.
+* **Saved views and Present**: save the view on screen in Orbit, Walk or Ghost, name, order and delete the views, go to one;
+  **Present** hides the panel and goes full screen; Page Down / Page Up (and the arrows in Orbit) step through the views.
+* **A layered PDF as input** (Tier 2): drop a PDF printed from CAD with its layers on the Files step, tick the plan pages,
+  confirm the scale (it proposes the page that names a room, at the scale it finds); each layer arrives split by line
+  width, so hatching is set to "ignore" on the Layers step; then Floors, Build and Check as for a DWG. A PDF gives lines
+  only (no furniture boxes, no door blocks), and only one real file (the show house DH3) has been tried.
+* **The downloads follow**: the furniture list gets a `model` column only when a model is used; the client's offline
+  file carries the models, finishes, light, colours and views (clients can watch Present and change nothing); the 3ds Max
+  script gains the structure colours as materials, a **Swap in models...** button and an **Add finishes...** button
+  (below, "For the 3D team").
+
+**Try it** (about 20 minutes; the library starts empty, so models and finishes appear when you add them):
+
+1. Restart as above, open **Library**, **Add a model**, pick `PROJECT/Chair.glb`: look at the size and the two copies,
+   press "Looks right", save. Open the bank's version 2, click a chair: the card has a **Model** row; choose the chair for
+   "Its kind". The boxes become chairs; Walk still stops at them.
+2. **Library > Finishes**: the ten finishes and the room-name rules are already there (change one, or add a finish). On a
+   version built after 11 Nov (your TEST_BANK, or a new bank version) open **Finishes**, switch on: each room takes its
+   name's finish; give one room another floor.
+3. **Light**: Daylight, move the hour; Night.
+4. Click a legend colour square under **Structure colours**: recolour the walls.
+5. **Views**: Save view in Orbit, walk somewhere, Save view again; **Present**, Page Down.
+6. Upload `DH3 TYPE L_Show house.pdf` as a new project (Files step: tick pages 8 and 9 at 1:100).
+7. **Downloads**: the 3ds Max script and the client's offline file.
+
+**For the 3D team** (before the 3ds Max parts can be called done): `app/docs/fv/for-3d-team/FOR_3D_TEAM_FV.md` (final,
+please send it): the 10 - 20 models to the export rule, where their model folder is (a `.max` file per piece, named like
+the `.glb`), and a later run of the three new 3ds Max parts. **Nothing of those parts has run in 3ds Max.** Their files
+become the app's tests (step FVM); until then they are not called done.
+
+**What is left:**
+
+1. **The review** (step FVR: five readers, then one fixer) and the 3D team's run (FVM). `app/docs/fv/GAPS.md` lists what is
+   not built on purpose, what has not run, and the open points.
+2. **Your look**: the sun, the night's lights and glow, the panels' words, the budget line's amber and red, and the frame
+   rate with models and shadows on this PC's GPU were set by eye and tested only as formulas.
+3. **Merging into `main`** and the live site's update, yours (above).
+
+**One caution until it is merged and the live site restarted:** once you have saved a model choice, a colour, a finish, a
+light or a view, do not go back to the older app: it cannot open some of them and would drop others when it saves.
+
+**Checked once for the whole batch (14 Dec):** unit 2214, the builder's 1254, the API's 1770, every acceptance step (but the checksum
+list of the 9 Nov copy, which Windows emptied), the eight old versions walk as on 9 Nov, the browser suite (386; 17 failed first, 12 of them my own setting slip and passing when
+run again) and the viewer harness (86). **Three old checks are red** and wait for the fixer after the review: the furniture
+list is no longer the last block of the staff panel (a pin the new light block made stale), the clean-console check sees a
+404 for a seeded version with no block placements (small, nothing visible), and one harness test still expects the turn the
+review's R1-6 fix changed. Versions you have already saved do not change (the Revit suite's saved model now carries its six
+light fittings). The 3ds Max parts have not run in 3ds Max. Details: `app/docs/contract-issues/FVI.md`.
 
 ## Added on 25 Nov: box editing and the 3ds Max round trip
 
