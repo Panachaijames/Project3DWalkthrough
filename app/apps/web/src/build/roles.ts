@@ -20,7 +20,7 @@ export const ROLES: readonly RoleInfo[] = [
   { role: 'room-outline', label: 'Room outlines', help: 'room boundaries; can suggest missing walls' },
   { role: 'level', label: 'Levels', help: 'level marks such as +0.90' },
   { role: 'grid', label: 'Grid', help: 'grid lines and their bubbles: used to line floors up' },
-  { role: 'light', label: 'Lights', help: 'light fittings: kept for later, not built now' },
+  { role: 'light', label: 'Lights', help: 'light fittings: read and shown in the walkthrough' },
   { role: 'other', label: 'Not built (kept as context)', help: 'not built, but still read when finding doors and windows' },
   { role: 'ignore', label: 'Ignore', help: 'dropped everywhere, also from finding doors and windows' },
 ];

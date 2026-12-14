@@ -8,7 +8,7 @@ import type { SceneEdits } from '@walkthrough/viewer';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/api/client';
 import { getFurnitureHeightsQueryKey } from '@/api/generated/@tanstack/react-query.gen';
 import { createRoutes } from '@/router';
@@ -16,15 +16,18 @@ import { fakeViewerLog, resetFakeViewer, setFakeSceneSupport } from '../fake-vie
 import { render, settle, stubWebGL, waitFor } from '../helpers';
 import { createMockApi, type MockApi } from '../mock-api/core';
 import { mockFetch } from '../mock-api/fetch';
+import { lightsModelFile } from './light-fixtures';
 
 vi.mock('@walkthrough/viewer', async () => vi.importActual('../fake-viewer'));
 
 const BANK = '/api/projects/bank-sampeng/versions/2';
+const lights = lightsModelFile();                                          // the bank's model with light fittings (M6b), a file in WT_TMP
 const LOOKS = { walls: '#aabbcc', glass: '#112233' };
 
 let restoreWebGL: () => void = () => undefined;
 beforeEach(() => { resetFakeViewer(); restoreWebGL = stubWebGL(); localStorage.clear(); });
 const opened: { unmount(): Promise<void> }[] = [];
+afterAll(() => lights.remove());
 afterEach(async () => {
   while (opened.length) await opened.pop()!.unmount();
   restoreWebGL();
@@ -168,15 +171,21 @@ describe('looks and views saved elsewhere or normalised reach the viewer (setSce
     expect(puts(mock)).toEqual([]);                                         // a takeover is not a save
   });
 
-  it("a takeover keeps the viewer's other scene member (lightKindEdits: M3c made finishes and light the saver's) as it is", async () => {
+  it("a takeover brings lightKindEdits saved elsewhere to the viewer and takes them away when they were removed there (M6b: the saver's member now; before it stayed as the viewer had it)", async () => {
     const mock = createMockApi();
+    mock.setModelFile('bank-sampeng', 2, lights.file);
     const { queryClient } = await openPage(mock);
     const kinds = { downlight: { label: 'Spot' } };
-    await act(async () => { viewer().setSceneEdits!({ lightKindEdits: kinds }); });
+    await act(async () => { viewer().setSceneEdits!({ lightKindEdits: kinds }); });           // a plain set: the viewer shows it, the saver was not told
     mock.setScene('bank-sampeng', 2, { looks: { glass: '#123456' } });
     await act(async () => { await queryClient.invalidateQueries({ queryKey: getFurnitureHeightsQueryKey({ path: { projectId: 'bank-sampeng', version: 2 } }) }); });
     await waitFor(() => viewer().scenes.length === 2);
-    expect(viewer().scenes.at(-1)).toEqual({ lightKindEdits: kinds, looks: { glass: '#123456' } });
+    expect(viewer().scenes.at(-1)).toEqual({ looks: { glass: '#123456' } });                  // the saved record is the whole truth: no lightKindEdits
+    mock.setScene('bank-sampeng', 2, { looks: { glass: '#123456' }, lightKindEdits: { pendant: { z: 700 } } });
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: getFurnitureHeightsQueryKey({ path: { projectId: 'bank-sampeng', version: 2 } }) }); });
+    await waitFor(() => viewer().scenes.length === 3);
+    expect(viewer().scenes.at(-1)).toEqual({ looks: { glass: '#123456' }, lightKindEdits: { pendant: { z: 700 } } });
+    expect(puts(mock)).toEqual([]);                                                          // a takeover is not a save
   });
 
   it('a takeover brings finishes and light saved elsewhere to the viewer, and takes them away when they were removed there', async () => {
@@ -373,5 +382,104 @@ describe("the mock API's looks and views (as the API's fv_scene)", () => {
     expect(refusal(put(mock, { heights: {}, views: [view(floor, 'v2', { floor: 'nowhere' })] }, path)).code).toBe('invalid_furniture_edits');
     expect(put(mock, { heights: {}, looks: {}, views: [] }, path).status).toBe(200);
     expect(mock.saved(id, version)).not.toHaveProperty('looks');
+  });
+});
+
+
+// Step FV, work order M6b (FV-3.7; docs/contract-issues/FV5.md part 2 decisions 5 and 6): the fittings legend's colour, name and height are
+// `lightKindEdits` in the viewer's scenechange; the page saves them like any scene member, over the mock API with the bank's model plus fittings.
+describe('light-kind edits (the fittings legend) are saved like the other scene members', () => {
+  const SPOT = { label: 'Warm spots', colour: '#ffd98a', z: 300 };
+  const withLights = () => { const mock = createMockApi(); mock.setModelFile('bank-sampeng', 2, lights.file); return mock; };
+
+  it('the viewer starts with the saved lightKindEdits (and the model with its fittings); none: no key', async () => {
+    const mock = withLights();
+    mock.setScene('bank-sampeng', 2, { lightKindEdits: { downlight: SPOT, pendant: { z: 700 } } });
+    await openPage(mock);
+    const made = fakeViewerLog.filter(r => r.event === 'create').at(-1)!;
+    expect(made.scene).toEqual({ lightKindEdits: { downlight: SPOT, pendant: { z: 700 } } });
+    expect(viewer().getSceneEdits!()).toEqual(made.scene);
+    expect(viewer().scenes).toEqual([]);                                                    // nothing to bring up
+    await opened.pop()!.unmount();
+    resetFakeViewer();
+    await openPage(withLights());
+    expect(fakeViewerLog.filter(r => r.event === 'create').at(-1)!.scene).toBeNull();
+  });
+
+  it('a scenechange with only lightKindEdits is saved: {heights: {}, lightKindEdits}, no echo to the viewer; taking them all away sends null', async () => {
+    const mock = withLights();
+    await openPage(mock);
+    await stage({ lightKindEdits: { downlight: SPOT } });
+    await waitFor(() => mock.saved('bank-sampeng', 2).lightKindEdits !== undefined);
+    expect(puts(mock).at(-1)).toEqual({ heights: {}, lightKindEdits: { downlight: SPOT } });
+    expect(Object.keys(puts(mock).at(-1)!).sort()).toEqual(['heights', 'lightKindEdits']);   // no pieceEdits, no furniture member, no other scene member
+    expect(mock.saved('bank-sampeng', 2).lightKindEdits).toEqual({ downlight: SPOT });
+    await stage({ lightKindEdits: { downlight: SPOT, pendant: { z: 700 } } });               // a second kind: the whole map goes
+    await waitFor(() => mock.saved('bank-sampeng', 2).lightKindEdits?.pendant !== undefined);
+    expect(puts(mock).at(-1)).toEqual({ heights: {}, lightKindEdits: { downlight: SPOT, pendant: { z: 700 } } });
+    await stage({});                                                                         // "As drawn": every edit dropped
+    await waitFor(() => mock.saved('bank-sampeng', 2).lightKindEdits === undefined);
+    expect(puts(mock).at(-1)).toEqual({ heights: {}, lightKindEdits: null });
+    expect(viewer().scenes).toEqual([]);                                                     // every answer meant what the viewer shows
+    expect(mock.saved('bank-sampeng', 2).revision).toBe(3);
+    expect(mock.version('bank-sampeng', 2)!.overrides).not.toHaveProperty('lightKindEdits');
+  });
+
+  it('with the other scene members in one moment: one PUT; a legend edit alone never sends the others again', async () => {
+    const mock = withLights();
+    await openPage(mock);
+    await stage({ looks: LOOKS, lightKindEdits: { strip: { colour: '#445566' } } });
+    await waitFor(() => mock.saved('bank-sampeng', 2).lightKindEdits !== undefined);
+    expect(puts(mock)).toHaveLength(1);
+    expect(puts(mock)[0]).toEqual({ heights: {}, looks: LOOKS, lightKindEdits: { strip: { colour: '#445566' } } });
+    await stage({ looks: LOOKS, lightKindEdits: { strip: { colour: '#445566', z: 40 } } });
+    await waitFor(() => mock.saved('bank-sampeng', 2).lightKindEdits?.strip?.z === 40);
+    expect(puts(mock).at(-1)).toEqual({ heights: {}, looks: LOOKS, lightKindEdits: { strip: { colour: '#445566', z: 40 } } });   // looks are sent while this tab has them
+    expect(mock.saved('bank-sampeng', 2).looks).toEqual(LOOKS);
+  });
+
+  it('a 412 (another tab edited another kind meanwhile) is merged per kind: both kinds saved, the viewer shown the merged map', async () => {
+    const mock = withLights();
+    mock.strictIfMatch = true;
+    await openPage(mock);
+    await stage({ lightKindEdits: { downlight: { label: 'Mine' } } });
+    mock.setScene('bank-sampeng', 2, { lightKindEdits: { pendant: { z: 900 } } });           // the other tab, before this tab's debounce ends
+    await waitFor(() => mock.saved('bank-sampeng', 2).lightKindEdits?.downlight !== undefined);
+    expect(puts(mock).map(b => b.lightKindEdits)).toEqual([{ downlight: { label: 'Mine' } }, { downlight: { label: 'Mine' }, pendant: { z: 900 } }]);
+    expect(mock.saved('bank-sampeng', 2).lightKindEdits).toEqual({ downlight: { label: 'Mine' }, pendant: { z: 900 } });
+    await waitFor(() => viewer().scenes.length === 1);
+    expect(viewer().scenes[0]).toEqual({ lightKindEdits: { downlight: { label: 'Mine' }, pendant: { z: 900 } } });
+  });
+
+  it('an edit of the same kind in both tabs: this tab\'s entry wins whole (the later change wins within a kind)', async () => {
+    const mock = withLights();
+    mock.strictIfMatch = true;
+    await openPage(mock);
+    await stage({ lightKindEdits: { downlight: { label: 'Mine' } } });
+    mock.setScene('bank-sampeng', 2, { lightKindEdits: { downlight: { colour: '#445566' } } });
+    await waitFor(() => mock.saved('bank-sampeng', 2).lightKindEdits?.downlight?.label === 'Mine');
+    expect(mock.saved('bank-sampeng', 2).lightKindEdits).toEqual({ downlight: { label: 'Mine' } });
+  });
+
+  it('a refused edit (the model has no such kind) is not thrown: the page stays and keeps the change in this browser', async () => {
+    const mock = createMockApi();                                                            // the bank's own model: no fittings
+    await openPage(mock);
+    await stage({ lightKindEdits: { downlight: SPOT } });
+    await waitFor(() => puts(mock).length === 1);
+    expect(mock.saved('bank-sampeng', 2).lightKindEdits).toBeUndefined();
+    expect(document.body.querySelector('[data-testid=project-page]')).not.toBeNull();
+    await waitFor(() => localStorage.getItem('walkthrough-unsaved-heights:bank-sampeng:2'));
+    expect((JSON.parse(localStorage.getItem('walkthrough-unsaved-heights:bank-sampeng:2')!) as Record<string, unknown>).scene).toEqual({ lightKindEdits: { downlight: SPOT } });
+  });
+
+  it('light-kind edits typed earlier in this browser and not saved are the start, and are sent at once', async () => {
+    const mock = withLights();
+    const scene = { lightKindEdits: { pendant: { label: 'Lamps', z: 650 } } };
+    localStorage.setItem('walkthrough-unsaved-heights:bank-sampeng:2', JSON.stringify({ heights: {}, scene, base: { revision: 0, heights: {} }, at: '2026-12-14T05:00:00Z' }));
+    await openPage(mock);
+    expect(fakeViewerLog.filter(r => r.event === 'create').at(-1)!.scene).toEqual(scene);
+    await waitFor(() => mock.saved('bank-sampeng', 2).lightKindEdits !== undefined);
+    expect(puts(mock)[0]).toEqual({ heights: {}, ...scene });
+    await waitFor(() => localStorage.getItem('walkthrough-unsaved-heights:bank-sampeng:2') === null);
   });
 });

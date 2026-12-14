@@ -1,7 +1,7 @@
 // The heights saver (DESIGN.md 15.5, 17.2 web): debounce 600 ms, one request in flight, the newest map wins, Retry
 // re-sends the newest map, a pending save is flushed on unmount / version change / pagehide, and the caches updated.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { FaceFinish, Finishes, HeightMap, LightSetting, PieceEditMap, RoomFinish, SavedView, SceneEdits } from '@walkthrough/viewer';
+import type { FaceFinish, Finishes, HeightMap, LightKindEdit, LightSetting, PieceEditMap, RoomFinish, SavedView, SceneEdits } from '@walkthrough/viewer';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getFurnitureHeightsQueryKey, getVersionQueryKey, listProjectsQueryKey } from '@/api/generated/@tanstack/react-query.gen';
@@ -710,20 +710,23 @@ describe('createHeightsSaver: looks and views (step FV, M2b)', () => {
     expect(s.base.revision).toBe(4);
   });
 
-  it("a scene change that leaves the four members as they are (a light fitting's edit, M3c: finishes and light are saved now) is not saved", async () => {
+  it("a scene change that repeats what the tab holds is not saved; a light fitting's edit is (M6b: lightKindEdits was not this saver's member, so it was ignored)", async () => {
     const { put } = scenePut();
     const s = createHeightsSaver({ put, baseScene: { looks: LOOKS } });
-    s.changeScene({ looks: LOOKS, lightKindEdits: { downlight: { label: 'Spot' } } });
+    s.changeScene({ looks: LOOKS });                                        // the same as the tab holds: nothing to save
+    vi.advanceTimersByTime(1000);
+    expect(put).not.toHaveBeenCalled();
+    expect(s.state).toEqual({ status: 'saved', reason: null });
     s.changeScene({ looks: { walls: '#AABBCC' } });                         // not a colour of the form: read as none... and so a change
     expect(s.state.status).toBe('saving');
     vi.advanceTimersByTime(600);
     expect(args(put, 0)[4]).toEqual({ looks: {} });
-    const t = createHeightsSaver({ put });
-    t.changeScene({ lightKindEdits: { downlight: { label: 'Spot' } } });
-    t.changeScene({});
-    vi.advanceTimersByTime(1000);
-    expect(put).toHaveBeenCalledTimes(1);
-    expect(t.state).toEqual({ status: 'saved', reason: null });
+    const other = scenePut();
+    const t = createHeightsSaver({ put: other.put });
+    t.changeScene({ lightKindEdits: { downlight: { label: 'Spot' } } });    // M6b: saved now
+    expect(t.state.status).toBe('saving');
+    vi.advanceTimersByTime(600);
+    expect(args(other.put, 0)[4]).toEqual({ lightKindEdits: { downlight: { label: 'Spot' } } });
   });
 
   it('the outbox entry keeps the scene edits while unsaved (and the saved ones they were typed over), and goes once the API has them', async () => {
@@ -1130,6 +1133,239 @@ describe('putHeights and the hook: finishes and light on the wire (step FV, M3c)
     expect(stored.scene).toEqual({ light: LIGHT });
     expect(stored.baseScene).toEqual({ finishes: saved.finishes });
     expect(readUnsentScene(path)).toEqual({ light: LIGHT });
+    await v.unmount();
+  });
+});
+
+// Step FV (work order M6b; FV-3.7, docs/contract-issues/FV5.md part 2 decision 5): the fittings legend's `lightKindEdits` is the fifth scene
+// member: in the same PUT (an object, or an explicit null for the removal), the same outbox entry, the same 412 merge (per kind key) and adopt.
+describe('createHeightsSaver and the hook: light-kind edits (step FV, M6b)', () => {
+  type Kinds = Record<string, LightKindEdit>;
+  const K = (label: string, over: LightKindEdit = {}): LightKindEdit => ({ label, ...over });
+  const SPOT: Kinds = { downlight: K('Spot') };
+
+  interface SCall { heights: HeightMap; init: SendInit; pieceEdits?: PieceEditMap; more?: unknown; scene?: SceneBody; resolve(r?: Partial<HeightOverrides>): void; reject(e: unknown): void }
+  /** A put that answers as the API does: an object replaces `lightKindEdits`, an explicit null removes it, a key left out keeps it. */
+  function scenePut(saved: SceneEdits = {}) {
+    const api = { saved: { ...saved } as SceneEdits, revision: 0 };
+    const calls: SCall[] = [];
+    const put = vi.fn((heights: HeightMap, init: SendInit, pieceEdits?: PieceEditMap, more?: unknown, scene?: SceneBody) => new Promise<HeightOverrides>((resolve, reject) => {
+      calls.push({
+        heights, init, pieceEdits, more, scene,
+        resolve: r => {
+          if (scene?.lightKindEdits === null) delete api.saved.lightKindEdits;
+          else if (scene?.lightKindEdits) api.saved.lightKindEdits = scene.lightKindEdits;
+          resolve({ heights, ...api.saved, revision: ++api.revision, updatedAt: '2026-12-14T05:00:00Z', ...r } as HeightOverrides);
+        },
+        reject,
+      });
+    }));
+    return { put: put as unknown as PutHeights & typeof put, calls, api };
+  }
+  const args = (put: { mock: { calls: unknown[][] } }, i: number) => put.mock.calls[i]!;
+
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('a scenechange with only lightKindEdits is saved after the debounce: {heights: {}, lightKindEdits}, nothing else, no furniture member', async () => {
+    const { put, calls } = scenePut();
+    const s = createHeightsSaver({ put });
+    s.changeScene({ lightKindEdits: SPOT });
+    expect(s.state.status).toBe('saving');
+    expect(put).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(600);
+    expect(args(put, 0)).toEqual([{}, { ifRevision: 0 }, undefined, undefined, { lightKindEdits: SPOT }]);
+    expect(Object.keys(calls[0]!.scene!)).toEqual(['lightKindEdits']);
+    calls[0]!.resolve();
+    await flush();
+    expect(s.state).toEqual({ status: 'saved', reason: null });
+    expect(s.settledScene()).toEqual({ lightKindEdits: SPOT });
+  });
+
+  it('the body carries the whole map (an object replaces): a second kind is added to the first; the map is the lenient read (a bad member is not sent)', async () => {
+    const { put, calls } = scenePut();
+    const s = createHeightsSaver({ put });
+    s.changeScene({ lightKindEdits: SPOT });
+    vi.advanceTimersByTime(600);
+    calls[0]!.resolve();
+    await flush();
+    s.changeScene({ lightKindEdits: { ...SPOT, pendant: { z: 900, colour: 'RED' } as LightKindEdit } });
+    vi.advanceTimersByTime(600);
+    expect(args(put, 1)[4]).toEqual({ lightKindEdits: { downlight: K('Spot'), pendant: { z: 900 } } });
+  });
+
+  it('"As drawn" (every edit taken away) sends an explicit null while the saved record has some; nothing sent when it has none', async () => {
+    const { put, calls } = scenePut({ lightKindEdits: SPOT });
+    const s = createHeightsSaver({ put, base: { revision: 3, heights: {} }, baseScene: { lightKindEdits: SPOT } });
+    s.changeScene({});
+    vi.advanceTimersByTime(600);
+    expect(JSON.parse(JSON.stringify(args(put, 0)[4]))).toEqual({ lightKindEdits: null });
+    expect(args(put, 0)[1]).toEqual({ ifRevision: 3 });
+    calls[0]!.resolve();
+    await flush();
+    expect(s.settledScene()).toEqual({});
+    s.changeScene({ lightKindEdits: SPOT });                                // set again: the object
+    s.changeScene({});                                                      // and taken away again before it went: the saved record has none now
+    vi.advanceTimersByTime(600);
+    expect(JSON.parse(JSON.stringify(args(put, 1)[4]))).toEqual({});        // a scene body with no key: nothing to say, nothing wrong
+    calls[1]!.resolve();
+    await flush();
+    expect(s.state).toEqual({ status: 'saved', reason: null });
+  });
+
+  it('one scenechange with every member: the five keys in the body in order, a removed member as null', async () => {
+    const { put, calls } = scenePut({ lightKindEdits: SPOT, finishes: { on: true } });
+    const s = createHeightsSaver({ put, base: { revision: 1, heights: {} }, baseScene: { lightKindEdits: SPOT, finishes: { on: true } } });
+    s.changeScene({ looks: { walls: '#112233' }, light: { mode: 'night', north: 0, hour: 12 }, lightKindEdits: { pendant: { z: 700 } } });
+    vi.advanceTimersByTime(600);
+    expect(Object.keys(calls[0]!.scene!)).toEqual(['looks', 'finishes', 'light', 'lightKindEdits']);
+    expect(calls[0]!.scene).toEqual({ looks: { walls: '#112233' }, finishes: null, light: { mode: 'night', north: 0, hour: 12 }, lightKindEdits: { pendant: { z: 700 } } });
+  });
+
+  it('a 412 merges light-kind edits per kind: this tab\'s changed kind wins whole, theirs\' other kinds stay; the merged record is sent and shown', async () => {
+    const { put, calls } = scenePut();
+    const onRemoteScene = vi.fn();
+    const base: Kinds = { downlight: K('Spot'), pendant: { z: 600 } };
+    const s = createHeightsSaver({ put, onRemoteScene, base: { revision: 2, heights: {} }, baseScene: { lightKindEdits: base } });
+    s.changeScene({ lightKindEdits: { downlight: K('Mine', { colour: '#112233' }), pendant: { z: 600 } } });   // downlight changed here
+    vi.advanceTimersByTime(600);
+    calls[0]!.reject(new ApiError(412, 'revision_conflict', 'changed elsewhere', {
+      revision: 3, heights: {}, updatedAt: null,
+      lightKindEdits: { downlight: { z: 300 }, pendant: { z: 900 }, strip: { colour: '#445566' } },           // downlight changed there too, pendant changed there, strip added there
+    }));
+    await flush();
+    const merged = { lightKindEdits: { downlight: K('Mine', { colour: '#112233' }), pendant: { z: 900 }, strip: { colour: '#445566' } } };
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(calls[1]!.init.ifRevision).toBe(3);
+    expect(calls[1]!.scene).toEqual(merged);
+    expect(onRemoteScene).toHaveBeenCalledWith(merged);
+    calls[1]!.resolve();
+    await flush();
+    expect(s.state).toEqual({ status: 'saved', reason: null });
+    expect(onRemoteScene).toHaveBeenCalledTimes(1);
+  });
+
+  it('a removal made here is kept through a 412 where the saved record still has the member; a 412 with the member only there takes theirs', async () => {
+    const { put, calls } = scenePut();
+    const s = createHeightsSaver({ put, base: { revision: 2, heights: {} }, baseScene: { lightKindEdits: SPOT } });
+    s.changeScene({});                                                      // every edit taken away here
+    vi.advanceTimersByTime(600);
+    calls[0]!.reject(new ApiError(412, 'revision_conflict', 'changed elsewhere', { revision: 3, heights: {}, updatedAt: null, lightKindEdits: { downlight: K('Theirs'), strip: { z: 5 } } }));
+    await flush();
+    expect(JSON.parse(JSON.stringify(calls[1]!.scene))).toEqual({ lightKindEdits: { strip: { z: 5 } } });   // the base's downlight stays removed; their new strip is kept
+    calls[1]!.resolve();
+    await flush();
+    // heights only: a 412 brings the legend's edits saved elsewhere to the viewer, and the body has no scene member
+    const onRemoteScene = vi.fn();
+    const t = createHeightsSaver({ put, onRemoteScene, base: { revision: 5, heights: {} } });
+    t.change({ table: 600 });
+    vi.advanceTimersByTime(600);
+    calls[2]!.reject(new ApiError(412, 'revision_conflict', 'changed elsewhere', { revision: 6, heights: {}, updatedAt: null, lightKindEdits: SPOT }));
+    await flush();
+    expect(onRemoteScene).toHaveBeenLastCalledWith({ lightKindEdits: SPOT });
+    expect(args(put, 3)).toEqual([{ table: 600 }, { ifRevision: 6 }]);
+  });
+
+  it('the outbox entry keeps lightKindEdits (and a removal) while unsaved; a saver started from the stored text sends them at once', async () => {
+    const { put, calls } = scenePut();
+    const kept: (SaverEntry | null)[] = [];
+    const s = createHeightsSaver({ put, onUnsent: e => kept.push(e), base: { revision: 2, heights: {} }, baseScene: { lightKindEdits: SPOT } });
+    s.changeScene({ lightKindEdits: { pendant: { z: 700 } } });
+    const entry = kept.at(-1)!;
+    expect(entry).toMatchObject({ scene: { lightKindEdits: { pendant: { z: 700 } } }, baseScene: { lightKindEdits: SPOT }, base: { revision: 2, heights: {} } });
+    const stored = sceneOfEntryText(JSON.stringify(entry));
+    expect(stored).toEqual({ scene: { lightKindEdits: { pendant: { z: 700 } } }, baseScene: { lightKindEdits: SPOT } });
+    const t = createHeightsSaver({ put, unsent: { ...entry, ...stored } });
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(calls[0]!.scene).toEqual({ lightKindEdits: { pendant: { z: 700 } } });
+    expect(t.state.status).toBe('saving');
+    // a removal: the entry's scene has no key, its baseScene has the saved member, so the reload sends the null again
+    const gone: (SaverEntry | null)[] = [];
+    const u = createHeightsSaver({ put, onUnsent: e => gone.push(e), base: { revision: 2, heights: {} }, baseScene: { lightKindEdits: SPOT } });
+    u.changeScene({});
+    expect(sceneOfEntryText(JSON.stringify(gone.at(-1)))).toEqual({ scene: {}, baseScene: { lightKindEdits: SPOT } });
+    createHeightsSaver({ put, unsent: { ...gone.at(-1)!, ...sceneOfEntryText(JSON.stringify(gone.at(-1))) } });
+    expect(JSON.parse(JSON.stringify(calls[1]!.scene))).toEqual({ lightKindEdits: null });
+    s.flush();
+    calls[0]!.resolve();
+    await flush();
+  });
+
+  it('the stored scene: a bad light-kind member is dropped, the rest kept', () => {
+    const text = JSON.stringify({ scene: { lightKindEdits: { downlight: { label: '', colour: '#112233' }, pendant: { z: -3 }, strip: 5 } }, baseScene: { lightKindEdits: { spot: { z: 100, junk: 1 } } } });
+    expect(sceneOfEntryText(text)).toEqual({ scene: { lightKindEdits: { downlight: { colour: '#112233' } } }, baseScene: { lightKindEdits: { spot: { z: 100 } } } });
+  });
+
+  it('adopt: legend edits saved elsewhere are shown while nothing is unsaved, ignored while this tab has scene edits unsaved', () => {
+    const { put } = scenePut();
+    const onRemoteScene = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteScene, base: { revision: 1, heights: {} } });
+    s.adopt({ revision: 2, heights: {}, lightKindEdits: SPOT });
+    expect(onRemoteScene).toHaveBeenCalledWith({ lightKindEdits: SPOT });
+    s.adopt({ revision: 3, heights: {} });                                   // taken away elsewhere
+    expect(onRemoteScene).toHaveBeenLastCalledWith({});
+    s.changeScene({ lightKindEdits: { pendant: { z: 700 } } });
+    s.adopt({ revision: 4, heights: {}, lightKindEdits: SPOT });
+    expect(onRemoteScene).toHaveBeenCalledTimes(2);
+    expect(s.base.revision).toBe(3);
+  });
+
+  it('an answer with other light-kind edits than the tab sent reaches onRemoteScene (the server kept what was saved elsewhere)', async () => {
+    const { put, calls } = scenePut();
+    const onRemoteScene = vi.fn();
+    const s = createHeightsSaver({ put, onRemoteScene });
+    s.changeScene({ lightKindEdits: SPOT });
+    vi.advanceTimersByTime(600);
+    calls[0]!.resolve({ lightKindEdits: { downlight: K('Spot'), strip: { z: 5 } } });
+    await flush();
+    expect(onRemoteScene).toHaveBeenCalledWith({ lightKindEdits: { downlight: K('Spot'), strip: { z: 5 } } });
+  });
+});
+
+describe('putHeights and the hook: lightKindEdits on the wire (step FV, M6b)', () => {
+  const path = { projectId: 'bank-sampeng', version: 2 };
+  beforeEach(() => { localStorage.clear(); });
+  afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); });
+
+  it('heightsBody: lightKindEdits beside the others when given; an explicit null stays a null; the key is left out when not given', async () => {
+    expect(heightsBody({ a: 1 }, undefined, undefined, { lightKindEdits: { downlight: { z: 100 } } })).toEqual({ heights: { a: 1 }, lightKindEdits: { downlight: { z: 100 } } });
+    expect(heightsBody({}, undefined, undefined, { lightKindEdits: null })).toEqual({ heights: {}, lightKindEdits: null });
+    expect('lightKindEdits' in heightsBody({}, undefined, undefined, { light: null })).toBe(false);
+    const seen: unknown[] = [];
+    vi.stubGlobal('fetch', async (req: Request) => {
+      seen.push(JSON.parse(await req.text()));
+      return new Response(JSON.stringify({ heights: {}, revision: 1, updatedAt: null }), { headers: { 'content-type': 'application/json' } });
+    });
+    await putHeights(path, {}, { ifRevision: 1 }, undefined, undefined, { lightKindEdits: null });
+    await putHeights(path, {}, { ifRevision: 1 }, undefined, undefined, { lightKindEdits: { pendant: { label: 'Lamps', colour: '#ffd98a', z: 700 } } });
+    expect(seen[0]).toEqual({ heights: {}, lightKindEdits: null });
+    expect(Object.keys(seen[0] as object).sort()).toEqual(['heights', 'lightKindEdits']);
+    expect(seen[1]).toEqual({ heights: {}, lightKindEdits: { pendant: { label: 'Lamps', colour: '#ffd98a', z: 700 } } });
+  });
+
+  it('the hook: unsent light-kind edits survive a reload and are read back for the viewer', async () => {
+    const qc = new QueryClient();
+    const calls: { scene?: SceneBody; ifRevision?: number }[] = [];
+    const put: PutHeights = async (_p, _heights, init, _pe, _more, scene) => {
+      calls.push({ scene, ifRevision: init.ifRevision });
+      throw new ApiError(503, 'unavailable', 'the store is busy');
+    };
+    let saver!: HeightsSaver;
+    const noRetry = [60_000];                                                // a stable array: the hook's effect depends on it
+    const Probe = ({ base }: { base?: HeightOverrides }) => {
+      saver = useHeightsSaver('bank-sampeng', 2, { put, debounceMs: 10, retryDelaysMs: noRetry, ...(base ? { base } : {}) });
+      return <span data-status={saver.state.status} />;
+    };
+    const saved: HeightOverrides = { heights: {}, revision: 5, updatedAt: null, lightKindEdits: { downlight: { label: 'Spot' } } };
+    const v = await render(<QueryClientProvider client={qc}><Probe base={saved} /></QueryClientProvider>);
+    await act(async () => { saver.changeScene({ lightKindEdits: { pendant: { z: 700 } } }); });
+    await waitFor(() => v.host.querySelector('span')!.getAttribute('data-status') === 'error');
+    expect(calls[0]!.scene).toEqual({ lightKindEdits: { pendant: { z: 700 } } });
+    expect(calls[0]!.ifRevision).toBe(5);
+    const stored = JSON.parse(localStorage.getItem(`walkthrough-unsaved-heights:${path.projectId}:${path.version}`)!) as Record<string, unknown>;
+    expect(stored.scene).toEqual({ lightKindEdits: { pendant: { z: 700 } } });
+    expect(stored.baseScene).toEqual({ lightKindEdits: { downlight: { label: 'Spot' } } });
+    expect(readUnsentScene(path)).toEqual({ lightKindEdits: { pendant: { z: 700 } } });
     await v.unmount();
   });
 });

@@ -191,6 +191,9 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const hex = (n: number) => randomBytes(Math.ceil(n / 2)).toString('hex').slice(0, n);
 const UNIT_M: Record<C.Units, number> = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254, ft: 0.3048 };
 
+/** The light fittings a run with `options.lights: 'read'` reports (BuildResultInfo.lights; a fixed count: the mock's model has none). */
+export const MOCK_LIGHT_FITTINGS = 12;
+
 /** The pages the mock's scan finds in every PDF (FV-6: a real file lists every page, about 100). */
 export const PDF_PAGES: readonly C.PdfPage[] = [
   { n: 1, title: 'GROUND FLOOR PLAN', size: [1191, 842], paths: 5200, layers: 30, scaleText: '1:100' },
@@ -719,6 +722,9 @@ export function createUploadMock(host: UploadHost): UploadMock {
       seconds: { total: 4.5 },
       // the door finder's round (DR-3.1.4): the run's finder, 'v1' when its settings name none
       doorFinder: r.settings.options.openings === 'v2' ? 'v2' : 'v1',
+      // light fittings (FV-3.7, M6b): the run read some when its settings ask for them (the mock's model, the bank, has none of its
+      // own: a fixed count stands in); a result of a run that did not read them has no key
+      ...(r.settings.options.lights === 'read' ? { lights: MOCK_LIGHT_FITTINGS } : {}),
     };
   }
 

@@ -27,6 +27,7 @@ import { RoomCounts } from './RoomsPanels';
 import { RulesLine } from './RulesLine';
 import { RunPanel } from './RunPanel';
 import { useFirstFinder } from './firstFinder';
+import { LightsLine, RESULT_LIGHTS } from './LightsLine';
 import { checklist } from './steps';
 
 /** The result's counts per floor (U-2 5d). */
@@ -224,6 +225,7 @@ export function BuildStep() {
             <p className="text-sm" data-testid="result-counts">
               {`${formatNumber(result.counts.parts)} parts, ${formatNumber(result.counts.openings)} openings, ${formatNumber(result.counts.furniture)} furniture pieces, ${formatNumber(result.counts.rooms)} rooms`}
             </p>
+            <LightsLine result={result} testId={RESULT_LIGHTS} className="text-sm" />
             <p className="text-sm" data-testid="result-flags" data-total={result.flags.total} data-check={result.flags.check}>
               {result.flags.total ? `${formatNumber(result.flags.total)} flags, ${formatNumber(result.flags.check)} to check on the Check step` : 'No flags'}
             </p>

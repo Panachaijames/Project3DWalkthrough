@@ -191,11 +191,11 @@ describe('the fittings drawn', () => {
     const m = mesh('L1', 'downlight')!;
     const f = ctx.floorByKey.get('L1')!;
     expect([f.colliders.includes(m as unknown as Mesh), f.walkables.includes(m as unknown as Mesh), f.late.includes(m)]).toEqual([false, false, false]);
-    const hits: unknown[] = [];
+    const hits: Parameters<typeof m.raycast>[1] = [];
     m.raycast({} as never, hits);
     expect(hits).toEqual([]);
     expect((m.material as { type: string }).type).toBe('MeshBasicMaterial');
-    expect(`#${(m.material as { color: { getHexString(): string } }).color.getHexString()}`).toBe('#fff1c8');
+    expect(`#${(m.material as unknown as { color: { getHexString(): string } }).color.getHexString()}`).toBe('#fff1c8');
     scene.setEdits({ light: { mode: 'day', north: 0, hour: 12, shadows: true } });
     expect([m.castShadow, m.receiveShadow]).toEqual([false, false]);
   });
@@ -239,7 +239,7 @@ describe('the legend', () => {
     const { input, change, changes, mesh, at, legend, scene, row } = mount();
     change(input('downlight', 'light-colour'), '#AABBCC');
     expect(changes.at(-1)).toEqual({ edits: { lightKindEdits: { downlight: { colour: '#aabbcc' } } } });
-    expect(`#${(mesh('L1', 'downlight')!.material as { color: { getHexString(): string } }).color.getHexString()}`).toBe('#aabbcc');
+    expect(`#${(mesh('L1', 'downlight')!.material as unknown as { color: { getHexString(): string } }).color.getHexString()}`).toBe('#aabbcc');
     change(input('downlight', 'light-label'), '  Recessed  ');
     change(input('pendant', 'light-z'), '900');
     expect(changes.at(-1)).toEqual({ edits: { lightKindEdits: { downlight: { colour: '#aabbcc', label: 'Recessed' }, pendant: { z: 900 } } } });

@@ -9,9 +9,11 @@ import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { lightsText } from '@/build/LightsLine';
 import type { BuildOverlay, PlanGeometry } from '@/upload/contracts';
 import { fakeViewerLog, resetFakeViewer } from '../fake-viewer';
 import { choose, click, enter, press, stubWebGL, text, typeInto, waitFor } from '../helpers';
+import { MOCK_LIGHT_FITTINGS } from '../mock-api/builds';
 import { createMockApi, type MockApi } from '../mock-api/core';
 import { FIXTURES_DIR, readJson } from '../mock-api/fixtures';
 import { HOSTILE } from '../mock-api/synthetic';
@@ -130,6 +132,55 @@ describe('Build', () => {
     const line = await waitFor(() => q('[data-testid=preview-deleted-boxes]'));
     expect(text(line)).toBe("v2's 2 deleted boxes are applied when you save, where the same box is in the same place.");
     expect(line.closest('[data-testid=draft-preview]')).not.toBeNull();
+  });
+});
+
+// Step FV, work order M6b (FV-3.7; docs/contract-issues/FV5.md part 2 decision 4): "Light fittings: N" from BuildResultInfo.lights.
+describe('Light fittings: N (the Build step\'s result and the Save step\'s summary)', () => {
+  it('lightsText: a number gives the line (0 and thousands too); a missing, null or odd value gives nothing', () => {
+    expect(lightsText({ lights: 12 })).toBe('Light fittings: 12');
+    expect(lightsText({ lights: 0 })).toBe('Light fittings: 0');
+    expect(lightsText({ lights: 1234 })).toBe('Light fittings: 1,234');
+    expect([lightsText({}), lightsText({ lights: null }), lightsText({ lights: Number.NaN }), lightsText({ lights: '12' as never })]).toEqual([null, null, null, null]);
+  });
+
+  it('Build: a run of a draft that reads light fittings shows the line with the count; the result of a build that did not has none', async () => {
+    const mock = createMockApi();
+    const { build } = draftOf(mock, 'bank-sampeng', ['I1201.dwg', 'I1202.dwg'], { finish: true, reviewed: true });
+    build.settings.options.lights = 'read';                                // the option (the API gives it to a new draft; the mock does not)
+    await openStep(mock, build.id, 'build');
+    await waitFor(() => !(q('[data-testid=run-build]') as HTMLButtonElement).disabled);
+    await click(q('[data-testid=run-build]'));
+    const line = await waitFor(() => q('[data-testid=result-lights]'));
+    expect(text(line)).toBe(`Light fittings: ${MOCK_LIGHT_FITTINGS}`);
+    expect(line.dataset.count).toBe(String(MOCK_LIGHT_FITTINGS));
+    expect(line.closest('[data-testid=build-result]')).not.toBeNull();
+    expect(q('[data-testid=result-counts]')?.textContent).not.toMatch(/light/i);   // the counts line is as it was
+    await closeAll();
+    const plain = createMockApi();
+    const other = draftOf(plain, 'bank-sampeng', ['I1201.dwg', 'I1202.dwg'], { built: true });
+    await openStep(plain, other.build.id, 'build');
+    await waitFor(() => q('[data-testid=build-result]'));
+    expect(q('[data-testid=result-lights]')).toBeNull();
+    expect(text(q('[data-testid=build-result]'))).not.toMatch(/Light fittings/);
+  });
+
+  it('Save: the summary shows the line when the build read fittings, and nothing when it did not', async () => {
+    const mock = createMockApi();
+    const { build } = draftOf(mock, 'bank-sampeng', ['I1201.dwg', 'I1202.dwg'], { built: true });
+    build.results[0]!.settings.options.lights = 'read';
+    await openApp(`/projects/bank-sampeng/builds/${build.id}?step=save`, { mock });
+    const line = await waitFor(() => q('[data-testid=save-lights]'));
+    expect(text(line)).toBe(`Light fittings: ${MOCK_LIGHT_FITTINGS}`);
+    expect(line.closest('[data-testid=save-summary]')).not.toBeNull();
+    expect(text(q('[data-testid=save-counts]'))).not.toMatch(/light/i);
+    await closeAll();
+    const plain = createMockApi();
+    const other = draftOf(plain, 'bank-sampeng', ['I1201.dwg', 'I1202.dwg'], { built: true });
+    await openApp(`/projects/bank-sampeng/builds/${other.build.id}?step=save`, { mock: plain });
+    await waitFor(() => q('[data-testid=save-counts]'));
+    expect(q('[data-testid=save-lights]')).toBeNull();
+    expect(text(q('[data-testid=save-summary]'))).not.toMatch(/Light fittings/);
   });
 });
 

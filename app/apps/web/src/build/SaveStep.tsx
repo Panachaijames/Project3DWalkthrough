@@ -20,6 +20,7 @@ import { rawQueryOptions } from '@/upload/raw';
 import { carryTickLabel, errorReason, formatDate, formatNumber } from '@/lib/format';
 import { useBuildContext } from './context';
 import { OfficeSelect } from './OfficeSelect';
+import { LightsLine, SAVE_LIGHTS } from './LightsLine';
 import { RoomCounts } from './RoomsPanels';
 import { setOffice } from './settingsEdit';
 
@@ -103,6 +104,7 @@ export function SaveStep() {
       <section className="grid gap-1 rounded-lg border bg-background p-4 text-sm" data-testid="save-summary">
         <p className="font-semibold">What will be saved</p>
         <p data-testid="save-counts">{`${formatNumber(result.counts.floors)} floor${result.counts.floors === 1 ? '' : 's'}, ${formatNumber(result.counts.parts)} parts, ${formatNumber(result.counts.openings)} openings, ${formatNumber(result.counts.furniture)} furniture pieces, ${roomNamesText(result.counts.rooms)}`}</p>
+        <LightsLine result={result} testId={SAVE_LIGHTS} />
         <p data-testid="save-flags">{result.flags.check ? `${formatNumber(result.flags.check)} flags left to check (of ${formatNumber(result.flags.total)})` : 'No flags left to check'}</p>
         <p>Model-data stamp <span className="font-mono" data-testid="save-stamp">{result.stamp}</span></p>
         <RoomCounts overlay={overlay.data} result={result} />

@@ -1,27 +1,31 @@
 // The scene edits of a version as the staff app keeps them (step FV, docs/fv/FV-DESIGN.md FV-3.4, FV-4 "Wall looks" and FV-5
-// "Saved views"; work orders M2b and M3c): the record's `looks` (a colour per kind of structure), `views` (the saved views, in
-// tour order), `finishes` (finishes per room, with the rooms' and faces' own choices) and `light` (day or night, north, hour).
+// "Saved views"; work orders M2b, M3c and M6b): the record's `looks` (a colour per kind of structure), `views` (the saved views,
+// in tour order), `finishes` (finishes per room, with the rooms' and faces' own choices), `light` (day or night, north, hour)
+// and `lightKindEdits` (staff's colour, name and height of a kind of light fitting, FV-3.7, edited in the viewer's legend).
 // They are NOT furniture edits (not on the furniture's undo stack, not in FurnitureEdits): this module is their own path
 // through the saver, which sends them in the same PUT, outbox entry, 412 merge and adopt as the furniture edits.
 // Pure helpers: no React, no storage, no `@/` imports.
 //   * sceneEditsOf  the lenient read (the API's answer, a 412's details, this browser's outbox, the viewer's scenechange):
 //                   `looks` only the seven groups with '#rrggbb' lower case (never the selection colour); `views` only
 //                   entries of the SavedView shape, a repeated id keeping the first, at most 50; `finishes` and `light`
-//                   through the viewer package's own readers (finishesOf, lightOf: the rules the viewer draws by); each key
-//                   present only when not empty or on; always a deep copy. `lightKindEdits` is not read here: it belongs to
-//                   the light fittings and travels through the viewer alone.
+//                   through the viewer package's own readers (finishesOf, lightOf: the rules the viewer draws by);
+//                   `lightKindEdits` through the viewer's lightKindEditsOf (a kind key -> its edit, bad members and empty
+//                   entries dropped; no model here, so no key check: the API checks the keys of what is sent); each key
+//                   present only when not empty or on; always a deep copy.
 //   * sceneBody     what the PUT sends: `looks` / `views` when the tab's record or the saved one has some ({} / [] clears),
-//                   `finishes` / `light` as an object when the tab has it, an explicit `null` when the tab has none and the
-//                   saved record has one (the removal: finishes off, light "as built"), else the key is left out, so a body
-//                   without scene edits stays what it was.
+//                   `finishes` / `light` / `lightKindEdits` as an object when the tab has it, an explicit `null` when the tab
+//                   has none and the saved record has one (the removal: finishes off, light "as built", every kind as
+//                   drawn), else the key is left out, so a body without scene edits stays what it was.
 //   * mergeScene    the 412 merge, three-way: looks per group, views per id, finishes' `on` and each room entry by (floor, at)
-//                   and each face entry by (floor, at, n), light whole; this tab's own changes over the newer record.
+//                   and each face entry by (floor, at, n), light whole, light-kind edits per kind key (a kind's entry whole);
+//                   this tab's own changes over the newer record.
 //   * sameScene     the canonical comparison (an answer that means what the tab shows is not shown again).
-//   * overScene     the viewer's edits with this module's four members replaced (what setSceneEdits is given).
+//   * overScene     the viewer's edits with this module's five members replaced (what setSceneEdits is given).
 // A view's name is untrusted text: it is carried (trimmed), never interpreted.
 import {
-  finishesOf, lightOf, MAX_FACE_ENTRIES, MAX_ROOM_ENTRIES,
-  type FaceFinish, type Finishes, type LightSetting, type LookGroup, type Looks, type RoomFinish, type SavedView, type SceneEdits, type ViewMode,
+  finishesOf, lightKindEditsOf, lightOf, MAX_FACE_ENTRIES, MAX_ROOM_ENTRIES,
+  type FaceFinish, type Finishes, type LightKindEdit, type LightSetting, type LookGroup, type Looks, type RoomFinish, type SavedView, type SceneEdits,
+  type ViewMode,
 } from '@walkthrough/viewer';
 import { canonicalText } from './furnitureEdits';
 
@@ -36,10 +40,13 @@ const VIEW_ID = /^v[1-9][0-9]{0,8}$/;
 const NAME_MAX = 60;
 
 /**
- * The members of a scene PUT body (the keys are there only when there is something to say). `finishes` and `light`: an object
- * replaces the saved member, an explicit `null` removes it (finishes off, light "as built"), a key left out keeps it.
+ * The members of a scene PUT body (the keys are there only when there is something to say). `finishes`, `light` and
+ * `lightKindEdits`: an object replaces the saved member, an explicit `null` removes it (finishes off, light "as built", every
+ * kind of light fitting as drawn), a key left out keeps it.
  */
-export interface SceneBody { looks?: Looks; views?: SavedView[]; finishes?: Finishes | null; light?: LightSetting | null }
+export interface SceneBody {
+  looks?: Looks; views?: SavedView[]; finishes?: Finishes | null; light?: LightSetting | null; lightKindEdits?: Record<string, LightKindEdit> | null;
+}
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -108,8 +115,8 @@ export function viewsOf(v: unknown): SavedView[] {
 
 /**
  * The scene edits of a record read leniently (an answer, a 412's details, an outbox entry, the viewer's event): `looks`,
- * `views`, `finishes` and `light`, each present only when not empty (`finishes` when on, `light` when its mode is day or night).
- * Always a new object (a deep copy). Not an object: {}.
+ * `views`, `finishes`, `light` and `lightKindEdits`, each present only when not empty (`finishes` when on, `light` when its mode
+ * is day or night, `lightKindEdits` when a kind keeps a member). Always a new object (a deep copy). Not an object: {}.
  */
 export function sceneEditsOf(v: unknown): SceneEdits {
   const out: SceneEdits = {};
@@ -120,15 +127,17 @@ export function sceneEditsOf(v: unknown): SceneEdits {
   if (finishes) out.finishes = finishes;
   const light = lightOf(v.light);
   if (light) out.light = light;
+  const kinds = lightKindEditsOf(v.lightKindEdits);
+  if (Object.keys(kinds).length) out.lightKindEdits = kinds;
   const views = viewsOf(v.views);
   if (views.length) out.views = views;
   return out;
 }
 
-/** Whether there is anything in the scene edits (looks, views, finishes or light). */
+/** Whether there is anything in the scene edits (looks, views, finishes, light or light-kind edits). */
 export const hasScene = (e: unknown): boolean => {
   const s = sceneEditsOf(e);
-  return s.looks !== undefined || s.views !== undefined || s.finishes !== undefined || s.light !== undefined;
+  return s.looks !== undefined || s.views !== undefined || s.finishes !== undefined || s.light !== undefined || s.lightKindEdits !== undefined;
 };
 
 // ---------------------------------------------------------------------------------------------------------- comparing
@@ -136,11 +145,12 @@ export const hasScene = (e: unknown): boolean => {
 export const sameScene = (a: unknown, b: unknown): boolean => canonicalText(sceneEditsOf(a)) === canonicalText(sceneEditsOf(b));
 
 /**
- * The viewer's own scene edits with `looks`, `views`, `finishes` and `light` replaced by `mine`'s (each absent when `mine` has
- * none): what setSceneEdits is given, so the member this module does not carry (lightKindEdits) stays as the viewer has it.
+ * The viewer's own scene edits with `looks`, `views`, `finishes`, `light` and `lightKindEdits` replaced by `mine`'s (each absent
+ * when `mine` has none): what setSceneEdits is given. Every member of SceneEdits is this module's now (M6b), so nothing of the
+ * viewer's own is left over; a key this module does not know (a later member of the viewer) is still not dropped.
  */
 export function overScene(current: unknown, mine: SceneEdits): SceneEdits {
-  const { looks: _looks, views: _views, finishes: _finishes, light: _light, ...rest } = isRecord(current) ? current : {} as Record<string, unknown>;
+  const { looks: _looks, views: _views, finishes: _finishes, light: _light, lightKindEdits: _kinds, ...rest } = isRecord(current) ? current : {} as Record<string, unknown>;
   const own = sceneEditsOf(mine);
   return { ...(rest as SceneEdits), ...own };
 }
@@ -148,9 +158,9 @@ export function overScene(current: unknown, mine: SceneEdits): SceneEdits {
 // ------------------------------------------------------------------------------------------------------------ the PUT
 /**
  * The scene members of a PUT body: `looks` when the tab's edits or the saved record (`saved`, the one the PUT replaces: the
- * saver's base) has some, {} clearing them; `views` likewise, [] clearing them; `finishes` and `light` (step FV, M3c): the
- * object when the tab has it, an explicit `null` when the tab has none and the saved record has one (the removal: they cannot
- * be {}), else the key is left out. No key otherwise, so a body without scene edits is what it was before step FV (the server
+ * saver's base) has some, {} clearing them; `views` likewise, [] clearing them; `finishes`, `light` and `lightKindEdits` (step FV,
+ * M3c, M6b): the object when the tab has it, an explicit `null` when the tab has none and the saved record has one (the
+ * removal: they cannot be {}), else the key is left out. No key otherwise, so a body without scene edits is what it was before step FV (the server
  * keeps what a body leaves out).
  */
 export function sceneBody(tab: unknown, saved?: unknown): SceneBody {
@@ -160,6 +170,7 @@ export function sceneBody(tab: unknown, saved?: unknown): SceneBody {
   if (t.views || s.views) out.views = t.views ?? [];
   if (t.finishes) out.finishes = t.finishes; else if (s.finishes) out.finishes = null;
   if (t.light) out.light = t.light; else if (s.light) out.light = null;
+  if (t.lightKindEdits) out.lightKindEdits = t.lightKindEdits; else if (s.lightKindEdits) out.lightKindEdits = null;
   return out;
 }
 
@@ -178,6 +189,9 @@ export function sceneBody(tab: unknown, saved?: unknown): SceneBody {
  *     removal) over `theirs`' list, which keeps its order (an entry this tab adds goes last, so it wins when two entries
  *     match one room: the record's later entry wins); every other entry is `theirs'`. At most 500 rooms, 1,000 faces.
  *   * light: whole; `mine`'s when it differs from `base`'s (changed, set or removed here), else `theirs`'.
+ *   * lightKindEdits (M6b), per kind key: a kind this tab changed against `base` (added, changed or removed) takes this tab's
+ *     entry WHOLE (or the removal) over `theirs`', the later change wins within a kind (members are not mixed); every other
+ *     kind is `theirs'`. No size limit here (the API bounds the keys by the model's kinds).
  * Two tabs that each added a view with the same new id: `mine`'s entry stays, `theirs`' is lost (the ids are minted by the
  * viewer, a collision is unlikely and the choice is deterministic).
  */
@@ -208,6 +222,8 @@ export function mergeScene(base: unknown, mine: unknown, theirs: unknown): Scene
   if (finishes) out.finishes = finishes;
   const light = text(m.light) !== text(b.light) ? m.light : t.light;
   if (light) out.light = light;
+  const kinds = mergeKinds(b.lightKindEdits ?? {}, m.lightKindEdits ?? {}, t.lightKindEdits ?? {});
+  if (Object.keys(kinds).length) out.lightKindEdits = kinds;
   return out;
 }
 
@@ -237,6 +253,20 @@ function mergeKeyed<T extends object>(base: readonly T[], mine: readonly T[], th
     const now = out.findIndex(e => keyOf(e) === key);
     if (!mineE) { if (now >= 0) out.splice(now, 1); continue; }           // removed here
     if (now >= 0) out[now] = mineE; else out.push(mineE);                  // changed here, or added here
+  }
+  return out;
+}
+
+/**
+ * The light-kind edits of a 412 merge (see mergeScene): `theirs`' map with each kind key this tab changed against `base`
+ * replaced by this tab's entry (whole), removed when this tab removed it, added when this tab added it.
+ */
+function mergeKinds(base: Record<string, LightKindEdit>, mine: Record<string, LightKindEdit>, theirs: Record<string, LightKindEdit>): Record<string, LightKindEdit> {
+  const out: Record<string, LightKindEdit> = { ...theirs };
+  for (const key of new Set([...Object.keys(base), ...Object.keys(mine)])) {
+    if (canonicalText(mine[key]) === canonicalText(base[key])) continue;     // this tab left the kind as it was: theirs'
+    const own = mine[key];
+    if (own) out[key] = own; else delete out[key];                          // changed or added here / removed here
   }
   return out;
 }

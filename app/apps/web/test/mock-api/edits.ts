@@ -26,9 +26,15 @@
 //     invalid_furniture_edits {problems, count}: the finish keys must be in the library NOW, the floors of the version, at most 500
 //     rooms / 1,000 faces, the light's ranges), after looks and views; stored as sent. A version without furniture takes a PUT whose
 //     scene members are finishes or light (an object or an explicit null) too.
+//   * step FV (FV-3.4, FV-3.7, M6b; the API's fv_lights): `lightKindEdits` left out keeps the saved map, an object replaces it, an
+//     explicit `null` REMOVES it ({} too); the request model's shape first (lightKindEditsShape: an object of kind -> edit, an entry
+//     takes label, colour, z and model only), then the rules (checkLightKindEdits: invalid_furniture_edits {problems, count}, after
+//     the light): a key must be a `lightKinds` key of the version's model (a version without fittings refuses any entry), `label` 1 - 40
+//     characters trimmed with no control character, `colour` lower-case '#rrggbb' never the selection colour, `z` 0 - 5000 mm, `model`
+//     'm' + 12 lower-case hex; a null member is a member left out, an entry with no member is dropped; stored as sent (label trimmed).
 import type {
-  AddedBox, AddedKind, BuiltModel, FaceFinish, Finishes, FurnitureEdits, KindEdit, LightSetting, Looks, MaxScene, ModelChoices, PieceEdit,
-  PieceEditMap, PiecePlace, RoomFinish, SavedView,
+  AddedBox, AddedKind, BuiltModel, FaceFinish, Finishes, FurnitureEdits, KindEdit, LightKindEdit, LightSetting, Looks, MaxScene, ModelChoices,
+  PieceEdit, PieceEditMap, PiecePlace, RoomFinish, SavedView,
 } from '../../../../packages/viewer/src/contracts';
 import path from 'node:path';
 import { FIXTURES_DIR, readJson } from './fixtures';
@@ -169,6 +175,8 @@ export function shapeProblem(body: Record<string, unknown>): { loc: (string | nu
   if (f) return f;
   const l = lightShape(body.light);
   if (l) return l;
+  const k = lightKindEditsShape(body.lightKindEdits);
+  if (k) return k;
   for (const [i, k] of (Array.isArray(body.addedKinds) ? body.addedKinds : []).entries()) {
     if (!isObj(k) || typeof k.key !== 'string' || typeof k.label !== 'string' || typeof k.colour !== 'string' || !Number.isInteger(k.height)
       || !Number.isInteger(k.base) || typeof k.onTop !== 'boolean' || typeof k.support !== 'boolean' || typeof k.blocks !== 'boolean') {
@@ -239,6 +247,23 @@ export function lightShape(v: unknown): Shape | null {
   if (v.mode !== 'day' && v.mode !== 'night') return { loc: at('mode'), msg: "Input should be 'day' or 'night'", type: 'literal_error' };
   for (const k of ['north', 'hour'] as const) if (typeof v[k] !== 'number') return { loc: at(k), msg: NUMBER, type: 'float_type' };
   if (v.shadows !== undefined && v.shadows !== null && v.shadows !== true) return { loc: at('shadows'), msg: 'Input should be True', type: 'literal_error' };
+  return null;
+}
+
+/** The request model's own 422 for `lightKindEdits`: an object of kind key -> LightKindEdit (label, colour, model: text or null; z: number or null; no other member). */
+export function lightKindEditsShape(v: unknown): Shape | null {
+  if (v === undefined || v === null) return null;
+  const at = (...loc: (string | number)[]) => ['body', 'lightKindEdits', ...loc];
+  if (!isObj(v)) return { loc: at(), msg: 'Input should be a valid dictionary', type: 'dict_type' };
+  for (const [key, e] of Object.entries(v)) {
+    if (!isObj(e)) return { loc: at(key), msg: 'Input should be a valid dictionary or instance of LightKindEdit', type: 'model_type' };
+    const extra = Object.keys(e).find(k => !['label', 'colour', 'z', 'model'].includes(k));
+    if (extra) return { loc: at(key, extra), msg: 'Extra inputs are not permitted', type: 'extra_forbidden' };
+    for (const k of ['label', 'colour', 'model'] as const) {
+      if (e[k] !== undefined && e[k] !== null && typeof e[k] !== 'string') return { loc: at(key, k), msg: 'Input should be a valid string', type: 'string_type' };
+    }
+    if (e.z !== undefined && e.z !== null && typeof e.z !== 'number') return { loc: at(key, 'z'), msg: NUMBER, type: 'float_type' };
+  }
   return null;
 }
 
@@ -438,7 +463,7 @@ function checkChoices(sent: unknown, ids: ReadonlySet<string>, kinds: ReadonlySe
 
 // ------------------------------------------------------------------------------------- step FV: looks and views (M2b)
 /** The scene members of a saved record (each absent when empty or off): what the mock keeps beside the furniture record. */
-export interface MockScene { looks?: Looks; views?: SavedView[]; finishes?: Finishes; light?: LightSetting }
+export interface MockScene { looks?: Looks; views?: SavedView[]; finishes?: Finishes; light?: LightSetting; lightKindEdits?: Record<string, LightKindEdit> }
 
 export const LOOK_GROUPS = ['walls', 'glass', 'columns', 'lintels', 'slabs', 'railings', 'stairs'] as const;
 const VIEW_MEMBERS = ['id', 'name', 'mode', 'floor', 'floors', 'at', 'yaw', 'pitch', 'target', 'lens', 'eye', 'straight'] as const;
@@ -591,19 +616,64 @@ export function checkLight(sent: unknown): { light: LightSetting | null; problem
   return { light, problems };
 }
 
-export interface SceneChecked { scene: MockScene; looksProblems: string[]; viewsProblems: string[]; finishesProblems: string[]; lightProblems: string[] }
+const LIGHT_COLOUR = /^#[0-9a-f]{6}$/;
+const LIGHT_MODEL = /^m[0-9a-f]{12}$/;
+
+/**
+ * A PUT's lightKindEdits checked as fv_lights.canonical_light_kind_edits (decision 5 of docs/contract-issues/FV5.md part 2): every key a
+ * `lightKinds` key of the model (a model without fittings has none: any entry is refused), `label` 1 - 40 characters after trimming
+ * with no control character, `colour` lower-case '#rrggbb' and not the selection colour, `z` 0 - 5000, `model` 'm' + 12 lower-case hex;
+ * a null member is left out and an entry with no member is dropped. Members come out in the order label, colour, z, model.
+ */
+export function checkLightKindEdits(m: BuiltModel, sent: unknown): { edits: Record<string, LightKindEdit>; problems: string[] } {
+  const problems: string[] = [];
+  const edits: Record<string, LightKindEdit> = {};
+  if (!isObj(sent)) return { edits, problems: ['lightKindEdits: not an object'] };
+  const keys = new Set((m.lightKinds ?? []).map(k => k.key));
+  for (const [key, raw] of Object.entries(sent)) {
+    const at = `lightKindEdits.${shownId(key)}`;
+    if (!keys.has(key)) { problems.push(`${at}: not a kind of light fitting of this version`); continue; }
+    if (!isObj(raw)) { problems.push(`${at}: not an object`); continue; }
+    const out: LightKindEdit = {};
+    if (raw.label !== undefined && raw.label !== null) {
+      const t = typeof raw.label === 'string' ? raw.label.trim() : '';
+      if (t.length < 1 || t.length > 40 || CONTROL.test(t)) problems.push(`${at}.label: 1 - 40 characters, no control character`);
+      else out.label = t;
+    }
+    if (raw.colour !== undefined && raw.colour !== null) {
+      if (typeof raw.colour !== 'string' || !LIGHT_COLOUR.test(raw.colour) || raw.colour === MAGENTA) problems.push(`${at}.colour: not a lower-case #rrggbb (and not the selection colour)`);
+      else out.colour = raw.colour;
+    }
+    if (raw.z !== undefined && raw.z !== null) {
+      if (!inRange(raw.z, 0, 5000)) problems.push(`${at}.z: not a number from 0 up to 5000 mm`);
+      else out.z = raw.z;
+    }
+    if (raw.model !== undefined && raw.model !== null) {
+      if (typeof raw.model !== 'string' || !LIGHT_MODEL.test(raw.model)) problems.push(`${at}.model: not a library model key`);
+      else out.model = raw.model;
+    }
+    if (Object.keys(out).length) edits[key] = out;
+  }
+  return { edits: problems.length ? {} : edits, problems };
+}
+
+export interface SceneChecked {
+  scene: MockScene; looksProblems: string[]; viewsProblems: string[]; finishesProblems: string[]; lightProblems: string[]; lightKindProblems: string[];
+}
 
 /**
  * The scene a PUT leaves: `looks` / `views` left out (or null) keep `saved`, a value replaces it ({} / []: none); `finishes` / `light`
- * (M3c) left out keep it, an object replaces it, an explicit `null` removes it. Each problem list is the API's own (looks are raised
+ * (M3c) and `lightKindEdits` (M6b) left out keep it, an object replaces it, an explicit `null` removes it. Each problem list is the API's own (looks are raised
  * first, then views, finishes and light). `materialKeys`: the library's finish keys now (finishes' keys are checked against them).
  */
 export function checkScene(m: BuiltModel, saved: MockScene, body: Record<string, unknown>, materialKeys: ReadonlySet<string> = new Set()): SceneChecked {
   const scene: MockScene = {
     ...(saved.looks ? { looks: saved.looks } : {}), ...(saved.views ? { views: saved.views } : {}),
     ...(saved.finishes ? { finishes: saved.finishes } : {}), ...(saved.light ? { light: saved.light } : {}),
+    ...(saved.lightKindEdits ? { lightKindEdits: saved.lightKindEdits } : {}),
   };
   let looksProblems: string[] = [], viewsProblems: string[] = [], finishesProblems: string[] = [], lightProblems: string[] = [];
+  let lightKindProblems: string[] = [];
   if (body.looks !== undefined && body.looks !== null) {
     const r = checkLooks(body.looks);
     looksProblems = r.problems;
@@ -626,19 +696,25 @@ export function checkScene(m: BuiltModel, saved: MockScene, body: Record<string,
     lightProblems = r.problems;
     if (r.light) scene.light = r.light;
   }
-  return { scene: JSON.parse(JSON.stringify(scene)) as MockScene, looksProblems, viewsProblems, finishesProblems, lightProblems };
+  if (body.lightKindEdits === null) delete scene.lightKindEdits;
+  else if (body.lightKindEdits !== undefined) {
+    const r = checkLightKindEdits(m, body.lightKindEdits);
+    lightKindProblems = r.problems;
+    if (Object.keys(r.edits).length) scene.lightKindEdits = r.edits; else delete scene.lightKindEdits;
+  }
+  return { scene: JSON.parse(JSON.stringify(scene)) as MockScene, looksProblems, viewsProblems, finishesProblems, lightProblems, lightKindProblems };
 }
 
 /**
  * A body a version WITHOUT furniture takes (the API's scene_only_body, M2a's decision 1; M3b's for the two new members):
  * `heights` empty, every furniture member empty or left out, and `looks` or `views` sent ({} / [] count: they remove the member)
- * or `finishes` or `light` sent (an object or an explicit null: null removes it), so it saves the scene only. A heights member
+ * or `finishes`, `light` or (M6b) `lightKindEdits` sent (an object or an explicit null: null removes it), so it saves the scene only. A heights member
  * that is not an object is left to the shape check.
  */
 export function sceneOnlyBody(body: unknown): boolean {
   if (!isObj(body)) return false;
   if ((body.looks === undefined || body.looks === null) && (body.views === undefined || body.views === null)
-    && body.finishes === undefined && body.light === undefined) return false;
+    && body.finishes === undefined && body.light === undefined && body.lightKindEdits === undefined) return false;
   const h = body.heights;
   if (isObj(h) && Object.keys(h).length) return false;
   const empty = (v: unknown) => v === undefined || v === null || (Array.isArray(v) ? v.length === 0 : isObj(v) && Object.keys(v).length === 0);

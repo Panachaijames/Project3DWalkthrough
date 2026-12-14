@@ -41,6 +41,10 @@
 // re-exported from the viewer's pure scene modules (the rules are written once); the scene edits keep `finishes` and `light` with
 // the rest (setSceneEdits / getSceneEdits pass every member), and `pickRoom(floor, at, face?)` emits `roompick` as a click on a floor
 // or a wall in Orbit does.
+// Step FV (M6b): the light fittings' lenient readers (lightKindEditsOf, lightKindEditOf, lightLabel, LIGHT_LABEL_MAX, LIGHT_Z_MAX,
+// FITTINGS_FORMAT) are the real ones too, from the viewer's scene/fittings module; the scene edits keep `lightKindEdits` with the
+// rest as the real viewer does (the project's start, getSceneEdits, setSceneEdits, the `scenechange` event's `edits`), so a test
+// that calls `changeScene({lightKindEdits: ...})` is the staff edit of a kind in the viewer's legend.
 import type {
   AddressOptions,
   BuiltModel,
@@ -87,6 +91,7 @@ export { faceOf, matchFinishes, nameWords, roomIndexOf, ruleOf } from '../../../
 export type { FinishMatch, MatchRoom, RoomShows } from '../../../packages/viewer/src/scene/match';
 export { finishesOf, MAX_FACE_ENTRIES, MAX_ROOM_ENTRIES, surfacesOf } from '../../../packages/viewer/src/scene/finishes';
 export { lightOf, sunAt } from '../../../packages/viewer/src/scene/light';
+export { FITTINGS_FORMAT, LIGHT_LABEL_MAX, LIGHT_Z_MAX, lightKindEditOf, lightKindEditsOf, lightLabel } from '../../../packages/viewer/src/scene/fittings';
 
 export const VIEWER_VERSION = '0.0.0-fake';
 

@@ -1,10 +1,11 @@
 // Building the ViewerProject and the options (DESIGN.md 15.3): parse* on the API's JSON, pictures by floor -> asset URLs,
 // heights = the saved overrides, stamp, ids; options from the address with build 'skip', furnitureHeights 'host'.
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildViewerProject, issueLines, modelHasRooms, picturesByFloor, toViewerProject, viewerOptions } from '@/lib/viewerProject';
 import { createMockApi } from './mock-api/core';
 import { readJson } from './mock-api/fixtures';
 import { SURFACES } from './scene/finish-fixtures';
+import { lightsModelFile } from './scene/light-fixtures';
 
 vi.mock('@walkthrough/viewer', async () => vi.importActual('./fake-viewer'));
 
@@ -177,5 +178,53 @@ describe('step FV (M3c): finishes, light and the finish surfaces in the project'
     expect(modelHasRooms({ spaces: [{ id: 'a' }] })).toBe(true);
     expect([modelHasRooms({}), modelHasRooms({ spaces: [] }), modelHasRooms({ spaces: 'x' }), modelHasRooms(null), modelHasRooms(3), modelHasRooms(undefined)]).toEqual([false, false, false, false, false, false]);
     expect(modelHasRooms(readJson(createMockApi().source('bank-sampeng', 2)!.model))).toBe(false);                 // built before 11 Nov
+  });
+});
+
+// Step FV, work order M6b (FV-3.4, FV-3.7): the record's lightKindEdits (staff's colour, name and height of a kind of light fitting) in the project.
+describe('step FV (M6b): lightKindEdits in the project', () => {
+  const KINDS = { downlight: { label: 'Warm spots', colour: '#ffd98a', z: 300 }, pendant: { z: 700 } };
+  let file: ReturnType<typeof lightsModelFile>;
+  beforeAll(() => { file = lightsModelFile(); });
+  afterAll(() => file.remove());
+  const made = () => {
+    const m = createMockApi();
+    m.setModelFile('bank-sampeng', 2, file.file);
+    return { m, model: readJson(m.source('bank-sampeng', 2)!.model) };
+  };
+
+  it('the saved lightKindEdits go to the project (the viewer reads them), the key only when there is one', () => {
+    const { m, model } = made();
+    expect(toViewerProject(m.version('bank-sampeng', 2)!, model, null)).not.toHaveProperty('lightKindEdits');
+    m.setScene('bank-sampeng', 2, { lightKindEdits: KINDS });
+    const p = toViewerProject(m.version('bank-sampeng', 2)!, model, null);
+    expect(p.lightKindEdits).toEqual(KINDS);
+    expect(p.lightKindEdits).not.toBe(m.version('bank-sampeng', 2)!.overrides.lightKindEdits);              // a copy
+    expect(p.model.lights).toHaveLength(5);                                                                  // and the model's fittings are the viewer's to draw
+    m.setScene('bank-sampeng', 2, { looks: { walls: '#aabbcc' } });                                          // another member only: no key
+    expect(toViewerProject(m.version('bank-sampeng', 2)!, model, null)).not.toHaveProperty('lightKindEdits');
+  });
+
+  it("an unsent scene of this browser wins as a whole (edits taken away there are none, not the saved ones); odd values are read as none", () => {
+    const { m, model } = made();
+    m.setScene('bank-sampeng', 2, { lightKindEdits: KINDS });
+    const detail = m.version('bank-sampeng', 2)!;
+    const unsent = toViewerProject(detail, model, null, null, null, undefined, {}, { lightKindEdits: { strip: { z: 20 } } });
+    expect(unsent.lightKindEdits).toEqual({ strip: { z: 20 } });
+    expect(toViewerProject(detail, model, null, null, null, undefined, {}, {})).not.toHaveProperty('lightKindEdits');
+    const odd = toViewerProject(detail, model, null, null, null, undefined, {}, { lightKindEdits: { downlight: { label: '', colour: 'red', z: 99999 }, pendant: 'x' } });
+    expect(odd).not.toHaveProperty('lightKindEdits');
+    const part = toViewerProject(detail, model, null, null, null, undefined, {}, { lightKindEdits: { downlight: { label: ' Spot ', z: 99999 } } });
+    expect(part.lightKindEdits).toEqual({ downlight: { label: 'Spot' } });
+    expect(buildViewerProject(detail, model, null, null, null, undefined, {}, { lightKindEdits: KINDS })).toMatchObject({ ok: true, project: { lightKindEdits: KINDS } });
+  });
+
+  it('it sits beside looks, views, finishes and light, each key only when there is one', () => {
+    const { m, model } = made();
+    m.setScene('bank-sampeng', 2, { lightKindEdits: KINDS, light: { mode: 'night', north: 0, hour: 12 }, looks: { glass: '#112233' } });
+    const p = toViewerProject(m.version('bank-sampeng', 2)!, model, null);
+    expect([p.lightKindEdits, p.light, p.looks]).toEqual([KINDS, { mode: 'night', north: 0, hour: 12 }, { glass: '#112233' }]);
+    expect(p).not.toHaveProperty('views');
+    expect(p).not.toHaveProperty('finishes');
   });
 });

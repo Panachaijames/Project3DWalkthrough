@@ -55,6 +55,10 @@
 // when the tab has none and the saved record has one (the removal: finishes off, light "as built"); else the key is left out.
 // The 412 merge keeps this tab's own room entries (by floor and point), face entries (by floor, point and normal) and its light
 // over the newer record; the outbox entry's `scene` and `baseScene` carry both members, a removal included.
+// Work order M6b (FV-3.7, docs/contract-issues/FV5.md part 2 decision 5): `lightKindEdits` (staff's colour, name and height of a
+// kind of light fitting, edited in the viewer's legend) is the fifth scene member, in the same paths (lenient read through the
+// viewer's lightKindEditsOf, an object or an explicit `null` in the body, a 412 merge per kind key, the outbox entry). Every
+// member of the viewer's `scenechange` edits is the saver's now, so a light-fitting edit is saved like a wall colour.
 //
 // createHeightsSaver is the framework-free core (unit-tested with fake timers); useHeightsSaver wires it into React.
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -113,16 +117,16 @@ export interface SendInit {
 }
 
 /** What a 412, a refetch or an answer says is saved now (the furniture edits read leniently). */
-type SavedNow = Pick<HeightOverrides, 'revision' | 'heights' | 'pieceEdits' | 'kindEdits' | 'addedKinds' | 'addedBoxes' | 'lastAdded' | 'maxScenes' | 'looks' | 'views' | 'finishes' | 'light'>;
+type SavedNow = Pick<HeightOverrides, 'revision' | 'heights' | 'pieceEdits' | 'kindEdits' | 'addedKinds' | 'addedBoxes' | 'lastAdded' | 'maxScenes' | 'looks' | 'views' | 'finishes' | 'light' | 'lightKindEdits'>;
 
 /**
  * Step FV (M2b, M3c): the scene edits an outbox entry carries beside the furniture record (heightsOutbox.ts does not read them:
  * this module writes and reads them on the same stored entry).
  */
 export interface SceneEntry {
-  /** The tab's looks, views, finishes and light, present only while they are unsaved ({} then: everything taken away). */
+  /** The tab's looks, views, finishes, light and light-kind edits, present only while they are unsaved ({} then: everything taken away). */
   scene?: SceneEdits;
-  /** The saved looks, views, finishes and light the entry was typed over (the merge's base), present only when there are some. */
+  /** The saved looks, views, finishes, light and light-kind edits the entry was typed over (the merge's base), present only when there are some. */
   baseScene?: SceneEdits;
 }
 /** An outbox entry with its scene edits. */
@@ -185,9 +189,9 @@ export interface HeightsSaverCore {
    */
   changeEdits(pieceEdits: PieceEditMap, edits?: FurnitureEdits): void;
   /**
-   * Step FV: new scene edits from the viewer (scenechange: the looks, views, finishes and light of the event's `edits`; the
-   * other member, lightKindEdits, is not this saver's), sent with the same debounce. An event that leaves the tab's four as
-   * they are is ignored while none of this tab's are unsaved.
+   * Step FV: new scene edits from the viewer (scenechange: the looks, views, finishes, light and lightKindEdits of the event's
+   * `edits`), sent with the same debounce. An event that leaves the tab's five as they are is ignored while none of this tab's
+   * are unsaved.
    */
   changeScene(edits: SceneEdits): void;
   /** Send the newest map now (after an error; also cuts a running debounce short). */
@@ -469,7 +473,7 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
     },
     changeScene(next) {
       const s = sceneEditsOf(next);
-      if (!sceneDirty && sameScene(s, scene)) return;   // none of this saver's members changed (a light fitting's edit)
+      if (!sceneDirty && sameScene(s, scene)) return;   // nothing changed against what the tab holds (an event that repeats it)
       scene = s;
       sceneDirty = true;
       sceneSeq++;
@@ -542,8 +546,8 @@ export type PutHeights = (path: VersionPath, heights: HeightMap, init: SendInit,
 
 /**
  * The PUT's body: `{heights}`, or `{heights, pieceEdits}` when the edits go too, or (step BE) with the five other keys.
- * Step FV: `scene` (sceneBody: `looks`, `views`, `finishes` and / or `light`, each only when there is something to say; the last
- * two as an explicit `null` for a removal) goes beside them.
+ * Step FV: `scene` (sceneBody: `looks`, `views`, `finishes`, `light` and / or `lightKindEdits`, each only when there is
+ * something to say; the last three as an explicit `null` for a removal) goes beside them.
  */
 export const heightsBody = (heights: HeightMap, pieceEdits?: PieceEditMap, more?: MoreBody, scene?: SceneBody): HeightsUpdate => {
   const body: HeightsUpdate = pieceEdits ? (more ? { heights, pieceEdits, ...more } : { heights, pieceEdits }) : { heights };
@@ -578,7 +582,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 
 /**
  * The scene members of a stored outbox entry's text (heightsOutbox.ts reads the furniture record only and drops these):
- * `scene` when the entry has it (an object: the tab's unsaved looks and views, {} included), `baseScene` when it has some.
+ * `scene` when the entry has it (an object: the tab's unsaved scene edits, {} included), `baseScene` when it has some.
  */
 export function sceneOfEntryText(raw: string | null): SceneEntry {
   if (!raw) return {};
@@ -634,7 +638,7 @@ export interface HeightsSaver {
   change: (heights: HeightMap) => void;
   /** Give it the viewer's boxeschange maps and (step BE) the event's whole record (stable identity). */
   changeEdits: (pieceEdits: PieceEditMap, edits?: FurnitureEdits) => void;
-  /** Step FV: give it the viewer's scenechange edits (looks, views, finishes and light; stable identity). */
+  /** Step FV: give it the viewer's scenechange edits (looks, views, finishes, light and light-kind edits; stable identity). */
   changeScene: (edits: SceneEdits) => void;
   /** Re-send the newest map (stable identity). */
   retry: () => void;

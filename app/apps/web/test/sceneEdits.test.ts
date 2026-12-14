@@ -1,8 +1,8 @@
-// The scene edits of a version (step FV, docs/fv/FV-DESIGN.md FV-3.4, FV-4, FV-5; work orders M2b and M3c; lib/sceneEdits.ts): the
+// The scene edits of a version (step FV, docs/fv/FV-DESIGN.md FV-3.4, FV-4, FV-5; work orders M2b, M3c and M6b; lib/sceneEdits.ts): the
 // lenient read, the PUT's scene members (sceneBody), the 412 merge (mergeScene: looks per group, views per id, finishes' `on` and
-// room entries by (floor, at) and face entries by (floor, at, n), light whole), the canonical comparison and the viewer's edits with
-// this module's four members replaced.
-import type { FaceFinish, Finishes, LightSetting, RoomFinish, SavedView } from '@walkthrough/viewer';
+// room entries by (floor, at) and face entries by (floor, at, n), light whole, light-kind edits per kind key), the canonical
+// comparison and the viewer's edits with this module's five members replaced.
+import type { FaceFinish, Finishes, LightKindEdit, LightSetting, RoomFinish, SavedView } from '@walkthrough/viewer';
 import { describe, expect, it } from 'vitest';
 import { faceKeyOf, hasScene, LOOK_GROUPS, mergeScene, overScene, roomKeyOf, sameScene, sceneBody, sceneEditsOf, viewOf } from '@/lib/sceneEdits';
 
@@ -22,18 +22,21 @@ describe('sceneEditsOf: the lenient read', () => {
     })).toEqual({ looks: { stairs: '#00ff00' } });
   });
 
-  it('each key present only when not empty; anything that is not an object gives {}; lightKindEdits and the heights are not read', () => {
+  it('each key present only when not empty; anything that is not an object gives {}; the heights are not read', () => {
     expect(sceneEditsOf({ looks: {}, views: [] })).toStrictEqual({});
     expect(sceneEditsOf({ looks: { walls: 'red' }, views: [{}] })).toStrictEqual({});
     for (const odd of [null, undefined, 3, 'x', [], [V('v1')]]) expect(sceneEditsOf(odd)).toStrictEqual({});
-    // M3c: finishes and light are read now (through the viewer package's finishesOf and lightOf); lightKindEdits and the heights are not
+    // M3c: finishes and light are read (through the viewer package's finishesOf and lightOf); M6b: lightKindEdits too (lightKindEditsOf,
+    // it was left to the viewer alone before: the light fittings' legend is saved now); the heights are still not this module's
     expect(sceneEditsOf({ finishes: { on: true }, light: { mode: 'day', north: 0, hour: 12 }, lightKindEdits: { a: { label: 'x' } }, heights: { a: 1 } }))
-      .toStrictEqual({ finishes: { on: true }, light: { mode: 'day', north: 0, hour: 12 } });
-    expect(sceneEditsOf({ lightKindEdits: { a: { label: 'x' } }, heights: { a: 1 } })).toStrictEqual({});
+      .toStrictEqual({ finishes: { on: true }, light: { mode: 'day', north: 0, hour: 12 }, lightKindEdits: { a: { label: 'x' } } });
+    expect(sceneEditsOf({ lightKindEdits: { a: { label: 'x' } }, heights: { a: 1 } })).toStrictEqual({ lightKindEdits: { a: { label: 'x' } } });
+    expect(sceneEditsOf({ heights: { a: 1 } })).toStrictEqual({});
     expect(sceneEditsOf({ looks: { walls: '#112233' } })).toStrictEqual({ looks: { walls: '#112233' } });
     expect(sceneEditsOf({ looks: null, views: null })).toStrictEqual({});
     expect([hasScene({}), hasScene({ looks: { walls: '#112233' } }), hasScene({ views: [V('v1')] }), hasScene({ views: [] })]).toEqual([false, true, true, false]);
-    expect([hasScene({ finishes: { on: true } }), hasScene({ light: { mode: 'night', north: 1, hour: 12 } }), hasScene({ lightKindEdits: { a: { label: 'x' } } })]).toEqual([true, true, false]);
+    expect([hasScene({ finishes: { on: true } }), hasScene({ light: { mode: 'night', north: 1, hour: 12 } }), hasScene({ lightKindEdits: { a: { label: 'x' } } })]).toEqual([true, true, true]);   // M6b: lightKindEdits counts
+    expect([hasScene({ lightKindEdits: {} }), hasScene({ lightKindEdits: { a: {} } }), hasScene({ lightKindEdits: { a: { label: '' } } })]).toEqual([false, false, false]);
   });
 
   it('a view: the SavedView shape; the name trimmed; a deep copy', () => {
@@ -197,17 +200,23 @@ describe('sameScene and overScene', () => {
     expect(sameScene({ views: [V('v1', { yaw: 10 })] }, { views: [V('v1', { yaw: 10.001 })] })).toBe(false);
     expect(sameScene({ looks: { walls: '#112233' } }, {})).toBe(false);
     expect(sameScene({ views: [V('v1'), V('v2')] }, { views: [V('v2'), V('v1')] })).toBe(false);        // the order is the tour
-    expect(sameScene({ lightKindEdits: { a: { label: 'x' } } }, {})).toBe(true);                       // not this module's member (M3c: finishes and light are)
+    expect(sameScene({ lightKindEdits: { a: { label: 'x' } } }, {})).toBe(false);                      // M6b: a light-kind edit is this module's member now (before: not, so it was equal)
+    expect(sameScene({ lightKindEdits: { a: { label: 'x', colour: '#112233' } } }, { lightKindEdits: { a: { colour: '#112233', label: 'x' } } })).toBe(true);
+    expect(sameScene({ lightKindEdits: { a: { z: 600 } } }, { lightKindEdits: { a: { z: 600.0000001 } } })).toBe(true);
+    expect(sameScene({ lightKindEdits: { a: { z: 600 } } }, { lightKindEdits: { a: { z: 601 } } })).toBe(false);
+    expect(sameScene({ lightKindEdits: {} }, {})).toBe(true);
     expect(sameScene({ finishes: { on: true } }, {})).toBe(false);
   });
 
-  it("overScene: the viewer's own member other than the four (lightKindEdits) stays; looks, views, finishes and light are replaced (or taken away)", () => {
+  it("overScene (M6b: no viewer-only member is left): all five members are replaced by the given ones (or taken away); a key this module does not know stays", () => {
     const kinds = { downlight: { label: 'Spot' } };
     const viewer = { looks: { walls: '#111111' }, views: [V('v1')], finishes: { on: true }, light: { mode: 'night', north: 0, hour: 12 }, lightKindEdits: kinds };
-    expect(overScene(viewer, { looks: { glass: '#222222' } })).toEqual({ looks: { glass: '#222222' }, lightKindEdits: kinds });
-    expect(overScene(viewer, {})).toEqual({ lightKindEdits: kinds });
-    expect(overScene(viewer, { finishes: { on: true }, light: { mode: 'day', north: 90, hour: 9 } }))
-      .toEqual({ finishes: { on: true }, light: { mode: 'day', north: 90, hour: 9 }, lightKindEdits: kinds });
+    // before M6b lightKindEdits stayed as the viewer had it (the saver did not carry it); now the saver's record is the whole truth
+    expect(overScene(viewer, { looks: { glass: '#222222' } })).toEqual({ looks: { glass: '#222222' } });
+    expect(overScene(viewer, {})).toEqual({});
+    expect(overScene(viewer, { finishes: { on: true }, light: { mode: 'day', north: 90, hour: 9 }, lightKindEdits: { pendant: { z: 700 } } }))
+      .toEqual({ finishes: { on: true }, light: { mode: 'day', north: 90, hour: 9 }, lightKindEdits: { pendant: { z: 700 } } });
+    expect(overScene({ ...viewer, later: 1 }, { looks: { glass: '#222222' } })).toEqual({ looks: { glass: '#222222' }, later: 1 });
     expect(overScene(undefined, { views: [V('v1')] })).toEqual({ views: [V('v1')] });
     expect(overScene(null, {})).toEqual({});
   });
@@ -385,5 +394,135 @@ describe('mergeScene: finishes and light', () => {
     const mixed = mergeScene({ looks: { walls: '#112233' } }, { looks: { walls: '#999999' }, light: night() }, { views: [V('v1')], finishes: fin([B]) });
     expect(mixed).toEqual({ looks: { walls: '#999999' }, views: [V('v1')], finishes: fin([B]), light: night() });
     function night(): LightSetting { return { mode: 'night', north: 0, hour: 12 }; }
+  });
+});
+
+// ---------------------------------------------------------------------------------- M6b: light-kind edits (the fittings' legend)
+const K = (over: LightKindEdit = {}): LightKindEdit => ({ label: 'Spot', ...over });
+const kinds = (o: Record<string, LightKindEdit>) => ({ lightKindEdits: o });
+
+describe('sceneEditsOf: lightKindEdits (the viewer package\'s lightKindEditsOf)', () => {
+  it('a kind key -> its edit, members label, colour, z and model in the contract\'s order; present only when a kind keeps a member', () => {
+    expect(sceneEditsOf(kinds({ downlight: { z: 600, model: 'm0123456789ab', colour: '#aabbcc', label: 'Spot' } })).lightKindEdits)
+      .toStrictEqual({ downlight: { label: 'Spot', colour: '#aabbcc', z: 600, model: 'm0123456789ab' } });
+    expect(Object.keys(sceneEditsOf(kinds({ downlight: { z: 600, model: 'm0123456789ab', colour: '#aabbcc', label: 'Spot' } })).lightKindEdits!.downlight!))
+      .toEqual(['label', 'colour', 'z', 'model']);
+    for (const none of [{}, { downlight: {} }, { downlight: null }, { downlight: 'Spot' }, { downlight: [] }, { downlight: { label: '' } }]) {
+      expect(sceneEditsOf(kinds(none as never))).toStrictEqual({});
+    }
+    for (const odd of [null, [], 'x', 5, [{ downlight: K() }]]) expect(sceneEditsOf({ lightKindEdits: odd })).toStrictEqual({});
+  });
+
+  it('a bad member is dropped and the rest kept; an entry left empty is dropped', () => {
+    const raw = {
+      downlight: { label: '  Warm spots  ', colour: '#AABBCC', z: 600 },                 // the colour is not lower case: dropped; the label is trimmed
+      pendant: { label: 'x'.repeat(41), colour: '#ff2bd6', z: 5001 },                    // the three are bad: the entry goes
+      strip: { label: 'Tape\u0007', colour: '#00ff00', z: -1 },                          // a control character; a negative height
+      spot: { label: 'Spots', z: Number.NaN, model: 'm0123456789AB', extra: 1 },          // not finite; the model key not lower case; no other member
+      chandelier: { label: 'x'.repeat(40), colour: '#112233', z: 5000, model: 'm0123456789ab' },   // all at their limits
+      light: { z: 0 },                                                                    // 0 is a height
+    };
+    expect(sceneEditsOf(kinds(raw)).lightKindEdits).toStrictEqual({
+      downlight: { label: 'Warm spots', z: 600 },
+      strip: { colour: '#00ff00' },
+      spot: { label: 'Spots' },
+      chandelier: { label: 'x'.repeat(40), colour: '#112233', z: 5000, model: 'm0123456789ab' },
+      light: { z: 0 },
+    });
+  });
+
+  it('a deep copy, and the kind keys are not checked here (no model: the API checks what is sent)', () => {
+    const raw = kinds({ downlight: { label: 'Spot' }, 'a-kind-the-model-lacks': { z: 100 } });
+    const read = sceneEditsOf(raw).lightKindEdits!;
+    expect(Object.keys(read)).toEqual(['downlight', 'a-kind-the-model-lacks']);
+    expect(read.downlight).not.toBe(raw.lightKindEdits.downlight);
+    expect(sceneEditsOf({ ...raw, looks: { walls: '#112233' }, views: [V('v1')] })).toEqual({ looks: { walls: '#112233' }, lightKindEdits: raw.lightKindEdits, views: [V('v1')] });
+  });
+});
+
+describe('sceneBody: lightKindEdits (an object, an explicit null, or the key left out)', () => {
+  it('the tab has some: the object; the tab has none and the saved record has some: null (the removal); neither: no key', () => {
+    expect(sceneBody(kinds({ downlight: K() }))).toStrictEqual(kinds({ downlight: K() }));
+    expect(sceneBody({}, kinds({ downlight: K() }))).toStrictEqual({ lightKindEdits: null });
+    expect(sceneBody(kinds({ pendant: K({ z: 700 }) }), kinds({ downlight: K() }))).toStrictEqual(kinds({ pendant: K({ z: 700 }) }));   // replaces: the saved record's other kind goes with it
+    expect(sceneBody({}, {})).toStrictEqual({});
+    expect(sceneBody(undefined, undefined)).toStrictEqual({});
+    expect(sceneBody(kinds({}), kinds({}))).toStrictEqual({});
+  });
+
+  it('it never sends {} (an empty map reads as none): the removal is the null', () => {
+    expect(JSON.stringify(sceneBody(kinds({}), kinds({ downlight: K() })))).toBe('{"lightKindEdits":null}');
+    expect(JSON.stringify(sceneBody(kinds({ downlight: { label: '' } }), kinds({ downlight: K() })))).toBe('{"lightKindEdits":null}');
+  });
+
+  it('with the other members: the keys in the body\'s order, and only the ones with something to say', () => {
+    const body = sceneBody({ looks: { walls: '#112233' }, light: LIGHT, ...kinds({ downlight: K() }) }, { finishes: { on: true } });
+    expect(Object.keys(body)).toEqual(['looks', 'finishes', 'light', 'lightKindEdits']);
+    expect(body.finishes).toBeNull();
+    expect(JSON.stringify(sceneBody({ looks: { walls: '#112233' } }))).not.toMatch(/lightKindEdits/);          // a body of before stays what it was
+  });
+
+  it('the object is the lenient read of the tab (a bad member and an odd entry are not sent), a deep copy', () => {
+    const tab = kinds({ downlight: { label: ' Spot ', colour: 'red', z: 99999 }, pendant: { colour: '#ff2bd6' }, strip: { z: 50 } });
+    const body = sceneBody(tab);
+    expect(body.lightKindEdits).toStrictEqual({ downlight: { label: 'Spot' }, strip: { z: 50 } });
+    expect(body.lightKindEdits!.strip).not.toBe(tab.lightKindEdits.strip);
+  });
+});
+
+describe('mergeScene: lightKindEdits, per kind key (a kind\'s entry whole)', () => {
+  const D = (over: LightKindEdit = {}) => K(over);
+  const base = kinds({ downlight: D(), pendant: { z: 700 }, strip: { colour: '#112233' } });
+
+  it("a kind this tab changed against the base takes this tab's entry whole, over theirs' (the later change wins within a kind)", () => {
+    const mine = kinds({ downlight: D({ label: 'Mine' }), pendant: { z: 700 }, strip: { colour: '#112233' } });
+    const theirs = kinds({ downlight: { colour: '#445566' }, pendant: { z: 700 }, strip: { colour: '#112233' } });
+    expect(mergeScene(base, mine, theirs).lightKindEdits).toEqual({ downlight: { label: 'Mine' }, pendant: { z: 700 }, strip: { colour: '#112233' } });   // theirs' colour of the same kind is not mixed in
+  });
+
+  it("a kind this tab did not touch is theirs' (changed there, removed there, added there)", () => {
+    const theirs = kinds({ downlight: D({ label: 'Theirs' }), strip: { colour: '#112233' }, spot: { z: 200 } });   // pendant removed, spot added, downlight changed
+    expect(mergeScene(base, base, theirs).lightKindEdits).toEqual({ downlight: { label: 'Theirs' }, strip: { colour: '#112233' }, spot: { z: 200 } });
+  });
+
+  it('the kinds merge independently: one changed here, another elsewhere, both kept', () => {
+    const mine = kinds({ downlight: D({ label: 'Mine' }), pendant: { z: 700 }, strip: { colour: '#112233' } });
+    const theirs = kinds({ downlight: D(), pendant: { z: 900 }, strip: { colour: '#112233' } });
+    expect(mergeScene(base, mine, theirs).lightKindEdits).toEqual({ downlight: { label: 'Mine' }, pendant: { z: 900 }, strip: { colour: '#112233' } });
+  });
+
+  it('removed here (as drawn) stays removed whatever theirs say; added here with nothing there is kept', () => {
+    const mine = kinds({ pendant: { z: 700 }, strip: { colour: '#112233' }, spot: { colour: '#445566' } });      // downlight removed, spot added
+    const theirs = kinds({ downlight: D({ label: 'Theirs' }), pendant: { z: 700 }, strip: { colour: '#112233' } });
+    expect(mergeScene(base, mine, theirs).lightKindEdits).toEqual({ pendant: { z: 700 }, strip: { colour: '#112233' }, spot: { colour: '#445566' } });
+  });
+
+  it("every kind removed here and in theirs': no key; this tab removed all and theirs added one: theirs' one stays", () => {
+    expect(mergeScene(base, {}, base)).toStrictEqual({});
+    expect(mergeScene(base, {}, kinds({ ...base.lightKindEdits, spot: { z: 1 } })).lightKindEdits).toEqual({ spot: { z: 1 } });
+  });
+
+  it('a change below the canonical form (1e-7 mm) is no change; the order of the members is none', () => {
+    const mine = kinds({ pendant: { z: 700.0000001 } });
+    expect(mergeScene(kinds({ pendant: { z: 700 } }), mine, kinds({ pendant: { z: 900 } })).lightKindEdits).toEqual({ pendant: { z: 900 } });
+    expect(mergeScene(kinds({ a: { label: 'x', z: 1 } }), kinds({ a: { z: 1, label: 'x' } }), kinds({ a: { z: 2 } })).lightKindEdits).toEqual({ a: { z: 2 } });
+  });
+
+  it('it merges beside the other members, and a kind entry is read leniently on every side (a bad member is gone)', () => {
+    const merged = mergeScene(
+      { ...base, looks: { walls: '#111111' } },
+      { ...kinds({ downlight: { label: 'Mine', colour: 'BAD' }, pendant: { z: 700 }, strip: { colour: '#112233' } }), looks: { walls: '#999999' } },
+      { ...kinds({ downlight: D(), pendant: { z: 900 }, strip: { colour: '#112233' } }), views: [V('v1')] },
+    );
+    expect(merged).toEqual({ looks: { walls: '#999999' }, lightKindEdits: { downlight: { label: 'Mine' }, pendant: { z: 900 }, strip: { colour: '#112233' } }, views: [V('v1')] });
+  });
+
+  it('the inputs are not touched and the result is a copy', () => {
+    const rec = kinds({ downlight: D(), pendant: { z: 700 } });
+    const before = JSON.stringify(rec);
+    const merged = mergeScene(rec, rec, rec);
+    expect(merged).toEqual(rec);
+    expect(merged.lightKindEdits!.downlight).not.toBe(rec.lightKindEdits.downlight);
+    expect(JSON.stringify(rec)).toBe(before);
   });
 });

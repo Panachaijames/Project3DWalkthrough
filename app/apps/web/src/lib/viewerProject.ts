@@ -60,7 +60,8 @@ export function picturesByFloor(assets: readonly AssetInfo[]): Partial<Record<Fl
  * without an unsent `pieceEdits` they are the version detail's saved ones. Each key is set only when not empty. Step FV:
  * modelChoices with them; `models`, the library and the placements (each key only when given). `scene`: the looks and views
  * typed earlier in this browser and not saved yet (an outbox entry's `scene`, {} when they were all taken away); left out,
- * the version detail's saved ones. Each of `looks` and `views` is set only when not empty.
+ * the version detail's saved ones. Each of `looks`, `views`, `finishes`, `light` and (M6b) `lightKindEdits` is set only when not
+ * empty (all five through sceneEditsOf).
  */
 export function toViewerProject(
   detail: VersionDetail, model: unknown, stages: unknown, heights?: HeightMap | null, pieceEdits?: StartEdits, more?: unknown,

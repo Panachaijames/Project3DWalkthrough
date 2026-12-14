@@ -36,7 +36,7 @@ describe('roles (U-8.1)', () => {
     expect(roleLabel('other')).toBe('Not built (kept as context)');
     expect(roleHelp('ignore')).toBe('dropped everywhere, also from finding doors and windows');
     expect(roleLabel('screen')).toBe('Screens');
-    expect(roleHelp('light')).toBe('light fittings: kept for later, not built now');
+    expect(roleHelp('light')).toBe('light fittings: read and shown in the walkthrough');
     expect(CLOSE_TO_WALLS).toBe('close to walls: ignoring it can change which doors and windows are found');
   });
 });

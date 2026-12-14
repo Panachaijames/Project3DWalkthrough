@@ -40,6 +40,10 @@
 // library's finishes now); a version without furniture takes a PUT whose scene members are finishes or light too; every answer, the
 // version detail's overrides, the 412's details (strictIfMatch) and the offline stand-in carry them; GET .../finish-surfaces answers
 // what a test set with setSurfaces (else 404 no_rooms); the version's rooms are not computed by the mock.
+// Step FV (FV-3.7, M6b): `lightKindEdits` (staff's colour, name and height of a kind of light fitting) goes the same way: left out keeps,
+// an object replaces, null (or {}) removes; checked as fv_lights does (mock-api/edits.ts checkLightKindEdits: the keys against the
+// version model's `lightKinds`, so a version without fittings refuses any entry); answered, carried by the 412's details and
+// the offline stand-in like the other members.
 import type {
   AssetInfo,
   FinishSurfaces,
@@ -183,13 +187,13 @@ export interface MockApi {
    */
   setSaved(projectId: string, version: number, heights: HeightMap, pieceEdits?: PieceEditMap, more?: Omit<FurnitureEdits, 'pieceEdits'>): void;
   /**
-   * Step FV: sets the saved scene edits directly (looks, views, and (M3c) finishes and light: as if saved earlier; checked as a PUT
+   * Step FV: sets the saved scene edits directly (looks, views, (M3c) finishes and light and (M6b) lightKindEdits: as if saved earlier; checked as a PUT
    * checks them, a problem throws; the furniture record and the heights stay; a member left out is none), revision + 1.
    */
   setScene(projectId: string, version: number, scene: MockScene): void;
   /**
    * Step FV (M3c): when true, a furniture PUT whose If-Match names another revision than the saved one answers 412 revision_conflict
-   * with the live record as details (revision, heights, pieceEdits, the furniture members, looks, finishes, light, views, updatedAt),
+   * with the live record as details (revision, heights, pieceEdits, the furniture members, looks, finishes, light, lightKindEdits, views, updatedAt),
    * as the API does. Default false: the mock then reads If-Match only for an id the record once held (as before).
    */
   strictIfMatch: boolean;
@@ -198,6 +202,12 @@ export interface MockApi {
    * no_rooms, as for a version without rooms (built before 11 Nov) or whose surfaces a test did not set.
    */
   setSurfaces(projectId: string, version: number, surfaces: FinishSurfaces | null): void;
+  /**
+   * Step FV (M6b): serves another model file for one version of this mock (a path to a BuiltModel JSON, e.g. the bank's with `lights` and
+   * `lightKinds` added: no fixture model has fittings); null puts the fixture back. Every read of the version's model (the raw route,
+   * the PUT's checks, the downloads) follows it; the stamp is the new file's.
+   */
+  setModelFile(projectId: string, version: number, file: string | null): void;
   /** Projects as the list returns them (newest first). */
   list(): ProjectSummary[];
   project(projectId: string): ProjectDetail | null;
@@ -244,10 +254,17 @@ export function createMockApi(): MockApi {
   const modelOf = (s: MockVersionSource) => readJson(s.model) as BuiltModel;
   const stampOf = (s: MockVersionSource) => s.stamp ?? sha1(readBytes(s.model)).slice(0, 12);
   const added: MockVersionSource[] = [];
+  const modelFiles = new Map<string, string>();                  // step FV (M6b): `${projectId}/${n}` -> another model file (setModelFile)
   const created = new Map<string, CreatedProject>();
   const deletedProjects = new Set<string>();                     // seeded (fixture) projects deleted
   const deletedVersions = new Set<string>();                     // `${projectId}/${n}`
-  const everyVersion = () => [...MOCK_VERSIONS.filter(v => !deletedProjects.has(v.projectId)), ...added];
+  const everyVersion = () => [...MOCK_VERSIONS.filter(v => !deletedProjects.has(v.projectId)), ...added]
+    .map((v): MockVersionSource => {
+      const file = modelFiles.get(keyOf(v.projectId, v.version));
+      if (!file) return v;
+      const { stamp: _stamp, ...rest } = v;          // the stamp of the fixture is not the new file's
+      return { ...rest, model: file };
+    });
   const allVersions = () => everyVersion().filter(v => !deletedVersions.has(keyOf(v.projectId, v.version)));
   const source = (id: string, n: number) => allVersions().find(v => v.projectId === id && v.version === n) ?? null;
   const versionsOf = (id: string) => allVersions().filter(v => v.projectId === id).sort((a, b) => a.version - b.version);
@@ -426,11 +443,12 @@ export function createMockApi(): MockApi {
   }
 
   /**
-   * 422 invalid_furniture_edits for a looks, views, finishes or light problem (in that order, each its own), as the API's _refuse: the
-   * sentence and {problems: the first 20, count}.
+   * 422 invalid_furniture_edits for a looks, views, finishes, light or (M6b) light-kind problem (in that order, each its own), as the
+   * API's _refuse: the sentence and {problems: the first 20, count}.
    */
-  function sceneRefusal(c: { looksProblems: string[]; viewsProblems: string[]; finishesProblems: string[]; lightProblems: string[] }): MockResponse | null {
-    for (const [what, problems] of [['looks', c.looksProblems], ['views', c.viewsProblems], ['finishes', c.finishesProblems], ['light', c.lightProblems]] as const) {
+  function sceneRefusal(c: { looksProblems: string[]; viewsProblems: string[]; finishesProblems: string[]; lightProblems: string[]; lightKindProblems: string[] }): MockResponse | null {
+    for (const [what, problems] of [['looks', c.looksProblems], ['views', c.viewsProblems], ['finishes', c.finishesProblems], ['light', c.lightProblems],
+      ['light kind edits', c.lightKindProblems]] as const) {
       if (!problems.length) continue;
       const shown = problems.slice(0, 20);
       return error(422, 'invalid_furniture_edits', `${what === 'light' ? 'the light values' : `the ${what}`} do not pass: ${shown.join('; ')}${problems.length > shown.length ? ` and ${problems.length - shown.length} more` : ''}`,
@@ -670,8 +688,9 @@ export function createMockApi(): MockApi {
       if (!s) throw new Error(`mock setScene: no version ${n} of ${id}`);
       const checked = checkScene(modelOf(s), {}, {
         looks: scene.looks ?? null, views: scene.views ?? null, ...(scene.finishes ? { finishes: scene.finishes } : {}), ...(scene.light ? { light: scene.light } : {}),
+        ...(scene.lightKindEdits ? { lightKindEdits: scene.lightKindEdits } : {}),
       }, new Set(library.materials().map(x => x.key)));
-      const problems = [...checked.looksProblems, ...checked.viewsProblems, ...checked.finishesProblems, ...checked.lightProblems];
+      const problems = [...checked.looksProblems, ...checked.viewsProblems, ...checked.finishesProblems, ...checked.lightProblems, ...checked.lightKindProblems];
       if (problems.length) throw new Error(`mock setScene: ${problems.join('; ')}`);
       saved.set(keyOf(id, n), { ...prev, scene: checked.scene, revision: prev.revision + 1, updatedAt: new Date().toISOString() });
     },
@@ -684,6 +703,7 @@ export function createMockApi(): MockApi {
     library,
     get strictIfMatch() { return strictIfMatch; },
     set strictIfMatch(on: boolean) { strictIfMatch = on; },
+    setModelFile: (id, n, file) => { if (file) modelFiles.set(keyOf(id, n), file); else modelFiles.delete(keyOf(id, n)); },
     setSurfaces: (id, n, f) => { if (f) surfaces.set(keyOf(id, n), JSON.parse(JSON.stringify(f)) as FinishSurfaces); else surfaces.delete(keyOf(id, n)); },
     setPlacements: (id, n, pieces) => { if (pieces) placements.set(keyOf(id, n), JSON.parse(JSON.stringify(pieces)) as Placements['pieces']); else placements.delete(keyOf(id, n)); },
   };
