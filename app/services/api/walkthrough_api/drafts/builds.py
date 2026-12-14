@@ -497,6 +497,40 @@ def _source_issues(build: BuildRecord, records: list[SourceRecord], new: dict[st
     for i, (src, rec) in enumerate(zip(new['sources'], records, strict=True)):
         if src['name'] != rec.name or src['kind'] != rec.kind:
             out.append({'path': f'/sources/{i}', 'message': f'the name and kind of {rec.name} are the uploaded file\'s'})
+        out += pdf_issues(i, src, rec.name)
+    return out
+
+
+#: step FV (FV-6): what a PDF's page choice may hold
+PDF_PAGES_MAX = 50
+PDF_PAGE_MAX = 5000
+PDF_SCALE = (20, 1000)
+
+
+def pdf_issues(i: int, src: dict[str, Any], name: str) -> list[dict[str, str]]:
+    """Step FV (FV-6): a PDF is read in millimetres at its ticked pages and scale; only a PDF has pages."""
+    path = f'/sources/{i}'
+    pdf = src.get('pdf')
+    if src['kind'] != 'pdf':
+        return [{'path': f'{path}/pdf', 'message': f'{name} is not a PDF: it has no pages to tick'}] if pdf else []
+    out = []
+    if src.get('units') != 'mm':
+        out.append({'path': f'{path}/units', 'message': f'the pages of {name} are read in millimetres (units mm)'})
+    if pdf is None:
+        if src.get('unitsConfirmed'):
+            out.append({'path': f'{path}/pdf', 'message': f'tick the plan pages of {name} before confirming'})
+        return out
+    pages = pdf.get('pages') or []
+    if not pages:
+        out.append({'path': f'{path}/pdf/pages', 'message': f'tick at least one plan page of {name}'})
+    elif len(pages) > PDF_PAGES_MAX:
+        out.append({'path': f'{path}/pdf/pages', 'message': f'at most {PDF_PAGES_MAX} pages of one PDF are read'})
+    elif len(set(pages)) != len(pages) or any(not 1 <= n <= PDF_PAGE_MAX for n in pages):
+        out.append({'path': f'{path}/pdf/pages', 'message': 'each page number once, counted from 1'})
+    scale = pdf.get('scale')
+    if not (isinstance(scale, (int, float)) and float(scale).is_integer() and PDF_SCALE[0] <= scale <= PDF_SCALE[1]):
+        out.append({'path': f'{path}/pdf/scale', 'message': f'the scale is a whole number from 1:{PDF_SCALE[0]} to '
+                                                            f'1:{PDF_SCALE[1]}'})
     return out
 
 
@@ -529,11 +563,15 @@ def put_settings(store: Store, jobs: JobRunner, settings: Settings, project_id: 
                            {'issues': issues})
         old = sf.settings.model_dump(mode='json', by_alias=True)
         changes = adoption.units_changes(old, new)
-        if changes:
+        pages = adoption.pdf_changes(old, new)                  # step FV (FV-6): a PDF's pages or scale
+        if changes or pages:
             if any(r.in_progress for r in runs):
-                raise ApiError(409, 'run_in_progress', 'a run is going: change the units once it is done')
+                raise ApiError(409, 'run_in_progress', 'a run is going: change the units or pages once it is done')
             for sha1, was, now in changes:
                 adoption.rescale(new, sha1, adoption.FACTORS[now] / adoption.FACTORS[was])
+            for sha1, was_pdf, now_pdf in pages:
+                if was_pdf and float(was_pdf['scale']) != float(now_pdf['scale']):
+                    adoption.rescale(new, sha1, float(now_pdf['scale']) / float(was_pdf['scale']))
             # the door finder's second round (step O2): the issues were found before the rescale; a units change that
             # leaves an added opening's width or a room fix memory's area out of range is refused, since the save that
             # would put the units back carries the same fix and would be refused for it
@@ -541,7 +579,7 @@ def put_settings(store: Store, jobs: JobRunner, settings: Settings, project_id: 
             if scaled:
                 raise ApiError(422, 'invalid_settings', f'with these units, {scaled[0]["message"]}: check the units, '
                                                         f'or remove that fix first', {'issues': scaled})
-            _builder_missing(jobs, {r.kind for r in records if r.sha1 in {c[0] for c in changes}})
+            _builder_missing(jobs, {r.kind for r in records if r.sha1 in {c[0] for c in changes + pages}})
         saved = BuildSettings.model_validate(new, by_alias=True, by_name=False)
         now_iso = iso_utc()
         store.write_build_settings(project_id, build_id, BuildSettingsFile(revision=sf.revision + 1, updated_at=now_iso,
@@ -551,8 +589,9 @@ def put_settings(store: Store, jobs: JobRunner, settings: Settings, project_id: 
             update['layers_reviewed_at'] = now_iso
         build = build.model_copy(update=update)
         store.write_build(build)
-        if changes:
-            start_run(store, jobs, settings, project_id, build, 'prepare', only=[c[0] for c in changes])
+        if changes or pages:
+            reread = [c[0] for c in changes] + [p[0] for p in pages if p[0] not in {c[0] for c in changes}]
+            start_run(store, jobs, settings, project_id, build, 'prepare', only=reread)
     return detail(store, jobs, project_id, build_id)
 
 

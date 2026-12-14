@@ -44,7 +44,7 @@ def test_create_upload(client: TestClient, data_copy: Path) -> None:
     err(client.post(U, json={'projectId': 'no-such-project', 'fileName': 'a.dwg', 'bytes': 1}), 404, 'project_not_found')
     err(client.post(U, json={'projectId': '../x', 'fileName': 'a.dwg', 'bytes': 1}), 404, 'project_not_found')
     err(client.post(U, json={'projectId': 'bank-sampeng', 'fileName': 'a.dwg', 'bytes': 300 * MIB + 1}), 413, 'too_large')
-    for name in ('a.pdf', 'a.dwg.txt', '', 'x' * 252 + '.dwg', 'line\nbreak.dwg', 'no-extension'):
+    for name in ('a.png', 'a.dwg.txt', '', 'x' * 252 + '.dwg', 'line\nbreak.dwg', 'no-extension'):  # step FV: a .pdf is taken now
         err(client.post(U, json={'projectId': 'bank-sampeng', 'fileName': name, 'bytes': 10}), 422, 'bad_kind')
     err(client.post(U, json={'projectId': 'bank-sampeng', 'fileName': 'a.dxf', 'bytes': 0}), 422, 'bad_kind')
     assert client.post(U, json={'projectId': 'bank-sampeng', 'fileName': 'x' * 251 + '.dxf', 'bytes': 1}).status_code == 201

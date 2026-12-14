@@ -8,6 +8,12 @@ stdout and stderr. The API reads job.json; nothing else passes between them (U-3
 
 * **Queue:** status `queued` while it waits for the machine lock (`oslock`, `WALKTHROUGH_RUN_LOCK`); holding it, it
   evicts the cache above `WALKTHROUGH_CACHE_MAX_GB` (never the run's own sources) and removes stale staging folders.
+* **A layered PDF (step FV, FV-6):** `convert:i` runs `step.py pdf` (pdf/convert.py) under the reading limits, on every
+  prepare (a page or scale change re-reads it): the page scan (cached per file in `<cache>/<sha1>/pdf-scan-1.json`), the
+  first reading's proposal of plan pages when the spec names none, and the chosen pages as one DXF in millimetres. Its
+  conversion and its reads are cached under `pdf_key` (the file's sha1 with the pages and the scale), so the cache's
+  rules hold unchanged; then `read:i` in `mm`. The pages and scale each PDF was read at go to `suggest` (the proposal
+  carries them, unconfirmed) and the build takes them from the settings.
 * **Steps (U-3.1):** prepare: per source `convert:i` (DWG: dwg2dxf), `check:i` (DWG: the loss check, and beside it in a
   second Job Object the ezdxf audit that completes the conversion's success rule; then the conversion is committed to
   the cache), `read:i` (U2's read_source into a staging folder renamed to read-<rv>-<used>), then `suggest` (U2's
@@ -151,6 +157,16 @@ def _limit(spec: dict, key: str) -> dict:
         return dict(d)
 
 
+#: the cache folder of a PDF's conversion (beside a DWG's `libredwg-<version>/`, under the choice's key)
+PDF_FOLDER = 'pdf-1'
+
+
+def pdf_key(sha1: str, choice: dict) -> str:
+    """The cache key of a PDF read at these pages and this scale (40 hex digits, as a source's sha1)."""
+    pages = ','.join(str(int(n)) for n in sorted(set(choice['pages'])))
+    return hashlib.sha1(f'{sha1}|pdf|{pages}|{int(choice["scale"])}'.encode('ascii')).hexdigest()
+
+
 def plan_steps(spec: dict) -> list[dict]:
     """The JobRecord.steps of a run (U-3.1), all `waiting`, each with its weight for the progress bar."""
     steps: list[tuple[str, str, float]] = []
@@ -163,6 +179,8 @@ def plan_steps(spec: dict) -> list[dict]:
             if only is None and s.get('kind') == 'dwg':
                 steps += [(f'convert:{i}', f'Converting {s["name"]}', 1.0),
                           (f'check:{i}', f'Checking the conversion of {s["name"]}', 1.5)]
+            if s.get('kind') == 'pdf':                       # step FV: also on a re-read (new pages or scale)
+                steps.append((f'convert:{i}', f'Reading the pages of {s["name"]}', 2.5))
             steps.append((f'read:{i}', f'Reading {s["name"]}', 3.0))
         if only is None:
             steps.append(('suggest', 'Suggesting layer roles', 0.5))
@@ -602,6 +620,8 @@ class Run:
         """Holding the machine lock: the cache under its cap, stale staging folders gone (U-4.2)."""
         root = self.cache_root()
         keep = {s['sha1'] for s in self.spec.get('sources') or []}
+        keep |= {pdf_key(s['sha1'], c) for s in self.spec.get('sources') or []
+                 if s.get('kind') == 'pdf' and (c := self.settings_pdf(s['sha1'])) is not None}
         stale = cache.clean_stale(root)
         removed = cache.evict(root, keep, cache.max_gb())
         if stale:
@@ -773,11 +793,81 @@ class Run:
     def conv_folder(self) -> str:
         return cache.converter_folder(self.converter()['version'])
 
+    # step FV (FV-6): a layered PDF
+    def pdf_choice(self, s: dict) -> dict | None:
+        """The pages and scale this run reads a PDF at: what its `convert:i` used, else the settings' (the spec's source
+        has no member for it: JobSpecSource is frozen and strict; SourceSetting.pdf carries the choice)."""
+        st = self.state(s)
+        return st['pdf'] if st.get('pdf') else self.settings_pdf(s['sha1'])
+
+    def settings_pdf(self, sha1: str) -> dict | None:
+        got = next((x.get('pdf') for x in (self.spec.get('settings') or {}).get('sources') or []
+                    if isinstance(x, dict) and x.get('sha1') == sha1), None)
+        if isinstance(got, dict) and got.get('pages') and got.get('scale'):
+            return {'pages': sorted({int(n) for n in got['pages']}), 'scale': int(got['scale'])}
+        return None
+
+    def cache_key(self, s: dict) -> str:
+        """The source's key in the derived-file cache: its sha1, or for a PDF `pdf_key` of the pages and scale."""
+        if s['kind'] != 'pdf':
+            return s['sha1']
+        choice = self.pdf_choice(s)
+        if choice is None:
+            raise RunError('bad_settings', f'Tick the plan pages of {s["name"]} on the Files step first.')
+        return pdf_key(s['sha1'], choice)
+
+    def do_pdf(self, i: int, s: dict, step: str, *, publish_failure: bool) -> bool:
+        """The PDF's pages into the cache (a hit when this choice was read before). True on a cache hit."""
+        st = self.state(s)
+        root = self.cache_root()
+        choice = self.pdf_choice(s)
+        if choice is not None:
+            d = cache.conversion_entry(root, pdf_key(s['sha1'], choice), PDF_FOLDER)
+            if d is not None:
+                st.update(pdf=choice, conv=d, report=jsonfile.read(d / 'conversion.json'))
+                st['formatVersion'] = (st['report'].get('source') or {}).get('formatVersion')
+                return True
+        work = self.fresh(self.tmp / f'pdf-{i}')
+        (root / s['sha1']).mkdir(parents=True, exist_ok=True)
+        info = self.source_info(s)
+        self.message(f'Reading the pages of {s["name"]}.')
+        try:
+            res = self.child('pdf', {'pdf': s['path'], 'pages': (choice or {}).get('pages'),
+                                     'scale': (choice or {}).get('scale'), 'out_dir': str(work / 'out'),
+                                     'source': {k: info[k] for k in ('sha1', 'name', 'bytes')},
+                                     'scan_cache': str(root / s['sha1'] / 'pdf-scan-1.json')},
+                             step=step, limit=_limit(self.spec, 'read'), prefix='convert')
+        except ChildFailed as exc:
+            lim = _limit(self.spec, 'read')
+            msg = {'convert_timeout': f'Reading the pages of {s["name"]} took longer than {lim["seconds"]:.0f} s and '
+                                      f'was stopped.',
+                   'convert_memory': f'Reading the pages of {s["name"]} needed more than {lim["memoryMB"]:,} MB and was '
+                                     f'stopped.'}.get(exc.code, exc.detail if exc.detail.endswith('.') else
+                                                      f'{s["name"]} could not be read: {exc.detail}.')
+            if publish_failure:
+                self.write_out(f'sources/{s["sha1"]}/conversion.json',
+                               losscheck.failed_report({**info, 'kind': 'pdf'}, None, {}, [], msg))
+            raise RunError(exc.code, msg, step) from exc
+        got = res['pdf']
+        choice = {'pages': [int(n) for n in got['pages']], 'scale': int(got['scale'])}
+        out = work / 'out'
+        st['conv'] = cache.commit_conversion(root, pdf_key(s['sha1'], choice), PDF_FOLDER, {
+            'plan.dxf': out / 'plan.dxf', 'convert.log': out / 'convert.log',
+            'conversion.json': out / 'conversion.json'}, self.rec['runId'])
+        st.update(pdf=choice, report=jsonfile.read(st['conv'] / 'conversion.json'), formatVersion=res.get('formatVersion'))
+        pages = ', '.join(str(n) for n in choice['pages'])
+        self.message(f'Read page{"s" if len(choice["pages"]) != 1 else ""} {pages} of {s["name"]} at 1:{choice["scale"]}'
+                     + (' (proposed: tick the plan pages on the Files step).' if got.get('proposed') else '.'))
+        return False
+
     def cached_conversion(self, s: dict) -> Path | None:
         st = self.state(s)
         if st.get('conv'):
             return st['conv']
-        d = cache.conversion_entry(self.cache_root(), s['sha1'], self.conv_folder())
+        if s['kind'] == 'pdf':
+            d = cache.conversion_entry(self.cache_root(), self.cache_key(s), PDF_FOLDER)
+        else:
+            d = cache.conversion_entry(self.cache_root(), s['sha1'], self.conv_folder())
         if d is not None:
             st['conv'] = d
             st['report'] = jsonfile.read(d / 'conversion.json')
@@ -788,6 +878,11 @@ class Run:
         cleared."""
         if s['kind'] == 'dxf':
             return Path(s['path'])
+        if s['kind'] == 'pdf':
+            if self.cached_conversion(s) is None:
+                self.message(f'{s["name"]} is read again (the drawing cache no longer had its pages).')
+                self.do_pdf(i, s, step, publish_failure=False)
+            return self.state(s)['conv'] / 'plan.dxf'
         d = self.cached_conversion(s)
         if d is None:
             self.message(f'{s["name"]} is converted again (the drawing cache no longer had it).')
@@ -801,13 +896,14 @@ class Run:
         `state(s)['readHit']` says whether it was a cache hit."""
         st = self.state(s)
         root = self.cache_root()
-        hit = cache.read_entry(root, s['sha1'], units)
+        key = self.cache_key(s)
+        hit = cache.read_entry(root, key, units)
         st['readHit'] = hit is not None
         if hit is not None:
             st['read'] = hit
             return hit
         dxf = self.ensure_dxf(i, s, step)
-        staging = cache.read_staging(root, s['sha1'], self.rec['runId'])
+        staging = cache.read_staging(root, key, self.rec['runId'])
         self.message(f'Reading {s["name"]}' + (f' in {units}.' if units else '.'))
         try:
             res = self.child('read', {'dxf': str(dxf), 'units': units, 'out_dir': str(staging),
@@ -829,7 +925,7 @@ class Run:
         if used not in cache.UNITS:
             raise RunError('read_failed', f'{s["name"]} was read, but the reader named no units.', step)
         try:
-            d = cache.commit_read(root, s['sha1'], staging, used, auto=units is None)
+            d = cache.commit_read(root, key, staging, used, auto=units is None)
         except FileNotFoundError as exc:
             raise RunError('read_failed', f'{s["name"]} was read, but {exc}.', step) from exc
         st['read'] = d
@@ -852,6 +948,8 @@ class Run:
             rep = self.state(s).get('report')
         if rep is None:
             raise RunError('check_failed', f'The conversion report of {s["name"]} is missing.')
+        if s['kind'] == 'pdf':
+            return json.loads(json.dumps(rep))                 # nothing in it is in sheet units
         return losscheck.publish(rep, units)
 
     # ------------------------------------------------------------------------------------------------- prepare
@@ -877,10 +975,18 @@ class Run:
                     self.do_check(i, s, f'check:{i}')
                     rep = self.state(s)['report']
                     self.step_done(f'check:{i}', rep['verdict'])
+            if s['kind'] == 'pdf':                               # step FV (FV-6)
+                self.check_stop()
+                self.step_start(f'convert:{i}')
+                hit = self.do_pdf(i, s, f'convert:{i}', publish_failure=True)
+                choice = self.state(s)['pdf']
+                self.step_done(f'convert:{i}', 'already read' if hit else
+                               f'page{"s" if len(choice["pages"]) != 1 else ""} '
+                               f'{", ".join(str(n) for n in choice["pages"])} at 1:{choice["scale"]}')
             self.check_stop()
             step = f'read:{i}'
             self.step_start(step)
-            d = self.ensure_read(i, s, s.get('units'), step)
+            d = self.ensure_read(i, s, 'mm' if s['kind'] == 'pdf' else s.get('units'), step)
             hit_before = self.state(s).get('readHit', False)
             drawing = jsonfile.read(d / 'drawing.json')
             base = f'sources/{s["sha1"]}'
@@ -921,7 +1027,8 @@ class Run:
                 'spec': str(self.spec_path), 'office': self.spec.get('office'),
                 'latest_version': self.latest_version(),
                 'suggestions_out': str(self.out / 'suggestions.json'),
-                'proposed_out': str(self.out / 'proposed-settings.json')}
+                'proposed_out': str(self.out / 'proposed-settings.json'),
+                'pdf': {s['sha1']: self.state(s)['pdf'] for s in sources if s['kind'] == 'pdf' and self.state(s).get('pdf')}}
         try:
             self.child('suggest', args, step='suggest', limit=_limit(self.spec, 'read'), prefix='read',
                        child_steps={'suggest'})
@@ -947,7 +1054,10 @@ class Run:
                 raise RunError('bad_settings', f'The settings name a file the build does not have '
                                                f'({setting.get("name")}).', 'ensure')
             i, s = by_sha[setting['sha1']]
-            units = setting.get('units') or s.get('units')
+            if s['kind'] == 'pdf':                               # step FV: the settings' pages and scale
+                if self.pdf_choice(s) is None:
+                    raise RunError('bad_settings', f'Tick the plan pages of {s["name"]} on the Files step first.', 'ensure')
+            units = 'mm' if s['kind'] == 'pdf' else setting.get('units') or s.get('units')
             if units not in cache.UNITS:
                 raise RunError('bad_settings', f'{s["name"]} has no units yet: confirm them on the Files step.',
                                'ensure')

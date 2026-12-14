@@ -221,7 +221,10 @@ def adopt(current: dict[str, Any], proposal: dict[str, Any], from_kind: str, fra
             return src
         p = proposed.get(src['sha1'])
         if p is not None and p.get('units') is not None:
-            return {**src, 'units': p['units'], 'unitsConfirmed': bool(p.get('unitsConfirmed'))}
+            out = {**src, 'units': p['units'], 'unitsConfirmed': bool(p.get('unitsConfirmed'))}
+            if src.get('kind') == 'pdf' and isinstance(p.get('pdf'), dict) and not src.get('pdf'):
+                out['pdf'] = copy.deepcopy(p['pdf'])          # step FV: the pages the first reading chose, unconfirmed
+            return out
         used, confirmed = _units_of(drawings.get(src['sha1']))
         return {**src, 'units': used, 'unitsConfirmed': confirmed and used is not None}
 
@@ -260,6 +263,24 @@ def units_changes(old: dict[str, Any], new: dict[str, Any]) -> list[tuple[str, s
         now = src.get('units')
         if was is not None and now is not None and was != now:
             out.append((src['sha1'], was, now))
+    return out
+
+
+def _pdf_key(pdf: Any) -> tuple[tuple[int, ...], float] | None:
+    if not isinstance(pdf, dict):
+        return None
+    return tuple(sorted({int(n) for n in pdf.get('pages') or []})), float(pdf.get('scale') or 0)
+
+
+def pdf_changes(old: dict[str, Any], new: dict[str, Any]) -> list[tuple[str, dict[str, Any] | None, dict[str, Any]]]:
+    """Step FV (FV-6): (sha1, old pdf, new pdf) of every PDF source whose pages or scale a save changes: it is read again,
+    and a new scale rescales its sheet like a units change (a page's place is paper x scale, pdf/dxf.py)."""
+    before = {src['sha1']: src.get('pdf') for src in old.get('sources', [])}
+    out = []
+    for src in new.get('sources', []):
+        now = src.get('pdf')
+        if src.get('kind') == 'pdf' and isinstance(now, dict) and _pdf_key(now) != _pdf_key(before.get(src['sha1'])):
+            out.append((src['sha1'], before.get(src['sha1']), now))
     return out
 
 

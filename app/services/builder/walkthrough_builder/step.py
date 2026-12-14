@@ -1,4 +1,4 @@
-"""A step child: `python -B -P -m walkthrough_builder.step <read|suggest|build|check|audit> <args.json>`
+"""A step child: `python -B -P -m walkthrough_builder.step <read|suggest|build|check|audit|pdf> <args.json>`
 (docs/upload/DESIGN.md U-3.2, U-3.5).
 
 The worker (job.py) runs every heavy step as one of these, inside a Job Object (isolate.py). `args.json` names the
@@ -17,6 +17,8 @@ Steps (U1 calls U2, U3 and U4 only through contracts.py):
   * build   contracts.build(ctx, log, progress); contracts.write_outputs(result, ctx, log) -> {outputs: {name: path}}
   * check   losscheck.check(...) (U1)                                           -> writes the ConversionReport
   * audit   convert.audit(dxf): ezdxf.recover opens the converted DXF (U1)      -> {audit: {...}}
+  * pdf     step FV (FV-6): pdf.convert.convert_pdf(pdf, out_dir, pages=, scale=, source=, scan_cache=) -> plan.dxf,
+            conversion.json, convert.log in out_dir; {pdf: {pages, scale, proposed}, entities, formatVersion}
 
 **The test registry:** `REGISTRY` maps `read`, `suggest`, `propose`, `build`, `outputs` (and `check`, `audit`) to the
 callables used in place of the real ones. A test points `WALKTHROUGH_STEP_FAKES` at a Python file; the child loads it
@@ -125,6 +127,10 @@ def _suggest(args: dict, ev: Events) -> dict:
     drawings = [jsonfile.read(p) for p in args['drawings']]
     conversions = [jsonfile.read(p) for p in args['conversions']]
     spec = jsonfile.read(args['spec'])
+    chosen = args.get('pdf') or {}                         # step FV: the pages and scale each PDF was read at
+    for src in spec.get('sources') or []:
+        if isinstance(src, dict) and src.get('sha1') in chosen:
+            src['pdf'] = chosen[src['sha1']]
     latest = None
     if args.get('latest_version'):
         lv = args['latest_version']
@@ -171,7 +177,18 @@ def _audit(args: dict, ev: Events) -> dict:
     return {'audit': impl('audit')(Path(args['dxf']))}
 
 
-RUNNERS = {'read': _read, 'suggest': _suggest, 'build': _build, 'check': _check, 'audit': _audit}
+def _pdf(args: dict, ev: Events) -> dict:
+    """Step FV (FV-6): a PDF's pages into plan.dxf, conversion.json and convert.log (pdf/convert.py)."""
+    from .pdf.convert import convert_pdf
+    ev.progress('pdf', 0.0)
+    out = convert_pdf(Path(args['pdf']), Path(args['out_dir']), pages=args.get('pages'), scale=args.get('scale'),
+                      source=args['source'], scan_cache=Path(args['scan_cache']) if args.get('scan_cache') else None,
+                      log=ev.log)
+    ev.progress('pdf', 1.0)
+    return out
+
+
+RUNNERS = {'read': _read, 'suggest': _suggest, 'build': _build, 'check': _check, 'audit': _audit, 'pdf': _pdf}
 
 
 def _write_result(path: str | None, obj: dict) -> None:

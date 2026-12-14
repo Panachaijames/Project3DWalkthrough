@@ -56,7 +56,8 @@ def name_problem(file_name: str) -> str | None:
     if any(unicodedata.category(c) == 'Cc' for c in file_name):
         return 'the file name holds a control character'
     if extension(file_name) is None:
-        return f'{file_name} is neither a .dwg nor a .dxf file: upload the drawing itself (DWG), or a DXF'
+        return (f'{file_name} is not a .dwg, .dxf or .pdf file: upload the drawing itself (DWG), a DXF, or a PDF printed '
+                f'from CAD with its layers')
     return None
 
 

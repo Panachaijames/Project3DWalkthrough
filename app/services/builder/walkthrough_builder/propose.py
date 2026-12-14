@@ -4,13 +4,16 @@ U-3.3, U-7.4, U-9, U-10.4). The API adopts it as revision 1 (U5); staff change i
     propose_settings(spec, drawings, suggestions, conversions, latest_version) -> BuildSettings
 
 * sources: the spec's, in its order, with the units each read used; `unitsConfirmed` true when the reader's verdict is
-  `agree` or `declared-only`, false for `votes-win` or `unknown` (staff confirm on the Files step, U-7.4);
+  `agree` or `declared-only`, false for `votes-win` or `unknown` (staff confirm on the Files step, U-7.4); a PDF (step FV,
+  FV-6): units `mm`, `unitsConfirmed` false and `pdf` the pages and scale its first reading chose (the spec's);
 * layers: every suggested layer with its suggested role (suggest.py);
 * floors: one per source (the whole file) when there are several sources; one per area proposal that looks like a plan
   (a box, pad 0.5, match 'all') when one source holds several, pieces of one plan joined first (a plan-looking box
   that lies 30 % or more inside a larger one is part of it: the house's ground plan is a 92 % box and an overlapping
   sliver in the reader's clustering, which the browser repeats and so cannot join them itself); else one floor, the
-  whole file. Keys L1, L2 ..., names Level 1 ..., levels 0, 3.00, 6.00 ..., wall heights 3.00, alignment auto. These
+  whole file. A PDF read at two or more pages (step FV): one floor per page, its box the page on the sheet
+  (pdf/place.py), whatever the area finder thinks of it (DH3's two layouts look 'other' to it), each later page aligned
+  on the first by two points, the pages' lower corners (plans of one set plotted alike; one sheet needs a method). Keys L1, L2 ..., names Level 1 ..., levels 0, 3.00, 6.00 ..., wall heights 3.00, alignment auto. These
   are guesses (`notes()` says so in plain sentences: BuildSettings has no field for them);
 * project, office, defaults, furniture, vocabulary, options and fixes: the spec's settings (revision 0, which the API
   writes from the project and project-settings.json) where they are there, else U-10.4's defaults; `exportedFrom` left
@@ -29,6 +32,7 @@ import re
 import unicodedata
 
 from . import areas as A
+from .pdf import place
 from . import names, roles
 from .contracts import NEW_FINDER, NEW_RULES
 
@@ -152,9 +156,44 @@ def plan_boxes(areas: list[dict]) -> list[list[float]]:
     return [boxes[i] for i in A.reading_order(boxes)]
 
 
-def guess_floors(sources: list[dict], by_sha: dict[str, dict]) -> list[dict]:
+def pdf_page_boxes(src: dict, conversions: list[dict] | None) -> list[list[float]] | None:
+    """Step FV (FV-6): the sheet-metre box of each page a PDF source was read at, in page order, when it has two or more
+    and its conversion report lists every page's size (pdf/place.py places them as the DXF writer does); else None."""
+    pdf = src.get('pdf') if src.get('kind') == 'pdf' else None
+    pages = sorted({int(n) for n in (pdf or {}).get('pages') or []})
+    if len(pages) < 2:
+        return None
+    rep = next((c for c in conversions or [] if isinstance(c, dict)
+                and (c.get('source') or {}).get('sha1') == src['sha1']), None)
+    infos = ((rep or {}).get('pdf') or {}).get('pages') or []
+    sizes = {int(p['n']): p.get('size') for p in infos if isinstance(p, dict) and isinstance(p.get('n'), int)}
+    if [p['n'] for p in infos if isinstance(p, dict)] != list(range(1, len(infos) + 1)) or pages[-1] > len(infos) \
+            or not all(isinstance(v, list) and len(v) == 2 and all(_num(x) is not None for x in v) for v in sizes.values()):
+        return None
+    boxes = place.page_boxes([sizes[n] for n in range(1, len(infos) + 1)], pages, pdf['scale'])
+    return [[round(v / 1000.0, 3) for v in b] for b in boxes]
+
+
+def guess_floors(sources: list[dict], by_sha: dict[str, dict], conversions: list[dict] | None = None) -> list[dict]:
     """U-3.3's floors: one per source when there are several; one per plan-looking area (pieces of one plan joined)
-    when one source has several."""
+    when one source has several. Step FV (FV-6): a PDF read at two or more pages gives one floor per page, its area the
+    page's box on the sheet (the pages are its plans; the area finder is not asked), in page order."""
+    if any(pdf_page_boxes(s, conversions) for s in sources):
+        out = []
+        for s in sources:
+            boxes = pdf_page_boxes(s, conversions) or [None]
+            for j, box in enumerate(boxes):
+                area = {'kind': 'box', 'bbox': box, 'pad': PAD, 'match': 'all'} if box else {'kind': 'wholeFile'}
+                i = len(out)
+                f = _floor(f'L{i + 1}', f'Level {i + 1}', s['sha1'], area, i * LEVEL_STEP, WALL_HEIGHT)
+                if box is not None and j > 0 and out[0]['source'] == s['sha1'] and out[0]['area'].get('bbox') == boxes[0]:
+                    # page on page: plotted floor plans of one set sit at the same place on each sheet, so this page's
+                    # lower corners meet the first page's (FloorAlign points: [on floor 0's sheet, on this floor's])
+                    b0 = boxes[0]
+                    f['align'] = {'method': 'points', 'pairs': [[[b0[0], b0[1]], [box[0], box[1]]],
+                                                                [[b0[2], b0[1]], [box[2], box[1]]]]}
+                out.append(f)
+        return out
     plans = []
     if len(sources) == 1:
         dr = by_sha.get(sources[0]['sha1']) or {}
@@ -240,13 +279,20 @@ def propose_settings(spec: dict, drawings: list[dict], suggestions: dict, conver
         dr = by_sha.get(s['sha1'])
         u = (dr or {}).get('units') or {}
         used = u.get('used') or s.get('units') or 'mm'
-        sources.append({'sha1': s['sha1'], 'name': s.get('name', ''), 'kind': s.get('kind', 'dwg'), 'units': used,
-                        'unitsConfirmed': u.get('verdict') in CONFIRMED})
+        src = {'sha1': s['sha1'], 'name': s.get('name', ''), 'kind': s.get('kind', 'dwg'), 'units': used,
+               'unitsConfirmed': u.get('verdict') in CONFIRMED}
+        if src['kind'] == 'pdf':
+            # step FV (FV-6): a PDF's pages are read in millimetres at its scale; the pages the first reading chose (the
+            # spec's `pdf`, which the worker fills in) stay unconfirmed until staff tick them on the Files step
+            src['units'], src['unitsConfirmed'] = 'mm', False
+            if isinstance(s.get('pdf'), dict):
+                src['pdf'] = {'pages': [int(n) for n in s['pdf'].get('pages') or []], 'scale': int(s['pdf']['scale'])}
+        sources.append(src)
     layers = {}
     for name, sug in sorted((suggestions.get('layers') or {}).items()):
         role = sug.get('role') if isinstance(sug, dict) else None
         layers[name] = role if role in roles.STAFF_ROLES else roles.DEFAULT_ROLE
-    floors = guess_floors(sources, by_sha)
+    floors = guess_floors(sources, by_sha, conversions)
     model = (latest_version or {}).get('model') if latest_version else None
     ms_name = (latest_version or {}).get('msName') if latest_version else None
     if isinstance(model, dict):
@@ -279,7 +325,13 @@ def notes(settings: dict, drawings: list[dict]) -> list[str]:
     """Plain sentences saying what the proposal guessed (U-3.3), for the run's messages."""
     out = []
     floors = settings.get('floors') or []
-    if any(f['area'].get('kind') == 'box' for f in floors):
+    paged = [s for s in settings.get('sources') or [] if s.get('kind') == 'pdf' and len((s.get('pdf') or {}).get('pages') or []) >= 2]
+    if paged and any(f['area'].get('kind') == 'box' for f in floors):   # step FV: one floor per page of a PDF
+        pages = ', '.join(str(n) for n in sorted(paged[0]['pdf']['pages']))
+        out.append(f'The floors are a guess: one per page of {paged[0].get("name", "the PDF")} (pages {pages}), each page '
+                   f'laid on the first where it sits on the sheet (a set of plans plotted alike), levels 3.00 m apart and '
+                   f'walls 3.00 m high; check them on the Floors step.')
+    elif any(f['area'].get('kind') == 'box' for f in floors):
         out.append(f'The floors are a guess: {len(floors)} plans were found side by side on one sheet; check their '
                    f'boxes, levels and wall heights on the Floors step.')
     elif floors:
@@ -288,6 +340,9 @@ def notes(settings: dict, drawings: list[dict]) -> list[str]:
     for s in settings.get('sources') or []:
         if not s.get('unitsConfirmed'):
             dr = next((d for d in drawings if d.get('source', {}).get('sha1') == s['sha1']), None)
+            if s.get('kind') == 'pdf':
+                out.append(f'{s.get("name", "A file")}: tick its plan pages and confirm the scale on the Files step.')
+                continue
             note = ((dr or {}).get('units') or {}).get('note') or 'the units could not be checked'
             out.append(f'{s.get("name", "A file")}: {note}. Confirm its units on the Files step.')
     return out

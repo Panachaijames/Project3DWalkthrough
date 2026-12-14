@@ -23,6 +23,9 @@ step was seen once (U-8.3). Contents, in this order (layer 0 gets none: it holds
   layer's lines -> glass; 10+ inserts of families the furniture kit classifies (vendored furniture_kit.classify, by the
   family name alone) -> furniture; only texts -> room-name when most are names (two letters or more, not a tag), other
   when they are door or window tags (D1, W2) or numbers; circles with short labels -> grid.
+A layered PDF's layers (step FV, FV-6) are named `<CAD layer> · <width> pt` (pdf/layers.py): the name rules read the CAD
+layer, and on a wall or column layer a class thinner than half of its widest class, or dashed, is suggested `ignore`
+("thin lines on a wall layer: hatching?", `width_rule`).
 Only the evidence that tells roles apart (dimensions, level tags, door swings, texts, grid bubbles) is quoted against a
 name; fills, line pairs and furniture families only suggest a role when no name rule matched (a stair, a railing or a
 cabinet pairs lines too). Evidence sentences quote layer, block and text names: untrusted, shown as text only. Owner: U2.
@@ -35,6 +38,7 @@ import re
 from collections.abc import Iterable
 
 from . import names, roles
+from .pdf import layers as pdf_layers
 
 #: U-8.1's labels, for the evidence sentences
 LABELS: dict[str, str] = {
@@ -82,7 +86,9 @@ class LayerFacts:
 
     def __init__(self, name: str) -> None:
         self.name = name
-        self.normalised = names.normalise_layer(name)
+        # step FV (FV-6): a layer a PDF's paths got (`A-WALL · 0.7 pt`) is matched by its CAD layer's name
+        self.pdf = pdf_layers.split(name)
+        self.normalised = names.normalise_layer(self.pdf[0] if self.pdf else name)
         self.items = 0
         self.by_type: collections.Counter = collections.Counter()
         self.solid = 0
@@ -337,9 +343,44 @@ def suggest_one(f: LayerFacts, office: dict | None, exact: dict, norm: dict) -> 
             'evidence': [f'no rule matched ({what}): not built, but still read when finding doors and windows']}
 
 
+#: step FV (FV-6 point 4): the roles whose PDF width classes are told apart
+WIDTH_RULE_ROLES = ('wall', 'column')
+
+
+def width_rule(facts: dict[str, LayerFacts], layers: dict[str, dict]) -> None:
+    """FV-6 point 4: on a wall-like CAD layer of a PDF, a class of lines thinner than half of its widest class is
+    hatching (`ignore`), and so are its dashed lines (hidden or overhead lines); an office's memory still wins. The
+    prototype dropped 27,000 hatch lines this way (cad_test/src/pdf3d.py)."""
+    groups: dict[str, list[LayerFacts]] = {}
+    for f in facts.values():
+        if f.pdf is not None:
+            groups.setdefault(f.normalised, []).append(f)
+    for base, members in groups.items():
+        widths = [f.pdf[1] for f in members if f.pdf[1] is not None and not f.pdf[2]]
+        if not widths:
+            continue
+        widest = max(widths)
+        for f in members:
+            sug = layers[f.name]
+            if sug['from'] in ('office', 'office-similar') or sug['role'] not in WIDTH_RULE_ROLES:
+                continue
+            _, width, dashed, fill = f.pdf
+            if fill or width is None:
+                continue
+            if dashed:
+                why = f'dashed lines on a {LABELS[sug["role"]][:-1]} layer: hidden or overhead lines?'
+            elif width < widest / 2:
+                why = (f'thin lines on a {LABELS[sug["role"]][:-1]} layer: hatching? ({pdf_layers.width_text(width)} pt; '
+                       f'the widest lines of {base} are {pdf_layers.width_text(widest)} pt)')
+            else:
+                continue
+            layers[f.name] = {'role': 'ignore', 'from': sug['from'], 'evidence': [*sug['evidence'], why]}
+
+
 def suggest(drawings: list[dict], office: dict | None) -> dict:
     """-> LayerSuggestions (upload-contracts.ts section 4): one per layer name across the drawings, sorted by name."""
     exact, norm = _office_index(office)
     facts = facts_of(drawings)
     layers = {name: suggest_one(facts[name], office, exact, norm) for name in sorted(facts)}
+    width_rule(facts, layers)
     return {'format': 'layer-suggestions/1', 'office': (office or {}).get('id') if office else None, 'layers': layers}
