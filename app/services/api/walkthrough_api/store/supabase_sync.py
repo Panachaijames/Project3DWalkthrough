@@ -290,6 +290,9 @@ class PushResult:
     skipped: list[str] = field(default_factory=list)
     #: a file changed while it was being sent: the push is asked for again at once
     again: bool = False
+    #: path -> the sha1 its row held before this push, for the removed and the changed files (the log keeps it: with the
+    #: blob kept 30 days, a removed or overwritten file can be got back; review FVR R6-7)
+    previous: dict[str, str] = field(default_factory=dict)
 
     @property
     def did_something(self) -> bool:
@@ -450,11 +453,15 @@ class SyncEngine:
                 raise
             self._last_guard_text = ''
             if result.did_something or result.skipped:
-                self.log.write({'event': 'push', 'trigger': trigger, 'ok': True, 'added': _short(result.added),
-                                'changed': _short(result.changed), 'removed': _short(result.removed),
-                                'counts': [len(result.added), len(result.changed), len(result.removed)],
-                                'bytes': result.bytes_sent, 'skipped': _short(result.skipped)})
+                self._log_result(result, trigger)
             return result
+
+    def _log_result(self, result: PushResult, trigger: str) -> None:
+        previous = {p: result.previous[p] for p in _short(sorted(result.previous))}
+        self.log.write({'event': 'push', 'trigger': trigger, 'ok': True, 'added': _short(result.added),
+                        'changed': _short(result.changed), 'removed': _short(result.removed),
+                        'counts': [len(result.added), len(result.changed), len(result.removed)],
+                        'bytes': result.bytes_sent, 'skipped': _short(result.skipped), 'previous': previous})
 
     @staticmethod
     def _check_time(deadline: float | None) -> None:
@@ -472,6 +479,8 @@ class SyncEngine:
             self._forget(announced)
             return result
         if not allow_deletes:
+            # the whole push waits, adds and changes too (the review's R6-6 asked for the deletes only): a wrong data folder
+            # must not send its own files into the master copy either. The store's own deletes are not counted (announced).
             self._guard(plan, rows, announced)
         self._check_time(deadline)
         # 1. the blobs Supabase lacks (a failure here changes nothing a pull sees)
@@ -484,6 +493,7 @@ class SyncEngine:
         result.again = len(good) != len(todo)
         # 2. the rows: the upsert first (the new truth), then the delete
         self._check_time(deadline)
+        result.previous = {p: rows[p].sha1 for p in plan.removed + plan.changed if p in rows}
         now = iso_utc()
         new_rows = [Row(lf.rel, lf.sha1, lf.size, parts_of[lf.sha1], now) for lf in good]
         if new_rows:

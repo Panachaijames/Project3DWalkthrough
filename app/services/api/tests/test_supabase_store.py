@@ -982,6 +982,24 @@ def test_the_log_has_one_line_per_push_and_is_not_synced(tmp_path: Path) -> None
     assert not synced('.sync/log.jsonl') and 'time' in lines[0]
 
 
+def test_the_log_keeps_the_sha1_a_removed_or_changed_file_had(tmp_path: Path) -> None:
+    """The review FVR, R6-7: the 30 days a removed blob is kept are of use only when the log says which blob a path had."""
+    fake = FakeSupabase()
+    make_tree(tmp_path)
+    eng = new_engine(tmp_path, fake)
+    eng.push()
+    old_meta = hashlib.sha1((tmp_path / 'projects/alpha-one/meta.json').read_bytes()).hexdigest()
+    gone = sorted(p for p in fake.rows if p.startswith('projects/') and p != 'projects/alpha-one/meta.json')[0]
+    old_gone = fake.rows[gone]['sha1']
+    put(tmp_path, 'projects/alpha-one/meta.json', b'changed\n')
+    os.unlink(tmp_path / gone)
+    eng.push()
+    last = json.loads((tmp_path / '.sync' / 'log.jsonl').read_text(encoding='utf-8').splitlines()[-1])
+    assert last['removed'] == [gone] and last['changed'] == ['projects/alpha-one/meta.json']
+    assert last['previous'] == {gone: old_gone, 'projects/alpha-one/meta.json': old_meta}
+    assert fake.objects.get(f'files/{old_gone}') is not None                    # the blob is still there to get back
+
+
 # ============================================================================================================ the key
 def texts_of(exc: BaseException) -> str:
     return '\n'.join([str(exc), repr(exc), ''.join(traceback.format_exception(exc)), str(getattr(exc, '__cause__', ''))])

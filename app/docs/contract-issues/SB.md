@@ -169,3 +169,27 @@ Decisions:
   start pushes the PC's copy), as the runbook says.
 * `httpx` as a run-time dependency in `pyproject.toml` stays open: the file is frozen and the venv already has the pinned
   version, so nothing breaks today; the owner decides whether the config changes.
+
+## 8. The review FVR's points on the design (reader R6, 14 Dec 2026) and where they stand
+
+R6 read the design before this code was in; its points against the code as built:
+* R6-1 (a pull stopped part way leaves a partial folder that the next start pushes): **handled** by the staged pull (section 3.7:
+  every file whole before the folders move in) and by the delete guard (a partial folder looks emptied).
+* R6-3 (the "one request, one transaction" sentence): **corrected** in the design (two requests).
+* R6-4 (bytes hashed in the scan, read again to upload): **handled**: the upload checks the sha1 of the bytes it sends; a file
+  changed since the scan waits for the next push.
+* R6-5 (parts checked by which name): **handled**: every part is checked by its own name and size.
+* R6-6 (the guard stops the whole push, adds included): **kept on purpose** by the main session, after trying the other way: a
+  wrong data folder must not send its own files into the master copy either. The store's own deletes are not counted
+  (section 3.3), so deleting in the app never trips it; after `push --allow-deletes` (server stopped, runbook part l) the rows
+  are read again at the next start, or within 5 minutes by the full push.
+* R6-7 (the 30-day undo needs the path -> sha1 link): **fixed** by the main session: each push's log line has `previous`, the
+  sha1 every removed or changed path had; the runbook says how to get a file back. Test
+  `test_the_log_keeps_the_sha1_a_removed_or_changed_file_had`.
+* R6-8 (a row's path is written as given): **handled**: `safe_rel`, the containment check and the synced-set rule.
+* R6-9 (run-hosted refuses a missing data folder): the runbook says to make an empty `app\data` first.
+* R6-10 (only a manual gc; 402 only logged): **left** for later: `status` shows the Free plan's use, and a 402 is printed in the
+  server's window; a warning near the quota could come with the Cloud Run batch.
+* R6-11 (a quiet server lets the project pause): **handled**: the 5-minute full push reads the rows (a Data API call) whether
+  or not anything changed.
+

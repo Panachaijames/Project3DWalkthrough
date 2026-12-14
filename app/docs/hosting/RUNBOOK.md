@@ -275,6 +275,10 @@ lives only in `hosting.env`; no program, log line or message prints it.
   `status` shows the files used. A quota used up (HTTP 402) is logged plainly: the files stay on the PC and go up later. A project with no
   database use for 7 days is **paused** (data kept a year): Supabase dashboard > Resume project. There are no backups on Free: keep
   the nightly zips (part h) too.
+- **Getting a removed or overwritten file back** (within 30 days): find its path in `app/data/.sync/log.jsonl`; that line's
+  `previous` gives the sha1 the file had. In the Supabase dashboard (Storage, bucket `walkthrough`, folder `files`) the object
+  named that sha1 holds its bytes (a file over 45 MiB: the parts `<sha1>.p000`, `.p001` ... joined in order): download it, put it
+  back at its path under `app/data`, and the next push sends it up again. Or ask Claude to do it with you.
 - Now and then, **with the server stopped**: `... supabase_sync gc --env-file hosting.env` removes the objects no file uses any
   more that are older than 30 days (`--days N` changes the 30). Not while the server runs: a push that reuses an old object at the
   same moment could be left pointing at one gc just removed (`check` would then report it missing).
