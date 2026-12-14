@@ -11,6 +11,8 @@
 // ModelError listing every issue. The furniture rules (kind in furnitureKinds, `on` names a piece, approach ids are opening
 // ids, the kinds' counts; and, as furniture_boxes.js was just as lenient, a piece's floor and unique piece ids) only warn,
 // one console.warn('[viewer] model: <path>: <message>') each: the furniture code then does what furniture_boxes.js did.
+// Step FV (FV-3.7, 14 Dec 2026, the main session): `lights` and `lightKinds`, with strict rules of their own (crossIssues);
+// the shared cases are fixtures/fv/lights-model.cases.json (the API's builtmodel.py passes the same).
 import type {
   BuiltModel, ModelErrorLike, ModelIssue, ParseBuiltModel, ParseReplayData, ReplayData, StepKey,
 } from '../contracts';
@@ -198,6 +200,22 @@ const furniturePiece = object({
   },
 });
 
+// Step FV (docs/fv/FV-DESIGN.md FV-3.7): the light fittings and their kinds (optional; written only when one was read).
+const lightFitting = object({
+  closed: true,
+  required: ['id', 'floor', 'kind', 'x', 'y', 'w', 'd', 'rot', 'block', 'layer', 'handle', 'n'],
+  props: {
+    id: nonEmpty, floor: floorKey, kind: nonEmpty, x: num, y: num, w: positive, d: positive, rot: num,
+    block: str, layer: str, handle: str, n: posInt,
+  },
+});
+const nonNegNum: Check = (v, p, out) => { if (!isNum(v)) issue(out, p, 'must be number'); else if (v < 0) issue(out, p, 'must be >= 0'); };
+const lightKind = object({
+  closed: true,
+  required: ['key', 'label', 'colour', 'mount', 'z', 'count'],
+  props: { key: nonEmpty, label: nonEmpty, colour, mount: oneOf(['ceiling', 'wall']), z: nonNegNum, count: nonNegInt },
+});
+
 const ROOT_REQUIRED = ['project', 'shortName', 'source', 'units', 'offset', 'photoName', 'maxPrefix', 'floors', 'railingHeight',
   'singleLineHeight', 'doorHeadDefault', 'parts', 'stairs', 'voids', 'closures', 'stairOutlines', 'rooms', 'openings', 'probes',
   'colliderSkins'];
@@ -214,6 +232,7 @@ const builtModel = object({
     openings: arrayOf(opening), probes: arrayOf(probe), colliderSkins: perFloor(arrayOf(skin)),
     furnitureKinds: arrayOf(furnitureKind), furniture: arrayOf(furniturePiece),
     stairways: arrayOf(stairway), spaces: arrayOf(space),
+    lights: arrayOf(lightFitting), lightKinds: arrayOf(lightKind),
   },
 });
 
@@ -292,6 +311,26 @@ export function crossIssues(m: BuiltModel): { strict: ModelIssue[]; furniture: M
     const on = spaceFloor.get(r.space);
     if (on === undefined) issue(strict, `/rooms/${i}/space`, `no space '${r.space}'`);
     else if (on !== r.floor) issue(strict, `/rooms/${i}/space`, `space '${r.space}' is on '${on}', but the name is on '${r.floor}'`);
+  });
+
+  // Step FV (FV-3.7): the light fittings. Strict, as the builder alone writes them: `lights` and `lightKinds` come together;
+  // kind keys and fitting ids unique; a fitting's floor is a floor and its kind a kind; each kind's count is its fittings.
+  if ((m.lights === undefined) !== (m.lightKinds === undefined)) {
+    issue(strict, '', m.lights === undefined ? 'lightKinds without lights' : 'lights without lightKinds');
+  }
+  const lightKeys = (m.lightKinds ?? []).map(k => k.key), lightKindSet = new Set(lightKeys);
+  lightKeys.forEach((k, i) => { if (lightKeys.indexOf(k) !== i) issue(strict, `/lightKinds/${i}/key`, `duplicate light kind '${k}'`); });
+  const lightIds = (m.lights ?? []).map(l => l.id);
+  lightIds.forEach((id, i) => { if (lightIds.indexOf(id) !== i) issue(strict, `/lights/${i}/id`, `duplicate light id '${id}'`); });
+  const lightCount: Record<string, number> = {};
+  (m.lights ?? []).forEach((l, i) => {
+    if (!known.has(l.floor)) issue(strict, `/lights/${i}/floor`, `no floor '${l.floor}'`);
+    if (!lightKindSet.has(l.kind)) issue(strict, `/lights/${i}/kind`, `kind '${l.kind}' is not in lightKinds`);
+    lightCount[l.kind] = (lightCount[l.kind] ?? 0) + 1;
+  });
+  (m.lightKinds ?? []).forEach((k, i) => {
+    if (lightKeys.indexOf(k.key) !== i) return;
+    if ((lightCount[k.key] ?? 0) !== k.count) issue(strict, `/lightKinds/${i}/count`, `count ${k.count}, but ${lightCount[k.key] ?? 0} fittings`);
   });
 
   if (m.furniture) {

@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import copy
 
-from ..contracts import OLD_FINDER, OLD_RULES
+from ..contracts import OLD_FINDER, OLD_LIGHTS, OLD_RULES
 from .errors import BuildError
 
 DEFAULTS = {'doorHead': 2.1, 'windowSill': 0.9, 'windowHead': 2.1, 'railingHeight': 1.1, 'slabThickness': 0.25,
@@ -32,7 +32,9 @@ DEFAULTS = {'doorHead': 2.1, 'windowSill': 0.9, 'windowHead': 2.1, 'railingHeigh
 FURNITURE = {'heights': {}, 'bases': {}, 'words': {}, 'skip': [], 'minSize': 0.08, 'minDepth': None, 'looseLayers': [],
              'pieceLayer': 'insert'}
 OPTIONS = {'revitWallTypes': 'auto', 'parapets': 'auto', 'objectClosures': True, 'liftShafts': True, 'plinth': 'auto',
-           'outlineWalls': 'off', 'offset': 'auto', **OLD_RULES, **OLD_FINDER}
+           'outlineWalls': 'off', 'offset': 'auto', **OLD_RULES, **OLD_FINDER, **OLD_LIGHTS}
+#: step FV (FV-3.7): the light fittings are read only with options.lights 'read'; missing or null: none (today's build)
+LIGHTS_VALUES = (None, 'read')
 RULE_VALUES = {'slabs': ('closed-rooms', 'network'), 'ceilings': ('off', 'auto'), 'stairs': ('lines', 'climb'),
                'openings': ('v1', 'v2')}
 #: an added opening's kinds (DR-3.2.6: passages are not cut)
@@ -88,6 +90,8 @@ def coerce(settings: dict) -> dict:
     for k, allowed in RULE_VALUES.items():
         if op[k] not in allowed:
             raise BuildError('bad_settings', f'options.{k} is {op[k]!r}; it is one of {", ".join(allowed)}')
+    if op['lights'] not in LIGHTS_VALUES:
+        raise BuildError('bad_settings', f"options.lights is {op['lights']!r}; it is 'read' or null")
     if op['slabs'] == 'closed-rooms' and (op['ceilings'] != 'off' or op['stairs'] != 'lines'):
         raise BuildError('bad_settings', 'ceilings and climbable stairs need floor plates from the wall network')
     s['options'] = op

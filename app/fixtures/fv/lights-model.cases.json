@@ -1,0 +1,47 @@
+{
+  "format": "walkthrough-lights-model-cases/1",
+  "about": [
+    "The light fittings in the built model (docs/fv/FV-DESIGN.md FV-3.7; the decisions: docs/contract-issues/FV5.md part 2, D8): which models the checkers take and which they refuse, and where. Three checkers read this file and must give every case's `expect`: the viewer's parseBuiltModel (packages/viewer/src/model/parse.ts; test packages/viewer/test/unit/scene/fittings.test.ts, with ajv for the schema cases) and the API's walkthrough_api.builtmodel (services/api/tests/test_fv_light_kinds.py).",
+    "Written by the main session (FV2's part, 14 Dec 2026). A change of rule starts here, then both languages.",
+    "Each case: the model is `base` with `add` merged in at the top level, then `remove` (JSON Pointers, deleted in the order given) and `set` (JSON Pointer -> value; an index or key that is not there is added). `expect` is the exact set of issue paths the checker reports (JSON Pointers; [] = the model is taken); `kind` says whose they are: 'schema' (the schema: ajv, jsonschema and the viewer's schema checks report the same paths, and the rules do not run) or 'rules' (the cross rules, strict in both: the viewer throws, the API refuses)."
+  ],
+  "rules": [
+    "L1 `lights` and `lightKinds` come together: one without the other is an issue at the root ('').",
+    "L2 The kinds' keys are unique: a repeat is an issue at its later occurrence (/lightKinds/<i>/key); a repeated kind's count is not checked again.",
+    "L3 The fittings' ids are unique: a repeat is an issue at its later occurrence (/lights/<i>/id).",
+    "L4 A fitting's floor is a floor of the model (/lights/<i>/floor) and its kind a key of lightKinds (/lights/<i>/kind).",
+    "L5 Each kind's count is the number of fittings of that kind (/lightKinds/<i>/count, at the first occurrence of the key).",
+    "L6 The schema: closed objects, every member required; w and d above 0, n at least 1, z at least 0, count at least 0, mount 'ceiling' or 'wall', colour '#rrggbb'."
+  ],
+  "base": "fixtures/models/bank-v2.model.json",
+  "add": {
+    "lights": [
+      { "id": "L1-downlight-001", "floor": "L1", "kind": "downlight", "x": 1.0, "y": 1.0, "w": 0.15, "d": 0.15, "rot": 0, "block": "", "layer": "E-LITE", "handle": "A1", "n": 2 },
+      { "id": "L1-downlight-002", "floor": "L1", "kind": "downlight", "x": 2.0, "y": 1.0, "w": 0.15, "d": 0.15, "rot": 0, "block": "", "layer": "E-LITE", "handle": "A2", "n": 2 },
+      { "id": "L2-pendant-001", "floor": "L2", "kind": "pendant", "x": 3.0, "y": 2.0, "w": 0.4, "d": 0.4, "rot": 30, "block": "PENDANT_A", "layer": "E-LITE", "handle": "B7", "n": 1 }
+    ],
+    "lightKinds": [
+      { "key": "downlight", "label": "Downlights", "colour": "#fff1c8", "mount": "ceiling", "z": 0, "count": 2 },
+      { "key": "pendant", "label": "Pendants", "colour": "#ffd98a", "mount": "ceiling", "z": 600, "count": 1 }
+    ]
+  },
+  "cases": [
+    { "name": "fittings", "why": "Two kinds on two floors: taken.", "kind": "rules", "expect": [] },
+    { "name": "none", "why": "A model without either member is every model of before.", "kind": "rules", "remove": ["/lights", "/lightKinds"], "expect": [] },
+    { "name": "empty lists", "why": "Both present and empty: taken (the builder writes neither then, but the format allows it).", "kind": "rules", "set": { "/lights": [], "/lightKinds": [] }, "expect": [] },
+    { "name": "lights alone", "why": "L1, and no fitting's kind is a kind now (L4).", "kind": "rules", "remove": ["/lightKinds"], "expect": ["", "/lights/0/kind", "/lights/1/kind", "/lights/2/kind"] },
+    { "name": "kinds alone", "why": "L1, and each kind's count is now wrong (L5).", "kind": "rules", "remove": ["/lights"], "expect": ["", "/lightKinds/0/count", "/lightKinds/1/count"] },
+    { "name": "id twice", "why": "L3: at the later one.", "kind": "rules", "set": { "/lights/1/id": "L1-downlight-001" }, "expect": ["/lights/1/id"] },
+    { "name": "no such floor", "why": "L4.", "kind": "rules", "set": { "/lights/2/floor": "L9" }, "expect": ["/lights/2/floor"] },
+    { "name": "no such kind", "why": "L4, and the pendants' count is now wrong (L5).", "kind": "rules", "set": { "/lights/2/kind": "chandelier" }, "expect": ["/lights/2/kind", "/lightKinds/1/count"] },
+    { "name": "count wrong", "why": "L5.", "kind": "rules", "set": { "/lightKinds/0/count": 3 }, "expect": ["/lightKinds/0/count"] },
+    { "name": "kind twice", "why": "L2 at the later one; the pendant now has no kind (L4); the repeat's count is not checked.", "kind": "rules", "set": { "/lightKinds/1/key": "downlight" }, "expect": ["/lightKinds/1/key", "/lights/2/kind"] },
+    { "name": "zero width", "why": "L6: w above 0.", "kind": "schema", "set": { "/lights/0/w": 0 }, "expect": ["/lights/0/w"] },
+    { "name": "no items", "why": "L6: n at least 1.", "kind": "schema", "set": { "/lights/0/n": 0 }, "expect": ["/lights/0/n"] },
+    { "name": "extra member", "why": "L6: closed, at the object.", "kind": "schema", "set": { "/lights/0/glow": true }, "expect": ["/lights/0"] },
+    { "name": "missing member", "why": "L6: required, at the object.", "kind": "schema", "remove": ["/lights/1/handle"], "expect": ["/lights/1"] },
+    { "name": "mount", "why": "L6: 'ceiling' or 'wall'.", "kind": "schema", "set": { "/lightKinds/0/mount": "floor" }, "expect": ["/lightKinds/0/mount"] },
+    { "name": "below zero", "why": "L6: z at least 0.", "kind": "schema", "set": { "/lightKinds/1/z": -1 }, "expect": ["/lightKinds/1/z"] },
+    { "name": "colour word", "why": "L6: '#rrggbb'.", "kind": "schema", "set": { "/lightKinds/0/colour": "yellow" }, "expect": ["/lightKinds/0/colour"] }
+  ]
+}

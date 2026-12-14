@@ -96,3 +96,108 @@ builder only; the API never imports it.
 7. The page-on-page alignment assumes the plans were plotted alike (the same viewport place on each sheet); a set plotted
    otherwise needs grid or two points on the Floors step.
 8. The route decorators and the generated client's doc strings still say "DWG or DXF" (frozen after FV0).
+
+---
+
+# Part 2: light fittings (FV-3.7), 14 Dec 2026
+
+The main session wrote the builder reader, the model check of the viewer and the viewer's fittings; Sonnet wrote the API
+(work order M6a, its note `M6a.md`) and the staff app (M6b, `M6b.md`) from this part. The measurements behind the reader's rules are in section 6.
+
+## 5. Decisions
+
+1. **Hanging height (D1).** A ceiling fitting hangs `z` mm below the underside (`z0`) of its floor's `ceiling` part that
+   contains its (x, y), else below the floor's wall height, and never above the wall height (Build settings followed). A
+   wall fitting stands `z` mm above its floor's level.
+2. **Kinds (D2).** Key, label, colour, mount, z (mm):
+
+   | Key | Label | Colour | Mount | z | Drawn as |
+   |---|---|---|---|---|---|
+   | downlight | Downlights | #fff1c8 | ceiling | 0 | disc |
+   | ceiling-light | Ceiling lights | #ffe6a8 | ceiling | 0 | disc |
+   | pendant | Pendants | #ffd98a | ceiling | 600 | ball |
+   | chandelier | Chandeliers | #ffcf6b | ceiling | 800 | ball |
+   | wall-light | Wall lights | #ffc58a | wall | 1800 | ball |
+   | floor-lamp | Floor lamps | #ffdca8 | wall | 1500 | ball |
+   | strip | Strip lights | #eaf4ff | ceiling | 0 | bar |
+   | spot | Spots | #fff6dc | ceiling | 0 | disc |
+   | light | Lights | #fff0c4 | ceiling | 0 | disc |
+
+   Floor lamps were added after the measurement (Level 29's six standing lamps, section 6): a lamp standing on the floor
+   would otherwise hang from the ceiling. `lightKinds` lists only the kinds read, in this order. Ids `<floor>-<kind>-<nnn>` (from 001), the fittings sorted by
+   floor, kind, x, y. A fitting with no area of its own (a lone circle's centre) is 0.15 x 0.15 m.
+3. **No tie to slabs or rooms (D3)**; `model_format` unchanged (`lights` is not a v2 mark).
+4. **The option (D4).** Every new draft gets `NEW_LIGHTS` (fresh, and from a recipe that has no `lights` key); "the
+   earlier way" and the goldens name none, so nothing pinned moves but `test_r5_rules.py`'s `kept` (updated on purpose).
+   No Floors-step control. The Layers step's help for the `light` role says the fittings are read. The Build and Save
+   steps show "Light fittings: N" when `BuildResultInfo.lights` (the number of fittings) is there.
+5. **`lightKindEdits` on the wire (D5)**, as finishes and light: in a furniture PUT, an object replaces, `null` removes,
+   absent keeps. An entry: `label` 1 - 40 characters after trimming, no control character; `colour` lower-case `#rrggbb`,
+   never `#ff2bd6`; `z` a finite number 0 - 5000 (mm); `model` `m` + 12 lower-case hex; no other member; an entry with no
+   member is dropped. Strict (the PUT, 422 `bad_edits`) only on what was sent, and only against the version model's
+   `lightKinds` keys (a version without fittings refuses any entry). The record's reader is lenient: bad members and
+   entries dropped, as the viewer's `lightKindEditsOf` (exported by the package). Carried to a new version by kind key
+   (kept when the new model has the kind). A 412 conflict's details name it; the web merges per kind. The pydantic
+   models stay loose (openapi.json is frozen).
+6. **The viewer (D6).** The fittings show in every light mode (unlit colour: they glow); at Night the 4 lamps go to the
+   fittings of the shown kinds nearest the eye (the rooms' spots only when the model has no fitting). The legend (panel
+   slot `lights`, after the furniture's) shows only with fittings: a show tick per kind and a master tick (view state,
+   never saved), colour, name, count, height. Staff change colour, name, height (each one `scenechange`); clients read.
+   Fittings are never colliders, walkables, late, pickable or shadow casters, and hide while the replay is in its
+   settings or plays. The offline template word is `light-fittings/1` (`FITTINGS_FORMAT`, on the legend's
+   `data-fittings`): a template without it refuses a model with `lights`.
+7. **Kind-level library models (D7): deferred.** `model` is checked, kept, carried and saved; nothing draws it yet.
+8. **Model rules (D8)**, strict in both checkers (`fixtures/fv/lights-model.cases.json`, read by the viewer's
+   `scene/fittings.test.ts` with ajv and by the API's `test_fv_light_kinds.py`): `lights` and `lightKinds` together;
+   kind keys unique; fitting ids unique; a fitting's floor a floor and its kind a kind; each kind's count its fittings.
+9. **3ds Max: untouched** (a gap: the fittings are not in the Max script).
+
+## 6. The reader's measurements (14 Dec)
+
+Read with the app's reader (`tools/rooms/make-suite-cache.py` into `%TEMP%\wt-fv5\lref`), then the reader as written,
+not tuned (`.claude/scratch/fv/m6-lights/try_lights.py` runs it through `prepare_floors`):
+
+| Drawing | Lighting layer | What it holds | Fittings read |
+|---|---|---|---|
+| Revit suite (`presidential suite_layout.dwg`), L1 | E-LITE-EQPM | 253 items, no block: LINE 92, ARC 80, SPLINE 24, ELLIPSE 22, LWPOLYLINE 19, CIRCLE 16; 20 dashed (CENTER2, DASH MEDIUM) | 13 groups: 4 downlights (0.28 x 0.2: a circle and its cross), 2 ceiling lights (0.75 m), 7 no fitting (three 0.42 m groups of lines and arcs, two 0.55 m groups of arcs and elliptical arcs, two 5 cm symbols) |
+| Tower L29 | E-LITE-EQPM | 6 blocks `LIGHTING_FLOOR LAMP_STANDUP_GEN - 100W - 120V-...` (12 arcs each) | 6 floor lamps (0.48 m) |
+| Tower L30 | E-LITE-EQPM | nothing | none |
+
+The 0.55 m groups draw their round parts as arcs and elliptical arcs, never a full circle or ellipse, so the rule reads
+no fitting there; a later rule could read a ring of arcs (not done: one drawing's look, the held-out rule).
+
+## 7. Files (main session's part)
+
+| File | What |
+|---|---|
+| `services/builder/walkthrough_builder/build/lights.py` (new) | the reader, `finish()`, the kinds table |
+| `build/settings.py` | `OPTIONS` += `OLD_LIGHTS`; `options.lights` is `'read'` or null |
+| `build/model.py` | `lights`, `lightKinds` appended (only with the option and a fitting read); a log line per floor |
+| `propose.py` | `OPTIONS` += `NEW_LIGHTS` |
+| `services/builder/tests/test_fv_lights.py` (new) | 21 tests and 2 acceptance builds |
+| `packages/viewer/src/model/parse.ts` | `lights`, `lightKinds` in the schema checks; the rules L1 - L5 in `crossIssues` (strict) |
+| `packages/viewer/src/scene/fittings.ts` (new) | the fittings drawn, the legend, the kinds' edits, the lamp spots, `lightKindEditsOf` |
+| `scene/light.ts`, `scene/index.ts`, `scene/css.ts`, `src/index.ts` | the lamps at the fittings, `refresh()`, no shadows for fittings; the module wired in (the carried `lightKindEdits` replaced); the legend's CSS; the exports |
+| `packages/viewer/test/unit/scene/fittings.test.ts` (new) | 32 tests |
+| `fixtures/fv/lights-model.cases.json` (new) | 17 cases, read by both checkers |
+
+## 8. Checks (main session's part, 14 Dec)
+
+* Viewer: `scene/`, `model/`, `fv/`, `scaffold/fv0-tracers.test.ts`: 216 passed (fittings 32); `tsc -p packages/viewer`
+  clean.
+* Builder: `test_fv_lights.py` 21 passed; with `WT_ACCEPTANCE=1` the Revit suite's build passed (6 fittings, every output
+  accepted by the API's checks); `test_u2_propose`, `test_o1_settings`, `test_r1_fixes`, `test_contracts`, `test_fv_pdf`,
+  `test_r_fixtures`, `test_u3_outputs`: 114 passed, 1 skipped; `test_r_old_rule`, `test_u3_rules`, `test_r_tracer`: 34
+  passed, 7 skipped (the old-rule pins skip: their references are gone, below).
+
+## 9. Known gaps (light fittings)
+
+1. **The shared references are gone**: Windows emptied `%TEMP%\wt-u0\ref` (the prims caches) and `%TEMP%\wt-r0\ref` (the
+   new suite) after some days. The tower's acceptance case fails on the missing `l29\prims.pkl`, and `test_r_old_rule`
+   skips. FVI remakes them first (`npm run make:reference`, `tools/rooms/make-suite-cache.py`); the tower's count (6 floor
+   lamps on L29) was measured on the app reader's own cache, so FVI checks it holds on the prims cache too.
+2. Kind-level library models are not drawn (decision 7).
+3. The 3ds Max script has no fittings (decision 9).
+4. Rings of arcs (the suite's 0.55 m groups) are not read (section 6).
+5. A block's fitting is measured in its own turn but its mirror (negative scale) is not looked at: a mirrored block
+   reads as its unmirrored twin (the size is the same).

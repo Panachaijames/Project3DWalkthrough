@@ -15,6 +15,7 @@ from shapely.ops import split as _split
 from shapely.ops import unary_union
 
 from . import furniture as FU
+from . import lights as LT
 from .bank import CUT_MARGIN, R3, axis_of, clean, fk, polys, rect, unit
 from .errors import BuildError
 
@@ -261,6 +262,20 @@ def assemble(floors, X, parts_geo, built, log) -> dict:
         kept = {s['id'] for s in spaces}
         for r in rooms_out:
             if r.get('space') not in kept: r.pop('space', None)
+    # Step FV (FV-3.7): the light fittings, only with options.lights 'read' and only when one was read (a model without
+    # them is every model of before, byte for byte).
+    lights_report = {}
+    if LT.on(X):
+        fits = []
+        for F in floors:
+            got, lights_report[F['cfg']['key']] = LT.fittings_of(F, X)
+            fits += got
+        if fits:
+            model['lights'], model['lightKinds'] = LT.finish(fits, keys, cx, cy)
+        for k, rep in lights_report.items():
+            n = sum(1 for f in model.get('lights') or [] if f['floor'] == k)
+            log(f"{k}: light fittings {n} ({rep['inserts']} blocks; {rep['loose']} loose items in {rep['groups']} groups, "
+                f"{rep['notFittings']} no fitting; {rep['dashed']} dashed items skipped)")
 
     summary = {'floors': {}, 'doorHeads': [], 'offset': [cx, cy]}
     for F in floors:
@@ -309,5 +324,5 @@ def assemble(floors, X, parts_geo, built, log) -> dict:
     return {'model': model, 'summary': summary, 'cx': cx, 'cy': cy, 'parts': parts, 'counts': counts,
             'single_parts': single_parts, 'openings': openings, 'furniture': furniture, 'furn_kinds': furn_kinds,
             'furn_pieces': furn_pieces, 'perm': perm, 'furn_report': furn_report, 'rooms_out': rooms_out,
-            'allp': allp, 'blocked': blocked}
+            'allp': allp, 'blocked': blocked, 'lights_report': lights_report}
 

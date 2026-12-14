@@ -9,4 +9,5 @@ export { VIEWER_VERSION } from './version';
 export { faceOf, matchFinishes, nameWords, roomIndexOf, ruleOf, type FinishMatch, type MatchRoom, type RoomShows } from './scene/match';
 export { finishesOf, MAX_FACE_ENTRIES, MAX_ROOM_ENTRIES, surfacesOf } from './scene/finishes';
 export { lightOf, sunAt } from './scene/light';
+export { FITTINGS_FORMAT, LIGHT_LABEL_MAX, LIGHT_Z_MAX, lightKindEditOf, lightKindEditsOf, lightLabel } from './scene/fittings';
 export type * from './contracts';

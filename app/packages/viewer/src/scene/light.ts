@@ -10,8 +10,10 @@
 //   Night     a dark sky, the hemisphere low and blue, no sun or image light; a fixed pool of 4 point lights (made at the
 //             first night, so As built and Daylight never carry them) moved every 10 frames to the lamp spots nearest the eye
 //             (Walk, Ghost) or the orbit target. The spots: the rooms' key points 0.3 m under their ceiling (or the wall
-//             height) from the finish surfaces; with none, one lamp goes with the camera. (The light fittings, FV-3.7, take
-//             the spots' place when the model has them: the agenda's last item.)
+//             height) from the finish surfaces; with none, one lamp goes with the camera. When the model has light fittings
+//             (FV-3.7, fittings.ts) the fittings of the shown kinds are the spots instead; they glow in every mode and never
+//             cast shadows (userData.fittings). The spots are worked out again when fittings.ts says they moved (refresh)
+//             and on Build settings.
 //   The values are set by eye (FV-3.6): the owner looks once on the laptop.
 import {
   Box3, Color, PCFShadowMap, PMREMGenerator, PointLight, Vector3,
@@ -19,6 +21,7 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { FinishRoom, LightSetting, ViewerContext } from '../contracts';
+import type { FittingSpot } from './fittings';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -69,6 +72,8 @@ export interface LightPart {
   get(): LightSetting | null;
   /** The loop's 'sync' hook: the night lamps follow the eye (every 10 frames), new meshes join the shadows. */
   tick(): void;
+  /** The lamp spots moved (the fittings' ticks or heights): worked out again, and the lamps placed at once at night. */
+  refresh(): void;
 }
 
 interface Saved {
@@ -78,9 +83,10 @@ interface Saved {
 }
 
 /** A spot for a night lamp: model frame x, y and the height above its floor's level. */
-interface Spot { floor: string; x: number; y: number; z: number }
+type Spot = FittingSpot;
 
-export function createLight(ctx: ViewerContext, rooms: () => readonly FinishRoom[]): LightPart {
+/** `fittings` the light fittings' spots (null: the model has none, so the rooms' spots). */
+export function createLight(ctx: ViewerContext, rooms: () => readonly FinishRoom[], fittings: () => Spot[] | null = () => null): LightPart {
   const scene = ctx.scene;
   const hemi = (scene.children.find(o => (o as HemisphereLight).isHemisphereLight) as HemisphereLight | undefined) ?? null;
   const sun = (scene.children.find(o => (o as DirectionalLight).isDirectionalLight) as DirectionalLight | undefined) ?? null;
@@ -166,7 +172,7 @@ export function createLight(ctx: ViewerContext, rooms: () => readonly FinishRoom
     }
     scene.traverse((o: Object3D) => {
       const m = o as Mesh;
-      if (!m.isMesh || flagged.has(m)) return;
+      if (!m.isMesh || flagged.has(m) || m.userData.fittings) return;
       const overlay = typeof m.userData.finishes === 'string';
       const solid = opaque(m.material);
       if (!solid) return;
@@ -203,6 +209,8 @@ export function createLight(ctx: ViewerContext, rooms: () => readonly FinishRoom
 
   // ---- night
   function spots(): Spot[] {
+    const fit = fittings();
+    if (fit) return fit;
     const out: Spot[] = [];
     const off = ctx.model.offset;
     for (const r of rooms()) {
@@ -279,6 +287,7 @@ export function createLight(ctx: ViewerContext, rooms: () => readonly FinishRoom
     else if (setting?.mode === 'night') placeLamps();
   }));
   ctx.disposer.add(ctx.bus.on('settings', () => {
+    spotList = null;
     if (setting?.mode === 'day') placeSun(setting);
     else if (setting?.mode === 'night') placeLamps();
   }));
@@ -293,6 +302,10 @@ export function createLight(ctx: ViewerContext, rooms: () => readonly FinishRoom
   return {
     set(next) { setting = next; apply(); },
     get: () => setting,
+    refresh() {
+      spotList = null;
+      if (setting?.mode === 'night') placeLamps();
+    },
     tick() {
       if (!setting) return;
       frames++;

@@ -34,7 +34,7 @@ import unicodedata
 from . import areas as A
 from .pdf import place
 from . import names, roles
-from .contracts import NEW_FINDER, NEW_RULES
+from .contracts import NEW_FINDER, NEW_LIGHTS, NEW_RULES
 
 DEFAULTS ={'doorHead': 2.1, 'windowSill': 0.9, 'windowHead': 2.1, 'railingHeight': 1.1, 'slabThickness': 0.25,
             'singleLineHeight': 1.0}
@@ -45,9 +45,10 @@ FURNITURE = {'heights': {}, 'bases': {}, 'words': {}, 'skip': [], 'minSize': 0.0
 #: old or new, is kept as it is (`_dict_like`). The builder's own OPTIONS (build/settings.py) fill the OLD rules for
 #: a missing key, on purpose: the two dicts differ. The door finder's second round (docs/doors/DESIGN.md DR-3.1.2,
 #: DR-6.2; O1): every new draft also gets door finder 2 (contracts.NEW_FINDER), and a recipe's own `openings`, old or new
-#: or null, is kept as it is, like the three rule keys.
+#: or null, is kept as it is, like the three rule keys. Step FV (FV-3.7): and the light fittings (contracts.NEW_LIGHTS); a
+#: recipe's own `lights` is kept, a recipe without the key gets them.
 OPTIONS = {'revitWallTypes': 'auto', 'parapets': 'auto', 'objectClosures': True, 'liftShafts': True, 'plinth': 'auto',
-           'outlineWalls': 'off', 'offset': 'auto', **NEW_RULES, **NEW_FINDER}
+           'outlineWalls': 'off', 'offset': 'auto', **NEW_RULES, **NEW_FINDER, **NEW_LIGHTS}
 #: the three new fix lists (R-6.2) are carried over from a recipe like the old ones (empty in a new proposal)
 FIXES = {'setAside': [], 'openings': [], 'outlineEdges': [], 'closings': [], 'rooms': [], 'stairs': []}
 LEVEL_STEP = 3.0

@@ -1,6 +1,6 @@
-// The scene module's CSS chunk (step FV2, docs/fv/FV-DESIGN.md FV-4, FV-5): the structure colours' rows and palette, the
-// Views slot, the toast, Present's bar and what presenting hides. Own data-wt names (the furniture's palette CSS is not
-// there on a version without furniture).
+// The scene module's CSS chunk (step FV2, docs/fv/FV-DESIGN.md FV-4, FV-5, FV-3.7): the structure colours' rows and
+// palette, the Views slot, the light fittings' legend, the toast, Present's bar and what presenting hides. Own data-wt
+// names (the furniture's palette CSS is not there on a version without furniture).
 export const SCENE_CSS = `
 .wtv [data-wt=looks] { margin-top: 8px; font-size: 12.5px; }
 .wtv [data-wt=looks-title] { font-weight: 600; margin-bottom: 3px; }
@@ -51,6 +51,27 @@ export const SCENE_CSS = `
 .wtv [data-wt=present-bar] button { flex: none; border: 0; border-radius: 999px; background: #ffffff1f; color: #fff; padding: 3px 10px; font-size: 12.5px; cursor: pointer; }
 .wtv [data-wt=present-bar] button:disabled { opacity: 0.35; cursor: default; }
 .wtv [data-wt=present-where] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+.wtv [data-wt=lights] { margin-top: 10px; font-size: 12.5px; }
+.wtv [data-wt=lights-titlebar] { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; }
+.wtv [data-wt=lights-titlebar] label { font-weight: normal; font-size: 12px; }
+.wtv [data-wt=lights-hint] { color: var(--muted, #5b6670); font-size: 11.5px; margin: 2px 0 3px; }
+.wtv [data-wt=light-row], .wtv [data-wt=lights-head] { display: grid; grid-template-columns: 16px 18px minmax(0, 1fr) 30px 52px;
+  align-items: center; gap: 4px; line-height: 1.7; }
+.wtv [data-wt=lights-head] { font-size: 10px; color: var(--muted, #5b6670); text-align: center; line-height: 1.3; }
+.wtv [data-wt=lights-head] span:nth-child(3) { text-align: left; }
+.wtv [data-wt=light-row] input[type=checkbox] { margin: 0; justify-self: center; }
+.wtv [data-wt=light-swatch] { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #0003; box-sizing: border-box; justify-self: center; }
+.wtv [data-wt=light-colour] { width: 18px; height: 18px; padding: 0; border: 1px solid #0003; border-radius: 3px; background: none; cursor: pointer; }
+.wtv [data-wt=light-label] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wtv input[data-wt=light-label], .wtv input[data-wt=light-z] { box-sizing: border-box; width: 100%; font: inherit; font-size: 12.5px;
+  padding: 1px 4px; border: 1px solid var(--line, #d5dade); border-radius: 4px; background: #fff; color: var(--ink, #1d2329); color-scheme: light; }
+.wtv [data-wt=light-count] { text-align: right; color: var(--muted, #5b6670); }
+.wtv [data-wt=light-z] { text-align: right; }
+.wtv [data-wt=light-row][data-edited] input[data-wt=light-label], .wtv [data-wt=light-row][data-edited] input[data-wt=light-z] { border-color: var(--accent, #2f6f8f); }
+.wtv input[data-wt=light-z][data-bad] { border-color: #b42318; background: #fdecea; }
+.wtv [data-wt=lights-reset] { margin-top: 4px; font-size: 12px; padding: 2px 8px; }
+.wtv [data-wt=lights-note] { margin-top: 3px; color: #b42318; font-size: 11.5px; }
+.wtv [data-wt=lights-note]:empty { display: none; }
 .wtv[data-present] [data-wt=panel], .wtv[data-present] [data-wt=hint], .wtv[data-present] [data-wt=hud],
 .wtv[data-present] [data-wt=box-card], .wtv[data-present] [data-wt=kind-palette], .wtv[data-present] [data-wt=look-palette],
 .wtv[data-present] [data-wt=camera-panel], .wtv[data-present] [data-wt=box-add-hint] { display: none !important; }
