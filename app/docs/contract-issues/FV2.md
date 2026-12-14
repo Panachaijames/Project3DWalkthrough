@@ -140,3 +140,10 @@ the bytes as they were).
 27. **Lenient reads in the viewer** keep members the API's lenient readers would refuse (an unknown member is ignored, not
     fatal) and normalise the light (north into [0, 360), the hour to quarters in 6 - 18); the API never stores such values,
     so the two agree on everything the PUT lets through.
+28. **The offline file** (`offline_finishes.py`, the main session): with finishes on and rooms, the payload's `library`
+    carries `materials` (only the finishes the rooms show, by `fv_finishes.match_finishes`, textures as `data:` URLs; a
+    texture whose blob is missing is left out) and `nameRules` (as saved), and a new `surfaces` key carries the surfaces.
+    **A Night light carries the surfaces too** (the lamps stand at the rooms' key points: a client sees the night the staff
+    saw); FV-3.8 named only "when finishes are on". A file with finish surfaces wants a template holding the word
+    `finish-surfaces/1` (`offline.VIEWER_OF_FINISHES`), else 503 as for the models. Without finishes and without a night
+    light, the bytes are today's.

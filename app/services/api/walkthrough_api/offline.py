@@ -30,7 +30,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from . import offline_models
+from . import offline_finishes, offline_models
 from .jsonio import JsonError, loads_strict, sha1_hex
 from .store.base import NotFound, Store, StoreError
 
@@ -69,10 +69,15 @@ VIEWER_OF_BOX_EDITING = 'addedBoxes'
 VIEWER_OF_MODELS = 'furniture-models-tick'
 
 
-def check_viewer(template: str, models: bool = False) -> None:
-    """The template's viewer can show the furniture record (step BE) and, with `models` (the file carries library models,
-    FV-2.9), the models (step FV1), else OfflineTemplateError. A template without the viewer's code (the tests' hand-made
-    one) is not judged."""
+#: A word only the viewer of step FV2's finishes (14 Dec 2026) holds: the surfaces' format its reader checks
+#: (packages/viewer/src/scene/finishes.ts surfacesOf). A template without it would draw no finish and no night lamp.
+VIEWER_OF_FINISHES = 'finish-surfaces/1'
+
+
+def check_viewer(template: str, models: bool = False, finishes: bool = False) -> None:
+    """The template's viewer can show the furniture record (step BE), with `models` (the file carries library models,
+    FV-2.9) the models (step FV1), and with `finishes` (the file carries finish surfaces, FV-3.8) the finishes (step FV2),
+    else OfflineTemplateError. A template without the viewer's code (the tests' hand-made one) is not judged."""
     if 'furnitureKinds' not in template:
         return
     if VIEWER_OF_BOX_EDITING not in template:
@@ -81,6 +86,8 @@ def check_viewer(template: str, models: bool = False) -> None:
     if models and VIEWER_OF_MODELS not in template:
         raise OfflineTemplateError('the offline template was built before the furniture models (it would show boxes '
                                    'where the models stand)')
+    if finishes and VIEWER_OF_FINISHES not in template:
+        raise OfflineTemplateError('the offline template was built before the finishes (it would show the rooms as built)')
 
 
 def assemble(template: str, stamp: str, payload: str) -> str:
@@ -101,14 +108,16 @@ def escape_payload(raw: str) -> str:
 
 
 def payload_text(meta: str, version: str, model: str, stages: str | None, pictures: list[tuple[str, str, bytes]],
-                 overrides: str | None, library: str | None = None, placements: str | None = None) -> str:
+                 overrides: str | None, library: str | None = None, placements: str | None = None,
+                 surfaces: str | None = None) -> str:
     """The raw payload (before escaping): the files' text glued by plain concatenation. `pictures`: (floor, mediaType,
-    bytes) in the model's floor order. Step FV: `library` and `placements` (JSON texts, offline_models.payload_parts) end
-    it, each only when given."""
+    bytes) in the model's floor order. Step FV: `library` and `placements` (JSON texts, offline_models.payload_parts) and
+    `surfaces` (offline_finishes.parts) end it, each only when given."""
     pics = ','.join(f'{json.dumps(floor)}:"data:{media};base64,{base64.b64encode(data).decode("ascii")}"'
                     for floor, media, data in pictures)
     tail = ((f',"library":{library}' if library is not None else '')
-            + (f',"placements":{placements}' if placements is not None else ''))
+            + (f',"placements":{placements}' if placements is not None else '')
+            + (f',"surfaces":{surfaces}' if surfaces is not None else ''))
     return (f'{{"format":"{FORMAT}","project":{meta},"version":{version},"model":{model},'
             f'"stages":{stages if stages is not None else "null"},"pictures":{{{pics}}},'
             f'"overrides":{overrides if overrides is not None else "null"}{tail}}}')
@@ -141,8 +150,8 @@ def build_payload(store: Store, project_id: str, n: int) -> tuple[str, str]:
     return stamp, payload
 
 
-def _build(store: Store, project_id: str, n: int) -> tuple[str, str, bool]:
-    """build_payload's work, and whether the payload carries library models (step FV)."""
+def _build(store: Store, project_id: str, n: int) -> tuple[str, str, tuple[bool, bool]]:
+    """build_payload's work, and whether the payload carries (library models, finish surfaces) (step FV)."""
     where = f'{project_id} v{n}'
     meta, _ = _json_text(store.read_file_bytes(project_id, None, 'meta.json') or b'', f'{project_id} meta.json')
     version_text, version = _json_text(store.read_file_bytes(project_id, n, 'version.json') or b'', f'{where} version.json')
@@ -166,18 +175,22 @@ def _build(store: Store, project_id: str, n: int) -> tuple[str, str, bool]:
             raise StoreError(f'{where}: the plan picture {name} listed in version.json is missing') from exc
     overrides_raw = store.read_file_bytes(project_id, n, 'overrides.json', missing_ok=True)
     overrides, record = _json_text(overrides_raw, f'{where} overrides.json') if overrides_raw is not None else (None, None)
-    library, placed = offline_models.payload_parts(store, project_id, n, model, model_raw, record)   # step FV (FV-2.9)
-    raw = payload_text(meta, version_text, model_text, stages, pictures, overrides, library, placed)
-    return version['stamp'], escape_payload(raw), library is not None
+    materials, name_rules, found = offline_finishes.parts(store, model, record)                    # step FV (FV-3.8)
+    library, placed = offline_models.payload_parts(store, project_id, n, model, model_raw, record,   # step FV (FV-2.9)
+                                                   materials, name_rules)
+    surfaces_text = offline_models._json(found) if found is not None else None
+    raw = payload_text(meta, version_text, model_text, stages, pictures, overrides, library, placed, surfaces_text)
+    models = library is not None and not library.startswith('{"models":[]')   # its own text (offline_models._json)
+    return version['stamp'], escape_payload(raw), (models, found is not None)
 
 
 def offline_html(store: Store, project_id: str, n: int, template: str) -> str:
     """The offline single HTML of a version (DESIGN.md 16), with the current saved heights. A file that carries library
-    models (step FV) wants a template whose viewer shows them: else OfflineTemplateError."""
+    models or finish surfaces (step FV) wants a template whose viewer shows them: else OfflineTemplateError."""
     check_template(template)
-    stamp, payload, models = _build(store, project_id, n)
-    if models:
-        check_viewer(template, models=True)
+    stamp, payload, (models, finishes) = _build(store, project_id, n)
+    if models or finishes:
+        check_viewer(template, models=models, finishes=finishes)
     return assemble(template, stamp, payload)
 
 

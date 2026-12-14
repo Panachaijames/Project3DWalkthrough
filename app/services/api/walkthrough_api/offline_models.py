@@ -81,13 +81,17 @@ def _json(value: Any) -> str:
 
 
 def payload_parts(store: Store, project_id: str, n: int, model: Mapping[str, Any], model_raw: bytes,
-                  record: Any) -> tuple[str | None, str | None]:
+                  record: Any, materials: list[Any] | None = None,
+                  name_rules: list[Any] | None = None) -> tuple[str | None, str | None]:
     """(library JSON text or None, placements JSON text or None) of a version for its offline payload. `record` is the
-    saved overrides.json (any shape, None without one)."""
+    saved overrides.json (any shape, None without one). Step FV (FV-3.8): `materials` and `name_rules` are the finishes the
+    file carries (offline_finishes.parts); with some, the library key is written even when no box shows a model."""
+    finishes = {'materials': list(materials or []), 'nameRules': list(name_rules or [])}
+    alone = _json({'models': [], **finishes}) if finishes['materials'] else None
     lib = library_models(store)
     shown = fv_models.shown_models(model, record, lib)
     if not shown['models']:
-        return None, None
+        return alone, None
     wanted = set(shown['models'].values())
     blobs = store                                                   # the local store serves the library's side too
     files: dict[str, tuple[bytes, bytes | None]] = {}
@@ -104,7 +108,7 @@ def payload_parts(store: Store, project_id: str, n: int, model: Mapping[str, Any
             close = None
         files[m.key] = (piece, close)
     if not files:
-        return None, None
+        return alone, None
     close_out = sum(len(p) + len(c or b'') for p, c in files.values()) > MODELS_MAX_BYTES
     forms = {fv_models.family_form(p.get('family')) for p in shown['pieces']} - {''}
     views = []
@@ -120,5 +124,5 @@ def payload_parts(store: Store, project_id: str, n: int, model: Mapping[str, Any
                       'origin': m.origin, 'size': list(m.size), 'copies': copies})
     ids = {pid for pid, key in shown['models'].items() if key in files}
     placed = placements_for(store, project_id, n, model_raw, ids)
-    return (_json({'models': views, 'materials': [], 'nameRules': []}),
+    return (_json({'models': views, **finishes}),
             _json(placed) if placed else None)
