@@ -36,7 +36,6 @@ implemented in store/library.py), its pure checks are in walkthrough_api/library
 """
 from __future__ import annotations
 
-import copy
 import re
 from collections.abc import Callable
 from typing import Annotated, Any, cast
@@ -82,7 +81,7 @@ _IF_MATCH = re.compile(r'\s*(?:W/)?"?(\d{1,9})"?\s*')
 IMMUTABLE = 'private, max-age=31536000, immutable'                  # staff files: the browser's cache only (main session)
 _COMMIT_TRIES = 8
 #: what the library holds when nothing was ever saved: no models, the seeded finishes and name rules (M3a)
-_Lists = tuple[list[Any], list[Any], list[Any]]
+_Lists = finishes.Lists
 
 
 def _library(store: Store) -> LibraryStore:
@@ -91,20 +90,14 @@ def _library(store: Store) -> LibraryStore:
 
 
 def _defaults() -> _Lists:
-    """Copies, so nothing a route does to its lists reaches the seeded constants."""
-    return [], copy.deepcopy(finishes.SEEDED_MATERIALS), copy.deepcopy(finishes.SEEDED_NAME_RULES)
+    """Copies, so nothing a route does to its lists reaches the seeded constants (library/finishes.py `effective_lists`, M3b)."""
+    return finishes.effective_lists(None)
 
 
 def _lists(lib: LibraryIndexFile | None) -> _Lists:
-    """The saved lists, else the defaults. An index with no name rules was saved before the finishes existed (the code of
-    11 Dec saved empty lists; since M3a putNameRules always keeps the default row and deleting a finish keeps the rows): it
-    takes the seeded rules, and the seeded finishes when it has none (the main session, 14 Dec 2026)."""
-    if lib is None:
-        return _defaults()
-    if not lib.name_rules:
-        _, seeded_materials, seeded_rules = _defaults()
-        return list(lib.models), list(lib.materials) or seeded_materials, seeded_rules
-    return list(lib.models), list(lib.materials), list(lib.name_rules)
+    """The saved lists, else the defaults, with the rule for an index saved before the finishes existed: library/finishes.py
+    `effective_lists` (moved there by work order M3b so the record's PUT reads the same keys; no change of behaviour)."""
+    return finishes.effective_lists(lib)
 
 
 def _expected(request: Request) -> int | None:

@@ -1,6 +1,8 @@
 """The company library's finishes and room-name rules, without a file (docs/fv/FV-DESIGN.md FV-3.1, FV-3.8; work order M3a,
 14 Dec 2026): the ten seeded finishes and seven seeded name rules, a finish's key, the checks of a finish and of the list of
-name rules, and taking a deleted finish out of the rules.
+name rules, and taking a deleted finish out of the rules. Work order M3b (14 Dec 2026) adds `effective_lists` (the library's
+three lists as a reader takes them, with the rule for an index saved before the finishes existed: the routes and the record's
+PUT both use it) and `material_keys`.
 
 Entries are the index's JSON (camelCase dicts, the shape `LibraryMaterial` and `NameRule` dump to); nothing here changes one
 (a function that "removes" or "trims" returns new entries). Nothing here reads or writes the store: the route reads the
@@ -13,11 +15,14 @@ import math
 import re
 import struct
 from collections.abc import Iterable, Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..models import LibraryMaterialBody
 from .glb import JPEG_MAGIC, PNG_MAGIC, sniff_image
 from .rules import SHA1, clean_name
+
+if TYPE_CHECKING:                                               # the store's record, named for the annotation only
+    from ..store.base import LibraryIndexFile
 
 #: when the ten plain finishes were written into the code (their `added` and `updated`)
 SEEDED_AT = '2026-12-14T00:00:00Z'
@@ -56,6 +61,30 @@ SEEDED_NAME_RULES: list[dict[str, Any]] = [
     _rule(['office', 'meeting', 'work'], 'grey-carpet', 'white-paint', 'white-paint'),
     _rule([], 'light-concrete', 'white-paint', 'white-paint'),
 ]
+
+#: the library's three lists as a reader takes them: (models, finishes, name rules), each a list of the index's JSON entries
+Lists = tuple[list[Any], list[Any], list[Any]]
+
+
+def effective_lists(saved: LibraryIndexFile | None) -> Lists:
+    """The library's lists as every reader takes them (work order M3b moved this here from routes/library.py `_lists`; the
+    rule is the same): no index file yet gives the defaults, copies, so nothing a caller does to its lists reaches the seeded
+    constants (no models, the ten seeded finishes, the seven seeded name rules). An index with no name rules was saved before
+    the finishes existed (the code of 11 Dec saved empty lists; since M3a putNameRules always keeps the default row and
+    deleting a finish keeps the rows): it takes the seeded rules, and the seeded finishes when it has none (the main
+    session, 14 Dec 2026). Otherwise the saved lists as they are (new list objects, the entries shared)."""
+    seeded_materials, seeded_rules = copy.deepcopy(SEEDED_MATERIALS), copy.deepcopy(SEEDED_NAME_RULES)
+    if saved is None:
+        return [], seeded_materials, seeded_rules
+    if not saved.name_rules:
+        return list(saved.models), list(saved.materials) or seeded_materials, seeded_rules
+    return list(saved.models), list(saved.materials), list(saved.name_rules)
+
+
+def material_keys(materials: Iterable[Any]) -> list[str]:
+    """The keys of a list of finishes (the index's JSON entries), in order; an odd entry is passed over."""
+    return [m['key'] for m in materials if isinstance(m, Mapping) and isinstance(m.get('key'), str)]
+
 
 SURFACES = ('floor', 'walls', 'ceiling')
 SELECTION_COLOUR = '#ff2bd6'                                    # the selection colour (furniture_edits.MAGENTA): no finish takes it

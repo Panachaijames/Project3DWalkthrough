@@ -14,9 +14,9 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from . import furniture_csv, furniture_edits, fv_choices, fv_scene, offline, piece_edits
 from .errors import ApiError
 from .jsonio import JsonError, loads_strict, read_bytes, sha1_hex
-from .models import (AddedBox, AddedKind, AssetInfo, CarriedEdits, DownloadInfo, FloorInfo, HeightOverrides, KindEdit,
-                     Looks, MaxScene, ModelChoices, NotCarriedBox, PieceEdit, ProjectDetail, ProjectSummary, SavedView,
-                     VersionCounts, VersionDetail, VersionDownloads, VersionSummary, VersionUrls)
+from .models import (AddedBox, AddedKind, AssetInfo, CarriedEdits, DownloadInfo, Finishes, FloorInfo, HeightOverrides,
+                     KindEdit, LightSetting, Looks, MaxScene, ModelChoices, NotCarriedBox, PieceEdit, ProjectDetail,
+                     ProjectSummary, SavedView, VersionCounts, VersionDetail, VersionDownloads, VersionSummary, VersionUrls)
 from .settings import Settings
 from .store.base import BlobRef, HeightOverridesFile, NotFound, ProjectMeta, Store, StoreError, VersionMeta
 
@@ -170,14 +170,17 @@ def overrides_of(o: HeightOverridesFile | None, model: ModelSource | None = None
     (a 412 merge in the staff app would copy it into its next PUT, which would then fail every retry). Step BE: the
     whole live record (furniture_edits.live): entries with kind, name and place, and the five keys, each left out of the
     answer when empty (never a null). Step FV: `modelChoices` too (live_model_choices), absent when none; and `looks` and
-    `views` (fv_scene.live_looks and live_saved_views), each absent when none is left. The model is read only when the file
-    has a furniture member, model choices or views."""
+    `views` (fv_scene.live_looks and live_saved_views), each absent when none is left; and (M3b) `finishes` and `light`
+    (fv_scene.live_finishes and live_light; they need no model), absent when off or not read. The model is read only when the
+    file has a furniture member, model choices or views."""
     if o is None:
         return HeightOverrides(heights={}, piece_edits={}, revision=0, updated_at=None)
     model = once(model)
     rec = live_record(o, model)
     choices = live_model_choices(o, rec, model)
     looks = fv_scene.live_looks(o.looks)
+    finishes = fv_scene.live_finishes(o.finishes)
+    light = fv_scene.live_light(o.light)
     saved_views = live_saved_views(o, model)
     return HeightOverrides(
         heights=dict(o.heights),
@@ -189,6 +192,8 @@ def overrides_of(o: HeightOverridesFile | None, model: ModelSource | None = None
         max_scenes={k: MaxScene.model_validate(s) for k, s in rec['maxScenes'].items()},
         model_choices=ModelChoices.model_validate(choices) if choices else None,
         looks=Looks.model_validate(looks) if looks else None,
+        finishes=Finishes.model_validate(finishes) if finishes is not None else None,
+        light=LightSetting.model_validate(light) if light is not None else None,
         views=[SavedView.model_validate(view) for view in saved_views],
         revision=o.revision, updated_at=o.updated_at)
 
@@ -198,7 +203,8 @@ def conflict_details(o: HeightOverridesFile | None, model: ModelSource) -> dict[
     map) only when it is not empty (step BX; a store without edits answers exactly as before). Step BE: the whole live
     record, each of the five keys only when it is not empty, built by hand (never a null). Step FV: and `modelChoices`
     (the live choices) only when they are not empty; the staff tab's 412 merge reads it. And `looks` and `views` (the live
-    ones: fv_scene.live_looks, live_saved_views) the same way, as plain JSON."""
+    ones: fv_scene.live_looks, live_saved_views) the same way, as plain JSON; and (M3b) `finishes` and `light` (the live
+    ones: fv_scene.live_finishes, live_light) when there are any, in the record's order (looks, finishes, light, views)."""
     rec = live_record(o, model)
     details: dict[str, Any] = {'revision': o.revision if o else 0, 'heights': dict(o.heights) if o else {},
                                'updatedAt': o.updated_at if o else None}
@@ -211,6 +217,12 @@ def conflict_details(o: HeightOverridesFile | None, model: ModelSource) -> dict[
     looks = fv_scene.live_looks(o.looks if o else None)
     if looks:
         details['looks'] = looks
+    finishes = fv_scene.live_finishes(o.finishes if o else None)
+    if finishes is not None:
+        details['finishes'] = finishes
+    light = fv_scene.live_light(o.light if o else None)
+    if light is not None:
+        details['light'] = light
     saved_views = live_saved_views(o, model)
     if saved_views:
         details['views'] = saved_views

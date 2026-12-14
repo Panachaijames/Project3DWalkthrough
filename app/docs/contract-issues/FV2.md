@@ -108,3 +108,35 @@ the bytes as they were).
    compact JSON at `<cache>/surfaces/<model sha1>-1.json` (the number changes when the rules do). On the stored versions:
    test-bank v2 29 rooms, 266 faces; test2 13 rooms, 141 faces; under 0.1 s each. Every room's key and every face's key
    finds itself through the matching (tested on both fixture versions).
+
+## 7. Finishes and light, second part (14 Dec; FV-3.4, FV-3.5, FV-3.6)
+
+23. **The record** (work order M3b, Sonnet; `M3b.md`): `finishes` and `light` through the furniture PUT, the answers, the
+    412's details, the scene-only body and the carry. Left out keeps the saved member, an object replaces it, an explicit
+    JSON `null` removes it (finishes cannot be `{}`: `on` is required). Finish keys are checked against the library as it
+    stands now; the floors against the version's. The lenient readers keep a finish deleted since (rule M10 shows the name
+    rule's). **Changed by the main session after M3b**: the carry re-keys the finishes' floors through `floor_map`, as the
+    views' (a key names another floor after a floor is added in front), and drops an entry whose floor has no pair, so it
+    can never match a room of the floor that took its key; the old model is read only when there are views or finish
+    entries. M3b's three carry tests were updated for it.
+24. **The viewer's overlays** (`scene/finishes.ts`): one group `<key> finishes` per floor group, meshes merged per finish
+    (floors at level + 3 mm, ceilings at `ceilingZ` facing down, wall pieces 2 mm into the room facing it), one material per
+    finish shared by every floor, `polygonOffset` -2, textures tiling at their real size. Floors with the Plates tick,
+    ceilings in Walk / Ghost with the Ceilings tick, nothing while the replay runs. Wall pieces follow Build settings: a room
+    without a ceiling scales them by H / H0 (as the walls), a room with one cuts them at H. `Viewer.setLibrary` reaches the
+    scene module too (a seam of `SceneModule`, beyond `SceneApi`, held by `viewer.ts`).
+25. **The room pick**: staff, Orbit, a plain click (the furniture's click rules). The nearest of the shown floors' plates,
+    their walls (as blockers) and the wall pieces: a piece gives its face (the face line nearest the point, seen from the
+    room side); a plate the room containing the point; a wall nothing. `roompick` carries the room's key `at` (and the face's
+    `at`, `n`), drawing frame. Emitted whether finishes are on or off (the panel decides).
+26. **The light** (`scene/light.ts`): As built changes nothing and is put back exactly (the context's two lights are found
+    by type, so `core/context.ts` is unchanged). Daylight: RoomEnvironment at 0.35, hemisphere 0.85, the sun on FV-3.6's
+    path turned by north, 0.9 - 2.4 by its height and warmer when low. Shadows: PCF (three 0.186 dropped PCFSoft), 2,048,
+    radius 3, fitted to the shown floors; opaque meshes cast and receive, overlays receive only; flags put back when off;
+    meshes that come later join every 60 frames. Night: dark sky, hemisphere 0.3 blue, sun at 0 (kept in the lights: no
+    recompile), four point lights made at the first night only. **Fallback until the fittings (FV-3.7) exist**: the lamps
+    go to the rooms' key points 0.3 m under their ceiling (or the wall height), nearest the eye or orbit target, every 10
+    frames; with no rooms, one lamp goes with the camera. Every value is set by eye and waits for the owner's look.
+27. **Lenient reads in the viewer** keep members the API's lenient readers would refuse (an unknown member is ignored, not
+    fatal) and normalise the light (north into [0, 360), the hour to quarters in 6 - 18); the API never stores such values,
+    so the two agree on everything the PUT lets through.

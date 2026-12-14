@@ -1,7 +1,8 @@
-"""The record's `looks` and `views`: checked, saved, answered and carried (step FV, docs/fv/FV-DESIGN.md FV-4 "Wall looks" and
-FV-5 "Saved views"; work order M2a, 11 Dec 2026). Pure functions over plain dicts (a BuiltModel and the members' JSON), no
-I/O, in the pattern of fv_choices (M1d): a strict check for the PUT, a lenient reader for everything else, and the carry.
-They agree with the contract's `Looks`, `LookGroup` and `SavedView` (packages/viewer/src/contracts.ts).
+"""The record's `looks`, `views`, `finishes` and `light`: checked, saved, answered and carried (step FV, docs/fv/FV-DESIGN.md
+FV-4 "Wall looks", FV-5 "Saved views", FV-3.4 "The record" and FV-3.6 "Light"; work orders M2a, 11 Dec 2026, and M3b, 14 Dec
+2026). Pure functions over plain dicts (a BuiltModel and the members' JSON), no I/O, in the pattern of fv_choices (M1d): a
+strict check for the PUT, a lenient reader for everything else, and the carry. They agree with the contract's `Looks`,
+`LookGroup`, `SavedView`, `Finishes`, `RoomFinish`, `FaceFinish` and `LightSetting` (packages/viewer/src/contracts.ts).
 
 `looks` = {<group>: '#rrggbb'}, the groups in this order: walls, glass, columns, lintels, slabs, railings, stairs. A colour is
 what furniture_edits.colour_ok accepts: lower case, never the selection colour #ff2bd6. A group left out keeps the drawing's
@@ -22,21 +23,44 @@ own colour; `{}` is none.
 Nothing is rounded or normalised (the viewer rounds what it sends): what passes is stored as it was sent, its members in
 the order above. An optional member that is absent stays absent, and a null one is read as absent (never saved as null).
 
+`finishes` (M3b) = {on: true, rooms?: [...], faces?: [...]}, at most 500 rooms and 1,000 faces, `rooms` and `faces` left out
+when empty; an `on` that is not exactly true is no finishes (it cannot be `{}`: absent is off):
+
+    room      floor   a floor key of the version (strict); a floor key's form (lenient: no model is read)
+              at      [x, y] finite, |x| and |y| at most 10,000,000 (a point inside the room, drawing frame)
+              floorFinish?, wallFinish?, ceilingFinish?   a key of the library's materials NOW (strict); the key's form
+                      (lenient: a finish deleted since is kept, FV-3.4 rule M10 shows the name rule's); at least one present
+    face      floor, at   as a room's; n   [x, y] finite, its length 0.9 - 1.1; finish   as a room's finish
+
+    light (M3b) = {mode: 'day' | 'night', north: 0 <= north < 360, hour: 6 - 18 in whole quarters, shadows?: exactly true}
+
     canonical_looks(looks)           the PUT: strict. Every problem is collected; any problem is 422 invalid_furniture_edits
                                      with details {problems: the first 20, count}, the code and shape of fv_choices' and
                                      furniture_edits.canonical's. Returns the groups in order ({} = none)
     canonical_views(model, views)    the same for the list ([] = none); a sentence names the view: `views[3] (v4).floor: ...`
                                      (the position counts from 0)
+    canonical_finishes(model, finishes, material_keys)   the same for the finishes against the version's floors and the library's
+                                     finish keys; `finishes.rooms[3].floor: ...` (0-based). None in, None out (the PUT's explicit
+                                     null removes the member); the entries kept in the order sent, repeats allowed (rule M8)
+    canonical_light(light)           the same for the light; None in, None out
     live_looks(raw)                  every reader (the answer, the 412's details, the carry): lenient. Anything that is not a
                                      group, or whose colour does not pass, is dropped, never an error; canonical order
     live_views(model, raw)           lenient: not a list gives []; an entry failing any rule is dropped; a repeated id keeps
                                      the first; at most the first 50 that pass are kept
-    carry_scene(...)                 a new version's carry-over (FV-4 "carried as is", FV-5 "floors through floor_map")
+    live_finishes(raw)               lenient: not an object, an `on` that is not true or a member the contract lacks gives None;
+                                     an entry failing its shape is dropped; the first 500 rooms and 1,000 faces that pass are kept
+    live_light(raw)                  lenient: None unless every rule above holds
+    carry_scene(...)                 a new version's carry-over (FV-4 "carried as is", FV-5 "floors through floor_map",
+                                     FV-3.4 finishes and light "kept as they are")
+
+Both readers and the strict checks share each rule (one function per object): the lenient one drops what the strict one refuses,
+the library's keys excepted. An object with a member the contract lacks is refused (strict) or not read (lenient), as a view.
 """
 from __future__ import annotations
 
+import math
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from . import furniture_edits, piece_edits
@@ -57,6 +81,18 @@ SHOWN_ID = 20                                          # an id named in a senten
 #: a view's members in the contract's order (the order they are saved and answered in)
 VIEW_MEMBERS = ('id', 'name', 'mode', 'floor', 'floors', 'at', 'yaw', 'pitch', 'target', 'lens', 'eye', 'straight')
 _OPTIONAL = ('target', 'eye', 'straight')
+# finishes and light (M3b)
+MAX_ROOMS, MAX_FACES = 500, 1000
+FINISH_SLOTS = ('floorFinish', 'wallFinish', 'ceilingFinish')
+FINISHES_MEMBERS = ('on', 'rooms', 'faces')
+ROOM_MEMBERS = ('floor', 'at', *FINISH_SLOTS)
+FACE_MEMBERS = ('floor', 'at', 'n', 'finish')
+N_LENGTH_MIN, N_LENGTH_MAX = 0.9, 1.1
+MATERIAL_KEY = re.compile(r'[a-z0-9][a-z0-9-]{0,39}')       # the form of a library finish's key (routes/library.py MaterialKey)
+LIGHT_MODES = ('day', 'night')
+LIGHT_MEMBERS = ('mode', 'north', 'hour', 'shadows')
+NORTH_MAX = 360
+HOUR_MIN, HOUR_MAX = 6, 18
 
 
 def _refuse(what: str, problems: list[str]) -> ApiError:
@@ -235,13 +271,205 @@ def live_views(model: Mapping[str, Any], raw: Any) -> list[dict[str, Any]]:
     return out
 
 
+# ---------------------------------------------------------------------------------------------------- finishes
+def _pair_ok(v: Any) -> bool:
+    """[x, y]: two finite numbers, |x| and |y| at most 10,000,000."""
+    return isinstance(v, list | tuple) and len(v) == 2 and _in(v[0], -XY_MAX, XY_MAX) and _in(v[1], -XY_MAX, XY_MAX)
+
+
+def _normal_ok(v: Any) -> bool:
+    """[x, y]: two finite numbers whose length is 0.9 - 1.1 (a face's inward normal, to 0.001)."""
+    return (isinstance(v, list | tuple) and len(v) == 2 and furniture_edits.finite(v[0]) and furniture_edits.finite(v[1])
+            and N_LENGTH_MIN <= math.hypot(v[0], v[1]) <= N_LENGTH_MAX)
+
+
+def _finish_ok(v: Any, keys: Collection[str] | None) -> bool:
+    """A finish key: one of the library's `keys` (strict), or only of a key's form (lenient: `keys` None)."""
+    if not isinstance(v, str):
+        return False
+    return v in keys if keys is not None else bool(MATERIAL_KEY.fullmatch(v))
+
+
+def _entry(entry: Any, members: tuple[str, ...], what: str, floors: Collection[str] | None, keys: Collection[str] | None,
+           where: str) -> tuple[dict[str, Any] | None, list[str]]:
+    """One room or face entry (`members` tells which) checked: (the entry as saved, []) or (None, its problems, each
+    starting with `where`). `floors` and `keys` None read leniently (a floor key's form, a finish key's form). A member the
+    contract lacks is a problem; a null optional member is read as absent."""
+    if not isinstance(entry, Mapping):
+        return None, [f'{where}: not an object']
+    problems: list[str] = []
+    for key in sorted((k for k in entry if k not in members), key=str):
+        problems.append(f'{where} ({_shown(key)}): not a member of a {what} entry')
+    out: dict[str, Any] = {}
+    floor = entry.get('floor')
+    floor_ok = isinstance(floor, str) and (floor in floors if floors is not None
+                                           else bool(furniture_edits.FLOOR_KEY.fullmatch(floor)))
+    if not floor_ok:
+        problems.append(f'{where}.floor: not a floor of this version')
+    else:
+        out['floor'] = floor
+    if not _pair_ok(entry.get('at')):
+        problems.append(f'{where}.at: not two finite numbers (x and y within {XY_MAX:,})')
+    else:
+        out['at'] = list(entry['at'])
+    if what == 'face':
+        if not _normal_ok(entry.get('n')):
+            problems.append(f'{where}.n: not two numbers with a length from {N_LENGTH_MIN} to {N_LENGTH_MAX}')
+        else:
+            out['n'] = list(entry['n'])
+        if not _finish_ok(entry.get('finish'), keys):
+            problems.append(f'{where}.finish: not a finish of the library')
+        else:
+            out['finish'] = entry['finish']
+    else:
+        named = [slot for slot in FINISH_SLOTS if entry.get(slot) is not None]
+        if not named:
+            problems.append(f'{where}: names no finish: leave the entry out')
+        for slot in named:
+            if not _finish_ok(entry[slot], keys):
+                problems.append(f'{where}.{slot}: not a finish of the library')
+            else:
+                out[slot] = entry[slot]
+    if problems:
+        return None, problems
+    return {m: out[m] for m in members if m in out}, []
+
+
+def _entries(raw: Any, members: tuple[str, ...], what: str, limit: int, label: str, floors: Collection[str] | None,
+             keys: Collection[str] | None, problems: list[str] | None) -> list[dict[str, Any]]:
+    """The valid entries of one list, in the order they stand. With `problems` (strict) every fault is collected, a list
+    that is not a list or is over `limit` too; without it (lenient) an entry failing a rule is dropped and the first `limit`
+    that pass are kept."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list | tuple):
+        if problems is not None:
+            problems.append(f'finishes.{label}: not a list')
+        return []
+    if problems is not None and len(raw) > limit:
+        problems.append(f'finishes.{label}: more than {limit:,} {label} ({len(raw):,})')
+    out: list[dict[str, Any]] = []
+    for i, entry in enumerate(raw):
+        found, why = _entry(entry, members, what, floors, keys, f'finishes.{label}[{i}]')
+        if problems is not None:
+            problems.extend(why)
+        if found is not None:
+            out.append(found)
+            if problems is None and len(out) == limit:
+                break
+    return out
+
+
+def canonical_finishes(model: Mapping[str, Any], finishes: Any, material_keys: Collection[str]) -> dict[str, Any] | None:
+    """The PUT's finishes, checked strictly (422 invalid_furniture_edits, details {problems: the first 20, count}): `on`
+    exactly true; at most 500 rooms and 1,000 faces; each room on a floor of the version's `model`, its `at` two finite
+    numbers within 10,000,000, at least one finish and each finish one of `material_keys` (the library's finishes now);
+    each face's `floor`, `at`, `n` (length 0.9 - 1.1) and `finish` the same way. Stored as sent in the contract's order,
+    rooms and faces in the order sent (a room may be named twice: the later wins when shown, rule M8), `rooms` and `faces`
+    left out when empty. None in is None out: the caller removes the member (an explicit null in the body)."""
+    if finishes is None:
+        return None
+    if not isinstance(finishes, Mapping):
+        raise _refuse('finishes', ['finishes: not an object'])
+    problems = [f'finishes ({_shown(key)}): not a member of finishes' for key in
+                sorted((k for k in finishes if k not in FINISHES_MEMBERS), key=str)]
+    if finishes.get('on') is not True:
+        problems.append('finishes.on: the value must be true')
+    floors = set(furniture_edits.model_floors(model))
+    keys = set(material_keys)
+    rooms = _entries(finishes.get('rooms'), ROOM_MEMBERS, 'room', MAX_ROOMS, 'rooms', floors, keys, problems)
+    faces = _entries(finishes.get('faces'), FACE_MEMBERS, 'face', MAX_FACES, 'faces', floors, keys, problems)
+    if problems:
+        raise _refuse('finishes', problems)
+    out: dict[str, Any] = {'on': True}
+    if rooms:
+        out['rooms'] = rooms
+    if faces:
+        out['faces'] = faces
+    return out
+
+
+def live_finishes(raw: Any) -> dict[str, Any] | None:
+    """The saved finishes as every reader takes them: not an object, an `on` that is not exactly true or a member the
+    contract lacks gives None; a `rooms` or `faces` that is not a list is none; an entry failing its shape is dropped (a floor
+    key of the right form, `at` and `n` in range, at least one finish of a key's form: NOT the library check, so a finish
+    deleted since is kept and shown by the name rule, rule M10); the first 500 rooms and 1,000 faces that pass are kept.
+    {'on': True} alone is finishes on with no choice of its own."""
+    if not isinstance(raw, Mapping) or raw.get('on') is not True or any(k not in FINISHES_MEMBERS for k in raw):
+        return None
+    out: dict[str, Any] = {'on': True}
+    rooms = _entries(raw.get('rooms'), ROOM_MEMBERS, 'room', MAX_ROOMS, 'rooms', None, None, None)
+    faces = _entries(raw.get('faces'), FACE_MEMBERS, 'face', MAX_FACES, 'faces', None, None, None)
+    if rooms:
+        out['rooms'] = rooms
+    if faces:
+        out['faces'] = faces
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------- light
+def _light(raw: Any) -> tuple[dict[str, Any] | None, list[str]]:
+    """The light checked: (the light as saved, []) or (None, its problems, each starting with `light`)."""
+    if not isinstance(raw, Mapping):
+        return None, ['light: not an object']
+    problems = [f'light ({_shown(key)}): not a member of the light' for key in
+                sorted((k for k in raw if k not in LIGHT_MEMBERS), key=str)]
+    out: dict[str, Any] = {}
+    mode = raw.get('mode')
+    if not (isinstance(mode, str) and mode in LIGHT_MODES):
+        problems.append(f'light.mode: not one of {", ".join(LIGHT_MODES)}')
+    else:
+        out['mode'] = mode
+    north = raw.get('north')
+    if not _in(north, 0, NORTH_MAX, below=True):
+        problems.append(f'light.north: not a number from 0 up to {NORTH_MAX} degrees')
+    else:
+        out['north'] = north
+    hour = raw.get('hour')
+    if not (_in(hour, HOUR_MIN, HOUR_MAX) and float(hour * 4).is_integer()):
+        problems.append(f'light.hour: not a number from {HOUR_MIN} to {HOUR_MAX} in whole quarters of an hour')
+    else:
+        out['hour'] = hour
+    shadows = raw.get('shadows')
+    if shadows is not None:
+        if shadows is not True:
+            problems.append('light.shadows: the value must be true (or left out)')
+        else:
+            out['shadows'] = True
+    if problems:
+        return None, problems
+    return {m: out[m] for m in LIGHT_MEMBERS if m in out}, []
+
+
+def canonical_light(light: Any) -> dict[str, Any] | None:
+    """The PUT's light, checked strictly (422 invalid_furniture_edits, details {problems: the first 20, count}): mode day or
+    night, north finite and from 0 up to 360, hour from 6 to 18 in whole quarters, shadows exactly true or left out. Stored as
+    sent in the contract's order. None in is None out: the caller removes the member (an explicit null: back to "as built")."""
+    if light is None:
+        return None
+    saved, problems = _light(light)
+    if saved is None:
+        raise _refuse('light values', problems)
+    return saved
+
+
+def live_light(raw: Any) -> dict[str, Any] | None:
+    """The saved light as every reader takes it: None unless every rule of canonical_light holds."""
+    return _light(raw)[0]
+
+
 # ---------------------------------------------------------------------------------------------------- the carry
 def carry_scene(old_model: Mapping[str, Any] | None, saved_looks: Any, saved_views: Any,
-                new_model: Mapping[str, Any]) -> dict[str, Any]:
-    """The old version's looks and views carried into `new_model` (FV-4: looks as they are; FV-5: floors through
-    piece_edits.floor_map). Returns the parts to save, {'looks'?: ..., 'views'?: ...}, each key only when not empty.
+                new_model: Mapping[str, Any], *, saved_finishes: Any = None, saved_light: Any = None) -> dict[str, Any]:
+    """The old version's looks, finishes, light and views carried into `new_model` (FV-4: looks as they are; FV-3.4:
+    finishes and light as they are; FV-5: views' floors through piece_edits.floor_map). Returns the parts to save,
+    {'looks'?, 'finishes'?, 'light'?, 'views'?}, each key only when not empty.
 
-    `looks` are carried as they stand (live_looks). `views`: each live view's `floor` (and `floors`, unless 'all') is
+    `looks` are carried as they stand (live_looks). `finishes` and `light` too (live_finishes, live_light; M3b): the light
+    as it is; the finishes' entries keep their points, their floors re-keyed through floor_map as the views' (an entry whose
+    floor has no pair is dropped; with no old model the keys stay), nothing is matched to a room of `new_model` here (the
+    viewer and the panel do that, rules M1 - M10 of finish-match.cases.json), and an entry that will not match is NOT listed
+    in carried-edits.json (the main session's decision: the panel lists unmatched entries). `views`: each live view's `floor` (and `floors`, unless 'all') is
     re-keyed to the new version's floor of the same stack and level; a view whose floor, or whose non-'all' floors, has no
     pair is dropped (decision of the main session, 11 Dec, docs/contract-issues/M2a.md: nothing is listed in
     carried-edits.json: a dropped view is a camera, not a box, and the staff app counts notCarried rows as boxes); the
@@ -250,6 +478,24 @@ def carry_scene(old_model: Mapping[str, Any] | None, saved_looks: Any, saved_vie
     looks = live_looks(saved_looks)
     if looks:
         out['looks'] = looks
+    finishes = live_finishes(saved_finishes)
+    if finishes is not None and old_model is not None:
+        # the entries' floors through floor_map as the views' (main session, 14 Dec: a key names another floor after a
+        # floor is added in front); an entry whose floor has no pair is dropped, so it can never match a room of another
+        # floor that took its key. Points are kept: the viewer and the panel match them (rules M1 - M10).
+        pairs = piece_edits.floor_map(old_model, new_model)
+        for label in ('rooms', 'faces'):
+            if label in finishes:
+                kept = [{**e, 'floor': pairs[e['floor']]} for e in finishes[label] if e['floor'] in pairs]
+                if kept:
+                    finishes[label] = kept
+                else:
+                    del finishes[label]
+    if finishes is not None:
+        out['finishes'] = finishes
+    light = live_light(saved_light)
+    if light is not None:
+        out['light'] = light
     if isinstance(saved_views, list) and saved_views and old_model is not None:
         pairs = piece_edits.floor_map(old_model, new_model)
         mapped: list[dict[str, Any]] = []

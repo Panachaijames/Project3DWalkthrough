@@ -29,7 +29,7 @@ import { upgradeModel, upgradePresentation } from './model/upgrade';
 import { installModels } from './models/index';
 import { installModes } from './modes/index';
 import { installReplay } from './replay/index';
-import { installScene } from './scene/index';
+import { installScene, type SceneModule } from './scene/index';
 import { installTestHook } from './testhook/hook';
 import { createPanel } from './ui/panel';
 
@@ -105,6 +105,8 @@ export const createViewer: CreateViewer = (container, project, options) => {
     if (pictures) c.loop.add('sync', () => pictures.sync());
     const models = c.models;                                        // step FV1: the close-up copies near the eye
     if (models?.tick) c.loop.add('sync', now => models.tick!(now));
+    const scenery = c.scenery as SceneModule | null;               // step FV2: the night lamps, the shadows' late meshes
+    if (scenery?.tick) c.loop.add('sync', now => scenery.tick(now));
     c.loop.add('overlay', () => labels.place());
     c.loop.start();                                                 // e.
     counters.up();
@@ -239,7 +241,11 @@ function makeViewer(c: CoreContext): Viewer {
     goToView(v: ViewPose) { return !disposed && c.scenery ? c.scenery.goToView(v) : false; },
     present(on: boolean) { if (!disposed && c.scenery) c.scenery.present(on); },
     get presenting() { return !disposed && c.scenery ? c.scenery.presenting : false; },
-    setLibrary(lib: ViewerLibrary | null) { if (!disposed && c.models) c.models.setLibrary(lib); },
+    setLibrary(lib: ViewerLibrary | null) {
+      if (disposed) return;
+      if (c.models) c.models.setLibrary(lib);
+      (c.scenery as SceneModule | null)?.setLibrary?.(lib);         // step FV2: the finishes and the name rules
+    },
     on<E extends keyof ViewerEvents>(event: E, fn: (payload: ViewerEvents[E]) => void) {
       return disposed ? () => {} : c.events.on(event, fn);
     },
