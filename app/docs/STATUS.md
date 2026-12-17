@@ -19,6 +19,14 @@ a version's record, and the client links refuse the new offline file (the old te
 fittings: it says so in a sentence). The **Library** (`data/library/`) starts with ten finishes and seven name rules and
 no models, and is written when staff first change it; it is never committed (`app/.gitignore`).
 
+**The store in Supabase (merged 17 Dec; off until you switch it on).** The app can now copy every change to your own free
+Supabase project while this PC keeps serving (`docs/hosting/SUPABASE-DESIGN.md`, `docs/contract-issues/SB.md`). Nothing
+changes until `hosting.env` holds the line `WALKTHROUGH_STORE=supabase`. The steps are yours, in `app`
+(`docs/hosting/RUNBOOK.md` part l): `node tools/run-py.mjs -m walkthrough_api.store.supabase_sync setup --env-file hosting.env`
+(makes the private bucket), add the line, restart the server, then `... supabase_sync status --env-file hosting.env` and
+`... supabase_sync check --env-file hosting.env`, and one restore test (`... supabase_sync pull --data "$env:TEMP\wt-sb-restore"
+--env-file hosting.env`).
+
 **What staff can now do** (all on the PC, in the staff app):
 
 * **A Library page** (new, beside Projects). **Models**: add the 3D team's `.glb` files (an FBX is converted in the browser).
