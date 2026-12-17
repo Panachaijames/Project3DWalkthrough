@@ -18,6 +18,8 @@ export const MIN_PDF_SCALE = 20;
 export const MAX_PDF_SCALE = 1000;
 export const DEFAULT_PDF_SCALE = 100;
 export const PDF_SCALE_ERROR = 'A whole number from 20 to 1000';
+/** In place of "Reading the pages..." when the reading stopped before the page list was written (the run panel above says why). */
+export const PDF_PAGES_STOPPED = 'The pages were not listed: the reading stopped (see the message above).';
 
 /** The scale as a number when the text is a whole number from 20 to 1000, else null. */
 export function parsePdfScale(text: string): number | null {
@@ -49,6 +51,11 @@ export function PdfPages({ src, setting, disabled, reread }: {
 }) {
   const { change, detail } = useBuildContext();
   const conversion = useConversion(src);
+  // the reading ended without finishing (failed, cancelled, interrupted): nothing is being read any more, so "Reading the
+  // pages..." / "Reading the drawings..." would stay for ever. A prepare run that is done but whose proposal is still
+  // being adopted is not stopped; a later build run (the proposal is in by then) is not either.
+  const run = detail.run;
+  const stopped = !!run && run.kind === 'prepare' && (run.status === 'failed' || run.status === 'cancelled' || run.status === 'interrupted');
   const scaleId = useId();
   // ticks and the scale stay free while a file is read (they are local); a saved draft is not changed at all
   const locked = detail.status !== 'open';
@@ -120,6 +127,8 @@ export function PdfPages({ src, setting, disabled, reread }: {
           </ul>
           <p className="text-xs text-muted-foreground" data-testid="pdf-ticked">{`${ticked.size} of ${pages.length} pages ticked`}</p>
         </>
+      ) : stopped && !conversion.isError ? (
+        <p className="text-xs text-muted-foreground" data-testid="pdf-pages-stopped">{PDF_PAGES_STOPPED}</p>
       ) : (
         <p className="text-xs text-muted-foreground" data-testid="pdf-pages-loading">
           {conversion.isError ? 'The pages of this file could not be listed.' : 'Reading the pages...'}
@@ -153,7 +162,7 @@ export function PdfPages({ src, setting, disabled, reread }: {
         {confirmed && saved && (
           <span className="text-xs text-emerald-700" data-testid="pdf-confirmed">{`Confirmed: pages ${savedPages.join(', ')} at 1:${saved.scale}`}</span>
         )}
-        {!proposalIn(detail) && <span className="text-xs text-muted-foreground">Reading the drawings...</span>}
+        {!proposalIn(detail) && !stopped && <span className="text-xs text-muted-foreground">Reading the drawings...</span>}
       </div>
       {scale === null && <p className="text-xs font-medium text-destructive" data-testid="pdf-scale-error">{PDF_SCALE_ERROR}</p>}
       {reread && <p className="text-xs font-medium" data-testid="pdf-rereading">Reading the chosen pages again...</p>}

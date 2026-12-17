@@ -207,3 +207,28 @@ session ran its own spot checks.
 * **The placements' date rule** (section 4): a flag in `VersionDetail` at the next contract change.
 * **The budget line at 1366 px**: a quiet one (level ok) is not on screen once a count of edits shows in the bar; it comes
   back on a wider window, and an amber or red one always shows. The owner's look decides whether that is right.
+
+## 7. After the owner's first look (17 Dec): a picture saved as PDF
+
+The owner uploaded `test 01.pdf`: saved from Adobe Photoshop, one page holding one JPEG (1472 x 872 px), no lines, no texts,
+no layers. The reader refused it (`convert_failed` at `convert:0`), which is right: a picture is the later tier 3 (flat PDF or
+scan), not the layered PDF. Four things on the Files step were wrong or stale; coded by a Sonnet agent from the main session's
+work order, the diff read and the checks run again by the main session:
+
+* **The builder's message** (`pdf/convert.py`): the head is unchanged; when no other page of the file has paths, the tail no
+  longer says "tick other pages" but "the file is a picture (a scan, or an image saved as PDF) or blank, not a drawing plotted
+  from CAD. Upload the DWG or DXF, or a PDF plotted from AutoCAD or Revit." With another page that has paths, the old tail stays.
+* **The run's advice** (`build/steps.ts` `errorAdvice`, `failedSourceKind`; `RunPanel`'s `source`): a PDF no longer gets "The
+  converter could not read this DWG: export a DXF from AutoCAD"; it has two sentences of its own (the converting and the
+  reading codes). A DWG's and a DXF's advice is word for word as before.
+* **The bottom alert** (`FilesStep.tsx`, test id `files-failed-alert`): for a PDF, "Start again with other files: the DWG or
+  DXF, or a PDF plotted from AutoCAD or Revit."
+* **The PDF's card** (`PdfPages.tsx`): after a reading that failed, was cancelled or was interrupted, "The pages were not
+  listed: the reading stopped (see the message above)." (test id `pdf-pages-stopped`) in place of "Reading the pages..." for
+  ever, and no "Reading the drawings..." beside the button.
+
+Checks (17 Dec, each once): the owner's file through the changed reader gives the new message (its source read only, the
+output in a temp folder); builder `test_fv_pdf` and `test_fvr_pdf`: 24 passed, 3 deselected (two new tests;
+`test_fv_pdf.py:207` unedited); the typecheck 0 errors; web, eight files of the Files step and the run panel: 127 passed (new
+cases in `ur-logic.test.ts` and `pdf-files.test.tsx`; no existing test edited). No browser run. The live site shows the
+screen's new words only after the owner's rebuild; the builder's message is the new one from the next reading on.

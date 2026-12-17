@@ -7,13 +7,14 @@
 //   V2-6  suggestions to check (the name and contents disagree, or contents alone made a building role);
 //   V2-11 the units chosen against the door votes;
 //   V2-15 project ids: no id of digits alone, no dangling or double hyphen;
-//   V3-8  the files of a version are offered again only when a saved draft made it.
+//   V3-8  the files of a version are offered again only when a saved draft made it;
+//   17 Dec the advice after a PDF (a picture saved as PDF) could not be read says nothing of a DWG or a converter.
 import { describe, expect, it } from 'vitest';
 import { lossText } from '@/build/FilesStep';
 import { greyCount } from '@/build/CheckStep';
 import { suggestionToCheck } from '@/build/roles';
 import { addSetAside, asideOf, keyAndHolders, restoreSetAside, setOffice, setPieceLayer } from '@/build/settingsEdit';
-import { checklist, errorAdvice, firstReadingEnded, unitsAgainstVotes } from '@/build/steps';
+import { checklist, errorAdvice, failedSourceKind, firstReadingEnded, unitsAgainstVotes } from '@/build/steps';
 import { latestFromUpload } from '@/pages/UploadPage';
 import { projectIdOf, projectIdProblem } from '@/lib/slug';
 import type { BuildDetail, BuildSettings, ItemRef } from '@/upload/contracts';
@@ -165,6 +166,70 @@ describe('V3-4 a first reading that ended', () => {
     expect(errorAdvice('interrupted', 'prepare')).toBe('The reading stopped (the API or the computer restarted): read the drawings again.');
     expect(errorAdvice('cancelled', 'prepare')).toContain('read the drawings again');
     expect(errorAdvice('interrupted', 'build')).toBe('The run stopped (the API or the computer restarted): build again.');
+  });
+});
+
+describe('17 Dec: the advice after a PDF could not be read', () => {
+  const UNREADABLE = 'This PDF could not be read as a drawing: upload the DWG or DXF instead, or a PDF plotted from AutoCAD or Revit. '
+    + 'A scan or a picture saved as PDF has no lines to read.';
+  const READ_FAILED = 'The PDF could not be read: tick fewer pages on the Files step, or upload the DWG or DXF instead.';
+
+  it.each(['not_a_drawing', 'unsupported_version', 'convert_failed', 'convert_timeout', 'convert_memory', 'check_failed'])(
+    '%s on a PDF: the PDF sentence about a picture, never "export a DXF from AutoCAD ... this DWG"', code => {
+      expect(errorAdvice(code, 'prepare', { source: 'pdf' })).toBe(UNREADABLE);
+      expect(errorAdvice(code, 'build', { source: 'pdf' })).toBe(UNREADABLE);
+    });
+
+  it.each(['read_failed', 'read_timeout', 'read_memory'])('%s on a PDF: tick fewer pages, or upload the DWG or DXF', code => {
+    expect(errorAdvice(code, 'prepare', { source: 'pdf' })).toBe(READ_FAILED);
+  });
+
+  it('a DWG, a DXF and an unknown file keep today\'s sentences, word for word', () => {
+    for (const opts of [{ source: 'dwg' as const }, { source: 'dxf' as const }, {}]) {
+      expect(errorAdvice('convert_failed', 'prepare', opts)).toBe('The converter could not read this DWG: export a DXF from AutoCAD and start again with it.');
+      expect(errorAdvice('check_failed', 'prepare', opts)).toBe('The converter could not read this DWG: export a DXF from AutoCAD and start again with it.');
+      expect(errorAdvice('not_a_drawing', 'prepare', opts)).toBe('Save the drawing as a newer DWG, or export a DXF, and start again with that file.');
+      expect(errorAdvice('read_failed', 'prepare', opts)).toBe('The drawing could not be read: check it opens in AutoCAD, or export a smaller DXF.');
+    }
+    expect(errorAdvice('convert_failed')).toBe('The converter could not read this DWG: export a DXF from AutoCAD and start again with it.');
+  });
+
+  it('the reading run\'s own codes stay first and every other code is as before, PDF or not', () => {
+    for (const code of ['cancelled', 'interrupted', 'invalid_output', 'internal']) {
+      expect(errorAdvice(code, 'prepare', { source: 'pdf' })).toBe(errorAdvice(code, 'prepare'));
+    }
+    for (const code of ['no_floors', 'bad_settings', 'area_empty', 'align_failed', 'detect_failed', 'build_failed', 'invalid_output', 'whatever']) {
+      expect(errorAdvice(code, 'build', { source: 'pdf' })).toBe(errorAdvice(code, 'build'));
+    }
+  });
+
+  describe('failedSourceKind', () => {
+    const src = (...kinds: ('dwg' | 'dxf' | 'pdf')[]) => kinds.map(kind => ({ kind }));
+    const run = (step: string | null) => ({ error: { code: 'convert_failed', message: 'x', step } });
+
+    it('reads the source from the failed step: convert:<i>, check:<i> or read:<i> name the i-th source of the draft', () => {
+      const mixed = src('dwg', 'pdf', 'dxf');
+      expect(failedSourceKind(run('convert:1'), mixed)).toBe('pdf');
+      expect(failedSourceKind(run('read:1'), mixed)).toBe('pdf');
+      expect(failedSourceKind(run('convert:0'), mixed)).toBe('dwg');
+      expect(failedSourceKind(run('check:0'), mixed)).toBe('dwg');
+      expect(failedSourceKind(run('read:2'), mixed)).toBe('dxf');
+    });
+
+    it('a step that names no source: pdf only when every source of the draft is a PDF', () => {
+      expect(failedSourceKind(run('suggest'), src('pdf', 'pdf'))).toBe('pdf');
+      expect(failedSourceKind(run(null), src('pdf'))).toBe('pdf');
+      expect(failedSourceKind(run('suggest'), src('pdf', 'dwg'))).toBeUndefined();
+      expect(failedSourceKind(run(null), src('dxf'))).toBeUndefined();
+      expect(failedSourceKind(run('convert:7'), src('pdf', 'pdf'))).toBe('pdf');         // no such source: the same rule
+      expect(failedSourceKind(run('convert:7'), src('pdf', 'dwg'))).toBeUndefined();
+      expect(failedSourceKind(run('suggest'), [])).toBeUndefined();
+    });
+
+    it('no run: undefined', () => {
+      expect(failedSourceKind(null, src('pdf'))).toBeUndefined();
+      expect(failedSourceKind(undefined, src('pdf'))).toBeUndefined();
+    });
   });
 });
 

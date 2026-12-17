@@ -104,10 +104,16 @@ def convert_pdf(pdf: Path, out_dir: Path, *, pages: list[int] | None, scale: int
     listed = ', '.join(str(n) for n in pages)
     if not written['entities']:
         plural = 's' if len(pages) != 1 else ''
+        # the tail: another page of the file with paths could be ticked, or none could (a one-page picture saved as PDF, a
+        # blank file, or every page a picture): then "tick other pages" would send staff nowhere
+        if any(i['paths'] > 0 for i in infos if i['n'] not in pages):
+            tail = ' (a scanned page is a picture): tick other pages, or upload a PDF printed from CAD.'
+        else:
+            tail = (': the file is a picture (a scan, or an image saved as PDF) or blank, not a drawing plotted from CAD. '
+                    'Upload the DWG or DXF, or a PDF plotted from AutoCAD or Revit.')
         raise PdfStepError('convert_failed' if proposed else 'bad_settings',
                            f'Page{plural} {listed} of {source.get("name", "the PDF")} hold{"" if plural else "s"} no lines '
-                           f'or texts to read (a scanned page is a picture): tick other pages, or upload a PDF printed '
-                           f'from CAD.')
+                           f'or texts to read{tail}')
     which =(f'Read page{"s" if len(pages) != 1 else ""} {listed} of {count} at 1:{scale}'
              + (': the pages that name rooms. Tick the plan pages and confirm the scale on the Files step.'
                 if proposed else '.'))

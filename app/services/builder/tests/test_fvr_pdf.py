@@ -203,3 +203,44 @@ def test_the_note_says_what_a_pdf_build_really_does(made: Path, tmp_path: Path) 
     assert 'no furniture boxes' not in ' '.join(notes) and 'no door blocks' not in ' '.join(notes)
     assert notes[1] == ('A PDF has lines and texts only, no blocks: furniture and doors are read from their lines, as in a DWG '
                         'without blocks.')
+
+
+# ---------------------------------------------------------------------------------------------------- the picture PDF (17 Dec)
+def two_pages_pdf() -> bytes:
+    """Page 1 holds nothing (a blank page); page 2 draws one line."""
+    return pdf_of([
+        b'<< /Type /Catalog /Pages 2 0 R >>',
+        b'<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] >>',
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents 5 0 R >>',
+        stream(b'2 w 100 100 m 500 100 l S\n'),
+    ])
+
+
+def test_a_one_page_picture_pdf_is_told_to_upload_the_dwg_or_dxf(tmp_path: Path) -> None:
+    """A Photoshop PDF (one page, one picture, no lines, no text): no other page to tick, so no "tick other pages"."""
+    from pypdf import PdfWriter
+    w = PdfWriter()
+    w.add_blank_page(842, 595)
+    pdf = tmp_path / 'photo.pdf'
+    with open(pdf, 'wb') as f:
+        w.write(f)
+    with pytest.raises(PdfStepError) as e:
+        convert(pdf, tmp_path / 'out')
+    assert e.value.code == 'convert_failed'
+    assert str(e.value) == ('Page 1 of photo.pdf holds no lines or texts to read: the file is a picture (a scan, or an image '
+                            'saved as PDF) or blank, not a drawing plotted from CAD. Upload the DWG or DXF, or a PDF plotted '
+                            'from AutoCAD or Revit.')
+    assert 'tick other pages' not in str(e.value)
+
+
+def test_a_blank_page_beside_a_page_with_lines_still_says_to_tick_other_pages(tmp_path: Path) -> None:
+    pdf = tmp_path / 'two.pdf'
+    pdf.write_bytes(two_pages_pdf())
+    scan = R.scan(R.open_pdf(pdf))[0]
+    assert [i['paths'] > 0 for i in scan] == [False, True]                           # the file as built
+    with pytest.raises(PdfStepError) as e:
+        convert(pdf, tmp_path / 'out', pages=[1], scale=100)
+    assert e.value.code == 'bad_settings'
+    assert str(e.value) == ('Page 1 of two.pdf holds no lines or texts to read (a scanned page is a picture): tick other '
+                            'pages, or upload a PDF printed from CAD.')

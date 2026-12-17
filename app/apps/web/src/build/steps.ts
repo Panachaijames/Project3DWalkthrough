@@ -3,7 +3,7 @@
 // checklist's warning line when the draft is built the earlier way, and the API's refusals of its settings.
 // The door finder's second round (docs/doors/DESIGN.md DR-3.1.5; O3): the API's refusals of the round's settings, and the
 // advice after door finder 2 failed ("or build with the first door finder", with its button on the run panel).
-import type { BuildDetail, BuildSettings, RunInfo, Units } from '@/upload/contracts';
+import type { BuildDetail, BuildSettings, BuildSourceInfo, RunInfo, Units } from '@/upload/contracts';
 import {
   doorsIssues, finderOf, floorIssues, furnitureIssues, namingIssues, roomsIssues, rulesOf, RULES_EARLIER_TEXT, UNIT_NAMES, UNITS,
 } from './settingsEdit';
@@ -130,9 +130,32 @@ export function checklist(d: BuildDetail, s: BuildSettings | null,
 /** The checklist item that says the draft is built the earlier way (rooms R-12.6; its line carries TID.checklistRules). */
 export const RULES_ITEM = 'rules';
 
+/** The file kind of the source a failed run stopped on: the failed step is `convert:<i>`, `check:<i>` or `read:<i>` (the
+ *  i-th source of the draft). A step that names no source (`suggest`, none): 'pdf' only when every source of the draft is a
+ *  PDF, else undefined (the advice then stays the general one). */
+export function failedSourceKind(run: Pick<RunInfo, 'error'> | null | undefined,
+  sources: readonly Pick<BuildSourceInfo, 'kind'>[]): BuildSourceInfo['kind'] | undefined {
+  if (!run) return undefined;
+  const m = /^(?:convert|check|read):(\d+)$/.exec(run.error?.step ?? '');
+  const named = m ? sources[Number(m[1])] : undefined;
+  if (named) return named.kind;
+  return sources.length > 0 && sources.every(s => s.kind === 'pdf') ? 'pdf' : undefined;
+}
+
+/** The advice when a PDF could not be read as a drawing (a picture saved as PDF has no lines: the DWG's "export a DXF
+ *  from AutoCAD" sentence would be wrong for it). */
+export const PDF_UNREADABLE_ADVICE = 'This PDF could not be read as a drawing: upload the DWG or DXF instead, or a PDF plotted from '
+  + 'AutoCAD or Revit. A scan or a picture saved as PDF has no lines to read.';
+export const PDF_READ_FAILED_ADVICE = 'The PDF could not be read: tick fewer pages on the Files step, or upload the DWG or DXF instead.';
+
+/** The Files step's bottom alert after the first reading failed; the PDF's sentence when the failed file is a PDF. */
+export const START_AGAIN_ADVICE = 'Start again with other files (a DXF exported from AutoCAD reads without conversion).';
+export const START_AGAIN_PDF_ADVICE = 'Start again with other files: the DWG or DXF, or a PDF plotted from AutoCAD or Revit.';
+
 /** What to change after a failed run (RunErrorCode, U-3.4 / contracts section 3), in a plain sentence. A reading run
- *  (prepare) that stopped is read again from the Files step, not built (UR, V3-4). */
-export function errorAdvice(code: string, kind: RunInfo['kind'] = 'build', opts: { finder2?: boolean } = {}): string {
+ *  (prepare) that stopped is read again from the Files step, not built (UR, V3-4). `opts.source`: the kind of the file the
+ *  run stopped on (`failedSourceKind`): a PDF has its own sentences for the reading and converting codes. */
+export function errorAdvice(code: string, kind: RunInfo['kind'] = 'build', opts: { finder2?: boolean; source?: BuildSourceInfo['kind'] } = {}): string {
   // the door finder's round (DR-3.1.5): door finder 2 failed on a floor: the first door finder is the way round
   if (kind === 'build' && code === 'detect_failed' && opts.finder2) return DETECT_FAILED_V2_ADVICE;
   if (kind === 'prepare') {
@@ -141,6 +164,20 @@ export function errorAdvice(code: string, kind: RunInfo['kind'] = 'build', opts:
       case 'interrupted': return 'The reading stopped (the API or the computer restarted): read the drawings again.';
       case 'invalid_output':
       case 'internal': return 'Read the drawings again; if it fails again, report it with the message above.';
+      default: break;
+    }
+  }
+  if (opts.source === 'pdf') {
+    switch (code) {
+      case 'not_a_drawing':
+      case 'unsupported_version':
+      case 'convert_failed':
+      case 'convert_timeout':
+      case 'convert_memory':
+      case 'check_failed': return PDF_UNREADABLE_ADVICE;
+      case 'read_failed':
+      case 'read_timeout':
+      case 'read_memory': return PDF_READ_FAILED_ADVICE;
       default: break;
     }
   }

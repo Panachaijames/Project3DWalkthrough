@@ -56,7 +56,9 @@ changes until `hosting.env` holds the line `WALKTHROUGH_STORE=supabase`. The ste
   confirm the scale (it proposes the page that names a room, at the scale it finds); each layer arrives split by line
   width, so hatching is set to "ignore" on the Layers step; then Floors, Build and Check as for a DWG. A PDF has lines
   only, no blocks (furniture and doors are read from their lines, as in a DWG without blocks), and only one real file (the show
-  house DH3) has been tried.
+  house DH3) has been tried. **A picture saved as PDF is refused** (17 Dec, the owner's `test 01.pdf` from Photoshop: one JPEG, no
+  lines): the message now says the file is a picture and asks for the DWG or DXF, or a PDF plotted from AutoCAD or Revit.
+  Reading plans from pictures stays the later tier 3.
 * **The downloads follow**: the furniture list gets a `model` column only when a model is used; the client's offline
   file carries the models, finishes, light, colours and views (clients can watch Present and change nothing); the 3ds Max
   script gains the structure colours as materials, a **Swap in models...** button and an **Add finishes...** button

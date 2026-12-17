@@ -2,6 +2,8 @@
 // step lists its pages (the scan's list: ticks, titles, paper size, paths and layers, the scale its text says) in place of
 // the units select, ticks and the scale stay local until "Read these pages" / "Confirm pages", a saved change of pages or
 // scale reads that one file again, and a page title is drawing text (React text only). DWG and DXF cards stay as they were.
+// 17 Dec: a PDF whose reading failed (a picture saved as PDF) says so in its own words: the run's advice, the bottom alert and
+// the card's page list ("The pages were not listed" instead of "Reading the pages..." for ever).
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setPdf } from '@/build/settingsEdit';
@@ -287,5 +289,82 @@ describe('a PDF\'s card on the Files step', () => {
     mock.uploads.config.adopt = true;
     await waitFor(() => confirmButton() && !confirmButton()!.disabled);
     expect(ticked()).toEqual([1, 2]);
+  });
+});
+
+describe('a PDF whose reading did not finish (17 Dec)', () => {
+  const PICTURE = 'Page 1 of photo.pdf holds no lines or texts to read: the file is a picture (a scan, or an image saved as PDF) or blank, not a drawing plotted from CAD. '
+    + 'Upload the DWG or DXF, or a PDF plotted from AutoCAD or Revit.';
+  const PDF_ADVICE = 'This PDF could not be read as a drawing: upload the DWG or DXF instead, or a PDF plotted from AutoCAD or Revit. '
+    + 'A scan or a picture saved as PDF has no lines to read.';
+  const STOPPED = 'The pages were not listed: the reading stopped (see the message above).';
+  const alertText = () => text(q('[data-testid=files-failed-alert] [data-slot=alert-description]') ?? q('[data-testid=files-failed-alert]'));
+
+  async function openFailed(names: string[]) {
+    const mock = createMockApi();
+    mock.uploads.config.failPrepare = { code: 'convert_failed', message: PICTURE };
+    const { build } = draftOf(mock, 'bank-sampeng', names);
+    await openApp(`/projects/bank-sampeng/builds/${build.id}?step=files`, { mock });
+    await waitFor(() => q('[data-testid=run-panel][data-status=failed]'));
+    return { mock, build };
+  }
+
+  it('a failed reading of a PDF: the run\'s advice and the bottom alert are about a PDF, the card says the pages were not listed, and no "Reading ..." stays', async () => {
+    await openFailed(['photo.pdf']);
+    expect(text(q('[data-testid=run-error-message]'))).toBe(PICTURE);
+    expect(text(q('[data-testid=run-advice]'))).toBe(PDF_ADVICE);
+    expect(text(q('[data-testid=run-advice]'))).not.toContain('DWG: export');
+    expect(alertText()).toContain('Start again with other files: the DWG or DXF, or a PDF plotted from AutoCAD or Revit.');
+    expect(alertText()).not.toContain('reads without conversion');
+    await waitFor(() => q('[data-testid=pdf-pages-stopped]'));
+    expect(text(q('[data-testid=pdf-pages-stopped]'))).toBe(STOPPED);
+    const panel = q('[data-testid=pdf-pages]')!;
+    expect(q('[data-testid=pdf-pages-loading]')).toBeNull();
+    expect(text(panel)).not.toContain('Reading the pages...');
+    expect(text(panel)).not.toContain('Reading the drawings...');
+    expect(confirmButton()!.disabled).toBe(true);
+    expect(qa('[data-testid=pdf-page]').length).toBe(0);
+  });
+
+  it('a failed reading of a DWG keeps today\'s advice and alert; a PDF beside it still says its pages were not listed', async () => {
+    await openFailed(['I1201.dwg', 'plans.pdf']);                                         // the first step to fail is convert:0, the DWG's
+    expect(text(q('[data-testid=run-advice]'))).toBe('The converter could not read this DWG: export a DXF from AutoCAD and start again with it.');
+    expect(alertText()).toContain('Start again with other files (a DXF exported from AutoCAD reads without conversion).');
+    expect(text(q('[data-testid=pdf-pages-stopped]'))).toBe(STOPPED);
+  });
+
+  it('a failed reading of a DWG alone: no PDF card, today\'s advice and alert', async () => {
+    await openFailed(['I1201.dwg']);
+    expect(text(q('[data-testid=run-advice]'))).toBe('The converter could not read this DWG: export a DXF from AutoCAD and start again with it.');
+    expect(alertText()).toContain('Start again with other files (a DXF exported from AutoCAD reads without conversion).');
+    expect(q('[data-testid=pdf-pages]')).toBeNull();
+  });
+
+  it('while the reading goes the card still says "Reading the pages..." and "Reading the drawings..."; cancelling it turns that into the stopped line', async () => {
+    const mock = createMockApi();
+    mock.uploads.config.hold = true;
+    const { build } = draftOf(mock, 'bank-sampeng', ['plans.pdf']);
+    await openApp(`/projects/bank-sampeng/builds/${build.id}?step=files`, { mock });
+    const cancel = await waitFor(() => q('[data-testid=run-panel][data-kind=prepare] [data-testid=cancel-run]'));
+    await waitFor(() => q('[data-testid=pdf-pages-loading]'));
+    expect(text(q('[data-testid=pdf-pages-loading]'))).toBe('Reading the pages...');
+    expect(text(q('[data-testid=pdf-pages]'))).toContain('Reading the drawings...');
+    expect(q('[data-testid=pdf-pages-stopped]')).toBeNull();
+    await click(cancel);
+    await waitFor(() => q('[data-testid=run-panel][data-kind=prepare][data-status=cancelled]'));
+    await waitFor(() => q('[data-testid=pdf-pages-stopped]'));
+    expect(text(q('[data-testid=pdf-pages-stopped]'))).toBe(STOPPED);
+    expect(q('[data-testid=pdf-pages-loading]')).toBeNull();
+    expect(text(q('[data-testid=pdf-pages]'))).not.toContain('Reading the drawings...');
+    expect(text(q('[data-testid=run-advice]'))).toBe('The reading was cancelled: read the drawings again, or delete this draft.');   // the prepare codes stay first
+    expect(q('[data-testid=files-failed-alert]')).toBeNull();
+  });
+
+  it('a PDF that reads fine shows no stopped line and no failure text', async () => {
+    await openPdf();
+    expect(q('[data-testid=pdf-pages-stopped]')).toBeNull();
+    expect(q('[data-testid=pdf-pages-loading]')).toBeNull();
+    expect(q('[data-testid=files-failed-alert]')).toBeNull();
+    expect(text(q('[data-testid=pdf-pages]'))).not.toContain('Reading the drawings...');
   });
 });

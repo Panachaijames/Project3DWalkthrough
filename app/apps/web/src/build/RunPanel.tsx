@@ -8,7 +8,7 @@ import { CircleAlert, CircleCheck, CircleDashed, CircleX, DoorOpen, LoaderCircle
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import type { RunInfo } from '@/upload/contracts';
+import type { BuildSourceInfo, RunInfo } from '@/upload/contracts';
 import { BUILD_FIRST_FINDER_TEXT } from './settingsEdit';
 import { errorAdvice } from './steps';
 
@@ -45,9 +45,11 @@ export interface RunPanelProps {
   onFirstFinder?: (() => void) | null;
   /** The button waits (a save or a run is going). */
   firstFinderBusy?: boolean;
+  /** The kind of the file the run stopped on (steps.ts failedSourceKind): a PDF's advice does not talk of a DWG. */
+  source?: BuildSourceInfo['kind'];
 }
 
-export function RunPanel({ run, onCancel = null, cancelling = false, title, finder2 = false, onFirstFinder = null, firstFinderBusy = false }: RunPanelProps) {
+export function RunPanel({ run, onCancel = null, cancelling = false, title, finder2 = false, onFirstFinder = null, firstFinderBusy = false, source }: RunPanelProps) {
   const active = run.status === 'queued' || run.status === 'running';
   const stopping = active && run.cancelRequested;
   const messages = run.messages.slice(-8);
@@ -92,7 +94,7 @@ export function RunPanel({ run, onCancel = null, cancelling = false, title, find
           <AlertTitle>{run.status === 'cancelled' ? 'Cancelled' : 'The run did not finish'}</AlertTitle>
           <AlertDescription>
             <p data-testid="run-error-message">{run.error.message}</p>
-            <p className="mt-1" data-testid="run-advice">{errorAdvice(run.error.code, run.kind, { finder2 })}</p>
+            <p className="mt-1" data-testid="run-advice">{errorAdvice(run.error.code, run.kind, { finder2, source })}</p>
             {finder2 && onFirstFinder && run.status === 'failed' && (
               <Button size="sm" variant="outline" className="mt-2 h-7" disabled={firstFinderBusy} onClick={onFirstFinder} data-testid={RUN_FIRST_FINDER}>
                 <DoorOpen aria-hidden="true" />

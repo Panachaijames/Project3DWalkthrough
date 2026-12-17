@@ -24,7 +24,9 @@ import { NativeSelect } from './fields';
 import { PdfPages } from './PdfPages';
 import { RunPanel } from './RunPanel';
 import { confirmUnits, roleOf, setUnits, UNIT_NAMES, UNITS } from './settingsEdit';
-import { firstReadingEnded, LOSS_WARNING, proposalIn, readingNow, runGoing, unitsAgainstVotes } from './steps';
+import {
+  failedSourceKind, firstReadingEnded, LOSS_WARNING, proposalIn, readingNow, runGoing, START_AGAIN_ADVICE, START_AGAIN_PDF_ADVICE, unitsAgainstVotes,
+} from './steps';
 
 const VERDICT: Record<ConversionVerdict, { text: string; className: string }> = {
   ok: { text: 'ok', className: 'bg-emerald-600 text-white' },
@@ -195,6 +197,8 @@ export function FilesStep() {
   const [runError, setRunError] = useState<string | null>(null);
   const run = detail.run;
   const preparing = run && run.kind === 'prepare' ? run : null;
+  // the kind of the file the reading stopped on: a PDF is not told to export a DXF "from the converter" (it has no converter)
+  const failedKind = preparing ? failedSourceKind(preparing, detail.sources) : undefined;
   // the reading can be stopped (a wrong or huge drawing held the machine's run lock: UR, V2-4), and a first reading that
   // ended without a proposal is read again (UR, V3-4)
   const cancel = async () => {
@@ -224,7 +228,7 @@ export function FilesStep() {
   return (
     <div className="grid gap-4" data-testid="files-step">
       {preparing && (preparing.status !== 'done' || !proposalIn(detail)) && (
-        <RunPanel run={preparing} onCancel={detail.status === 'open' ? () => void cancel() : null} cancelling={busy === 'cancel'} />
+        <RunPanel run={preparing} onCancel={detail.status === 'open' ? () => void cancel() : null} cancelling={busy === 'cancel'} source={failedKind} />
       )}
       {firstReadingEnded(detail) && (
         <div className="flex flex-wrap items-center gap-3" data-testid="read-again-row">
@@ -250,10 +254,10 @@ export function FilesStep() {
         </div>
       )}
       {preparing?.status === 'failed' && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" data-testid="files-failed-alert">
           <CircleAlert aria-hidden="true" />
           <AlertTitle>The drawings could not be read</AlertTitle>
-          <AlertDescription>Start again with other files (a DXF exported from AutoCAD reads without conversion).</AlertDescription>
+          <AlertDescription>{failedKind === 'pdf' ? START_AGAIN_PDF_ADVICE : START_AGAIN_ADVICE}</AlertDescription>
         </Alert>
       )}
     </div>
