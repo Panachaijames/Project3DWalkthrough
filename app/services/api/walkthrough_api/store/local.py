@@ -631,8 +631,9 @@ class LocalStore(DraftFiles, LibraryFiles):
         'lightKindEdits'?, 'views'?}, each only when something carries. The looks, the finishes and the light are carried as they
         are (nothing is matched to a room of the new version here, and an entry that will not match is not listed anywhere: the
         panel lists it); the light kind edits by kind key, an entry kept when `new_model`'s lightKinds has the key and dropped
-        otherwise (nothing is listed: no box is lost); the views and the finishes' entries go through the floor pairing of the
-        two models, a view or an entry whose floor has no pair dropped.
+        otherwise (nothing is listed: no box is lost); the views and the finishes' entries go through the floor pairing the added
+        boxes use (fv_scene.scene_floor_map: FVR, R1-2; a floor whose level was corrected is kept), a view or an entry whose
+        floor has no pair (no floor of its stack left) dropped.
         Version n's model is read (as stored, checked against its modelSha1) only when it has views or finish entries: the
         others need none."""
         from .. import fv_scene                                       # noqa: PLC0415 (it imports the API's errors)

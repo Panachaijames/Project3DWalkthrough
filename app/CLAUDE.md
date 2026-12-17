@@ -634,7 +634,8 @@ step its own. Everything above still holds; this adds:
   `store/base.py`'s `SourceRecord`; not the viewer's `SourceKind`). **pypdf 6.14.2** (BSD, no dependencies) is pinned in
   the builder's venv (`services/builder/requirements.lock.txt`, `pyproject.toml`, `npm run check:pins`) for this alone; the
   builder library list stays at 20 pins, the API never imports it, and the builder never imports `walkthrough_api`. A PDF
-  gives lines only (no furniture boxes, no door blocks); only one test PDF exists, so the reader is not called general.
+  has lines only, no blocks (furniture and doors are read from their lines, as in a DWG without blocks); only one test PDF
+  exists, so the reader is not called general.
 * **Models are made in the staff browser** (FV-2.3): the import (frame, slimming, the check against the original, the GLB
   writer) lives in the viewer package (`src/models/import.ts`) and runs on three's installed loaders; no server tool and no
   install is involved. Walk still stops at a box that shows a model (the box stays, unseen). Library names, families,

@@ -3,6 +3,8 @@
 //   * sectionsOf       the answer's rows by the panel's sections, in the answer's order (the furniture list's, conflicts first)
 //   * outlinesOf       the 3ds Max place of every changed or new box: the boxes of the scene entries the file adds or
 //                      changes in `maxScenes` (drawing frame), for FurnitureApi.preview
+//   * appliedEdits     the record Apply puts on screen: the file's proposed record with the version's model choices kept (the
+//                      API's proposed record never has them: models.py MaxSendProposed; FVR R3-1)
 //   * applyDecision    Apply: 'nothing' (nothing would change: Apply is disabled), 'reread' (the furniture was saved since
 //                      the answer was worked out: the panel reads the file again), or 'apply'
 //   * changeCount      the changes an Apply makes, for the line under the app bar ("26 changes")
@@ -49,6 +51,14 @@ export function sectionsOf(rows: readonly MaxSendRow[]): Sections {
 /** The proposed record (heights apart), read leniently. */
 export const proposedEdits = (a: Pick<MaxSendAnswer, 'proposed'>): FurnitureEdits => furnitureEditsOf(a.proposed);
 
+/**
+ * The record an Apply puts on screen (FVR R3-1): the proposed record with `current`'s model choices. The API's proposed
+ * record (MaxSendProposed, frozen) has no modelChoices and a 3ds Max file says nothing of them, so setting it as it is
+ * would take every choice of the version away (the saver then sends modelChoices {}).
+ */
+export const appliedEdits = (a: Pick<MaxSendAnswer, 'proposed'>, current: FurnitureEdits): FurnitureEdits =>
+  furnitureEditsOf({ ...proposedEdits(a), modelChoices: furnitureEditsOf(current).modelChoices });
+
 /** The heights the file proposes (a 3ds Max height taken), or null when it takes none. */
 export function proposedHeights(a: Pick<MaxSendAnswer, 'proposed'>): HeightMap | null {
   const h = a.proposed.heights;
@@ -85,7 +95,7 @@ export type ApplyDecision = 'apply' | 'nothing' | 'reread';
  */
 export function applyDecision(a: Pick<MaxSendAnswer, 'proposed' | 'revision'>, revision: number, current: FurnitureEdits, heights: HeightMap): ApplyDecision {
   const ph = proposedHeights(a);
-  if (sameFurnitureEdits(proposedEdits(a), current) && (!ph || sameHeightMaps(ph, heights))) return 'nothing';
+  if (sameFurnitureEdits(appliedEdits(a, current), current) && (!ph || sameHeightMaps(ph, heights))) return 'nothing';
   return a.revision === revision ? 'apply' : 'reread';
 }
 
@@ -183,7 +193,8 @@ export function swapHeights(to: HeightMap, from: HeightMap, now: HeightMap): Hei
  * The Undo of an Apply (BE-2.9 step 4, BE-8.3): `before` the record on screen before Apply, `proposed` the record Apply
  * set, `now` the record on screen now. Every entry the file changed (a box's edit, an added box, a kind's edit or row, the
  * scene's maxScenes entry) goes back to `before` when it still holds the file's value; one that changed since stays and
- * is counted (boxes only). lastAdded is a counter: it never goes back. The heights the file took (`proposedHeights`) go
+ * is counted (boxes only). lastAdded is a counter: it never goes back, and the model choices are the version's own (Apply keeps
+ * them, appliedEdits), so the record on screen's stay. The heights the file took (`proposedHeights`) go
  * back the same way, per kind.
  */
 export function inverse(
@@ -199,6 +210,7 @@ export function inverse(
     addedBoxes: undoList(b.addedBoxes ?? [], p.addedBoxes ?? [], n.addedBoxes ?? [], x => x.id, kept),
     lastAdded: n.lastAdded,
     maxScenes: undoMap(b.maxScenes ?? {}, p.maxScenes ?? {}, n.maxScenes ?? {}),
+    modelChoices: n.modelChoices,                       // FVR R3-1: never the file's: the record on screen keeps its own
   });
   let outHeights: HeightMap | null = null;
   if (heights?.proposed) {

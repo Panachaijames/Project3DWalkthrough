@@ -11,6 +11,7 @@ texture's blob and hands its bytes in.
 from __future__ import annotations
 
 import copy
+import hashlib
 import math
 import re
 import struct
@@ -109,10 +110,15 @@ _WORD = re.compile('(?:[a-z0-9]|[\u0080-\ud7ff\ue000-\U0010ffff])+')
 # ------------------------------------------------------------------------------------------------------------ keys
 def material_key(name: str, taken: Iterable[str]) -> str:
     """The key of a new finish: the slug of its name (ASCII letters lower-cased, each run of anything but a-z and 0-9 one '-',
-    the ends trimmed of '-', cut to 36 characters and trimmed again, 'finish' when nothing is left), made unique against
-    `taken` with '-2', '-3' ... The result always matches MaterialKey (^[a-z0-9][a-z0-9-]{0,39}$)."""
+    the ends trimmed of '-', cut to 36 characters and trimmed again), made unique against `taken` with '-2', '-3' ... A name
+    with no ASCII letter or digit (every Thai name) has no slug: its key is 'finish-' and the first 8 hex of the sha1 of the
+    name (UTF-8), so two such names are told apart and a new finish never takes the key of a deleted one that a saved record
+    still names (FVR, R1-4; the record keeps a deleted finish's key, GAPS 4.4). The result always matches MaterialKey
+    (^[a-z0-9][a-z0-9-]{0,39}$). The mock API's `materialKey` (apps/web/test/mock-api/library.ts) is a copy of this rule and must follow it."""
     ascii_lower = ''.join(c.lower() if c.isascii() else '-' for c in name)
-    slug = re.sub(r'[^a-z0-9]+', '-', ascii_lower).strip('-')[:KEY_MAX].strip('-') or 'finish'
+    slug = re.sub(r'[^a-z0-9]+', '-', ascii_lower).strip('-')[:KEY_MAX].strip('-')
+    if not slug:
+        slug = 'finish-' + hashlib.sha1(name.encode('utf-8', 'surrogatepass')).hexdigest()[:8]
     used = set(taken)
     if slug not in used:
         return slug

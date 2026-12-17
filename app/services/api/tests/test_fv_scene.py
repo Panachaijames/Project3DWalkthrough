@@ -567,8 +567,11 @@ def test_views_follow_their_floor_through_the_floor_pairing(tmp_path: Path, bank
 
 
 def test_a_view_on_a_floor_without_a_pair_is_dropped_and_not_listed(tmp_path: Path, bank: dict) -> None:
-    new = copy.deepcopy(bank)
-    new['floors'][1] = {**new['floors'][1], 'level': 4.5}                       # Level 2 moved to another level: no pair
+    # FVR, R1-2 changed the scenario: this test made Level 2 'move to another level (4.5): no pair', which is now a floor whose
+    # level was corrected (it pairs as its boxes do: test_fvr_carry.py). A floor with no pair is one whose stack is gone.
+    new = bank
+    bank = copy.deepcopy(new)
+    bank['floors'][1] = {**bank['floors'][1], 'stack': 'tower'}                 # Level 2 stood in a stack the new drawing lacks
     views = [view(1, floor='L1', floors='all'), view(2, floor='L2', floors='L2'), view(3, floor='L1', floors='L2'),
              view(4, floor='L2', floors='all'), view(5, floor='L1', floors='L1', name='Kept')]
     _, rec, o = two_versions(tmp_path, bank, new, {'walls': '#112233'}, views)

@@ -91,8 +91,8 @@ export function PdfPages({ src, setting, disabled, reread }: {
   return (
     <div className="grid gap-2 rounded-md bg-muted/40 p-3 text-sm" data-testid="pdf-pages">
       <p>
-        Tick the plan pages to read, one floor per page, and confirm the drawing scale. A PDF gives lines and texts only: no
-        furniture boxes and no door blocks.
+        Tick the plan pages to read, one floor per page, and confirm the drawing scale. A PDF has lines and texts only, no
+        blocks: furniture and doors are read from their lines, as in a DWG without blocks.
       </p>
       {saved && !setting?.unitsConfirmed && <p className="text-xs text-muted-foreground" data-testid="pdf-proposed">Proposed: the pages that name rooms.</p>}
 

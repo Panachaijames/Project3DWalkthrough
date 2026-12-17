@@ -191,8 +191,8 @@ def test_a_good_create_makes_the_finish_and_lists_it(client, data_copy: Path) ->
     ('Warm Oak!!', 'Warm Oak!!', 'warm-oak'),
     ('  Café  Noir ', 'Café  Noir', 'caf-noir'),
     ('A-b_c d', 'A-b_c d', 'a-b-c-d'),
-    ('日本', '日本', 'finish'),
-    ('!!!', '!!!', 'finish'),
+    ('日本', '日本', 'finish-44da6bbc'),                                                       # no ASCII slug: FVR R1-4's key (sha1 of the name)
+    ('!!!', '!!!', 'finish-9a7b006d'),                                                       # (was 'finish' for both before FVR)
     ('Oak', 'Oak', 'oak-2'),                                                              # the seeded oak holds 'oak'
     ('x' * 60, 'x' * 60, 'x' * 36),
     ('x' * 35 + '-' + 'y' * 10, 'x' * 35 + '-' + 'y' * 10, 'x' * 35),                        # cut to 36, then trimmed of '-'

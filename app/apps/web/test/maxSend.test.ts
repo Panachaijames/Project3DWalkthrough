@@ -5,7 +5,7 @@ import type { FurnitureEdits, MaxScenePlace } from '@walkthrough/viewer';
 import { describe, expect, it } from 'vitest';
 import type { MaxSendAnswer, MaxSendRow } from '@/api/generated/types.gen';
 import { MAX_SEND_TOO_BIG, NOT_A_SEND_FILE } from '@/lib/format';
-import { applyDecision, changeCount, changedScenes, fileState, inverse, MAX_SEND_BYTES, outlinesOf, readSendText, sectionsOf } from '@/lib/maxSend';
+import { appliedEdits, applyDecision, changeCount, changedScenes, fileState, inverse, MAX_SEND_BYTES, outlinesOf, readSendText, sectionsOf } from '@/lib/maxSend';
 
 const R = { removed: true } as const;
 const P1 = { x: 1, y: 2, rot: 0, w: 1, d: 0.5 };
@@ -52,6 +52,18 @@ describe("Apply's decision and the count of changes", () => {
     expect(applyDecision({ proposed: { pieceEdits: { a: { place: P1 } }, heights: { seat: 480 } }, revision: 3 }, 3, current, { seat: 480 })).toBe('nothing');
   });
 
+  // FVR R3-1: the API's proposed record (MaxSendProposed) has no modelChoices, the version on screen has some; the file says
+  // nothing of them, so they are not "a change" and Apply's record keeps them
+  it('the version\'s model choices are not a difference: the same file read again says nothing would change; appliedEdits keeps them', () => {
+    const choices = { kinds: { seat: 'm0123456789ab' } };
+    const current: FurnitureEdits = { pieceEdits: { a: { place: P1 } }, modelChoices: choices };
+    expect(applyDecision({ proposed: { pieceEdits: { a: { place: P1 } } }, revision: 3 }, 3, current, {})).toBe('nothing');
+    expect(applyDecision({ proposed: { pieceEdits: { a: { place: P2 } } }, revision: 3 }, 3, current, {})).toBe('apply');
+    expect(appliedEdits({ proposed: { pieceEdits: { a: { place: P2 } } } }, current)).toEqual({ pieceEdits: { a: { place: P2 } }, modelChoices: choices });
+    expect(appliedEdits({ proposed: { pieceEdits: { a: { place: P2 } } } }, { pieceEdits: {} })).toEqual({ pieceEdits: { a: { place: P2 } } });   // none: none
+    expect(changeCount(current, appliedEdits({ proposed: { pieceEdits: { a: { place: P2 } } } }, current))).toBe(1);
+  });
+
   it('the changes an Apply makes: boxes, kinds and heights (the scene entry and the counter are bookkeeping)', () => {
     const before: FurnitureEdits = { pieceEdits: { a: { place: P1 } } };
     const after: FurnitureEdits = { pieceEdits: { a: { place: P2 }, b: R }, addedBoxes: [ADDED], lastAdded: { 'L1-seat': 901 }, maxScenes: { k1: scene({}) } };
@@ -83,6 +95,16 @@ describe('the inverse of an Apply (its Undo)', () => {
     expect(r.edits.pieceEdits).toEqual({ a: { name: 'A', place: P1 }, c: { place: P1 }, d: R });
     expect(r.edits.addedBoxes).toEqual([{ ...ADDED, name: 'Renamed since' }]);
     expect(r.edits.maxScenes).toBeUndefined();
+  });
+
+  // FVR R3-1: the Undo built its record from the five members only, so a version's model choices were wiped by it
+  it('the model choices are not the file\'s to take back: the record on screen keeps its own (one chosen since stays too)', () => {
+    const choices = { kinds: { seat: 'm0123456789ab' } };
+    const b: FurnitureEdits = { ...before, modelChoices: choices }, a: FurnitureEdits = { ...after, modelChoices: choices };
+    expect(inverse(b, a, a).edits).toEqual({ ...before, lastAdded: { 'L1-seat': 901 }, modelChoices: choices });
+    const now: FurnitureEdits = { ...a, modelChoices: { kinds: { seat: 'box' as const }, flips: { 'L1-seat-001': true as const } } };
+    expect(inverse(b, a, now).edits.modelChoices).toEqual({ kinds: { seat: 'box' }, flips: { 'L1-seat-001': true } });
+    expect(inverse(before, after, after).edits).not.toHaveProperty('modelChoices');                 // no choices: none
   });
 
   it('the heights the file took go back per kind, unless typed again since', () => {

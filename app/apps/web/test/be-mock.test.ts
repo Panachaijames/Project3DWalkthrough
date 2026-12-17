@@ -169,6 +169,19 @@ describe('the mock API: readMaxSend over the Send fixtures (a simple reader)', (
     expect(mock.saved('bank-sampeng', 2).revision).toBe(0);
   });
 
+  // FVR R3-6: the mock copied the whole saved record into `proposed`, so it carried modelChoices; the API's MaxSendProposed
+  // (models.py: heights and the six BE members) never does, and tests passed that hid R3-1
+  it("the proposed record has the members of the API's MaxSendProposed only: never modelChoices, never a scene member", () => {
+    const mock = createMockApi();
+    const M1 = 'm0123456789ab';
+    expect(put(mock, { heights: {}, pieceEdits: {}, kindEdits: {}, addedKinds: [], addedBoxes: [], lastAdded: {}, maxScenes: {}, modelChoices: { kinds: { seat: M1 } },
+      looks: { walls: '#aabbcc' }, light: { mode: 'night', north: 0, hour: 12 } }).status).toBe(200);
+    expect(mock.saved('bank-sampeng', 2).modelChoices).toEqual({ kinds: { seat: M1 } });
+    const a = jsonOf<MaxSendAnswer>(post(mock, { file: sendFile('moved.json') }));
+    expect(Object.keys(a.proposed).sort()).toEqual(['maxScenes', 'pieceEdits']);      // a move: the place and the scene's entry
+    expect(a.proposed).not.toHaveProperty('modelChoices');
+  });
+
   it('deleted, copies, a conflict with its tick, heights; the refusals with their reasons', () => {
     const mock = createMockApi();
     const one = (name: string, extra: Record<string, unknown> = {}) => jsonOf<MaxSendAnswer>(post(mock, { file: sendFile(name), ...extra }));

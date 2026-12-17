@@ -40,9 +40,12 @@ when empty; an `on` that is not exactly true is no finishes (it cannot be `{}`: 
                                      furniture_edits.canonical's. Returns the groups in order ({} = none)
     canonical_views(model, views)    the same for the list ([] = none); a sentence names the view: `views[3] (v4).floor: ...`
                                      (the position counts from 0)
-    canonical_finishes(model, finishes, material_keys)   the same for the finishes against the version's floors and the library's
-                                     finish keys; `finishes.rooms[3].floor: ...` (0-based). None in, None out (the PUT's explicit
-                                     null removes the member); the entries kept in the order sent, repeats allowed (rule M8)
+    canonical_finishes(model, finishes, material_keys, kept_keys)   the same for the finishes against the version's floors and
+                                     the library's finish keys (FVR, R1-3: and `kept_keys`, the keys the version's SAVED finishes
+                                     already name, so a finish deleted from the library since does not block the save);
+                                     `finishes.rooms[3].floor: ...` (0-based). None in, None out (the PUT's explicit null
+                                     removes the member); the entries kept in the order sent, repeats allowed (rule M8)
+    finish_keys_of(raw)              the finish keys a saved finishes member names, as every reader takes it (live_finishes)
     canonical_light(light)           the same for the light; None in, None out
     canonical_light_kind_edits(model, edits)   the same for the light fittings' kind edits (M6a, below); None in, None out
     live_looks(raw)                  every reader (the answer, the 412's details, the carry): lenient. Anything that is not a
@@ -81,7 +84,7 @@ import re
 from collections.abc import Collection, Mapping
 from typing import Any
 
-from . import furniture_edits, piece_edits
+from . import furniture_edits
 from .errors import ApiError
 
 LOOK_GROUPS = ('walls', 'glass', 'columns', 'lintels', 'slabs', 'railings', 'stairs')
@@ -388,10 +391,25 @@ def _entries(raw: Any, members: tuple[str, ...], what: str, limit: int, label: s
     return out
 
 
-def canonical_finishes(model: Mapping[str, Any], finishes: Any, material_keys: Collection[str]) -> dict[str, Any] | None:
+def finish_keys_of(raw: Any) -> set[str]:
+    """The finish keys a SAVED finishes member names (rooms' floor, wall and ceiling finishes, faces' finishes), as every
+    reader takes the member (live_finishes: an odd member or entry is passed over, a key of a deleted finish stays). The PUT
+    keeps these beside the library's keys (FVR, R1-3)."""
+    live = live_finishes(raw)
+    if live is None:
+        return set()
+    keys = {room[slot] for room in live.get('rooms', ()) for slot in FINISH_SLOTS if slot in room}
+    keys.update(face['finish'] for face in live.get('faces', ()))
+    return keys
+
+
+def canonical_finishes(model: Mapping[str, Any], finishes: Any, material_keys: Collection[str],
+                       kept_keys: Collection[str] = ()) -> dict[str, Any] | None:
     """The PUT's finishes, checked strictly (422 invalid_furniture_edits, details {problems: the first 20, count}): `on`
     exactly true; at most 500 rooms and 1,000 faces; each room on a floor of the version's `model`, its `at` two finite
-    numbers within 10,000,000, at least one finish and each finish one of `material_keys` (the library's finishes now);
+    numbers within 10,000,000, at least one finish and each finish one of `material_keys` (the library's finishes now) or of
+    `kept_keys` (FVR, R1-3: the keys the version's saved finishes already name, which the record keeps when the finish is
+    deleted from the library: GAPS 4.4, 4.9; a NEW unknown key is still refused);
     each face's `floor`, `at`, `n` (length 0.9 - 1.1) and `finish` the same way. Stored as sent in the contract's order,
     rooms and faces in the order sent (a room may be named twice: the later wins when shown, rule M8), `rooms` and `faces`
     left out when empty. None in is None out: the caller removes the member (an explicit null in the body)."""
@@ -404,7 +422,7 @@ def canonical_finishes(model: Mapping[str, Any], finishes: Any, material_keys: C
     if finishes.get('on') is not True:
         problems.append('finishes.on: the value must be true')
     floors = set(furniture_edits.model_floors(model))
-    keys = set(material_keys)
+    keys = {*material_keys, *kept_keys}
     rooms = _entries(finishes.get('rooms'), ROOM_MEMBERS, 'room', MAX_ROOMS, 'rooms', floors, keys, problems)
     faces = _entries(finishes.get('faces'), FACE_MEMBERS, 'face', MAX_FACES, 'faces', floors, keys, problems)
     if problems:
@@ -606,33 +624,47 @@ def live_light_kind_edits(raw: Any, keys: Collection[str] | None = None) -> dict
 
 
 # ---------------------------------------------------------------------------------------------------- the carry
+def scene_floor_map(old_model: Mapping[str, Any], new_model: Mapping[str, Any]) -> dict[str, str]:
+    """Old floor key -> new floor key for the finish entries and saved views a new version carries: the pairing of the added
+    boxes (furniture_edits.added_floor_map; FVR, R1-2), without its level note. A floor with no floor of its stack left is
+    absent."""
+    return {old: new for old, (new, _note) in furniture_edits.added_floor_map(old_model, new_model).items()}
+
+
 def carry_scene(old_model: Mapping[str, Any] | None, saved_looks: Any, saved_views: Any,
                 new_model: Mapping[str, Any], *, saved_finishes: Any = None, saved_light: Any = None,
                 saved_light_kind_edits: Any = None) -> dict[str, Any]:
     """The old version's looks, finishes, light, light kind edits and views carried into `new_model` (FV-4: looks as they
     are; FV-3.4: finishes and light as they are; FV-3.7: kind edits by kind key, kept when `new_model`'s lightKinds has the
-    key; FV-5: views' floors through piece_edits.floor_map). Returns the parts to save,
+    key; FV-5: views' floors through the floor pairing of the boxes, see below). Returns the parts to save,
     {'looks'?, 'finishes'?, 'light'?, 'lightKindEdits'?, 'views'?}, each key only when not empty.
 
     `looks` are carried as they stand (live_looks). `finishes` and `light` too (live_finishes, live_light; M3b): the light
-    as it is; the finishes' entries keep their points, their floors re-keyed through floor_map as the views' (an entry whose
+    as it is; the finishes' entries keep their points, their floors re-keyed through the floor pairing (below) (an entry whose
     floor has no pair is dropped; with no old model the keys stay), nothing is matched to a room of `new_model` here (the
     viewer and the panel do that, rules M1 - M10 of finish-match.cases.json), and an entry that will not match is NOT listed
-    in carried-edits.json (the main session's decision: the panel lists unmatched entries). `views`: each live view's `floor` (and `floors`, unless 'all') is
-    re-keyed to the new version's floor of the same stack and level; a view whose floor, or whose non-'all' floors, has no
+    in carried-edits.json (the main session's decision: the panel lists unmatched entries). `views`: each live view's `floor`
+    (and `floors`, unless 'all') is re-keyed through the same pairing; a view whose floor, or whose non-'all' floors, has no
     pair is dropped (decision of the main session, 11 Dec, docs/contract-issues/M2a.md: nothing is listed in
     carried-edits.json: a dropped view is a camera, not a box, and the staff app counts notCarried rows as boxes); the
-    rest pass live_views against the new model. `old_model` is needed only when views are saved (None otherwise)."""
+    rest pass live_views against the new model. `old_model` is needed only when views are saved (None otherwise).
+
+    The floor pairing is the one of the added boxes (furniture_edits.added_floor_map; FVR, R1-2): a floor of the same stack and
+    level within 10 mm (piece_edits.floor_map), else the floor at the same position of the same stack, else the nearest level
+    of the stack. A floor whose level was corrected therefore keeps its finish entries and views as its boxes are kept; only a
+    floor with no floor of its stack left in `new_model` has no pair. A saved view's `at` and `target` are z above its floor's
+    level, so a level change moves the view with its floor and the numbers are carried as they are."""
     out: dict[str, Any] = {}
     looks = live_looks(saved_looks)
     if looks:
         out['looks'] = looks
     finishes = live_finishes(saved_finishes)
     if finishes is not None and old_model is not None:
-        # the entries' floors through floor_map as the views' (main session, 14 Dec: a key names another floor after a
-        # floor is added in front); an entry whose floor has no pair is dropped, so it can never match a room of another
-        # floor that took its key. Points are kept: the viewer and the panel match them (rules M1 - M10).
-        pairs = piece_edits.floor_map(old_model, new_model)
+        # the entries' floors through the boxes' pairing as the views' (main session, 14 Dec: a key names another floor after
+        # a floor is added in front; FVR, R1-2: a floor whose level was corrected stays paired); an entry whose floor has no
+        # pair is dropped, so it can never match a room of another floor that took its key. Points are kept: the viewer and
+        # the panel match them (rules M1 - M10).
+        pairs = scene_floor_map(old_model, new_model)
         for label in ('rooms', 'faces'):
             if label in finishes:
                 kept = [{**e, 'floor': pairs[e['floor']]} for e in finishes[label] if e['floor'] in pairs]
@@ -649,7 +681,7 @@ def carry_scene(old_model: Mapping[str, Any] | None, saved_looks: Any, saved_vie
     if kind_edits:
         out['lightKindEdits'] = kind_edits
     if isinstance(saved_views, list) and saved_views and old_model is not None:
-        pairs = piece_edits.floor_map(old_model, new_model)
+        pairs = scene_floor_map(old_model, new_model)
         mapped: list[dict[str, Any]] = []
         for view in live_views(old_model, saved_views):
             floor = pairs.get(view['floor'])

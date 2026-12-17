@@ -115,7 +115,7 @@ describe('a PDF\'s card on the Files step', () => {
     expect(pdf.querySelector('[data-testid=units-info]')).toBeNull();
     expect(text(pdf.querySelector('[data-testid=source-meta]'))).toContain('PDF');
     const panel = pdf.querySelector('[data-testid=pdf-pages]')!;
-    expect(text(panel)).toContain('Tick the plan pages to read, one floor per page, and confirm the drawing scale. A PDF gives lines and texts only: no furniture boxes and no door blocks.');
+    expect(text(panel)).toContain('Tick the plan pages to read, one floor per page, and confirm the drawing scale. A PDF has lines and texts only, no blocks: furniture and doors are read from their lines, as in a DWG without blocks.');   // FVR R5-4: the API's sentence
     const rows = qa('[data-testid=pdf-page]');
     expect(rows.map(r => r.dataset.n)).toEqual(['1', '2', '3']);
     expect(ticked()).toEqual([1, 2]);

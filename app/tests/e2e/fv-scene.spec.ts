@@ -613,7 +613,9 @@ test.describe('the real API and viewer', () => {
       if (!el) return [id, 'missing'];
       const b = el.getBoundingClientRect(), t = document.elementFromPoint(Math.min(b.left + b.width / 2, innerWidth - 1), b.top + b.height / 2);
       const inside = b.width > 0 && b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
-      return [id, inside && !!t && el.contains(t) ? 'ok' : `not reachable ${JSON.stringify([b.left, b.top, b.right, b.bottom])}`];
+      // FVR R5-2: when the bar is crowded the budget line gives way first, down to no width at all (then the project's name, never the controls)
+      const gaveWay = id === 'budget-line' && b.width <= 1 && b.left >= 0 && b.right <= innerWidth;
+      return [id, gaveWay || (inside && !!t && el.contains(t)) ? 'ok' : `not reachable ${JSON.stringify([b.left, b.top, b.right, b.bottom])}`];
     }));
     expect(bar.filter(([, state]) => state !== 'ok')).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);

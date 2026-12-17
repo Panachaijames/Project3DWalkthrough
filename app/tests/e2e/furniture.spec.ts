@@ -282,7 +282,10 @@ for (const pr of PROJECTS) {
         Fu.setVisible(plant, true);
         out.perFloor = {};
         for (const [key, fs] of Object.entries<string>(floors)) { (document.querySelector(fs) as HTMLElement).click(); out.perFloor[key] = ms.filter(showing).length; }
-        const panel = document.querySelector(s.panel)!, last = panel.lastElementChild!, lg = panel.querySelector(s.legend)!;
+        const panel = document.querySelector(s.panel)!, lg = panel.querySelector(s.legend)!;
+        let last = panel.lastElementChild!;
+        // step FV (FVR, FVI item 1): the app's panel ends with the light fittings' slot; the furniture list is the last one before it
+        if (last.getAttribute('data-slot') === 'lights') last = last.previousElementSibling!;
         out.fbLast = last.matches(s.block) || !!last.querySelector(':scope > ' + s.block);
         const again = document.querySelector(s.again);
         out.buildBefore = again ? !!(again.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING) : null;

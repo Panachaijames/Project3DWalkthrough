@@ -53,7 +53,9 @@ carries `finishes` (fv_scene.canonical_finishes) and `light` (fv_scene.canonical
 `Finishes` cannot be `{}` (`on` is required): left out of the body, the saved member stays; sent as an object, it replaces the
 saved one; sent as an explicit JSON `null`, the member is REMOVED (finishes off, light back to "as built"). The finishes' finish
 keys are checked against the library as it stands NOW (library/finishes.py `effective_lists`: the seeded finishes while no index
-exists), and the library is read only when the body sends finishes as an object; their floors against the version's. Every
+exists) and against the keys the version's SAVED finishes already name (FVR, R1-3: the record keeps a deleted finish's key,
+so the tab's re-sent finishes never block a save; a key neither the library nor the saved record has is refused), and the
+library is read only when the body sends finishes as an object; their floors against the version's. Every
 answer and the 412's details carry the live ones (fv_scene.live_finishes, live_light) when there are any. A version WITHOUT
 furniture takes a body whose only scene members are `finishes` and / or `light` too (an object or an explicit null).
 
@@ -190,9 +192,12 @@ def put_furniture_heights(project_id: ProjectId, version: VersionNo, body: Heigh
         members['views'] = fv_scene.canonical_views(model, _plain(body.views)) or None
     if 'finishes' in body.model_fields_set:
         # step FV (M3b): an explicit null removes the member (finishes off); an object replaces it, its floors checked against
-        # the version's and its finish keys against the library as it stands now (read only for an object)
+        # the version's and its finish keys against the library as it stands now (read only for an object) and the keys the
+        # version's saved finishes already name (FVR, R1-3: a finish deleted from the library since stays in the record, so the
+        # tab's re-sent finishes must not block every save; a new unknown key is still refused)
         members['finishes'] = None if body.finishes is None else fv_scene.canonical_finishes(
-            model, _plain(body.finishes), library_finishes.material_keys(_library_lists(store)[1]))
+            model, _plain(body.finishes), library_finishes.material_keys(_library_lists(store)[1]),
+            fv_scene.finish_keys_of(old.finishes if old is not None else None))
     if 'light' in body.model_fields_set:
         # step FV (M3b): an explicit null removes the member (the light is as built again); an object replaces it
         members['light'] = None if body.light is None else fv_scene.canonical_light(_plain(body.light))

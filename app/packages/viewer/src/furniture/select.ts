@@ -31,7 +31,7 @@ import { ours, typing } from '../modes/input';
 import { clear, el } from '../ui/dom';
 import { installAdd, type AddApi } from './add';
 import { boxAround, CLICK_SLOP, closeButton, deleteText, manyLines, NEW_KIND, pieceLines, supportText, type CardState } from './card';
-import { chooseArgs, likeThis, mirrorArgs, modelSig, type ModelTarget } from './card-model';
+import { chooseArgs, likeThis, mirrorArgs, modelBlock, modelSig, type ModelTarget } from './card-model';
 import { normalisePlace } from './effective';
 import { installFrame } from './frame';
 import type { HoverApi } from './hover';
@@ -88,10 +88,16 @@ export interface SelectCore {
 export function installSelect(ctx: ViewerContext, st: FurnitureState, act: LegendActions, pick: Picker, hover: HoverApi,
   addButton: HTMLButtonElement | null = null): SelectApi {
   const root = ctx.ui.root, canvas = ctx.canvas, modes = () => ctx.modes;
-  /** A click may select and a card may show: Orbit, the replay not running, the Camera panel closed. */
-  const orbiting = () => modes().mode === 'orbit' && !modes().state.locked && !modes().state.camOpen;
-  /** The crosshair aims: Walk or Ghost, the replay not running, the Camera panel closed. */
-  const aiming = () => modes().mode !== 'orbit' && !modes().state.locked && !modes().state.camOpen;
+  /**
+   * Presenting (step FV, FV-5; FVR R2-2): scene/present.ts sets the root's flag `present`. Box editing is off meanwhile, as
+   * while the replay runs: no aim, no click selects, no key acts on a box, no marker. (The card is hidden by the flag's CSS;
+   * nothing else on screen would say a Delete had happened.)
+   */
+  const presenting = () => root.hasAttribute('data-present');
+  /** A click may select and a card may show: Orbit, the replay not running, the Camera panel closed, not presenting. */
+  const orbiting = () => modes().mode === 'orbit' && !modes().state.locked && !modes().state.camOpen && !presenting();
+  /** The crosshair aims: Walk or Ghost, the replay not running, the Camera panel closed, not presenting. */
+  const aiming = () => modes().mode !== 'orbit' && !modes().state.locked && !modes().state.camOpen && !presenting();
 
   // ---------------------------------------------------------------- the markers
   const unit = ctx.disposer.track(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0));
@@ -213,7 +219,7 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
     if (sel.length === 1) showCard('piece', pieceLines(ctx, st, sel[0]!, cs));
     else if (sel.length > 1) showCard('many', manyLines(ctx, st, sel, cs));
     else if (shown === 'piece' || shown === 'many') hideCard();
-    drawnSig = cardSig();
+    drawnSig = cardSig(); drawnModel = modelNow();
   }
   /**
    * What the card of the selection shows (its boxes, their kinds, the kinds it offers, its own state): a change from
@@ -221,14 +227,30 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
    * For one box that includes what its card says about other boxes (card.ts boxAround: what goes with it, what stays,
    * what it stands on): a change of any of them from elsewhere draws the card again (F3).
    */
-  let drawnSig = '';
+  let drawnSig = '', drawnModel = '';
   const aroundSig = (p: ItemState) => {
     const a = boxAround(st, p), ids = (list: ItemState[]) => list.map(q => [q.e.id, q.kind.label]);
     return [ids(a.goes), ids(a.stays), a.onText];
   };
+  // FVR R2-4: the Model row's facts are kept apart from the rest of the signature. A model file arriving (loading -> shown), the
+  // Models tick or the library changing alter only the row, so only the row is made again (modelRow below) and the fields
+  // being typed in are never touched; a change of the rest still draws the whole card.
   const cardSig = () => JSON.stringify([shown, sel.map(p => [p.e, p.kind.key, p.kind.label, p.kind.height, p.removed]),
     st.legendKinds().map(k => [k.key, k.label]), cs.confirm?.text ?? null, cs.live, cs.newKind, cs.fold, moveApi?.on() ?? false,
-    sel.length === 1 ? aroundSig(sel[0]!) : null, modelSig(ctx, st, sel, cs.modelTarget)]);
+    sel.length === 1 ? aroundSig(sel[0]!) : null]);
+  const modelNow = () => JSON.stringify(modelSig(ctx, st, sel, cs.modelTarget));
+  /** The card's Model row drawn again in its place (its focus kept); false when the row would come or go: the card is drawn again then. */
+  function modelRow(): boolean {
+    const old = card.querySelector<HTMLElement>('[data-wt=box-model]'), next = modelBlock(ctx, st, sel, cs.modelTarget);
+    if (!old || !next) return false;
+    const focused = old.contains(document.activeElement) ? document.activeElement?.getAttribute('data-wt') ?? null : null;
+    redrawing = true;
+    try {
+      old.replaceWith(next);
+      if (focused) next.querySelector<HTMLElement>(`[data-wt=${focused}]`)?.focus();
+    } finally { redrawing = false; }
+    return true;
+  }
   function deletedCard(text: string, entry: UndoEntry | null): void {
     resetCardState();
     showCard('deleted', [
@@ -292,7 +314,13 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
   function prune(): void {
     const keep = sel.filter(p => st.itemOf.get(p.e.id) === p && !p.removed && showing(p.mesh));
     if (keep.length === sel.length) {
-      if (sel.length) { showMarkers(); if ((shown === 'piece' || shown === 'many') && cardSig() !== drawnSig) drawSelection(); }
+      if (sel.length) {
+        showMarkers();
+        if (shown === 'piece' || shown === 'many') {
+          if (cardSig() !== drawnSig) drawSelection();
+          else if (modelNow() !== drawnModel) { if (modelRow()) drawnModel = modelNow(); else drawSelection(); }
+        }
+      }
       return;
     }
     mark(keep);
@@ -316,7 +344,8 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
   function selectIds(ids: readonly string[], frame = false): string[] {
     // the card is Orbit's (BE-2.1): from Walk or Ghost the host's select goes to Orbit first, as Add box does, so the card
     // never stands beside the crosshair's aim, whose box its controls would edit (review R2-2); nothing while the
-    // replay runs or the Camera panel is open
+    // replay runs, the Camera panel is open or a presentation runs (FVR R2-2: it must not leave Walk either)
+    if (presenting()) return [];
     if (!orbiting() && !modes().state.locked && !modes().state.camOpen && modes().mode !== 'orbit') modes().setMode('orbit');
     if (!orbiting()) return [];
     const list = ids.map(id => st.itemOf.get(id)).filter((p): p is ItemState => !!p && !p.removed && p.kind.visible);
@@ -410,7 +439,7 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
       if (orbiting()) { if (sel.length) { e.preventDefault(); remove(sel.slice()); } }
       else if (aiming()) { aim(); if (sel[0]) { e.preventDefault(); remove([sel[0]]); startHold(); } }
     } else if (e.code === 'KeyZ' && mod && !e.shiftKey && !e.altKey) {
-      if (!modes().state.locked && act.undo()) e.preventDefault();
+      if (!modes().state.locked && !presenting() && act.undo()) e.preventDefault();
     } else if (e.code === 'Escape' && !mod) {
       if (inField(e)) return;
       if (addApi?.on()) { addApi.set(false); e.preventDefault(); return; }
@@ -634,6 +663,12 @@ export function installSelect(ctx: ViewerContext, st: FurnitureState, act: Legen
   ctx.disposer.add(ctx.bus.on('settings', () => { if (sel.length) showMarkers(); }));
   ctx.disposer.add(ctx.bus.on('pieces', () => { if (sel.some(p => p.removed || st.itemOf.get(p.e.id) !== p)) prune(); }));
   ctx.disposer.add(ctx.bus.on('replayPhase', ({ phase }) => { if (phase === 'settings' || phase === 'play') { clearAll(); hideToast(); addApi?.set(false); } }));
+  // FVR R2-2: a presentation starting clears the selection (its markers, the card, Move and Add mode) as the replay does;
+  // ending it gives the aim back (orbiting() and aiming() are true again; a click selects, Delete acts as before)
+  ctx.disposer.add(ctx.events.on('presentchange', ({ on }) => {
+    if (on) { clearAll(); hideToast(); addApi?.set(false); endHold(); aimed = false; }
+    else if (aiming() && !aimTimer) aimTimer = ctx.disposer.timeout(aimLoop, 0);
+  }));
 
   // ---------------------------------------------------------------- the frame, Move mode, Add box
   const core: SelectCore = {

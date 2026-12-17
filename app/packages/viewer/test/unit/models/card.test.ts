@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoxGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type { FurnitureApi, ModelChoices, ModelsApi, Placement, ViewerLibrary } from '../../../src/contracts';
 import {
-  AUTO_MODEL, FAILED_NOTE, GONE_NOTE, LOADING_NOTE, MIXED_MODEL, PLACED_BY_ADDED_BOX, PLACED_BY_BOX,
+  AUTO_MODEL, FAILED_NOTE, GONE_NOTE, HIDDEN_MANY_NOTE, HIDDEN_NOTE, LOADING_NOTE, MIXED_MODEL, PLACED_BY_ADDED_BOX, PLACED_BY_BOX,
 } from '../../../src/furniture/card-model';
 import { furnitureHooks, installFurniture } from '../../../src/furniture/index';
 import { makeModels } from '../../../src/models/index';
@@ -273,6 +273,76 @@ describe('the notes', () => {
     reads.hold.get('blob:piece-mollie')!();
     await flush();
     expect(textOf(ctx, 'box-model-note')).toBe(PLACED_BY_BOX);
+  });
+
+  // FVR R2-3: with the Models tick off a loaded model counted as 'loading' and the card said "Loading its model…" for good
+  it('the Models tick off: a loaded model is said to be hidden, never "Loading its model…"; the tick back on says nothing of it', async () => {
+    const { ctx, F, M } = mount();
+    await flush();
+    F.select(['L1-seat-001']);
+    expect(M.infoOf('L1-seat-001')!.state).toBe('shown');
+    expect(textOf(ctx, 'box-model-note')).toBe(PLACED_BY_BOX);
+    M.setVisible(false);
+    expect(M.infoOf('L1-seat-001')).toMatchObject({ key: MOLLIE, name: 'Mollie chair', state: 'box' });
+    expect(textOf(ctx, 'box-model-note')).toBe(`${HIDDEN_NOTE} ${PLACED_BY_BOX}`);
+    expect(textOf(ctx, 'box-model-note')).not.toContain(LOADING_NOTE);
+    F.select(['L1-seat-001', 'L1-seat-003']);                              // several: one of them is a model hidden, one a box
+    expect(textOf(ctx, 'box-model-note')).toBe(HIDDEN_MANY_NOTE);
+    F.select(['L1-seat-001']);
+    M.setVisible(true);
+    expect(M.infoOf('L1-seat-001')!.state).toBe('shown');
+    expect(textOf(ctx, 'box-model-note')).toBe(PLACED_BY_BOX);
+  });
+
+  // FVR R2-4: a model file arriving changed the card's signature (loading -> shown), so the card was drawn again and the
+  // field being typed in came back empty (an R2-6 regression)
+  it('text typed in the card (name, direction, sides) stays when the box\'s model finishes loading; the Model row follows', async () => {
+    const reads = newReads();
+    reads.hold.set('blob:piece-mollie', null);
+    const { ctx, F, M } = mount({ reads });
+    await flush();
+    F.select(['L1-seat-001']);
+    expect(textOf(ctx, 'box-model-note')).toBe(`${LOADING_NOTE} ${PLACED_BY_BOX}`);
+    const field = (wt: string) => part<HTMLInputElement>(ctx, wt)!;
+    const name = field('box-name'), rot = field('box-rot'), long = field('box-long'), short = field('box-short');
+    name.focus();
+    name.value = 'Reception chair (typed, not yet saved)';
+    rot.value = '47'; long.value = '777'; short.value = '555';
+    reads.hold.get('blob:piece-mollie')!();
+    await flush(); await flush();
+    expect(M.infoOf('L1-seat-001')!.state).toBe('shown');
+    expect(textOf(ctx, 'box-model-note')).toBe(PLACED_BY_BOX);        // the row followed the load
+    expect(field('box-name')).toBe(name);                              // the same fields, not drawn again
+    expect([field('box-name').value, field('box-rot').value, field('box-long').value, field('box-short').value])
+      .toEqual(['Reception chair (typed, not yet saved)', '47', '777', '555']);
+    expect(document.activeElement).toBe(name);
+    expect(F.pieceEdits()).toEqual({});                                // nothing was saved on the way
+    name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(F.pieces().find(p => p.id === 'L1-seat-001')!.name).toBe('Reception chair (typed, not yet saved)');
+  });
+
+  it('a change of the card\'s Model row that moves it in or out of the card (a library model arriving) still draws the card again', async () => {
+    const { ctx, F, M } = mount({ library: null });
+    await flush();
+    F.select(['L1-seat-001']);
+    expect(part(ctx, 'box-model')).toBeNull();
+    M.setLibrary(library());
+    await flush();
+    expect(textOf(ctx, 'box-model-line')).toBe("Model: Mollie chair · by its family (the library's)");
+  });
+
+  it('the Models tick off while a file is still on its way: hidden, not loading; on again, loading until it arrives', async () => {
+    const reads = newReads();
+    reads.hold.set('blob:piece-mollie', null);
+    const { ctx, F, M } = mount({ reads });
+    await flush();
+    F.select(['L1-seat-001']);
+    expect(M.infoOf('L1-seat-001')!.state).toBe('loading');
+    M.setVisible(false);
+    expect(M.infoOf('L1-seat-001')!.state).toBe('box');
+    expect(textOf(ctx, 'box-model-note')).toBe(`${HIDDEN_NOTE} ${PLACED_BY_BOX}`);
+    M.setVisible(true);
+    expect(textOf(ctx, 'box-model-note')).toBe(`${LOADING_NOTE} ${PLACED_BY_BOX}`);
   });
 });
 

@@ -13,7 +13,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { FurnitureEdits, Viewer } from '@walkthrough/viewer';
 import { Armchair, Check, Loader2, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { listLibraryOptions } from '@/api/generated/@tanstack/react-query.gen';
 import type { LibraryIndex } from '@/api/generated/types.gen';
 import { Button } from '@/components/ui/button';
@@ -78,7 +78,10 @@ export function useVersionModels({ enabled, getViewer, projectKey, startRevision
   }, []);
   useEffect(() => { push(); }, [library.data, push]);
 
-  useEffect(() => {
+  // FVR R3-5: a layout effect, so it runs before the passive effect that makes the viewer (ViewerHost, a child: its create
+  // effect calls viewerCreated, which sets `last`). As a passive effect it ran after the child's and wiped `last` at each
+  // visit's start, so the first unrelated edit counted every saved family choice as new and asked about it again.
+  useLayoutEffect(() => {
     asked.current = new Set();
     last.current = null;
     setAsk(null);
@@ -174,6 +177,15 @@ const LEVEL_CLASS: Record<BudgetLevel, string> = {
   red: 'rounded bg-red-100 px-1.5 font-medium text-red-900',
 };
 
+/**
+ * FVR R5-2: the budget line's flex-shrink is 100000 against the app bar title's 1, so when the bar is crowded the browser takes the
+ * whole shortfall from this line until it is 0 px wide (the title's share rounds to nothing), and only then from the title. Only
+ * while the line is quiet (level 'ok'): a warning is never the first to go, so at amber or red the line keeps the default
+ * flex-shrink 1 and the line and the project's name give way together. The full literal is kept here: Tailwind finds a class
+ * only as literal text in a source file.
+ */
+export const BUDGET_SHRINK = 'shrink-[100000]';
+
 /** The budget line (nothing until the viewer counts: a viewer of before step FV has no budget). */
 export function BudgetLine({ getViewer }: { getViewer: () => Viewer | null }) {
   const [shown, setShown] = useState<ReturnType<typeof budgetOf> | null>(null);
@@ -190,7 +202,7 @@ export function BudgetLine({ getViewer }: { getViewer: () => Viewer | null }) {
   if (!shown) return null;
   const title = shown.heaviest ? `${shown.text}. ${shown.heaviest}` : shown.text;
   return (
-    <span className={cn('hidden min-w-0 truncate text-xs whitespace-nowrap xl:inline', LEVEL_CLASS[shown.level])} title={title} data-testid="budget-line" data-level={shown.level}>
+    <span className={cn('hidden min-w-0 truncate text-xs whitespace-nowrap xl:inline', shown.level === 'ok' && BUDGET_SHRINK, LEVEL_CLASS[shown.level])} title={title} data-testid="budget-line" data-level={shown.level}>
       {shown.text}
     </span>
   );

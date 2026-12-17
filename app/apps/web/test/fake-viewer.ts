@@ -356,6 +356,7 @@ export const createViewer: CreateViewer = (container, project, options = {}) => 
   const fe = createFakeEditState(model, {
     pieceEdits: project.pieceEdits, kindEdits: project.kindEdits, addedKinds: project.addedKinds, addedBoxes: project.addedBoxes,
     lastAdded: project.lastAdded, maxScenes: project.maxScenes,
+    modelChoices: project.modelChoices,                  // FVR R3-6: the real viewer keeps them at start (furniture/index.ts)
   });
   const listed = fe.listed;
   const listedIds = new Set(listed.map(p => p.id));

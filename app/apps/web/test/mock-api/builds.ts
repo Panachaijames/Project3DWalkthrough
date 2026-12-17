@@ -382,7 +382,7 @@ export function createUploadMock(host: UploadHost): UploadMock {
         verdict: 'ok',
         notes: [
           ...(read ? [`Read page${read.pages.length === 1 ? '' : 's'} ${read.pages.join(', ')} of ${PDF_PAGES.length} at 1:${read.scale}.`] : []),
-          'A PDF gives lines and texts only: no furniture boxes and no door blocks.',
+          'A PDF has lines and texts only, no blocks: furniture and doors are read from their lines, as in a DWG without blocks.',
         ],
         pdf: { pages: PDF_PAGES.map(p => ({ ...p, size: [...p.size] as C.PdfPage['size'] })) },
       };

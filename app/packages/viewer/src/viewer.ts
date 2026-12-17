@@ -195,6 +195,11 @@ export function guardFurniture(api: FurnitureApi | null, isDisposed: () => boole
     preview: places => { if (live()) api.preview?.(places); },
     // step FV (FV-2.6): the budget line's numbers; the viewer of step FV1 answers them, before it nothing is counted
     budget: () => api.budget?.() ?? { structure: 0, furniture: 0, limit: 2_000_000, heaviest: null },
+    // FVR R2-1: FV1's three members were dropped here (the Downloads line never got modelFiles); the choice and the flip are
+    // writes (inert after dispose, one undo step each), modelFiles a read (the last answer; zeros before FV1)
+    chooseModel: (target, value) => live() && (api.chooseModel?.(target, value) ?? false),
+    flipModels: (ids, on) => (live() ? api.flipModels?.(ids, on) ?? [] : []),
+    modelFiles: () => api.modelFiles?.() ?? { models: 0, bytes: 0, closeBytes: 0 },
   };
 }
 

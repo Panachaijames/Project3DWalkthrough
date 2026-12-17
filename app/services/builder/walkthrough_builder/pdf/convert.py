@@ -80,6 +80,9 @@ def convert_pdf(pdf: Path, out_dir: Path, *, pages: list[int] | None, scale: int
         raise PdfStepError('convert_failed', f'{source.get("name", "The PDF")} cannot be read: {exc}.') from exc
     infos = scanned['pages']
     count = len(infos)
+    if count == 0:                                      # FVR, R4-8: nothing to choose from (an empty page tree)
+        raise PdfStepError('convert_failed', f'{source.get("name", "The PDF")} has no pages to read: upload a PDF printed '
+                                             f'from CAD.')
     proposed = not pages
     if proposed:
         pages, found = P.propose_pages(infos, scanned['roomNames'])
@@ -108,7 +111,8 @@ def convert_pdf(pdf: Path, out_dir: Path, *, pages: list[int] | None, scale: int
     which =(f'Read page{"s" if len(pages) != 1 else ""} {listed} of {count} at 1:{scale}'
              + (': the pages that name rooms. Tick the plan pages and confirm the scale on the Files step.'
                 if proposed else '.'))
-    notes = [which, 'A PDF gives lines and texts only: no furniture boxes and no door blocks.']
+    notes = [which, 'A PDF has lines and texts only, no blocks: furniture and doors are read from their lines, as in a DWG '
+                    'without blocks.']
     report = {
         'format': 'conversion-report/1',
         'source': {**source, 'kind': 'pdf', 'formatVersion': R.format_version(reader)},

@@ -344,6 +344,22 @@ def turn_diff(a: Place, b: Place) -> float:
     return min(t, period - t)
 
 
+def real_turn(app: Place, mx: Place) -> float:
+    """The turn a box keeps when 3ds Max's place is taken (the review FVR, R1-1). The script writes a turn folded into
+    [0, 180), or [0, 90) for a square (furniture_edits.fold), while the app keeps a place's real turn in [0, 360) (R1-6), so
+    3ds Max's turn says nothing about the half turn: the app's real turn is kept and only 3ds Max's change within the fold
+    is added (a box 3ds Max did not turn keeps the app's turn exactly). A half turn made in 3ds Max is not seen (a box looks
+    the same; left for the 3D team's run, FVR R4-2)."""
+    if turn_diff(app, mx) <= TOL_DEG + 1e-9:
+        return app['rot']
+    period = 90.0 if round(app['w'] * 1000) == round(app['d'] * 1000) and round(mx['w'] * 1000) == round(mx['d'] * 1000) \
+        else 180.0
+    d = (mx['rot'] - app['rot']) % period
+    if d > period / 2:
+        d -= period
+    return fe.turn_of(app['rot'] + d)
+
+
 def what_changed(old: Place, new: Place) -> list[str]:
     """'moved', 'turned', 'resized', 'floor': what differs beyond the tolerances."""
     out = []
@@ -1045,6 +1061,9 @@ class _Result:
     def set_place(self, pid: str, pl: Place | None, b: Box | None = None) -> None:
         """The box's place in the proposed record (drawn: its pieceEdits place, None to take it away; added: its row; an
         added box the record no longer holds, deleted in the app: back, under its own id: review R1-1)."""
+        now = self.rd.app.get(pid) if pl is not None else None    # FVR R1-1: the app's real turn, 3ds Max's change within the fold
+        if pl is not None and now is not None:
+            pl = {**pl, 'rot': real_turn(now, pl)}
         if pid in self.rd.added:
             for a in self.rec['addedBoxes']:
                 if a['id'] == pid and pl is not None:

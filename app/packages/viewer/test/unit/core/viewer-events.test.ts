@@ -143,4 +143,32 @@ describe('Viewer.furniture after dispose (fix step, review finding "code" 12)', 
     expect(calls).toEqual([]);
     expect([F.edits!(), F.selected!()]).toEqual([{ kindEdits: { seat: { label: 'Guest' } } }, ['L1-seat-001']]);
   });
+  // FVR R2-1 (= R5-1): the wrapper listed every member by hand and dropped FV1's three, so the staff page's Downloads line
+  // ("With N furniture models (X MB)") never got modelFiles
+  it('step FV (FVR R2-1): modelFiles, chooseModel and flipModels pass through while the viewer lives; once disposed the writes answer false / [] and the read the last answer', () => {
+    let disposed = false;
+    const calls: string[] = [];
+    const files = { models: 2, bytes: 1000, closeBytes: 2000 };
+    const api: FurnitureApi = {
+      ...fake().api,
+      modelFiles: () => files,
+      chooseModel: (t, v) => { calls.push(`chooseModel:${Object.keys(t)[0]}:${v}`); return true; },
+      flipModels: (ids, on) => { calls.push(`flipModels:${on}`); return [...ids]; },
+    };
+    const F = guardFurniture(api, () => disposed)!;
+    expect(F.modelFiles!()).toBe(files);
+    expect(F.chooseModel!({ pieces: ['a'] }, 'oak-chair')).toBe(true);
+    expect(F.chooseModel!({ family: 'Chair' }, null)).toBe(true);
+    expect(F.flipModels!(['a', 'b'], true)).toEqual(['a', 'b']);
+    expect(calls).toEqual(['chooseModel:pieces:oak-chair', 'chooseModel:family:null', 'flipModels:true']);
+    disposed = true;
+    calls.length = 0;
+    expect([F.chooseModel!({ kind: 'seat' }, 'box'), F.flipModels!(['a'], false)]).toEqual([false, []]);
+    expect(calls).toEqual([]);
+    expect(F.modelFiles!()).toBe(files);                          // the read answers the last state
+    // a furniture module without the members (a viewer before FV1): safe answers, never a throw
+    const old = guardFurniture(fake().api, () => false)!;
+    expect([old.modelFiles!(), old.chooseModel!({ kind: 'seat' }, null), old.flipModels!(['a'], true)])
+      .toEqual([{ models: 0, bytes: 0, closeBytes: 0 }, false, []]);
+  });
 });

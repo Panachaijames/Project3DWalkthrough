@@ -56,8 +56,8 @@ then **one full test run and one review at the very end** (which also cover the 
 measure, pins or option compare (Phase 3), no per-room quick jump, no view thumbnails, no 3ds Max cameras for the views
 (Phase 3 export), no lights in the 3ds Max script. Finishes need rooms: the five versions built before 11 Nov have none
 (a new version from the drawing gets them; the hotel has no drawing). Versions built before 9 Nov have no block
-placements: their models stand on their boxes, turnable by 90°. A PDF gives lines only (no furniture boxes, no door
-blocks), and only one test PDF exists. Phones and tablets stay parked. **Finishes, light and colours start "as built"**
+placements: their models stand on their boxes, turnable by 90°. A PDF has lines only, no blocks (furniture and doors are read from
+their lines, as in a DWG without blocks: FVR, 14 Dec), and only one test PDF exists. Phones and tablets stay parked. **Finishes, light and colours start "as built"**
 in every version: one click turns them on, and later versions carry them; library models appear by family by
 themselves (the plan's rule).
 

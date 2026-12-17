@@ -61,7 +61,10 @@ Please tell us **where your model folder is** (the shared folder that holds your
 per piece in it, with exactly the name of the `.glb` you sent for it and `.max` at the end** (`mollie_chair_a685_revit - A685
 2.max`), holding the same model: at the origin as in point 2 above, **already squared up, front towards -Y, base on z = 0**. The
 button in part 3 does not turn a model: it only moves one that is not at the origin to its plan centre and its base to z = 0.
-A character Windows does not allow in a file name is written as `_` (the family list did the same).
+A character Windows does not allow in a file name is written as `_` (the family list did the same). **Two files can never
+share a name**: if two models of the library would give the same `.max` name (the same name from two folders, names that differ
+only in capital letters, or only in letters the 3ds Max name leaves out), the later one gets `-` and six characters of its key
+at the end of its name (for example `chair-3f2a1b.max`); the `BB_model` property of each box shows the name that box expects.
 
 ## 3. The run of the new 3ds Max parts
 
@@ -83,7 +86,13 @@ version with all three switched on, and a one-page list of what to try; here is 
   ceiling, its walls 5 mm in front of each wall face (cut at doors and windows), on layer `BB_L1_Finishes`, as an editable
   spline plus Extrude (never Editable Poly). Each takes a material named `BB <finish name>`: your scene's material of that
   name if there is one, else a plain one in the finish's colour. **So the way to give a finish its V-Ray or Corona look is to
-  make a material with that exact name and press the button again.** Textures from the app are not carried.
+  make a material with that exact name and press the button again** (the button keeps the materials that sit on the finish
+  objects it replaces, so your V-Ray or Corona material stays). A finish named like a material the build makes itself (`Wall`,
+  `Glass`, `Rail`, `Single`, `Slab`, `Frame`, `Step`, a `Look ...` colour or a `Furn ...` box) gets `_2` at the end of its
+  material name, so it never shares that one. The levels are read from the window each time: after "Update levels and
+  heights" press the button again to follow a change of **levels**. The heights of the wall and ceiling finishes are the
+  app's model, baked into the script: after a change of **heights**, download the script again for the finishes. Textures from
+  the app are not carried.
 * **Colours of the structure** (no button). If staff recoloured the walls, glass, columns, lintels, floors, railings or stairs
   in the app, the build uses materials named `BB Look Walls`, `BB Look Glass`, `BB Look Columns` ... with those colours. Glass
   stays see-through (opacity 30).

@@ -74,7 +74,7 @@ import {
 import { applyEditTo, countEdits, furnitureEditsOf, sameFurnitureEdits } from '@/lib/furnitureEdits';
 import { FINISHES_OPEN, FINISHES_OPEN_TITLE, LIGHT_OPEN, LIGHT_OPEN_TITLE } from '@/lib/finishesPanel';
 import { readUnsent, sameEdits, sameHeights } from '@/lib/heightsOutbox';
-import { changeCount, fileState, inverse, proposedEdits, proposedHeights, swapHeights } from '@/lib/maxSend';
+import { appliedEdits, changeCount, fileState, inverse, proposedHeights, swapHeights } from '@/lib/maxSend';
 import { checkProjectId, checkVersion, fetchOrCached, loadOr404 } from '@/lib/routeData';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { overScene, sameScene } from '@/lib/sceneEdits';
@@ -142,6 +142,19 @@ export interface VersionPageData {
   surfaces: FinishSurfaces | null;
 }
 
+/**
+ * FVR (FVI item 3): the builder writes a version's block placements (source/pieces.json) since 9 Nov 2026 (the upload milestone,
+ * commit d946f56); a version made before has none, and getPlacements answers it 404 no_placements: every seeded version (their
+ * createdAt is the source file's mtime, 27 Oct - 2 Nov), which logged a 404 in the console on each load. VersionDetail has no flag
+ * for it (stampSource 'model.json' is also what every built draft has), so the date decides: made before 9 Nov, not asked. A date
+ * that cannot be read is asked as before. A version made since 9 Nov whose build wrote no pieces.json still answers 404, by design.
+ */
+const PLACEMENTS_SINCE = Date.UTC(2026, 10, 9);
+export const placementsPossible = (createdAt: string): boolean => {
+  const t = Date.parse(createdAt);
+  return !Number.isFinite(t) || t >= PLACEMENTS_SINCE;
+};
+
 export function versionLoader(queryClient: QueryClient) {
   return async ({ params }: LoaderFunctionArgs): Promise<VersionPageData> => {
     const projectId = checkProjectId(params.projectId);
@@ -157,7 +170,9 @@ export function versionLoader(queryClient: QueryClient) {
     const fv = detail.hasFurniture
       ? Promise.all([
         libraryOf(),
-        queryClient.ensureQueryData({ ...getPlacementsOptions({ path }), staleTime: Infinity }).catch(() => null),
+        placementsPossible(detail.createdAt)
+          ? queryClient.ensureQueryData({ ...getPlacementsOptions({ path }), staleTime: Infinity }).catch(() => null)
+          : Promise.resolve(null),
       ])
       : Promise.resolve([null, null] as const);
     // A version's files never change (a fix is a new version, DESIGN.md 9.5): cached, never stale.
@@ -411,7 +426,7 @@ export function ProjectVersionPage() {
     const before = viewerEdits(v), beforeHeights = v.getHeights();
     ownStep.current = true;
     let after: FurnitureEdits;
-    try { after = setUndoable(v, proposedEdits(answer)); } finally { ownStep.current = false; }
+    try { after = setUndoable(v, appliedEdits(answer, before)); } finally { ownStep.current = false; }
     const ph = proposedHeights(answer);
     if (ph && !sameHeights(ph, beforeHeights)) { v.setHeights(ph); saver.change(v.getHeights()); }
     saver.flush();
@@ -472,7 +487,7 @@ export function ProjectVersionPage() {
         <ProjectActionsMenu project={project} version={detail.version} />
         <DownloadsMenu
           downloads={detail.downloads}
-          heights={detail.hasFurniture ? saver.state : null}
+          heights={saver.state}                              // FVR R3-3: a version without furniture saves its scene edits too
           onOpen={saver.flush}
           offlineNote={() => offlineModelsNote(getViewer()?.furniture?.modelFiles?.())}
         />
@@ -515,7 +530,7 @@ export function ProjectVersionPage() {
             <span className={BAR_LABEL}>{MAX_SEND_OPEN}</span>
           </Button>
         )}
-        {detail.hasFurniture && <HeightsStatus state={saver.state} onRetry={saver.retry} />}
+        {(detail.hasFurniture || saver.state.status !== 'saved') && <HeightsStatus state={saver.state} onRetry={saver.retry} />}   {/* FVR R3-3: without furniture, only while a scene save goes or has failed */}
         {detail.hasFurniture && <BoxesDeleted count={boxCount} />}
         {detail.hasFurniture && <BoxesEdited changed={mine ? boxes.changed : 0} added={mine ? boxes.added : 0} />}
         {detail.hasFurniture && <BudgetLine getViewer={getViewer} />}

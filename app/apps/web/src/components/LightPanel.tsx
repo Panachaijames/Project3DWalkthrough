@@ -1,5 +1,5 @@
 // Light (step FV, work order M3c; docs/fv/FV-DESIGN.md FV-3.1 item 3, FV-3.6): the panel at the left of the version page's viewer area
-// (320 px, as the Finishes panel; Esc and × close it), opened by "Light…" beside "Finishes…". It edits the record's `light`
+// (380 px, over the viewer's own left panel; Esc and × close it), opened by "Light…" beside "Finishes…". It edits the record's `light`
 // through the viewer and the saver:
 //   * As built / Daylight / Night: As built takes the member away (the PUT then sends null); Daylight and Night start from north 0
 //     and 12:00 and keep what was set;
@@ -20,7 +20,8 @@ import {
 import type { HeightsSaver } from '@/lib/useHeightsSaver';
 import { cn } from '@/lib/utils';
 
-export const LIGHT_PANEL_PX = 320;
+/** FVR R5-3: as wide as the viewer's own left panel reaches (12 px + its 360 px = 372 px: ui/css.ts .wtv-panel), else a sliver of it shows beside this one. */
+export const LIGHT_PANEL_PX = 380;
 /** The save is told to the saver after this many ms of quiet while the dial or the slider moves. */
 export const LIGHT_SAVE_MS = 400;
 

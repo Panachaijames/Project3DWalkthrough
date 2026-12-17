@@ -16,6 +16,11 @@ OCG's; other marked content (`BMC`, `BDC` with another tag) inherits the layer a
 A form object (`Do`) runs with its own resources (else its caller's), its /Matrix and its own /OC when it has one, at most
 12 deep; a form that calls itself stops there. Images are ignored.
 
+A page has a WORK BUDGET (FVR, R4-6): the operators run over the page and every form it draws, the paths painted plus the
+texts shown, and the forms run, each counted once per use (a form drawn 8 times 8 deep is 8^8 paths from a few KB of file).
+Past any of MAX_OPS, MAX_ENTITIES or MAX_FORMS the page is refused (PdfError, a sentence naming the page). The numbers are
+ten times what the show house's two plan pages 9 and 10 need together (371,284 operators, 92,426 paths and texts, 4 forms).
+
 Texts: `BT ... ET` with `Tf Tm Td TD T* TL Tc Tw Tz Ts Tj TJ ' "`; the bytes go through the font's encoding and
 ToUnicode map as pypdf reads them (`pypdf._font.Font`, pinned 6.14.2), the advance through its widths. Pieces shown one
 after another on one line, within a text block, are joined into one text (a space where the gap is wider than a fifth of
@@ -41,6 +46,10 @@ Pt = tuple[float, float]
 IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 CURVE_CHORDS = 8
 FORM_DEPTH = 12
+#: the work one page may take (see the docstring): about 30 s of reading at the limit, never the child's 300 s
+MAX_OPS = 4_000_000
+MAX_ENTITIES = 1_000_000
+MAX_FORMS = 10_000
 TITLE_CHARS = 80
 #: a scale written on the sheet: 1:100, 1 : 50, 1:1000 (the prototype's pattern, cad_test/src/pdflayers.py, widened to
 #: four digits and bounded by the Files step's 1:20 - 1:1000)
@@ -51,6 +60,15 @@ _PAINT = {b'S', b's', b'f', b'F', b'f*', b'B', b'B*', b'b', b'b*', b'n'}
 
 class PdfError(ValueError):
     """A PDF the reader cannot read, with a plain sentence for staff."""
+
+
+class _OverBudget(Exception):
+    """The page took more work than its budget; read_page turns it into a PdfError naming the page (it is no ValueError, so
+    the interpreter's skip of an odd operator never swallows it)."""
+
+    def __init__(self, what: str) -> None:
+        super().__init__(what)
+        self.what = what
 
 
 @dataclass
@@ -80,6 +98,8 @@ class Page:
     texts: list[PdfText] = field(default_factory=list)
     painted: int = 0
     layers: list[str] = field(default_factory=list)
+    ops: int = 0                         # the work the page took (the budget's counters)
+    forms: int = 0
 
 
 # ------------------------------------------------------------------------------------------------------------- matrices
@@ -205,8 +225,13 @@ def decode(font: Font | None, raw: bytes) -> tuple[str, str]:
     return text, chars
 
 
+_SURROGATES = re.compile('[\ud800-\udfff]')
+
+
 def _clean(text: str) -> str:
-    return ' '.join(re.sub(r'[\x00-\x1f\x7f�]', ' ', text).split())
+    """A text as kept: a lone UTF-16 surrogate (a font that decodes a glyph to one: 'surrogatepass' lets it through) is dropped,
+    as no JSON or DXF file can hold it (FVR, R4-4); control characters and U+FFFD become spaces; white space is one space."""
+    return ' '.join(re.sub(r'[\x00-\x1f\x7f�]', ' ', _SURROGATES.sub('', text)).split())
 
 
 # ------------------------------------------------------------------------------------------------------------- interpreter
@@ -215,6 +240,8 @@ class _Interp:
         self.reader = reader
         self.page = page
         self.keep = keep
+        self.ops = 0
+        self.forms_run = 0
         self.fonts = _Fonts()
         self.forms: dict[Any, list] = {}
         self.layer_seen: dict[str, None] = {}
@@ -309,6 +336,8 @@ class _Interp:
         stroke = op in (b'S', b's', b'B', b'B*', b'b', b'b*')
         fill = op not in (b'S', b's')
         self.page.painted += 1
+        if self.page.painted + len(self.page.texts) > MAX_ENTITIES:
+            raise _OverBudget(f'{MAX_ENTITIES:,} lines and texts')
         name = self.layer()
         if name and name not in self.layer_seen:
             self.layer_seen[name] = None
@@ -370,6 +399,8 @@ class _Interp:
             if name and name not in self.layer_seen:
                 self.layer_seen[name] = None
             self.page.texts.append(PdfText(text, r['start'][0], r['start'][1], r['height'], r['angle'], name))
+            if self.page.painted + len(self.page.texts) > MAX_ENTITIES:
+                raise _OverBudget(f'{MAX_ENTITIES:,} lines and texts')
 
     # -- resources
     def _resource(self, resources: Any, kind: str, name: Any) -> Any:
@@ -392,13 +423,16 @@ class _Interp:
                     ocgs = ocgs[0].get_object() if ocgs else None
                 obj = ocgs
             name = obj.get('/Name') if obj is not None else None
-            return str(name) if name is not None else None
+            return _SURROGATES.sub('', str(name)) if name is not None else None
         except Exception:                                      # noqa: BLE001
             return None
 
     # -- the operators
     def run_ops(self, operations: list, resources: Any, depth: int, seen: tuple) -> None:
         for operands, op in operations:
+            self.ops += 1
+            if self.ops > MAX_OPS:
+                raise _OverBudget(f'{MAX_OPS:,} drawing steps')
             try:
                 self._op(op, operands, resources, depth, seen)
             except (TypeError, ValueError, IndexError, AttributeError, KeyError, ZeroDivisionError):
@@ -500,6 +534,9 @@ class _Interp:
         key = (ref.idnum, ref.generation) if ref is not None else id(xobj)
         if key in seen:
             return
+        self.forms_run += 1
+        if self.forms_run > MAX_FORMS:
+            raise _OverBudget(f'{MAX_FORMS:,} symbols drawn')
         if key not in self.forms:
             try:
                 self.forms[key] = list(ContentStream(xobj, self.reader).operations)
@@ -546,9 +583,14 @@ def read_page(reader: PdfReader, n: int, keep: bool = True) -> Page:
     except Exception as exc:                                   # noqa: BLE001
         raise PdfError(f'page {n} of the PDF cannot be read ({type(exc).__name__}: {str(exc)[:120]})') from exc
     res = page.get('/Resources')
-    it.run_ops(ops, res.get_object() if res is not None else None, 0, ())
-    it._flush()
+    try:
+        it.run_ops(ops, res.get_object() if res is not None else None, 0, ())
+        it._flush()
+    except _OverBudget as exc:
+        raise PdfError(f'page {n} of the PDF draws too much to read (more than {exc.what}): print it again with fewer layers or '
+                       f'a simpler sheet, or leave that page out') from exc
     out.layers = list(it.layer_seen)
+    out.ops, out.forms = it.ops, it.forms_run
     return out
 
 

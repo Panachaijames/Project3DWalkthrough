@@ -12,6 +12,7 @@ import { AIM_HOLD_MS, AIM_REACH, CLICK_SLOP, HOLD_MOVE, MARKER_COLOUR, MARKER_GR
 import { NEW_KIND } from '../../../src/furniture/card';
 import { EDIT_HINT, MAGENTA_REFUSED } from '../../../src/furniture/legend';
 import { createPhotos } from '../../../src/modes/photo';
+import { createPresent } from '../../../src/scene/present';
 import { fadeLate, recordLate, restoreLate, type LateLook } from '../../../src/replay/apply';
 import type { ReplayFloorRt } from '../../../src/replay/objects';
 import { makeTestContext, type TestContext } from '../../harness/context';
@@ -1373,5 +1374,59 @@ describe('the stopped check\'s scenarios, 8 Dec: the card follows what stands on
     expect(name.value).toBe('Reception de');
     expect(document.activeElement).toBe(name);
     expect(text(ctx, 'box-cascade')).toBe(ON);
+  });
+});
+
+describe('FVR R2-2: Present stops box editing on the staff page', () => {
+  it('Orbit: no marker, no click selects, M, Delete and Ctrl+Z do nothing to boxes while presenting; leaving Present gives it all back', () => {
+    const { ctx, F } = mount(mini());
+    const present = createPresent(ctx, () => null);
+    click(ctx, top(ctx, F, 'L2-seat-001'));
+    key('Delete');                                                    // one box deleted: something for Ctrl+Z to undo
+    expect(Object.keys(F.pieceEdits())).toEqual(['L2-seat-001']);
+    click(ctx, top(ctx, F, T2, EDGE));
+    expect(marked(ctx, F)).toBe(T2);
+    present.set(true);
+    expect(ctx.ui.root.hasAttribute('data-present')).toBe(true);
+    expect(marked(ctx, F)).toBeNull();                                // the selection went with the presentation
+    expect(F.selected!()).toEqual([]);
+    click(ctx, top(ctx, F, T2, EDGE));                                // a click on a box selects nothing
+    expect(marked(ctx, F)).toBeNull();
+    expect(F.select!([T2])).toEqual([]);                              // nor does the host's select
+    key('KeyM'); key('Delete'); key('KeyZ', { ctrlKey: true });
+    expect(Object.keys(F.pieceEdits())).toEqual(['L2-seat-001']);     // nothing deleted, nothing undone
+    expect(F.moveMode!(false)).toBe(false);                           // no Move mode was turned on
+    present.set(false);
+    click(ctx, top(ctx, F, T2, EDGE));
+    expect(marked(ctx, F)).toBe(T2);
+    key('KeyM');
+    expect(text(ctx, 'box-move')).toBe('Moving… (M)');                // Move mode is back
+    key('KeyM');
+    key('KeyZ', { ctrlKey: true });
+    expect(F.pieceEdits()).toEqual({});                               // Ctrl+Z undoes the earlier delete again (the chair is back, selected)
+    key('Delete');
+    expect(Object.keys(F.pieceEdits())).toEqual(['L2-seat-001']);
+  });
+
+  it('Walk: no aim marker and Delete takes no box while presenting; the aim is back when Present ends', async () => {
+    const { ctx, F } = mount(mini());
+    const present = createPresent(ctx, () => null);
+    press(ctx.canvas);                                                // the click that took the pointer
+    lookDownAt(ctx, F, T2, 3, EDGE);
+    setMode(ctx, 'walk');
+    await wait(60);
+    expect(marked(ctx, F)).toBe(T2);
+    present.set(true);
+    await wait(250);
+    expect(marked(ctx, F)).toBeNull();
+    key('Delete'); key('KeyZ', { ctrlKey: true });
+    expect(F.pieceEdits()).toEqual({});
+    expect(F.select!([T2])).toEqual([]);                              // the host's select does not leave Walk for Orbit
+    expect(ctx.modes.mode).toBe('walk');
+    present.set(false);
+    await wait(250);
+    expect(marked(ctx, F)).toBe(T2);
+    key('Delete');
+    expect(Object.keys(F.pieceEdits())).toEqual(['L2-computer-001', T2]);
   });
 });

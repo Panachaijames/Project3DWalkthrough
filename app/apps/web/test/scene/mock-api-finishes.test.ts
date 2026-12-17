@@ -144,13 +144,37 @@ describe("the mock API's finishes and light: what is refused", () => {
     expect(kind.message).toMatch(/^The furniture edits are not valid/);
   });
 
-  it('the finish keys are the library\'s NOW: a finish deleted from the library is refused in a new PUT, but the saved record is not rechecked by a PUT that does not send it', () => {
+  it('the finish keys are the library\'s NOW: a finish deleted from the library is refused as a NEW key, but the saved record is not rechecked by a PUT that does not send it', () => {
     const mock = createMockApi();
     expect(put(mock, { heights: {}, finishes: { on: true, rooms: [ROOM] } }).status).toBe(200);
     mock.library.materials(mock.library.materials().filter(m => m.key !== 'oak'));
     expect(put(mock, { heights: {} }).status).toBe(200);                         // left out: kept as it is
     expect(mock.saved('bank-sampeng', 2).finishes).toEqual({ on: true, rooms: [ROOM] });
-    expect(refusal(put(mock, { heights: {}, finishes: { on: true, rooms: [ROOM] } })).problems).toEqual(['finishes.rooms[0].floorFinish: not a finish of the library']);
+    expect(put(mock, { heights: {}, finishes: { on: true, rooms: [ROOM] } }).status).toBe(200);   // FVR R3-6: sent again as saved: kept (it was a 422)
+    const fresh = { ...ROOM, floorFinish: 'walnut', at: [8, 8] };                                // a finish the library has lost that the record does not hold
+    mock.library.materials(mock.library.materials().filter(m => m.key !== 'walnut'));
+    expect(refusal(put(mock, { heights: {}, finishes: { on: true, rooms: [ROOM, fresh] } })).problems).toEqual(['finishes.rooms[1].floorFinish: not a finish of the library']);
+  });
+
+  // FVR R3-6 (mirrors the API's FVR R1-3: fv_scene.canonical_finishes `kept_keys`): a version that holds a finish the library has
+  // lost since keeps saving: a PUT may name a key the version's saved finishes already name, so a PUT after a light change, a new
+  // view or one more room does not 422. A new unknown key is still refused.
+  it('FVR R3-6: a PUT may keep a finish key the library no longer has when the version\'s saved finishes already name it; a new unknown key is still refused', () => {
+    const mock = createMockApi();
+    const FACE = FINISHES.faces[0]!;
+    expect(put(mock, { heights: {}, finishes: FINISHES }).status).toBe(200);
+    mock.library.materials(mock.library.materials().filter(m => m.key !== 'oak' && m.key !== 'grey-tile'));
+    expect(put(mock, { heights: {}, finishes: FINISHES, light: LIGHT }).status).toBe(200);          // the same finishes and a light change
+    const more = { ...FINISHES, rooms: [ROOM, { floor: 'L1', at: [9, 9], floorFinish: 'oak' }] };     // one more room with a kept key
+    expect(put(mock, { heights: {}, finishes: more }).status).toBe(200);
+    expect(mock.saved('bank-sampeng', 2).finishes!.rooms).toHaveLength(2);
+    const bad = refusal(put(mock, { heights: {}, finishes: { ...more, faces: [FACE, { ...FACE, at: [4, 0.003], finish: 'never-existed' }] } }));
+    expect(bad.problems).toEqual(['finishes.faces[1].finish: not a finish of the library']);          // the kept keys do not open the library to others
+    expect(refusal(put(mock, { heights: {}, finishes: { on: true, rooms: [ROOM] } }, '/api/projects/bank-sampeng/versions/1')).count).toBe(1);   // another version's saved keys do not count
+    const fresh = createMockApi();
+    expect(put(fresh, { heights: {}, finishes: FINISHES }).status).toBe(200);                          // a key the version never held, deleted since: refused
+    fresh.library.materials(fresh.library.materials().filter(m => m.key !== 'walnut'));
+    expect(refusal(put(fresh, { heights: {}, finishes: { ...FINISHES, rooms: [{ ...ROOM, floorFinish: 'walnut' }] } })).count).toBe(1);
   });
 });
 

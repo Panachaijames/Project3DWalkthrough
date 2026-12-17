@@ -179,7 +179,8 @@ test('Move mode with a real drag (a plain drag turns the view); turn, typed side
   await card.locator('[data-wt=box-short]').fill('1200');
   await card.locator('[data-wt=box-short]').press('Enter');
   await expect(card.locator('[data-wt=box-fold]')).toHaveText('Shown as 1200 × 600, turned 90°: the same box');
-  expect(await pieceOf(page, T2)).toMatchObject({ w: 1.2, d: 0.6, rot: 45 });
+  // since the review of 8 Dec (R1-6) a place keeps its real turn in [0, 360): 135 + 90 = 225 (it was the folded 45)
+  expect(await pieceOf(page, T2)).toMatchObject({ w: 1.2, d: 0.6, rot: 225 });
   await card.locator('[data-wt=box-rot]').fill('10');
   await card.locator('[data-wt=box-rot]').press('Enter');
   expect((await pieceOf(page, T2)).rot).toBe(10);

@@ -10,7 +10,7 @@ import { getFurnitureHeightsQueryKey } from '@/api/generated/@tanstack/react-que
 import type { HeightOverrides } from '@/api/generated/types.gen';
 import { ApiError } from '@/api/client';
 import { allUnsent, editsOf, mergeChanges, mergeEdits, readUnsent, sameEdits, writeUnsent, type UnsentEntry } from '@/lib/heightsOutbox';
-import { createHeightsSaver, sendUnsent, type PutHeights, type SendInit } from '@/lib/useHeightsSaver';
+import { createHeightsSaver, sendUnsent, type PutHeights, type SaverEntry, type SendInit } from '@/lib/useHeightsSaver';
 
 vi.mock('@walkthrough/viewer', async () => vi.importActual('./fake-viewer'));
 
@@ -533,6 +533,27 @@ describe('the outbox and the merge: the deleted boxes (step BX)', () => {
     seen.length = 0;
     expect(await sendUnsent(path, { heights: { seat: 300 }, base: { revision: 5, heights: {} }, at: '' }, put, qc)).toBe(true);
     expect(seen).toEqual([[{ ifRevision: 5 }, undefined]]);
+  });
+});
+
+describe('sendUnsent: an entry with nothing to save (FVR R3-2)', () => {
+  it('a scene that is the saved scene, the saved heights: no PUT (a version without furniture answers 404), the entry is gone', async () => {
+    const qc = new QueryClient();
+    const path = { projectId: 'bank-sampeng', version: 2 };
+    const entry: SaverEntry = { heights: {}, scene: {}, base: { revision: 0, heights: {} }, at: '' };
+    writeUnsent(path, entry);
+    const put = vi.fn<PutHeights>(async (_p, heights) => ({ heights, revision: 1, updatedAt: null }));
+    expect(await sendUnsent(path, entry, put, qc)).toBe(true);
+    expect(put).not.toHaveBeenCalled();
+    expect(readUnsent(path)).toBeNull();
+    const withLooks: SaverEntry = { heights: {}, scene: { looks: { walls: '#aabbcc' } }, baseScene: { looks: { walls: '#aabbcc' } }, base: { revision: 2, heights: {} }, at: '' };
+    writeUnsent(path, withLooks);
+    expect(await sendUnsent(path, withLooks, put, qc)).toBe(true);
+    expect(put).not.toHaveBeenCalled();
+    expect(readUnsent(path)).toBeNull();
+    const real: SaverEntry = { heights: {}, scene: { looks: { walls: '#111111' } }, baseScene: { looks: { walls: '#aabbcc' } }, base: { revision: 2, heights: {} }, at: '' };
+    expect(await sendUnsent(path, real, put, qc)).toBe(true);
+    expect(put).toHaveBeenCalledTimes(1);
   });
 });
 

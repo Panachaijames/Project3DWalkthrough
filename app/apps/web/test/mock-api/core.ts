@@ -235,6 +235,8 @@ const maxScriptName = (stored: string, version: number) => {
   return dot > 0 ? `${stored.slice(0, dot)}_v${version}${stored.slice(dot)}` : `${stored}_v${version}`;
 };
 const enc = (s: string) => Buffer.from(s, 'utf8');
+/** The day the builder began to write block placements (9 Nov 2026): a version with placements is not older (see createdOf). */
+const PLACEMENTS_FROM = '2026-11-09T00:00:00Z';
 
 const countsOf = (m: BuiltModel): VersionCounts => ({
   floors: m.floors.length,
@@ -284,12 +286,19 @@ export function createMockApi(): MockApi {
     saved.set(keyOf(id, n), { heights, pieceEdits, more, scene: scene ?? savedOf(id, n).scene, revision, updatedAt });
   };
 
+  /**
+   * When the version was made, as the page reads it: a version a test gave block placements (setPlacements) was made by a build that
+   * wrote them, so it is not dated before 9 Nov 2026 (the page does not ask a version made before for them: FVR, FVI item 3).
+   */
+  const createdOf = (s: MockVersionSource): string =>
+    placements.has(keyOf(s.projectId, s.version)) && s.createdAt < PLACEMENTS_FROM ? PLACEMENTS_FROM : s.createdAt;
+
   function versionSummary(s: MockVersionSource): VersionSummary {
     const m = modelOf(s);
     return {
       version: s.version,
       label: s.label,
-      createdAt: s.createdAt,
+      createdAt: createdOf(s),
       stamp: stampOf(s),
       sourceKind: s.sourceKind,
       counts: countsOf(m),
@@ -512,7 +521,7 @@ export function createMockApi(): MockApi {
       createdAt: p.createdAt, updatedAt: p.updatedAt, latestVersion: p.latestVersion, versions: versionsOf(s.projectId).map(v => v.version),
     };
     const version = {
-      format: 'walkthrough-version/1', projectId: s.projectId, version: s.version, label: s.label, createdAt: s.createdAt,
+      format: 'walkthrough-version/1', projectId: s.projectId, version: s.version, label: s.label, createdAt: createdOf(s),
       sourceKind: s.sourceKind, sourceFiles: m.source, modelFormat: 'built-model/1', modelSha1: detail.modelSha1, stamp: detail.stamp,
       stampSource: s.stampSource, counts: detail.counts, floors: detail.floors, hasStages: detail.hasStages, assets: [],
       downloads: { maxScript: s.maxScript?.name ?? null, furnitureCsv: detail.hasFurniture }, presentation: detail.presentation,

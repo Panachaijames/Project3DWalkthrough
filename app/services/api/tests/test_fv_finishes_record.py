@@ -585,13 +585,14 @@ def test_a_finish_made_in_the_library_passes_and_one_deleted_after_saving_stays_
     r = client.put(HEIGHTS, json={'heights': {'table': 600}})
     assert r.status_code == 200 and r.json()['finishes']['rooms'][0]['floorFinish'] == 'marble'
     assert read_json(overrides_path(data_copy))['finishes']['faces'][0]['finish'] == 'marble'
-    # but the strict check is against the library as it stands now: sending it again is refused, in a room and in a face
-    sent = finishes([room(1, floorFinish='marble')])
-    e = err(put(client, finishes=sent), 422, 'invalid_furniture_edits')
+    # the strict check is against the library as it stands now AND the keys the version's saved finishes already name (FVR,
+    # R1-3, changed from 'sending it again is refused': that blocked every scene save of the version): sending it again is
+    # accepted, in a room and in a face; a key the saved record never had is still refused (test_fvr_finishes.py)
+    assert put(client, finishes=finishes(faces=[face(1, finish='marble')])).status_code == 200
+    assert put(client, finishes=finishes([room(1, floorFinish='marble')])).status_code == 200
+    e = err(put(client, finishes=finishes([room(1, floorFinish='teak')])), 422, 'invalid_furniture_edits')
     assert e['details']['problems'] == ['finishes.rooms[0].floorFinish: not a finish of the library']
-    e = err(put(client, finishes=finishes(faces=[face(1, finish='marble')])), 422, 'invalid_furniture_edits')
-    assert e['details']['problems'] == ['finishes.faces[0].finish: not a finish of the library']
-    assert client.get(HEIGHTS).json()['revision'] == revision + 1
+    assert client.get(HEIGHTS).json()['revision'] == revision + 3                        # the 200s saved, the 422 changed nothing
     # a fresh API reads the same
     with make_client(data_copy, template_file) as fresh:
         assert fresh.get(HEIGHTS).json()['finishes']['rooms'][0]['floorFinish'] == 'marble'

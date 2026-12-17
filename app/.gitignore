@@ -50,3 +50,7 @@ data/library/blobs/
 # Hosting (step H3, 10 Dec 2026): the hosted server's password hash and session secret (never in git), and the nightly zips of data/
 hosting.env
 backups/
+# The review FVR (14 Dec 2026, R6-2): a version's client link (its code opens the version's offline file for anyone who has it)
+# never goes to git, and the Supabase store's own folder (its log and a pull's staging) neither
+data/projects/*/versions/*/share.json
+data/.sync/

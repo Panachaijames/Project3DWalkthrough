@@ -169,10 +169,15 @@ const MATERIAL_KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const SURFACES = ['floor', 'walls', 'ceiling'] as const;
 type MediaType = 'image/jpeg' | 'image/png';
 
-/** The finish's key: the slug of its name, made unique with -2, -3 ... (library/finishes.py material_key). */
+/**
+ * The finish's key: the slug of its name, made unique with -2, -3 ... (library/finishes.py material_key). A name with no ASCII
+ * letter or digit has no slug: 'finish-' and the first 8 hex of the sha1 of the name (UTF-8), so two such names differ and a new
+ * finish never takes the key of a deleted one that a saved record still names (FVR, R1-4).
+ */
 export function materialKey(name: string, taken: Iterable<string>): string {
   const lower = [...name].map(c => (c.charCodeAt(0) < 128 ? c.toLowerCase() : '-')).join('');
-  const slug = lower.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36).replace(/^-+|-+$/g, '') || 'finish';
+  const slug = lower.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36).replace(/^-+|-+$/g, '')
+    || `finish-${createHash('sha1').update(name, 'utf8').digest('hex').slice(0, 8)}`;
   const used = new Set(taken);
   if (!used.has(slug)) return slug;
   for (let n = 2; ; n += 1) {

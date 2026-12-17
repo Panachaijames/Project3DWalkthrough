@@ -657,6 +657,18 @@ export function checkLightKindEdits(m: BuiltModel, sent: unknown): { edits: Reco
   return { edits: problems.length ? {} : edits, problems };
 }
 
+/**
+ * The finish keys a SAVED finishes member names (rooms' floor, wall and ceiling finishes, faces' finishes), as the API's
+ * fv_scene.finish_keys_of: a PUT keeps them beside the library's keys, so a finish deleted from the library since does not block
+ * the save of the version that holds it (FVR, R1-3: GAPS 4.4, 4.9). A NEW key the library does not have is still refused.
+ */
+export function finishKeysOf(finishes: Finishes | undefined): Set<string> {
+  const keys = new Set<string>();
+  for (const r of finishes?.rooms ?? []) for (const k of [r.floorFinish, r.wallFinish, r.ceilingFinish]) if (typeof k === 'string') keys.add(k);
+  for (const f of finishes?.faces ?? []) if (typeof f.finish === 'string') keys.add(f.finish);
+  return keys;
+}
+
 export interface SceneChecked {
   scene: MockScene; looksProblems: string[]; viewsProblems: string[]; finishesProblems: string[]; lightProblems: string[]; lightKindProblems: string[];
 }
@@ -667,6 +679,7 @@ export interface SceneChecked {
  * first, then views, finishes and light). `materialKeys`: the library's finish keys now (finishes' keys are checked against them).
  */
 export function checkScene(m: BuiltModel, saved: MockScene, body: Record<string, unknown>, materialKeys: ReadonlySet<string> = new Set()): SceneChecked {
+  const kept = finishKeysOf(saved.finishes);                        // FVR R1-3: a key the saved finishes name stays allowed (see finishKeysOf)
   const scene: MockScene = {
     ...(saved.looks ? { looks: saved.looks } : {}), ...(saved.views ? { views: saved.views } : {}),
     ...(saved.finishes ? { finishes: saved.finishes } : {}), ...(saved.light ? { light: saved.light } : {}),
@@ -686,7 +699,7 @@ export function checkScene(m: BuiltModel, saved: MockScene, body: Record<string,
   }
   if (body.finishes === null) delete scene.finishes;
   else if (body.finishes !== undefined) {
-    const r = checkFinishes(m, body.finishes, materialKeys);
+    const r = checkFinishes(m, body.finishes, kept.size ? new Set([...materialKeys, ...kept]) : materialKeys);
     finishesProblems = r.problems;
     if (r.finishes) scene.finishes = r.finishes;
   }

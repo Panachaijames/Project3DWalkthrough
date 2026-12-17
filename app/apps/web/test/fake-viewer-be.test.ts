@@ -104,4 +104,18 @@ describe('the fake viewer: step BE furniture edits', () => {
     expect(v.undo()).toBe(true);
     expect(v.getFurnitureEdits!()).toEqual(next);
   });
+
+  // FVR R3-6: the fake dropped the project's modelChoices at start (the real viewer keeps them: furniture/index.ts), so its
+  // first edit sent modelChoices {} and the mock's saved choices were wiped; that hid R3-5
+  it('keeps the project\'s modelChoices at start (as the real viewer does) and with them through an edit and a plain set of the other members', () => {
+    const choices = { families: { mollie_chair: 'm0123456789ab' }, kinds: { seat: 'box' as const }, flips: { 'L1-seat-004': true as const } };
+    const { v, f, events } = bank({ modelChoices: choices });
+    expect(v.getFurnitureEdits!()).toEqual({ modelChoices: choices });
+    expect(f.setName!('L1-seat-004', 'A')).toBe(true);
+    expect(events.at(-1)!.edits).toMatchObject({ modelChoices: choices, pieceEdits: { 'L1-seat-004': { name: 'A' } } });
+    expect(v.getFurnitureEdits!().modelChoices).toEqual(choices);
+    // a record given without choices holds none: only the record given is kept (the real viewer's canonical edits)
+    v.setFurnitureEdits!({ pieceEdits: { 'L1-seat-007': { kind: 'sofa' } } });
+    expect(v.getFurnitureEdits!().modelChoices).toBeUndefined();
+  });
 });

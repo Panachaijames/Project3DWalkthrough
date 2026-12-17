@@ -163,7 +163,12 @@ export function readMaxSendMock(input: SendInput): MockResponse {
     }
   }
 
-  const proposed: FurnitureEdits = JSON.parse(JSON.stringify(record)) as FurnitureEdits;
+  // FVR R3-6 (the cause of R3-1 not showing): the API's MaxSendProposed (models.py) holds the six members of step BE and heights,
+  // never modelChoices or a scene member, so the proposed record starts from those of the saved record only
+  const proposed: FurnitureEdits = JSON.parse(JSON.stringify({
+    pieceEdits: record.pieceEdits, kindEdits: record.kindEdits, addedKinds: record.addedKinds, addedBoxes: record.addedBoxes,
+    lastAdded: record.lastAdded, maxScenes: record.maxScenes,
+  })) as FurnitureEdits;
   const pe = (proposed.pieceEdits ??= {});
   const added = (proposed.addedBoxes ??= []);
   const lastAdded = (proposed.lastAdded ??= {});

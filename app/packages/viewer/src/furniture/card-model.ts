@@ -36,6 +36,11 @@ export const PLACED_BY_ADDED_BOX = 'Placed by its box (an added box has no block
 export const GONE_NOTE = 'The chosen model is gone from the library: the box shows.';
 export const FAILED_NOTE = 'Its model file did not load: the box shows.';
 export const LOADING_NOTE = 'Loading its model…';
+/** FVR R2-3: the legend's Models tick is off: a model that is loaded shows as its box (infoOf answers state 'box' with the model's name). */
+export const HIDDEN_NOTE = 'Models are hidden (the legend’s Models tick): the box shows.';
+export const HIDDEN_MANY_NOTE = 'Models are hidden (the legend’s Models tick): the boxes show.';
+/** A box whose model is resolved but whose box is what shows: the Models tick is off, or the replay runs. */
+const hiddenModel = (i: ModelInfo) => i.key !== BOX && i.state === 'box';
 
 interface Facts { lib: readonly LibraryModelView[]; infos: ModelInfo[] }
 
@@ -136,6 +141,7 @@ export function modelBlock(ctx: ViewerContext, st: FurnitureState, sel: readonly
     else {
       const parts: string[] = [];
       if (i.state === 'loading') parts.push(LOADING_NOTE);
+      else if (hiddenModel(i)) parts.push(HIDDEN_NOTE);
       if (i.by === 'box') parts.push(p.added ? PLACED_BY_ADDED_BOX : PLACED_BY_BOX);
       note = parts.join(' ');
     }
@@ -158,6 +164,7 @@ export function modelBlock(ctx: ViewerContext, st: FurnitureState, sel: readonly
     line = `Models: ${[...count].sort((a, b) => b[1] - a[1]).map(([n, k]) => `${n} ${k}`).join(', ')}`;
     const off = infos.filter(i => i.state === 'gone' || i.state === 'failed').length;
     if (off) note = `${off === 1 ? '1 of them shows' : `${off} of them show`} the box: the chosen model is gone or its file did not load.`;
+    else if (infos.some(hiddenModel)) note = HIDDEN_MANY_NOTE;
     const shown = infos.filter(i => i.key !== BOX);
     if (shown.length) {
       buttons.push(el('button', {

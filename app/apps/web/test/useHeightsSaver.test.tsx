@@ -552,6 +552,52 @@ describe('createHeightsSaver: looks and views (step FV, M2b)', () => {
     expect(s.base.revision).toBe(1);
   });
 
+  // FVR R3-2: a version without furniture answers 404 no_furniture to a PUT with nothing to save; the saver never sends one.
+  it('FVR R3-2: a scene change undone within the debounce sends nothing: no PUT, the outbox entry removed, saved', async () => {
+    const { put } = scenePut();
+    const onUnsent = vi.fn();
+    const onState = vi.fn();
+    const s = createHeightsSaver({ put, onUnsent, onState });
+    s.changeScene({ looks: LOOKS });
+    expect(onUnsent).toHaveBeenLastCalledWith(expect.objectContaining({ scene: { looks: LOOKS } }));   // kept while typed
+    s.changeScene({});                                                     // back to what is saved
+    expect(s.state).toEqual({ status: 'saving', reason: null });
+    vi.advanceTimersByTime(600);
+    await flush();
+    expect(put).not.toHaveBeenCalled();
+    expect(onUnsent).toHaveBeenLastCalledWith(null);                       // nothing left to send
+    expect(s.state).toEqual({ status: 'saved', reason: null });
+    expect(s.settledScene()).toEqual({});
+    expect(s.settled()).not.toBeNull();
+    expect(s.base.revision).toBe(0);
+  });
+
+  it('FVR R3-2: a scene put back to the saved one (the saved holds some) sends nothing either; flush and retry send nothing; a real change still goes', async () => {
+    const { put, calls } = scenePut({ looks: LOOKS });
+    const s = createHeightsSaver({ put, base: { revision: 3, heights: {} }, baseScene: { looks: LOOKS } });
+    s.changeScene({ looks: { walls: '#000000' } });
+    s.changeScene({ looks: LOOKS });
+    s.flush();
+    s.retry();
+    vi.advanceTimersByTime(600);
+    expect(put).not.toHaveBeenCalled();
+    expect(s.state).toEqual({ status: 'saved', reason: null });
+    s.changeScene({ looks: { walls: '#111111' } });
+    vi.advanceTimersByTime(600);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(calls[0]!.scene).toEqual({ looks: { walls: '#111111' } });
+  });
+
+  it('FVR R3-2: with the furniture heights changed as well, the heights still go (only a send with nothing in it is skipped)', async () => {
+    const { put } = scenePut();
+    const s = createHeightsSaver({ put, base: { revision: 0, heights: { seat: 300 } } });
+    s.changeScene({ looks: LOOKS });
+    s.changeScene({});
+    s.change({ seat: 320 });
+    vi.advanceTimersByTime(600);
+    expect(args(put, 0)).toEqual([{ seat: 320 }, { ifRevision: 0 }, undefined, undefined, {}]);
+  });
+
   it('a body without scene edits stays what it was: heights alone, BX\'s pieceEdits, the five keys', async () => {
     const { put, calls } = scenePut();
     const s = createHeightsSaver({ put });
@@ -1207,10 +1253,10 @@ describe('createHeightsSaver and the hook: light-kind edits (step FV, M6b)', () 
     s.changeScene({ lightKindEdits: SPOT });                                // set again: the object
     s.changeScene({});                                                      // and taken away again before it went: the saved record has none now
     vi.advanceTimersByTime(600);
-    expect(JSON.parse(JSON.stringify(args(put, 1)[4]))).toEqual({});        // a scene body with no key: nothing to say, nothing wrong
-    calls[1]!.resolve();
     await flush();
+    expect(put).toHaveBeenCalledTimes(1);                                   // FVR R3-2: a scene body with no key is nothing to say: no PUT (it was an empty one)
     expect(s.state).toEqual({ status: 'saved', reason: null });
+    expect(s.settledScene()).toEqual({});
   });
 
   it('one scenechange with every member: the five keys in the body in order, a removed member as null', async () => {

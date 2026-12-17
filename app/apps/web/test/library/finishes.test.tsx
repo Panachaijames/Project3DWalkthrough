@@ -891,9 +891,18 @@ describe('the mock API answers as the API does (routes/library.py, library/finis
     expect(key('White paint')).toBe('white-paint-2');                  // taken by the seeded one
     expect(key('White paint')).toBe('white-paint-3');
     expect(key('Café Noir')).toBe('caf-noir');
-    expect(key('!!!')).toBe('finish');
+    expect(key('!!!')).toBe('finish-9a7b006d');                         // FVR R1-4: no ASCII slug: 'finish-' + the first 8 hex of the name's sha1
     expect(key('A'.repeat(50))).toBe('a'.repeat(36));
     expect(key('Oak')).toBe('oak-2');
+  });
+
+  it('FVR R1-4: a name with no ASCII letter or digit gets its own key from the name (UTF-8 sha1), the same name -2 after it; two such names differ', () => {
+    const mock = createMockApi();
+    const key = (name: string) => call(mock, 'POST', '/api/library/materials', finish({ name })).json.material.key as string;
+    expect(key('日本')).toBe('finish-44da6bbc');
+    expect(key('日本')).toBe('finish-44da6bbc-2');
+    expect(key('日本語')).not.toBe('finish-44da6bbc');
+    expect(key('Café Noir')).toBe('caf-noir');                         // Latin names keep today's rule
   });
 
   it('refuses a stale If-Match first (412 with the revision), a malformed body before that (FastAPI\'s 422), and counts a body without the header as the revision there is', () => {

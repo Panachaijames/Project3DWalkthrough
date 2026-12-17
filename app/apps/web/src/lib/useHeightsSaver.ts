@@ -332,6 +332,15 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
     retryTimer = setTimeout(() => { retryTimer = null; if (failed?.retryable && !closed) send(); }, delay);
   }
 
+  /**
+   * FVR R3-2: nothing to save: the tab's furniture edits are not dirty, its looks and views are the saved ones (a change
+   * undone within the debounce) and the heights are the saved ones. The body would be `{heights}` or an empty scene: the API
+   * answers a version without furniture 404 `no_furniture` to it, and the outbox entry would stay for ever.
+   */
+  function nothingToSend(heights: HeightMap): boolean {
+    return !editsDirty && (!sceneDirty || sameScene(scene, baseScene)) && sameHeights(heights, base.heights);
+  }
+
   function send(init: SendInit = {}) {
     if (inFlight) {                                  // the completion sends the newest map
       if (init.keepalive) queuedInit = init;
@@ -340,6 +349,17 @@ export function createHeightsSaver(deps: SaverDeps): HeightsSaverCore {
     }
     if (!pending) { emit(); return; }
     tidyHeights();                                   // no height of an added kind the record no longer has
+    if (nothingToSend(pending)) {                    // FVR R3-2: a PUT with nothing in it (a version without furniture answers 404)
+      pending = null;
+      unsaved = null;
+      sceneDirty = false;
+      scene = sceneEditsOf(baseScene);
+      failed = null;
+      stopRetry();
+      keep();
+      emit();
+      return;
+    }
     const heights = pending;
     const sentEdits = editsDirty ? copyFurnitureEdits(edits) : undefined;   // only a change of this tab goes out (else `{heights}`)
     const sentSeq = editsSeq;
@@ -756,6 +776,10 @@ export async function sendUnsent(path: VersionKey, entry: SaverEntry, put: PutHe
     try {
       const init: SendInit = { ifRevision: base.revision };
       heights = heightsFor(heights, edits ?? recordOf(base), known);   // no height of an added kind the record lacks
+      if (!edits && (!scene || sameScene(scene, baseScene)) && sameHeights(heights, base.heights)) {   // FVR R3-2: nothing in it
+        if (!isClaimed(path)) writeUnsent(path, null);
+        return true;
+      }
       const body = scene ? sceneBody(scene, baseScene) : undefined;
       const result = await (edits ? putRecord(put, path, heights, init, edits, base, body)
         : body ? put(path, heights, init, undefined, undefined, body) : put(path, heights, init));

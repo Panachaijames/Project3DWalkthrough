@@ -1,8 +1,8 @@
-# The rest of the first working version (step FV): what is left open (14 Dec 2026)
+# The rest of the first working version (step FV): what is left open (14 Dec 2026; after the review, 17 Dec)
 
 Written by the integration step FVI (docs/fv/FV-DESIGN.md FV-10) after the batch's one full run, from the notes of every step
 (`docs/contract-issues/FV0, FV0b, FV1, FV2, FV5, FV7, M1a ... M6b`) and from the run itself. Plain words first; the details
-after. The run, part by part, is in `docs/contract-issues/FVI.md`. The review (FVR) is next and may move some of these.
+after. The run, part by part, is in `docs/contract-issues/FVI.md`. The review (FVR, 14 - 17 Dec) has been through it: section 6 says what it moved; its record is `docs/contract-issues/FVR.md`.
 
 ## 1. In short
 
@@ -33,8 +33,9 @@ after. The run, part by part, is in `docs/contract-issues/FVI.md`. The review (F
 * **Finishes need rooms**: the five versions built before 11 Nov have none (a new version from the drawing gets them; the hotel
   has no drawing). Versions built before 9 Nov have no block placements: their models stand on their boxes, turnable by 90
   degrees.
-* **The layered PDF** gives lines only (no furniture boxes, no door blocks), and only one real test file exists (DH3): the reader
-  is not called general. A scanned PDF gives nothing to read; a font with no ToUnicode map gives codes in place of room names.
+* **The layered PDF** has lines only, no blocks: furniture and doors are read from their lines, as in a DWG without blocks (DH3
+  gave 425 pieces and 82 openings, FVR, 14 Dec), and only one real test file exists (DH3): the reader is not called general.
+  A scanned PDF gives nothing to read; a font with no ToUnicode map gives codes in place of room names.
 * **Finishes, light and colours start "as built"** in every version (one click turns them on; a later version carries them).
 * **Phones and tablets** stay parked (the owner's rule of 19 Oct).
 
@@ -80,7 +81,9 @@ their files become tests (step FVM).
 3. **The saver's workarounds** (M2b, FV2 item 18): `heightsOutbox.ts` drops unknown fields on read, so the saver reads `scene` /
    `baseScene` back itself; `conflictOf` drops looks and views, so the merge reads `ApiError.details`; `ViewerHost` has no
    `scenechange` prop, so the page subscribes in `onCreated`. Kept for now.
-4. **Carries that list nothing**: a view whose floor has no pair in the new version is dropped silently (FV-5 said listed);
+4. **Carries that list nothing**: since the review (FVR, R1-2) a view or a finish entry follows its floor as the added boxes do
+   (a renamed floor of the same stack keeps them); only one whose floor has no floor of its stack left in the new version is
+   dropped, silently (FV-5 said listed);
    finishes and light carry as they are and an entry that matches no room stays (the panel lists the unmatched ones); looks
    carry as they stand and the light kinds' edits by kind key. A finish deleted from the library stays in the records that
    chose it, by key.
@@ -110,7 +113,8 @@ The whole batch ran once on 14 Dec (13:54 - 16:13; `docs/contract-issues/FVI.md`
   runner (eleven prototype checks, the old and the new-rule builds, the walks, the stairs: all as on 25 Nov), the browser
   (357 of 386, the 12 stairs tests again alone: 50 of 50, the mock arms 13, the prototype's furniture spec 64), the harness
   (85 of 86), the API's additive checks against four bases (59 operations) and `gen:api`, twice, byte for byte.
-* **Three old checks went red** (FVI.md section 3, items 1 - 3); the review's fixer takes them:
+* **Three old checks went red** (FVI.md section 3, items 1 - 3); the review's fixers took them and all three are green
+  since 17 Dec (section 6):
   1. `tests/e2e/furniture.spec.ts:303`: "the furniture list is last in the panel" is no longer true on purpose (the panel's
      last slot is now `lights`, `ui/panel.ts:24`): a stale pin.
   2. `tests/e2e/web.spec.ts:399`: a clean console. Every load of a version with furniture but no `source/pieces.json` (the
@@ -131,3 +135,22 @@ The whole batch ran once on 14 Dec (13:54 - 16:13; `docs/contract-issues/FVI.md`
   `docs/contract-issues/FV0.md, FV0b.md, FV1.md, FV2.md, FV5.md, FV7.md, M1a ... M6b.md`.
 * The 3D team's note: `docs/fv/for-3d-team/FOR_3D_TEAM_FV.md`. Their run, when it comes: step FVM (`docs/contract-issues/FVM.md`).
 * The plan and the product doc are the main session's.
+
+## 6. After the review (FVR, 14 - 17 Dec)
+
+The review found 40 problems, 37 real (4 high, 11 medium, 22 low); `docs/contract-issues/FVR.md` lists every one. What it
+changes in this file:
+
+* **Fixed, so no longer open:** the three red checks of section 5; a finish deleted from the library no longer blocks the
+  saves of the versions that chose it (section 4 item 4's last sentence still holds: the record keeps the key); a new finish
+  never takes a deleted one's key; a view and a finish entry follow their floor through a level correction (section 4 item 4);
+  a lone surrogate in a PDF's text (the PDF half of section 4 item 7; the API's half, a name typed by staff, stays); a PDF
+  that draws too much is refused with a sentence; applying a 3ds Max file keeps the model choices; Present stops box editing;
+  a version without furniture shows its save state.
+* **New open points:**
+  1. A half turn made in 3ds Max (90 degrees for a square box) is not seen by the Send reader (R4-2): with the 3D team's run.
+  2. A version made before 9 Nov 2026 is not asked for block placements, by its date: a flag in the version detail would be
+     the clean answer, at the next contract change.
+  3. At 1366 px a quiet budget line is not on screen once a count of edits shows in the app bar (an amber or red one always
+     shows); on a version without furniture the Downloads menu's waiting words still speak of furniture.
+  4. The store in Supabase has no warning near the free plan's 1 GB and only a manual clean-up (R6-10): with the Cloud Run batch.

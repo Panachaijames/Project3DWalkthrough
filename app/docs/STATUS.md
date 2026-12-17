@@ -1,8 +1,9 @@
-# Where the application stands (14 Dec 2026)
+# Where the application stands (17 Dec 2026)
 
 **Newest (8-14 Dec): the rest of the first working version** (furniture models, finishes, light and light fittings, colours
 per kind of structure, saved views and Present, the layered PDF as input) is built on the branch `first-version-rest`
-and has had its one full test run; its one review is next. Everything is in the section just below. **Nothing is deployed
+and has had its one full test run (14 Dec) and its one review (14 - 17 Dec; the review's fixes are in). Everything is in
+the section just below. **Nothing is deployed
 and nothing is pushed.** After the branch is merged and you pull it into the working copy the live site serves, build the
 screens and the client's offline template again and restart the server (the commands are in the section, "What you run").
 Earlier: box editing and the 3ds Max round trip (24-25 Nov, reviewed 8 Dec; merged into `main` on 8 Dec), the section
@@ -45,8 +46,9 @@ no models, and is written when staff first change it; it is never committed (`ap
   **Present** hides the panel and goes full screen; Page Down / Page Up (and the arrows in Orbit) step through the views.
 * **A layered PDF as input** (Tier 2): drop a PDF printed from CAD with its layers on the Files step, tick the plan pages,
   confirm the scale (it proposes the page that names a room, at the scale it finds); each layer arrives split by line
-  width, so hatching is set to "ignore" on the Layers step; then Floors, Build and Check as for a DWG. A PDF gives lines
-  only (no furniture boxes, no door blocks), and only one real file (the show house DH3) has been tried.
+  width, so hatching is set to "ignore" on the Layers step; then Floors, Build and Check as for a DWG. A PDF has lines
+  only, no blocks (furniture and doors are read from their lines, as in a DWG without blocks), and only one real file (the show
+  house DH3) has been tried.
 * **The downloads follow**: the furniture list gets a `model` column only when a model is used; the client's offline
   file carries the models, finishes, light, colours and views (clients can watch Present and change nothing); the 3ds Max
   script gains the structure colours as materials, a **Swap in models...** button and an **Add finishes...** button
@@ -73,21 +75,31 @@ become the app's tests (step FVM); until then they are not called done.
 
 **What is left:**
 
-1. **The review** (step FVR: five readers, then one fixer) and the 3D team's run (FVM). `app/docs/fv/GAPS.md` lists what is
-   not built on purpose, what has not run, and the open points.
+1. **The 3D team's run** (FVM). The review (step FVR) is done, see just below. `app/docs/fv/GAPS.md` lists what is not built
+   on purpose, what has not run, and the open points.
 2. **Your look**: the sun, the night's lights and glow, the panels' words, the budget line's amber and red, and the frame
    rate with models and shadows on this PC's GPU were set by eye and tested only as formulas.
 3. **Merging into `main`** and the live site's update, yours (above).
+
+**The review (14 - 17 Dec):** six readers and their checkers found 40 problems, 37 of them real: 4 high, 11 medium, 22 low.
+All four high ones are fixed: a box turned past a half turn was flipped when its 3ds Max file came back with only a move;
+applying a 3ds Max file wiped the version's model choices; deleting a finish from the library blocked every later save of
+the versions that used it; and, in the design of the store in Supabase, a download stopped half way could have emptied the
+master copy. Of the rest, three are left on purpose: a half turn made inside 3ds Max is not seen (it needs the 3D team's
+run), one small 3ds Max point, and a warning near Supabase's free 1 GB. The live site was probed (65 routes, 23 tries to
+leave the store's folder): no hole. The three old checks the full run left red are green. Record:
+`app/docs/contract-issues/FVR.md`.
 
 **One caution until it is merged and the live site restarted:** once you have saved a model choice, a colour, a finish, a
 light or a view, do not go back to the older app: it cannot open some of them and would drop others when it saves.
 
 **Checked once for the whole batch (14 Dec):** unit 2214, the builder's 1254, the API's 1770, every acceptance step (but the checksum
 list of the 9 Nov copy, which Windows emptied), the eight old versions walk as on 9 Nov, the browser suite (386; 17 failed first, 12 of them my own setting slip and passing when
-run again) and the viewer harness (86). **Three old checks are red** and wait for the fixer after the review: the furniture
-list is no longer the last block of the staff panel (a pin the new light block made stale), the clean-console check sees a
-404 for a seeded version with no block placements (small, nothing visible), and one harness test still expects the turn the
-review's R1-6 fix changed. Versions you have already saved do not change (the Revit suite's saved model now carries its six
+run again) and the viewer harness (86). Three old checks were red then and are green since the review (17 Dec): the
+furniture list is no longer the last block of the staff panel (a pin the new light block made stale), the clean-console
+check saw a 404 for a seeded version with no block placements (the page no longer asks an old version for them), and one
+harness test still expected the turn the review's R1-6 fix changed. After the review's fixes the affected tests ran once
+more (17 Dec): unit 2244, the affected browser specs and the harness (86 of 86), all passing. Versions you have already saved do not change (the Revit suite's saved model now carries its six
 light fittings). The 3ds Max parts have not run in 3ds Max. Details: `app/docs/contract-issues/FVI.md`.
 
 ## Added on 25 Nov: box editing and the 3ds Max round trip

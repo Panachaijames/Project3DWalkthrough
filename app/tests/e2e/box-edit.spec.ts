@@ -727,7 +727,10 @@ test.describe('the real API and viewer', () => {
       out.pageWide = document.documentElement.scrollWidth > innerWidth;
       return out;
     });
-    test.info().annotations.push({ type: 'bank v2 staff app 1366x768 (BEA-16)', description: JSON.stringify(m) });
+    // FVR R5-2: at 1366 px the project's name is cut only when the budget line has already given all its width
+    const barFit = await page.evaluate(() => { const t = document.querySelector('[data-testid=app-bar-title]')!, b = document.querySelector('[data-testid=budget-line]'); return { cut: t.scrollWidth > t.clientWidth + 1, titleW: Math.round(t.getBoundingClientRect().width), budget: b ? Math.round(b.getBoundingClientRect().width) : 0 }; });
+    test.info().annotations.push({ type: 'bank v2 staff app 1366x768 (BEA-16)', description: JSON.stringify({ ...m, title: barFit }) });
+    expect(!barFit.cut || barFit.budget <= 1).toBe(true);
     expect(m).toMatchObject({
       onScreen: true, wide: false, titleVisible: true, endReachable: true, addOnTop: true, hintReachable: true, cut: [],
       addedRows: ['Locker (0)', 'Manager chair (0)'],

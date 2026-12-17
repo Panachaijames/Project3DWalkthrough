@@ -281,7 +281,9 @@ export function makeModels(ctx: ViewerContext, st: FurnitureState, read: ReadCop
       const m = modelOf(id);
       if (!m) return { key: BOX, name: null, from, by: null, state: res.missing.has(id) ? 'gone' : 'box', flipped };
       const pieceFile = files.has(m.copies.piece.url) ? files.get(m.copies.piece.url) : null;
-      const state = hung.has(id) ? 'shown' : pieceFile?.state === 'failed' ? 'failed' : 'loading';
+      // FVR R2-3: with the Models tick off (or the replay running) nothing is hung and nothing is asked for: the box shows, and
+      // that is not "loading" ('box' says so; the card adds that the tick is off). Only a file wanted now can be on its way.
+      const state = hung.has(id) ? 'shown' : pieceFile?.state === 'failed' ? 'failed' : !visible || running() ? 'box' : 'loading';
       return { key, name: String(m.name ?? key), from, by: placements.has(id) ? 'insert' : 'box', state, flipped };
     },
   };

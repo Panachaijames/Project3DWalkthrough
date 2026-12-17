@@ -25,7 +25,8 @@ find are named at the end. The team can point a box at another file by changing 
 The file is ONE PER MODEL (a reading of FV-2.9's "once per family", recorded in docs/contract-issues/FV1.md): the base name
 of the file the 3D team sent for it (they were asked to name each after its family, furniture_test/FOR_3D_TEAM.md item 6),
 its characters \\ / : * ? " < > | as _, in ASCII (max_edits.ascii_name), else the model's name, else its key; + '.max'. A
-model holding several families is merged once.
+model holding several families is merged once. The names are unique across the library, compared without case (model_files,
+FVR R4-7): the first model of the library's order keeps its name, a later model that clashes takes `-<6 hex of its key>`.
 
 The model's frame: fv_models.frame (R5, R6: the INSERT point and turn when the version has placements, the box's centre and
 turn otherwise; mirrors; the staff flip) taken into the frame the box was BUILT in (its centre and the turn its furnBox line
@@ -44,8 +45,9 @@ rooms: FINISHES_HEAD's block before `try (destroyDialog <PX>_UI) catch ()` (the 
 object: the room's floor, its ceiling, its walls' pieces, each a closed spline in the drawing frame + Extrude of its height,
 output Mesh), a button "Add finishes..." after "Collapse all now" and its handler before `on col pressed do` (it reads the
 levels and the shift with the BUILD handler's own two lines). Which finish each surface shows is the viewer's matching
-(fv_finishes.match_finishes). The materials are `<PX> <finish name>` (ASCII, made unique with _2), Standard with the finish's
-colour unless the scene has a material of that name (the team's V-Ray or Corona one). Every anchor is the generator's
+(fv_finishes.match_finishes). The materials are `<PX> <finish name>` (ASCII, made unique with _2 among the finishes and
+against the materials the script itself makes: FVR, R4-5), Standard with the finish's colour unless the scene has a material
+of that name (the team's V-Ray or Corona one: kept by name when the button is pressed again, R4-3). Every anchor is the generator's
 template's (out/maxscript.py), in every stored script, furnished or not.
 
 Nothing of it has run in 3ds Max 2025 (FV-11 risk 16): the 3D team's run decides (FVA-23, step FVM). With no box showing a
@@ -54,9 +56,10 @@ furniture away; the rest returns the same bytes).
 """
 from __future__ import annotations
 
+import hashlib
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
 from . import furniture_edits, fv_models, fv_scene, offline_models, piece_edits
@@ -239,6 +242,39 @@ def model_file(m: Any) -> str:
     return 'model.max'
 
 
+def model_files(library: Iterable[Any]) -> dict[str, str]:
+    """model key -> its .max file, unique across the whole library (FVR, R4-7). Each model's own name is model_file's; two models
+    that would share one (the same base name in two folders, names that differ only in case, which Windows does not tell
+    apart, or only in the non-ASCII letters the name drops) would be merged once and one family would get the other's model.
+    The first model of the library's order keeps the plain name; a later one that clashes (compared without case) takes a
+    short prefix of its key as a suffix, `chair-3f2a1b.max` (the key is 'm' and the first 12 hex of the original's sha1), a
+    longer prefix when that name is taken too. The name of a model that clashes with none never changes."""
+    out: dict[str, str] = {}
+    taken: set[str] = set()
+    for m in library:
+        key = str(getattr(m, 'key', ''))
+        if key in out:
+            continue
+        name = model_file(m)
+        if name.casefold() in taken:
+            stem = name[:-len('.max')]
+            digits = key[1:] if re.fullmatch(r'm[0-9a-f]{12}', key) else hashlib.sha1(key.encode('utf-8')).hexdigest()
+            for n in range(6, len(digits) + 1):
+                suffix = '-' + digits[:n]
+                name = stem[:FILE_MAX - len(suffix)].rstrip(' .') + suffix + '.max'
+                if name.casefold() not in taken:
+                    break
+            else:
+                count = 2
+                while name.casefold() in taken:                  # the whole key taken too: numbered
+                    suffix = f'-{digits[:6]}-{count}'
+                    name = stem[:FILE_MAX - len(suffix)].rstrip(' .') + suffix + '.max'
+                    count += 1
+        taken.add(name.casefold())
+        out[key] = name
+    return out
+
+
 def _point(x: float, y: float, z: float = 0.0) -> str:
     return f'[{numx(x)},{numx(y)},{num(z)}]'
 
@@ -258,7 +294,8 @@ def model_rows(model: Mapping[str, Any], record: Mapping[str, Any], choices: Any
     shown = fv_models.shown_models(model, {**record, 'modelChoices': choices}, library)['models']
     if not shown:
         return []
-    by_key = {m.key: m for m in library}
+    files = model_files(library)                          # unique across the whole library, so a version's names do not
+    by_key = {m.key: m for m in library}                  # change with the models its boxes show (FVR, R4-7)
     heights = record.get('heights') if isinstance(record.get('heights'), Mapping) else {}
     live = {k: record.get(k) for k in furniture_edits.RECORD_KEYS}
     view = furniture_edits.effective(model, {**live, 'heights': heights})
@@ -287,7 +324,7 @@ def model_rows(model: Mapping[str, Any], record: Mapping[str, Any], choices: Any
         base = (sk['base'] + whole_mm(sk['height'])) if sk else kinds[p['kind']]['base']
         mirror, turn = _mirror_text(f['mx'], f['my'], f['turn'])
         rows.append({
-            'id': p['id'], 'file': model_file(m), 'origin': m.origin,
+            'id': p['id'], 'file': files[m.key], 'origin': m.origin,
             'ins': f'{f["at"][0]:.4f},{f["at"][1]:.4f},{base / 1000:.4f},{turn:.2f},{mirror}',
             'frame': (f['mx'] * cd, f['mx'] * sd, -f['my'] * sd, f['my'] * cd, ca * ux + sa * uy, -sa * ux + ca * uy),
         })
@@ -511,7 +548,10 @@ FINISHES_HEAD = r'''-- =========================================================
 -- ceiling 5 mm under the ceiling, the walls 5 mm in front of each wall face, cut at its doors and windows. Each takes the
 -- material "__PX__ <finish name>": the scene's material of that name when there is one (swap in V-Ray or Corona by name
 -- and press again), else a Standard material with the finish's colour. A second press first deletes the finish objects the
--- first made (they carry __PX___finishOf). Press it after BUILD THE MODEL, and again after "Update levels and heights".
+-- first made (they carry __PX___finishOf), keeping the materials that sat on them. Press it after BUILD THE MODEL. The levels
+-- are read from the window each time, so press it again after "Update levels and heights" to follow a change of LEVELS;
+-- the heights of the wall and ceiling finishes are this version's model, baked into this script: after a change of
+-- HEIGHTS, download the script again for the finishes.
 -- =====================================================================================================================
 global __PX___wtFinMats = #()
 global __PX___wtFinNodes = #()
@@ -550,9 +590,11 @@ fn __PX___wtFinishes =
     )
     local old = for o in objects where getUserProp o "__PX___finishOf" != undefined collect o
     local replaced = old.count
-    delete old
     __PX___wtFinMats = #()
-    __PX___wtFinNodes = #()'''
+    __PX___wtFinNodes = #()
+    for o in old do (if o.material != undefined do appendIfUnique __PX___wtFinMats o.material)
+    for x in sceneMaterials do appendIfUnique __PX___wtFinMats x
+    delete old'''
 FINISHES_TAIL = r'''    format "__PX__ FINISHES ADDED: % objects (% replaced)\n" __PX___wtFinNodes.count replaced
     messageBox ("Added " + (__PX___wtFinNodes.count as string) + " finish objects on the Finishes layers" + (if replaced > 0 then (" (the " + (replaced as string) + " made before were deleted first).") else ".")) title:"Finishes"
     true
@@ -628,11 +670,15 @@ def finish_rows(model: Mapping[str, Any], finishes: Mapping[str, Any], materials
     return rows, [k for k in known if k in used]
 
 
-def material_names(px: str, keys: list[str], materials: list[Any]) -> dict[str, tuple[str, tuple[int, int, int]]]:
-    """key -> ('<PX> <finish name>' in ASCII, made unique with _2, _3 ...; its colour as 0 - 255)."""
+def material_names(px: str, keys: list[str], materials: list[Any],
+                   reserved: Collection[str] = ()) -> dict[str, tuple[str, tuple[int, int, int]]]:
+    """key -> ('<PX> <finish name>' in ASCII, made unique with _2, _3 ...; its colour as 0 - 255). The names are unique among the
+    finishes and against `reserved` (compared without case): the names of the materials the script makes itself (FVR, R4-5:
+    'BB Glass', 'BB Look Walls', 'BB Furn seat' ... share the scene's namespace, and the lookup by name would hand a finish
+    the structure's material); see script_material_names."""
     by_key = {m['key']: m for m in materials if isinstance(m, Mapping) and isinstance(m.get('key'), str)}
     out: dict[str, tuple[str, tuple[int, int, int]]] = {}
-    taken: set[str] = set()
+    taken: set[str] = {x.lower() for x in reserved}
     for k in keys:
         m = by_key[k]
         base = f'{px} {ascii_name(str(m.get("name") or "")) or k}'
@@ -646,8 +692,16 @@ def material_names(px: str, keys: list[str], materials: list[Any]) -> dict[str, 
     return out
 
 
-def finishes_block(px: str, rows: list[dict[str, Any]], keys: list[str], materials: list[Any]) -> list[str]:
-    names = material_names(px, keys, materials)
+def script_material_names(px: str, lines: list[str]) -> set[str]:
+    """The materials the script makes itself: every `name:"<PX> ..."` of its lines (the generator's structure and furniture
+    materials, and the colours' `<PX> Look ...` when they were added first). Finish materials never take one of these."""
+    found = (m.group(1) for x in lines for m in re.finditer(r'\bname:"([^"]+)"', x))
+    return {n for n in found if n.startswith(f'{px} ')}
+
+
+def finishes_block(px: str, rows: list[dict[str, Any]], keys: list[str], materials: list[Any],
+                   reserved: Collection[str] = ()) -> list[str]:
+    names = material_names(px, keys, materials, reserved)
     var = {k: f'm{i + 1}' for i, k in enumerate(keys)}
     head = (FINISHES_HEAD.replace('__COUNT__', str(len(rows)))
             .replace('__MATS__', f'{len(keys)} material{"s" if len(keys) != 1 else ""}').replace('__PX__', px))
@@ -689,7 +743,8 @@ def add_finishes(script: bytes, px: str, rows: list[dict[str, Any]], keys: list[
     if len(reads) != 2 or not reads[0].startswith(f'        {px}_levels = '):
         raise mismatch('the BUILD handler does not read the levels and the shift as the template does')
     handler = FIN_HANDLER.replace('__PX__', px).replace('__READ__', '\n'.join(reads)).split('\n')
-    out = (lines[:block_at] + finishes_block(px, rows, keys, materials) + lines[block_at:button_at + 1] + [FIN_BUTTON]
+    block = finishes_block(px, rows, keys, materials, script_material_names(px, lines))
+    out = (lines[:block_at] + block + lines[block_at:button_at + 1] + [FIN_BUTTON]
            + lines[button_at + 1:handler_at] + handler + lines[handler_at:])
     result = '\r\n'.join(out) + '\r\n'
     if any(ord(ch) > 127 for ch in result):

@@ -9,7 +9,8 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/api/client';
 import { getFurnitureHeightsQueryKey } from '@/api/generated/@tanstack/react-query.gen';
-import { LIGHT_SAVE_MS, LightPanel, type LightPanelProps } from '@/components/LightPanel';
+import { BASE_CSS } from '../../../../packages/viewer/src/ui/css';
+import { LIGHT_PANEL_PX, LIGHT_SAVE_MS, LightPanel, type LightPanelProps } from '@/components/LightPanel';
 import { hourText, lightWith, northAt, parseNorth, quarterHour, turnNorth, wrapNorth } from '@/lib/finishesPanel';
 import { createRoutes } from '@/router';
 import { fakeViewerLog, resetFakeViewer } from '../fake-viewer';
@@ -395,5 +396,27 @@ describe('the version page: the light is saved', () => {
     await click(mode('day'));
     await waitFor(() => mock.saved('bank-sampeng', 1).light?.mode === 'day');
     expect(puts(mock, '/api/projects/bank-sampeng/versions/1')).toEqual([{ heights: {}, light: DAY }]);
+  });
+});
+
+// FVR R5-3: the Light panel is a fixed column at the left edge over the viewer; the viewer's own left panel (the legend, the
+// modes: .wtv-panel, absolute at left 12 px) is wider than 320 px, so its last 40 - 50 px showed beside the Light panel.
+describe('the Light panel covers the viewer\'s left panel (FVR R5-3)', () => {
+  it('is at least as wide as the right edge of the viewer\'s .wtv-panel: its left, width, padding and border from the viewer\'s CSS', () => {
+    const rule = /\.wtv \.wtv-panel \{[^}]*\}/.exec(BASE_CSS)![0];
+    const left = Number(/left: (\d+)px/.exec(rule)![1]);
+    const width = Number(/width: min\((\d+)px/.exec(rule)![1]);
+    const padX = Number(/padding: \d+px (\d+)px/.exec(rule)![1]);
+    const border = Number(/border: (\d+)px/.exec(rule)![1]);
+    const edge = left + width + 2 * padX + 2 * border;             // content-box: the width is the content's
+    expect(edge).toBe(372);                                        // the number the panel's width is read against
+    expect(LIGHT_PANEL_PX).toBeGreaterThanOrEqual(edge);
+  });
+
+  it('draws the panel at that width', async () => {
+    const { props } = setup();
+    const view = await render(<LightPanel {...props()} />);
+    expect((panel() as HTMLElement).style.width).toBe(`${LIGHT_PANEL_PX}px`);
+    await view.unmount();
   });
 });

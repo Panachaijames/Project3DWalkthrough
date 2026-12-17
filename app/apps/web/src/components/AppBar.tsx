@@ -45,14 +45,18 @@ export function AppBar({ title, back = false, children, className }: AppBarProps
       {title !== undefined && (
         <>
           <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-5" />
-          <div className="min-w-0 flex-1 truncate text-sm font-medium" data-testid="app-bar-title">
+          {/* FVR R5-2: its own width (what the name needs); it gives way only after a quiet budget line has (BUDGET_SHRINK in
+              VersionModels.tsx; together with it when the line is a warning), and the fixed controls never do; the spacer after it
+              pushes the controls to the right */}
+          <div className="min-w-0 truncate text-sm font-medium" data-testid="app-bar-title">
             {title}
           </div>
         </>
       )}
-      {title === undefined && <div className="flex-1" />}
-      {/* may shrink: a child with min-w-0 (the budget line) gives way first, so nothing leaves the window (FV7 fault 2) */}
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex-1" />
+      {/* no box of its own (display: contents): the page's controls are flex items of the bar itself, so the budget line and the
+          title share one line's shrinking (FV7 fault 2: nothing leaves the window; FVR R5-2: the name is the last to give way) */}
+      <div className="contents">
         {children}
         {signInRequired && <SignOutButton />}
       </div>
