@@ -45,10 +45,13 @@ The rule is one function `synced(rel: str) -> bool` with these patterns, tested 
 - **Big files in parts**: a file over 45 MiB is stored as `files/<sha1>.p000`, `.p001`, ... of 45 MiB each (Free refuses
   objects over 50 MB). Uploads to the app may be up to 300 MiB (a DWG), the library's models up to 64 MiB.
 - **The list of files in the database**: one table `wt_files (path text primary key, sha1 text, size bigint, parts int,
-  updated_at timestamptz)`, one row per synced file. A push uploads the new blobs first, then changes the rows in **one
-  request** (one transaction: PostgREST bulk upsert, then a delete of the removed paths). The rows are the truth: a pull
-  takes exactly the rows, so a push cut off half way leaves Supabase as it was before it (blobs without a row are only
-  extra). Every save writing a row is also the "database use" that keeps the Free project awake.
+  updated_at timestamptz)`, one row per synced file. A push uploads the new blobs first, then changes the rows in **two
+  requests, upsert first, then delete** (corrected 14 Dec: a PostgREST upsert and a delete cannot share one transaction; the
+  upsert is one request for up to 1000 changed rows, so a new version's rows and its `meta.json` row arrive together). The
+  rows are the truth: a pull takes exactly the rows, so a push cut off before its rows leaves Supabase as it was (blobs
+  without a row are only extra). A cut **between** the two requests leaves the rows of files that were just removed: a pull
+  at that moment may bring such a file back, and the next push removes its row again (never a row without its blob). Every
+  save writing a row is also the "database use" that keeps the Free project awake.
 - **Removed files are not destroyed at once**: a removed path loses its row; its blob stays until `gc` removes blobs no
   row uses that are older than 30 days. That is the undo window (a deleted project can be got back from the blobs and
   the log of section 7).
@@ -70,7 +73,8 @@ The rule is one function `synced(rel: str) -> bool` with these patterns, tested 
   (versions are renamed into place whole, so a scan never sees half a version); a source file is never changed once
   stored, so big ones are read outside the lock.
 - **A push**: local list vs the rows known (read once at start, then kept in memory after each push): upload the blobs
-  Supabase lacks (a `HEAD`/list check by name first), then the one rows request. The **delete guard**: a push that would
+  Supabase lacks (a list of the `files/` objects first, so a blob a cut-off push left there is not sent again), then the
+  rows upsert, then the rows delete (two requests: see section 3). The **delete guard**: a push that would
   remove more than half of the rows, or every row, refuses, logs "the local copy looks emptied" and waits for `push
   --allow-deletes` (a wrong `WALKTHROUGH_DATA_DIR` must never empty Supabase).
 - **When**: every Store method that changes the synced set (`write_overrides`, `create_project`, `create_version`,
@@ -106,7 +110,7 @@ only".
 
 | Command | Does |
 |---|---|
-| `setup` | creates the private bucket if missing; checks the table is there and has RLS on; prints the SQL of section 8 if not |
+| `setup` | creates the private bucket if missing (and refuses a public one); checks the table answers with the secret key and prints the SQL of section 8 if it is not there; **cannot see row level security** (the Data API does not show it): it prints a reminder that the dashboard must say "RLS enabled" (corrected 14 Dec) |
 | `status` | rows, blobs, sizes, what waits to be pushed, the Free quota used (files) |
 | `push [--allow-deletes]` | one push now |
 | `pull --data <empty folder>` | the whole store from Supabase into an empty folder (a restore, or a check) |
@@ -150,3 +154,27 @@ Drafts in progress (`builds/**`) stay on the PC: a new Cloud Run instance would 
 the builds to Jobs and decides then. A second server on the same Supabase is not supported (one writer). The free
 project still pauses if nobody saves anything for 7 days and the server is off: "Resume project" in the dashboard; the
 data is kept.
+
+## 11. As built (work order SB, 14 Dec 2026; the record is `docs/contract-issues/SB.md`)
+
+The code follows sections 1 to 9. Where it differs, and why (the main session decides whether to keep each):
+
+1. **Two rows requests, not one** (section 3, corrected above), and the `setup` command cannot check RLS (section 6, corrected).
+2. **The temporary-file rule is narrower than `*.tmp*`**: a file is temporary when its name starts with `.tmp-`, ends with `.tmp`
+   or `.part`, or ends with `.tmp-<id>`. A drawing or picture a person named `plan.tmp.png` is a real file and must be backed up.
+3. **The delete guard does not count what the store deleted on purpose**: `delete_project`, `delete_version`, `delete_share`, a
+   library save's sweep and a version swap announce their folder, and a push whose removals are all announced is not refused. A
+   wrong or emptied data folder announces nothing, so it is still refused. Without this, deleting the biggest project (over half
+   the rows) would block every later push until someone ran `push --allow-deletes`.
+4. **"Empty" means only the store's scratch names** (`.lock`, `.sync`, `.staging`, `.uploads`) at the folder's top. The start
+   pulls only then (a folder with `mappings/` but no `projects/` is pushed, and the guard decides); `pull --data` needs the same.
+5. **A pull is staged**: every file goes to `<folder>/.sync/pull/` under a temporary name, is checked (size, sha1; parts
+   joined in order), renamed there, and only when all are whole are `projects/`, `library/`, `mappings/` moved into place. A pull
+   that stops leaves the folder empty, never half full (a half-full folder would be pushed at the next start).
+6. **A push that finds nothing to do writes no log line** (a line every 5 minutes would drown the log); a push that sent, removed,
+   skipped a file or failed writes one. The full push (every 5 minutes) and the retry read the rows again; a push asked for by a
+   change uses the rows in memory.
+7. **A 429 is tried again like a 5xx** (a rate limit).
+8. **`create_app(settings, jobs, *, supabase_transport=None)`** takes a transport for the tests; `app.state.sync` is the
+   `SyncedStore` (None with the local store). `httpx` is in the API's `test` dependency group in `pyproject.toml` only: it is
+   installed in the venv (and pinned in the lock file), but it is a runtime dependency now (open question in SB.md).
