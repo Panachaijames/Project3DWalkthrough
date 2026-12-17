@@ -8,6 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { blockOf, findItems, keyIndex } from '@/build/CheckStep';
 import { diffRows, sameAs } from '@/build/DiffPanel';
 import { closeToWalls, layerRows } from '@/build/LayersStep';
+import {
+  pictureMetres, pictureOf, pictureSizeText, pictureWidthErrorText, pictureWidthRange, scaleForWidth,
+} from '@/build/PdfPages';
 import { CLOSE_TO_WALLS, roleHelp, roleLabel, ROLES } from '@/build/roles';
 import { defaultLabel } from '@/build/SaveStep';
 import {
@@ -284,5 +287,74 @@ describe('names (U-13.3, U-2 5f)', () => {
 
   it('the default label: <d Mon yyyy>: built from <file names>', () => {
     expect(defaultLabel(['I1201.dwg', 'I1202.dwg'], new Date('2026-11-04T05:00:00Z'))).toBe('4 Nov 2026: built from I1201.dwg, I1202.dwg');
+  });
+});
+
+describe('picture pages (step PI, 17 Dec)', () => {
+  const page = (title: string, paths = 0) => ({ title, paths });
+  // a picture saved from Photoshop at 72 dpi: 1472 x 872 points = 519.3 x 307.6 mm
+  const SIZE: [number, number] = [1472, 872];
+  const A4: [number, number] = [595.2756, 841.8898];                                      // 210 x 297 mm
+
+  it('pictureOf: exactly "Picture <W> × <H> px" with no paths', () => {
+    expect(pictureOf(page('Picture 1472 \u00D7 872 px'))).toEqual({ width: 1472, height: 872 });
+    expect(pictureOf(page('Picture 1 \u00D7 2 px'))).toEqual({ width: 1, height: 2 });
+  });
+
+  it('pictureOf: near misses are not pictures (paths above 0, other text, other characters)', () => {
+    expect(pictureOf(page('Picture 1 \u00D7 2 px', 1))).toBeNull();                       // a vector page titled so
+    expect(pictureOf(page('Picture 1472 \u00D7 872 px', 5200))).toBeNull();
+    for (const title of [
+      '', 'GROUND FLOOR PLAN', 'Picture 1472 x 872 px', 'Picture 1472 \u00D7 872 px ', ' Picture 1472 \u00D7 872 px',
+      'Picture 1472 \u00D7 872 px (copy)', 'Level 1 Picture 1472 \u00D7 872 px', 'picture 1472 \u00D7 872 px', 'Picture 1472 \u00D7 872 PX',
+      'Picture 1472 \u00D7 872', 'Picture \u00D7 872 px', 'Picture 14.5 \u00D7 872 px', 'Picture -1 \u00D7 872 px', 'Picture 1472\u00D7872 px',
+      'Picture 1472 \u00D7 872 px\n', 'Picture 1472 \u00D7 872 px\nPicture 1 \u00D7 2 px',
+    ]) expect(pictureOf(page(title)), JSON.stringify(title)).toBeNull();
+  });
+
+  it('pictureMetres: points * 25.4 / 72 mm, times the scale, over 1000 (not rounded)', () => {
+    const m = pictureMetres(SIZE, 100)!;
+    expect(m.width).toBeCloseTo(51.9289, 3);
+    expect(m.height).toBeCloseTo(30.7622, 3);
+    expect(pictureMetres(A4, 100)!.width).toBeCloseTo(21, 3);
+    expect(pictureMetres(A4, 100)!.height).toBeCloseTo(29.7, 3);
+    expect(pictureMetres(SIZE, 1000)!.width).toBeCloseTo(519.2889, 3);
+    expect(pictureMetres([0, 872], 100)).toBeNull();
+    expect(pictureMetres([Number.NaN, 872], 100)).toBeNull();
+    expect(pictureMetres(SIZE, Number.NaN)).toBeNull();
+  });
+
+  it('scaleForWidth: round(metres * 1000 / width in mm), whole, inside 20 - 1000, else null', () => {
+    expect(scaleForWidth(A4, 21)).toBe(100);
+    expect(scaleForWidth(SIZE, 20)).toBe(39);                                              // 38.5 rounds up
+    expect(scaleForWidth(SIZE, 51.9)).toBe(100);
+    expect(scaleForWidth(SIZE, 519.3)).toBe(1000);                                         // the widest: 1:1000
+    expect(scaleForWidth(SIZE, 10.4)).toBe(20);                                            // the narrowest: 1:20
+    expect(scaleForWidth(SIZE, 10)).toBeNull();                                            // 19.3: below 20
+    expect(scaleForWidth(SIZE, 600)).toBeNull();                                           // 1155
+    expect(scaleForWidth(SIZE, 0)).toBeNull();
+    expect(scaleForWidth(SIZE, -5)).toBeNull();
+    expect(scaleForWidth(SIZE, Number.NaN)).toBeNull();
+    expect(scaleForWidth(SIZE, Number.POSITIVE_INFINITY)).toBeNull();
+    expect(scaleForWidth([0, 0], 20)).toBeNull();
+  });
+
+  it('the two formulas agree: the width a scale gives, typed back, gives that scale (20 - 1000, both sizes)', () => {
+    for (const size of [SIZE, A4]) {
+      for (let n = 20; n <= 1000; n++) expect(scaleForWidth(size, pictureMetres(size, n)!.width)).toBe(n);
+    }
+  });
+
+  it('pictureWidthRange and the sentences: one decimal; nothing when the scale or the size is unusable', () => {
+    expect(pictureWidthRange(SIZE)!.min).toBeCloseTo(10.3858, 3);
+    expect(pictureWidthRange(SIZE)!.max).toBeCloseTo(519.2889, 3);
+    expect(pictureWidthRange([0, 5])).toBeNull();
+    expect(pictureWidthErrorText(SIZE)).toBe('A picture this size can be 10.4 m to 519.3 m wide.');
+    expect(pictureWidthErrorText(A4)).toBe('A picture this size can be 4.2 m to 210.0 m wide.');
+    expect(pictureWidthErrorText([0, 5])).toBe('');
+    expect(pictureSizeText(SIZE, 100)).toBe('At 1:100 this picture is 51.9 m wide and 30.8 m high.');
+    expect(pictureSizeText(A4, 100)).toBe('At 1:100 this picture is 21.0 m wide and 29.7 m high.');
+    expect(pictureSizeText(SIZE, null)).toBe('');
+    expect(pictureSizeText([0, 5], 100)).toBe('');
   });
 });

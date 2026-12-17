@@ -142,10 +142,10 @@ export function failedSourceKind(run: Pick<RunInfo, 'error'> | null | undefined,
   return sources.length > 0 && sources.every(s => s.kind === 'pdf') ? 'pdf' : undefined;
 }
 
-/** The advice when a PDF could not be read as a drawing (a picture saved as PDF has no lines: the DWG's "export a DXF
- *  from AutoCAD" sentence would be wrong for it). */
-export const PDF_UNREADABLE_ADVICE = 'This PDF could not be read as a drawing: upload the DWG or DXF instead, or a PDF plotted from '
-  + 'AutoCAD or Revit. A scan or a picture saved as PDF has no lines to read.';
+/** The advice when a PDF could not be read as a drawing (the DWG's "export a DXF from AutoCAD" sentence would be wrong
+ *  for it). Since step PI (17 Dec) a picture saved as PDF is read by its colours, so the sentence asks for a clearer one. */
+export const PDF_UNREADABLE_ADVICE = 'This PDF could not be read as a drawing: upload the DWG or DXF instead, a PDF plotted from '
+  + 'AutoCAD or Revit, or a clearer picture of the plan (solid black walls on a light background).';
 export const PDF_READ_FAILED_ADVICE = 'The PDF could not be read: tick fewer pages on the Files step, or upload the DWG or DXF instead.';
 
 /** The Files step's bottom alert after the first reading failed; the PDF's sentence when the failed file is a PDF. */

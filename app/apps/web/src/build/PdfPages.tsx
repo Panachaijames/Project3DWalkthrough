@@ -36,10 +36,76 @@ export function paperSize(size: PdfPage['size']): string {
   return `${Math.round((w! * 25.4) / 72)} × ${Math.round((h! * 25.4) / 72)} mm`;
 }
 
+// ---- A picture page (step PI, 17 Dec). A PDF that holds only a picture (saved from Photoshop: one page, one JPEG) is read by
+// its colours. The page list marks such a page by its title alone: `Picture <W> × <H> px` (U+00D7) with no paths and no
+// layers. A picture has no scale of its own: the proposed scale is a guess from the furniture's size, and staff correct it
+// here by the real width of the whole picture. The scale stays what it is for a vector PDF: 1:N of the PAGE in points.
+
+export const PICTURE_INTRO = 'A picture page is read by its colours: solid black as walls and columns, each flat coloured area as a floor, '
+  + 'each white shape on a coloured floor as a furniture box. Doors, glass and room names cannot be read from a picture.';
+export const PICTURE_SCALE_NOTE = 'A picture has no scale of its own: the proposed scale is a guess from the furniture\'s size. '
+  + 'Type the real width of the whole picture, or a scale you know.';
+
+/** The pixel size a picture page's title names, or null when the page is not a picture page: the title must be exactly
+ *  `Picture <W> × <H> px` and the page must have no paths (a vector page that happens to be titled so is not a picture). */
+export function pictureOf(page: Pick<PdfPage, 'title' | 'paths'>): { width: number; height: number } | null {
+  if (page.paths !== 0 || typeof page.title !== 'string') return null;
+  const m = /^Picture ([0-9]+) \u00D7 ([0-9]+) px$/.exec(page.title);
+  return m ? { width: Number(m[1]), height: Number(m[2]) } : null;
+}
+
+/** A page's width in millimetres from its size in points; null when the size is unreadable. */
+function pageWidthMm(size: PdfPage['size']): number | null {
+  const w = (size ?? [])[0];
+  return typeof w === 'number' && Number.isFinite(w) && w > 0 ? (w * 25.4) / 72 : null;
+}
+/** A page's height in millimetres, likewise. */
+function pageHeightMm(size: PdfPage['size']): number | null {
+  const h = (size ?? [])[1];
+  return typeof h === 'number' && Number.isFinite(h) && h > 0 ? (h * 25.4) / 72 : null;
+}
+
+/** The real size in metres of a page of `size` points at 1:`scale` (width = points * 25.4 / 72 mm * scale / 1000); null when
+ *  the size is unreadable or the scale is not a number. Not rounded. */
+export function pictureMetres(size: PdfPage['size'], scale: number): { width: number; height: number } | null {
+  const w = pageWidthMm(size);
+  const h = pageHeightMm(size);
+  if (w === null || h === null || !Number.isFinite(scale)) return null;
+  return { width: (w * scale) / 1000, height: (h * scale) / 1000 };
+}
+
+/** The scale (whole, 20 - 1000) at which the page is `metres` wide, round(metres * 1000 / width in mm); null when that is
+ *  outside 20 - 1000 or the size or the width is not a usable number. */
+export function scaleForWidth(size: PdfPage['size'], metres: number): number | null {
+  const w = pageWidthMm(size);
+  if (w === null || !Number.isFinite(metres)) return null;
+  const n = Math.round((metres * 1000) / w);
+  return n >= MIN_PDF_SCALE && n <= MAX_PDF_SCALE ? n : null;
+}
+
+/** The widths in metres a page can have: at 1:20 and at 1:1000; null when the size is unreadable. */
+export function pictureWidthRange(size: PdfPage['size']): { min: number; max: number } | null {
+  const w = pageWidthMm(size);
+  return w === null ? null : { min: (w * MIN_PDF_SCALE) / 1000, max: (w * MAX_PDF_SCALE) / 1000 };
+}
+
+/** `At 1:<N> this picture is <X> m wide and <Y> m high.` (one decimal); '' when the scale is not valid. */
+export function pictureSizeText(size: PdfPage['size'], scale: number | null): string {
+  const m = scale === null ? null : pictureMetres(size, scale);
+  return m ? `At 1:${scale} this picture is ${m.width.toFixed(1)} m wide and ${m.height.toFixed(1)} m high.` : '';
+}
+
+/** `A picture this size can be <min> m to <max> m wide.`; '' when the size is unreadable. */
+export function pictureWidthErrorText(size: PdfPage['size']): string {
+  const r = pictureWidthRange(size);
+  return r ? `A picture this size can be ${r.min.toFixed(1)} m to ${r.max.toFixed(1)} m wide.` : '';
+}
+
 const plural = (n: number, one: string) => `${formatNumber(n)} ${one}${n === 1 ? '' : 's'}`;
 const byNumber = (a: number, b: number) => a - b;
 
-interface Edit { pages: number[]; scale: string }
+/** `width`: the text in the real-width field (typed this edit); it clears with any other change, like the rest of the edit. */
+interface Edit { pages: number[]; scale: string; width?: string }
 
 export function PdfPages({ src, setting, disabled, reread }: {
   src: BuildSourceInfo;
@@ -57,6 +123,7 @@ export function PdfPages({ src, setting, disabled, reread }: {
   const run = detail.run;
   const stopped = !!run && run.kind === 'prepare' && (run.status === 'failed' || run.status === 'cancelled' || run.status === 'interrupted');
   const scaleId = useId();
+  const widthId = useId();
   // ticks and the scale stay free while a file is read (they are local); a saved draft is not changed at all
   const locked = detail.status !== 'open';
   const saved = setting?.pdf ?? null;
@@ -84,11 +151,25 @@ export function PdfPages({ src, setting, disabled, reread }: {
   const confirmed = !!setting?.unitsConfirmed && !!saved && !differs;
   const tooMany = ticked.size > MAX_PDF_PAGES;
   const blocked = disabled || ticked.size === 0 || tooMany || scale === null;
+  // picture pages (step PI): the intro when any LISTED page is one; the real-size block for the first TICKED one
+  const anyPicture = !!pages && pages.some(p => pictureOf(p));
+  const picturePage = pages?.find(p => ticked.has(p.n) && pictureOf(p)) ?? null;
+  const widthText = edit?.width;
+  const widthTyped = widthText === undefined || widthText.trim() === '' ? NaN : Number(widthText);
+  const widthRefused = !!picturePage && Number.isFinite(widthTyped) && scaleForWidth(picturePage.size, widthTyped) === null;
+  const widthShown = widthText ?? (picturePage && scale !== null ? (pictureMetres(picturePage.size, scale)?.width.toFixed(1) ?? '') : '');
+  const pictureSize = picturePage ? pictureSizeText(picturePage.size, scale) : '';
 
   const toggle = (n: number, on: boolean) => {
     const next = new Set(ticked);
     if (on) next.add(n); else next.delete(n);
     setEdit({ pages: [...next].sort(byNumber), scale: scaleText });
+  };
+  // typing the real width of the whole picture sets the scale (a width no scale from 20 to 1000 gives leaves it alone)
+  const typeWidth = (text: string, page: PdfPage) => {
+    const w = text.trim() === '' ? NaN : Number(text);
+    const n = Number.isFinite(w) ? scaleForWidth(page.size, w) : null;
+    setEdit({ pages: [...ticked].sort(byNumber), scale: n === null ? scaleText : String(n), width: text });
   };
   const confirm = () => {
     if (blocked || scale === null) return;
@@ -101,12 +182,15 @@ export function PdfPages({ src, setting, disabled, reread }: {
         Tick the plan pages to read, one floor per page, and confirm the drawing scale. A PDF has lines and texts only, no
         blocks: furniture and doors are read from their lines, as in a DWG without blocks.
       </p>
+      {anyPicture && <p data-testid="pdf-picture-intro">{PICTURE_INTRO}</p>}
       {saved && !setting?.unitsConfirmed && <p className="text-xs text-muted-foreground" data-testid="pdf-proposed">Proposed: the pages that name rooms.</p>}
 
       {pages ? (
         <>
           <ul className="max-h-72 divide-y overflow-y-auto rounded-md border bg-background" aria-label="Pages of the PDF">
-            {pages.map(p => (
+            {pages.map(p => {
+              const picture = pictureOf(p);
+              return (
               <li key={p.n} className="flex items-center gap-2 px-3 py-1.5 text-xs" data-testid="pdf-page" data-n={p.n}>
                 <input
                   type="checkbox"
@@ -118,12 +202,16 @@ export function PdfPages({ src, setting, disabled, reread }: {
                   data-testid="pdf-page-tick"
                 />
                 <span className="shrink-0 font-medium">{`Page ${p.n}`}</span>
-                <span className="min-w-0 flex-1 truncate text-muted-foreground" title={p.title} data-testid="pdf-page-title">{p.title}</span>
+                {/* a picture page's title is the marker, not a drawing title: nothing is shown for it */}
+                <span className="min-w-0 flex-1 truncate text-muted-foreground" title={picture ? undefined : p.title} data-testid="pdf-page-title">{picture ? '' : p.title}</span>
                 <span className="shrink-0 text-muted-foreground">{paperSize(p.size)}</span>
-                <span className="shrink-0 text-muted-foreground">{`${plural(p.paths, 'path')} · ${plural(p.layers, 'layer')}`}</span>
+                {picture
+                  ? <span className="shrink-0 text-muted-foreground" data-testid="pdf-page-picture">{`picture, ${picture.width} × ${picture.height} px`}</span>
+                  : <span className="shrink-0 text-muted-foreground">{`${plural(p.paths, 'path')} · ${plural(p.layers, 'layer')}`}</span>}
                 {p.scaleText && <span className="shrink-0 font-medium" data-testid="pdf-page-scale-text">{p.scaleText}</span>}
               </li>
-            ))}
+              );
+            })}
           </ul>
           <p className="text-xs text-muted-foreground" data-testid="pdf-ticked">{`${ticked.size} of ${pages.length} pages ticked`}</p>
         </>
@@ -165,6 +253,27 @@ export function PdfPages({ src, setting, disabled, reread }: {
         {!proposalIn(detail) && !stopped && <span className="text-xs text-muted-foreground">Reading the drawings...</span>}
       </div>
       {scale === null && <p className="text-xs font-medium text-destructive" data-testid="pdf-scale-error">{PDF_SCALE_ERROR}</p>}
+      {picturePage && (
+        <div className="grid gap-1" data-testid="pdf-picture-scale">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {pictureSize && <p className="text-xs font-medium" data-testid="pdf-picture-size">{pictureSize}</p>}
+            <label className="text-xs font-medium text-muted-foreground" htmlFor={widthId}>Real width (m)</label>
+            <Input
+              id={widthId}
+              type="number"
+              step={0.1}
+              className="h-8 w-24"
+              value={widthShown}
+              disabled={locked}
+              aria-invalid={widthRefused}
+              onChange={e => typeWidth(e.target.value, picturePage)}
+              data-testid="pdf-picture-width"
+            />
+          </div>
+          {widthRefused && <p className="text-xs font-medium text-destructive" data-testid="pdf-picture-width-error">{pictureWidthErrorText(picturePage.size)}</p>}
+          <p className="text-xs text-muted-foreground">{PICTURE_SCALE_NOTE}</p>
+        </div>
+      )}
       {reread && <p className="text-xs font-medium" data-testid="pdf-rereading">Reading the chosen pages again...</p>}
     </div>
   );

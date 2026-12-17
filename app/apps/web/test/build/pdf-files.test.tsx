@@ -295,8 +295,9 @@ describe('a PDF\'s card on the Files step', () => {
 describe('a PDF whose reading did not finish (17 Dec)', () => {
   const PICTURE = 'Page 1 of photo.pdf holds no lines or texts to read: the file is a picture (a scan, or an image saved as PDF) or blank, not a drawing plotted from CAD. '
     + 'Upload the DWG or DXF, or a PDF plotted from AutoCAD or Revit.';
-  const PDF_ADVICE = 'This PDF could not be read as a drawing: upload the DWG or DXF instead, or a PDF plotted from AutoCAD or Revit. '
-    + 'A scan or a picture saved as PDF has no lines to read.';
+  // step PI (17 Dec): a picture is read by its colours now, so the sentence no longer says it has no lines
+  const PDF_ADVICE = 'This PDF could not be read as a drawing: upload the DWG or DXF instead, a PDF plotted from AutoCAD or Revit, '
+    + 'or a clearer picture of the plan (solid black walls on a light background).';
   const STOPPED = 'The pages were not listed: the reading stopped (see the message above).';
   const alertText = () => text(q('[data-testid=files-failed-alert] [data-slot=alert-description]') ?? q('[data-testid=files-failed-alert]'));
 
@@ -366,5 +367,194 @@ describe('a PDF whose reading did not finish (17 Dec)', () => {
     expect(q('[data-testid=pdf-pages-loading]')).toBeNull();
     expect(q('[data-testid=files-failed-alert]')).toBeNull();
     expect(text(q('[data-testid=pdf-pages]'))).not.toContain('Reading the drawings...');
+  });
+});
+
+describe('a picture page (step PI, 17 Dec)', () => {
+  // A picture page is marked by its title alone ("Picture <W> × <H> px", no paths, no layers); a picture has no scale of its own.
+  const picturePage = (n: number, w: number, h: number): PdfPage => ({ n, title: `Picture ${w} \u00D7 ${h} px`, size: [w, h], paths: 0, layers: 0, scaleText: null });
+  const vectorPage = (n: number, title: string): PdfPage => ({ n, title, size: [1191, 842], paths: 4100, layers: 28, scaleText: '1:100' });
+  const INTRO = 'A picture page is read by its colours: solid black as walls and columns, each flat coloured area as a floor, each white shape on a coloured floor as a furniture box. '
+    + 'Doors, glass and room names cannot be read from a picture.';
+  const NOTE = 'A picture has no scale of its own: the proposed scale is a guess from the furniture\'s size. Type the real width of the whole picture, or a scale you know.';
+  // page 1 is the picture (1472 x 872 points = 519.3 x 307.6 mm: 51.9 x 30.8 m at 1:100); the mock proposes pages 1 and 2 at 1:100
+  const MIXED = [picturePage(1, 1472, 872), vectorPage(2, 'FIRST FLOOR PLAN'), picturePage(3, 1000, 600)];
+  const scaleField = () => q('[data-testid=pdf-scale]') as HTMLInputElement;
+  const widthField = () => q('[data-testid=pdf-picture-width]') as HTMLInputElement | null;
+  const sizeLine = () => text(q('[data-testid=pdf-picture-size]'));
+  const none = (...ids: string[]) => { for (const id of ids) expect(q(`[data-testid=${id}]`), id).toBeNull(); };
+
+  async function openPictures(pages: PdfPage[]) {
+    const mock = createMockApi();
+    return openPdf({ mock, fetch: { intercept: listPages(mock, pages) } });
+  }
+
+  it('the row of a picture page says "picture, <W> × <H> px" in place of the paths and layers, and shows no title; a vector row stays as it was', async () => {
+    await openPictures(MIXED);
+    const row = q('[data-testid=pdf-page][data-n="1"]')!;
+    expect(text(row.querySelector('[data-testid=pdf-page-picture]'))).toBe('picture, 1472 \u00D7 872 px');
+    expect(text(row.querySelector('[data-testid=pdf-page-title]'))).toBe('');
+    expect(text(row)).not.toContain('Picture 1472');                                         // the marker is not a drawing title
+    expect(text(row)).not.toContain('paths');
+    expect(text(row)).not.toContain('layers');
+    expect(text(row)).toContain('519 \u00D7 308 mm');                                         // the paper size is shown as for any page
+    expect(tick(1).checked).toBe(true);
+    const vector = q('[data-testid=pdf-page][data-n="2"]')!;
+    expect(vector.querySelector('[data-testid=pdf-page-picture]')).toBeNull();
+    expect(text(vector.querySelector('[data-testid=pdf-page-title]'))).toBe('FIRST FLOOR PLAN');
+    expect(text(vector)).toContain('4,100 paths \u00B7 28 layers');
+    expect(text(vector)).toContain('1:100');
+    expect(qa('[data-testid=pdf-page-picture]').map(e => text(e))).toEqual(['picture, 1472 \u00D7 872 px', 'picture, 1000 \u00D7 600 px']);
+  });
+
+  it('a "Picture W × H px" title on a page with paths is a vector page, and a title with other text is not a picture', async () => {
+    const odd = [
+      { ...picturePage(1, 100, 200), paths: 3 },
+      { ...picturePage(2, 100, 200), title: 'Picture 100 \u00D7 200 px, ground floor' },
+      vectorPage(3, 'Picture 1 x 2 px'),
+    ];
+    await openPictures(odd);
+    expect(qa('[data-testid=pdf-page]').length).toBe(3);
+    none('pdf-page-picture', 'pdf-picture-intro', 'pdf-picture-scale', 'pdf-picture-size', 'pdf-picture-width');
+    expect(text(q('[data-testid=pdf-page][data-n="1"]'))).toContain('3 paths \u00B7 0 layers');
+    expect(text(q('[data-testid=pdf-page][data-n="1"] [data-testid=pdf-page-title]'))).toBe('Picture 100 \u00D7 200 px');
+  });
+
+  it('the intro under the usual one appears when any listed page is a picture, ticked or not, and the usual intro stays', async () => {
+    await openPictures([vectorPage(1, 'GROUND FLOOR PLAN'), vectorPage(2, 'FIRST FLOOR PLAN'), picturePage(3, 1000, 600)]);
+    expect(ticked()).toEqual([1, 2]);                                                       // the picture page is listed, not ticked
+    expect(text(q('[data-testid=pdf-picture-intro]'))).toBe(INTRO);
+    expect(text(q('[data-testid=pdf-pages]'))).toContain('Tick the plan pages to read, one floor per page, and confirm the drawing scale. A PDF has lines and texts only, no blocks');
+    expect(q('[data-testid=pdf-pages] > p:first-child')!.nextElementSibling).toBe(q('[data-testid=pdf-picture-intro]'));   // directly under it
+    none('pdf-picture-scale', 'pdf-picture-size', 'pdf-picture-width');                      // no picture page is ticked
+  });
+
+  it('a vector-only PDF shows none of the picture elements, ticked or not', async () => {
+    await openPdf();
+    none('pdf-picture-intro', 'pdf-picture-scale', 'pdf-picture-size', 'pdf-picture-width', 'pdf-picture-width-error', 'pdf-page-picture');
+    expect(text(q('[data-testid=pdf-pages]'))).not.toContain('Real width');
+    expect(text(q('[data-testid=pdf-pages]'))).not.toContain('A picture');
+    await click(tick(3));
+    none('pdf-picture-intro', 'pdf-picture-size', 'pdf-picture-width');
+  });
+
+  it('the size line follows the scale field live (one decimal) and shows nothing for a scale that is not valid; the note is shown with it', async () => {
+    await openPictures(MIXED);
+    expect(sizeLine()).toBe('At 1:100 this picture is 51.9 m wide and 30.8 m high.');
+    expect(text(q('[data-testid=pdf-picture-scale]'))).toContain(NOTE);
+    expect(widthField()!.getAttribute('step')).toBe('0.1');
+    expect(widthField()!.getAttribute('type')).toBe('number');
+    expect(text(q('[data-testid=pdf-picture-scale] label'))).toBe('Real width (m)');
+    await typeInto(scaleField(), '200');
+    expect(sizeLine()).toBe('At 1:200 this picture is 103.9 m wide and 61.5 m high.');
+    await typeInto(scaleField(), '1000');
+    expect(sizeLine()).toBe('At 1:1000 this picture is 519.3 m wide and 307.6 m high.');
+    for (const bad of ['15', '75.5', '1001', '']) {
+      await typeInto(scaleField(), bad);
+      expect(q('[data-testid=pdf-picture-size]'), JSON.stringify(bad)).toBeNull();
+      expect(text(q('[data-testid=pdf-scale-error]'))).toBe('A whole number from 20 to 1000');
+    }
+    await typeInto(scaleField(), '20');
+    expect(sizeLine()).toBe('At 1:20 this picture is 10.4 m wide and 6.2 m high.');
+  });
+
+  it('the block is for the first ticked picture page: ticking page 1 away shows the size of page 3 once that is ticked, and ticking all pictures away hides the block', async () => {
+    await openPictures(MIXED);
+    expect(sizeLine()).toBe('At 1:100 this picture is 51.9 m wide and 30.8 m high.');   // page 1 (1472 pt wide)
+    await click(tick(3));                                                                   // pages 1 and 3 ticked: still the first, page 1
+    expect(sizeLine()).toBe('At 1:100 this picture is 51.9 m wide and 30.8 m high.');
+    await click(tick(1));                                                                   // pages 2 and 3: page 3 (1000 x 600 pt = 352.8 x 211.7 mm)
+    expect(sizeLine()).toBe('At 1:100 this picture is 35.3 m wide and 21.2 m high.');
+    await click(tick(3));
+    none('pdf-picture-scale', 'pdf-picture-size', 'pdf-picture-width');                      // only the vector page is ticked
+    expect(text(q('[data-testid=pdf-picture-intro]'))).toBe(INTRO);                          // the intro needs a listed picture only
+  });
+
+  it('typing a real width sets the scale text, enables "Read these pages" and saves nothing until the button is pressed; the scale is then saved', async () => {
+    const { mock, build } = await openPictures(MIXED);
+    expect(text(confirmButton())).toBe('Confirm pages');
+    expect(widthField()!.value).toBe('51.9');                                               // the width at the scale shown, to be overwritten
+    await typeInto(widthField(), '20');                                                      // 20 * 1000 / 519.29 = 38.5 -> 39
+    expect(scaleField().value).toBe('39');
+    expect(widthField()!.value).toBe('20');                                                 // what was typed stays in the field
+    expect(sizeLine()).toBe('At 1:39 this picture is 20.3 m wide and 12.0 m high.');
+    expect(q('[data-testid=pdf-picture-width-error]')).toBeNull();
+    expect(q('[data-testid=pdf-scale-error]')).toBeNull();
+    expect(text(confirmButton())).toBe('Read these pages');
+    expect(confirmButton()!.disabled).toBe(false);
+    await new Promise(r => setTimeout(r, 120));
+    expect(settingsPuts(mock, build.id).length).toBe(0);                                    // local, like the ticks and the scale
+    await typeInto(widthField(), '51.9');                                                    // back to 1:100, the saved scale
+    expect(scaleField().value).toBe('100');
+    expect(text(confirmButton())).toBe('Confirm pages');
+    await typeInto(widthField(), '103.9');
+    expect(scaleField().value).toBe('200');
+    await click(confirmButton());
+    const put = await waitForPut(mock, s => s.sources[0]!.pdf?.scale === 200);
+    expect(put.settings.sources[0]).toMatchObject({ units: 'mm', unitsConfirmed: true, pdf: { pages: [1, 2], scale: 200 } });
+  });
+
+  it('a width no scale from 20 to 1000 gives shows the range and leaves the scale alone; a width that fits clears it; an empty field says nothing', async () => {
+    await openPictures(MIXED);
+    const RANGE = 'A picture this size can be 10.4 m to 519.3 m wide.';
+    await typeInto(scaleField(), '150');
+    for (const bad of ['5', '10', '600', '0', '-3']) {
+      await typeInto(widthField(), bad);
+      expect(text(q('[data-testid=pdf-picture-width-error]')), bad).toBe(RANGE);
+      expect(scaleField().value, bad).toBe('150');
+      expect(widthField()!.value).toBe(bad);
+      expect(sizeLine()).toBe('At 1:150 this picture is 77.9 m wide and 46.1 m high.');
+    }
+    await typeInto(widthField(), '');
+    expect(q('[data-testid=pdf-picture-width-error]')).toBeNull();
+    expect(scaleField().value).toBe('150');
+    await typeInto(widthField(), '5');
+    expect(q('[data-testid=pdf-picture-width-error]')).not.toBeNull();
+    await typeInto(widthField(), '10.4');                                                   // the narrowest: 1:20
+    expect(q('[data-testid=pdf-picture-width-error]')).toBeNull();
+    expect(scaleField().value).toBe('20');
+    await typeInto(widthField(), '519.3');                                                  // the widest: 1:1000
+    expect(scaleField().value).toBe('1000');
+    await typeInto(widthField(), '5');
+    expect(q('[data-testid=pdf-picture-width-error]')).not.toBeNull();
+    await typeInto(scaleField(), '120');                                                    // the scale field wins again: the width error goes
+    expect(q('[data-testid=pdf-picture-width-error]')).toBeNull();
+    expect(widthField()!.value).toBe('62.3');                                               // and the width field follows the scale
+  });
+
+  it('a width with a scale that is not valid yet: the width sets a valid one; nothing else is saved', async () => {
+    const { mock, build } = await openPictures(MIXED);
+    await typeInto(scaleField(), '');
+    expect(widthField()!.value).toBe('');
+    expect(q('[data-testid=pdf-picture-size]')).toBeNull();
+    await typeInto(widthField(), '40');
+    expect(scaleField().value).toBe('77');
+    expect(q('[data-testid=pdf-scale-error]')).toBeNull();
+    expect(sizeLine()).toBe('At 1:77 this picture is 40.0 m wide and 23.7 m high.');
+    await new Promise(r => setTimeout(r, 100));
+    expect(settingsPuts(mock, build.id).length).toBe(0);
+  });
+
+  it('the width field is disabled when the scale field is (a saved draft)', async () => {
+    const mock = createMockApi();
+    const { build } = draftOf(mock, 'bank-sampeng', ['plans.pdf'], { finish: true });
+    await openApp(`/projects/bank-sampeng/builds/${build.id}?step=files`, { mock, fetch: { intercept: listPages(mock, MIXED) } });
+    await waitFor(() => widthField());
+    expect(widthField()!.disabled).toBe(false);
+    expect(scaleField().disabled).toBe(false);
+    build.status = 'saved';
+    build.savedVersion = 1;
+    await closeAll();
+    await openApp(`/projects/bank-sampeng/builds/${build.id}?step=files`, { mock, fetch: { intercept: listPages(mock, MIXED) } });
+    await waitFor(() => qa('[data-testid=pdf-page]').length > 0);
+    expect(scaleField().disabled).toBe(true);
+    expect(widthField()!.disabled).toBe(true);
+  });
+
+  it('a page title that looks like markup next to a picture page is still text', async () => {
+    const evil = '<img src=x onerror=alert(1)>';
+    await openPictures([picturePage(1, 1472, 872), vectorPage(2, evil), picturePage(3, 1000, 600)]);
+    expect(text(q('[data-testid=pdf-page][data-n="2"] [data-testid=pdf-page-title]'))).toBe(evil);
+    expect(q('[data-testid=pdf-pages]')!.querySelector('img')).toBeNull();
   });
 });

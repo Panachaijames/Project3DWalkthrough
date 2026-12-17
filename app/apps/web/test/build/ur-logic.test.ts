@@ -170,8 +170,9 @@ describe('V3-4 a first reading that ended', () => {
 });
 
 describe('17 Dec: the advice after a PDF could not be read', () => {
-  const UNREADABLE = 'This PDF could not be read as a drawing: upload the DWG or DXF instead, or a PDF plotted from AutoCAD or Revit. '
-    + 'A scan or a picture saved as PDF has no lines to read.';
+  // step PI (17 Dec): a picture is read by its colours now, so the sentence no longer says it has no lines
+  const UNREADABLE = 'This PDF could not be read as a drawing: upload the DWG or DXF instead, a PDF plotted from AutoCAD or Revit, '
+    + 'or a clearer picture of the plan (solid black walls on a light background).';
   const READ_FAILED = 'The PDF could not be read: tick fewer pages on the Files step, or upload the DWG or DXF instead.';
 
   it.each(['not_a_drawing', 'unsupported_version', 'convert_failed', 'convert_timeout', 'convert_memory', 'check_failed'])(
