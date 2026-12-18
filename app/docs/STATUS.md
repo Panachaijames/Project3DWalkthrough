@@ -2,16 +2,17 @@
 
 **Newest (17 - 18 Dec): a plan that is only a picture can be uploaded** (step PI). You uploaded `test 01.pdf`, a plan saved
 from Photoshop as one picture, and the app refused it; it now reads it and builds it: walls from the solid black, floors
-from the coloured areas, a furniture box for each white shape, and the picture itself under the 3D model. It is on the
-branch `first-version-rest`, built, tested once in full and read through once. The section just below says what it does,
-what a picture cannot give, and what you run to see it on the live site.
+from the coloured areas, a furniture box for each white shape, and the picture itself under the 3D model. It is built,
+tested once in full and read through once, and was merged into `main` on 18 Dec at your word (a fast-forward; nothing is
+pushed: `git push origin main` is yours). The section just below says what it does, what a picture cannot give, and what
+you run to see it on the live site.
 
 **Before that (8-14 Dec): the rest of the first working version** (furniture models, finishes, light and light fittings, colours
 per kind of structure, saved views and Present, the layered PDF as input) is built on the branch `first-version-rest`
 and has had its one full test run (14 Dec) and its one review (14 - 17 Dec; the review's fixes are in). Everything is in
-the section "Added on 14 Dec". **Nothing is deployed
-and nothing is pushed.** After the branch is merged and you pull it into the working copy the live site serves, build the
-screens and the client's offline template again and restart the server (the commands are in the section, "What you run").
+the section "Added on 14 Dec". **It is in `main` since 18 Dec; nothing is pushed.** The live site serves this working
+copy: after each update build the screens and the client's offline template again and restart the server (the commands
+are in the section, "What you run").
 Earlier: box editing and the 3ds Max round trip (24-25 Nov, reviewed 8 Dec; merged into `main` on 8 Dec), the section
 after the next one.
 
@@ -144,7 +145,7 @@ become the app's tests (step FVM); until then they are not called done.
    on purpose, what has not run, and the open points.
 2. **Your look**: the sun, the night's lights and glow, the panels' words, the budget line's amber and red, and the frame
    rate with models and shadows on this PC's GPU were set by eye and tested only as formulas.
-3. **Merging into `main`** and the live site's update, yours (above).
+3. **The live site's update**, yours (above). The branch was merged into `main` on 18 Dec (a fast-forward, not pushed).
 
 **The review (14 - 17 Dec):** six readers and their checkers found 40 problems, 37 of them real: 4 high, 11 medium, 22 low.
 All four high ones are fixed: a box turned past a half turn was flipped when its 3ds Max file came back with only a move;
