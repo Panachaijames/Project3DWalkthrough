@@ -208,7 +208,7 @@ become the app's tests (step FVM); until then they are not called done.
 2. **Your look**: the sun, the night's lights and glow, the panels' words, the budget line's amber and red, and the frame
    rate with models and shadows on this PC's GPU were set by eye and tested only as formulas.
 3. **The live site's update**, yours (above). The branch was merged into `main` on 18 Dec (a fast-forward, not pushed);
-   step PV of the same afternoon is on the branch `first-version-rest` only, in the commits after that merge.
+   step PV of the same afternoon was merged into `main` the same way later that day, at your word (not pushed).
 
 **The review (14 - 17 Dec):** six readers and their checkers found 40 problems, 37 of them real: 4 high, 11 medium, 22 low.
 All four high ones are fixed: a box turned past a half turn was flipped when its 3ds Max file came back with only a move;
