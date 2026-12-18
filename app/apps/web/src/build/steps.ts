@@ -4,6 +4,7 @@
 // The door finder's second round (docs/doors/DESIGN.md DR-3.1.5; O3): the API's refusals of the round's settings, and the
 // advice after door finder 2 failed ("or build with the first door finder", with its button on the run panel).
 import type { BuildDetail, BuildSettings, BuildSourceInfo, RunInfo, Units } from '@/upload/contracts';
+import { roleLabel, WALL_ROLES } from './roles';
 import {
   doorsIssues, finderOf, floorIssues, furnitureIssues, namingIssues, roomsIssues, rulesOf, RULES_EARLIER_TEXT, UNIT_NAMES, UNITS,
 } from './settingsEdit';
@@ -79,6 +80,14 @@ export interface ChecklistItem {
 
 export const LOSS_WARNING = 'parts of the drawing were lost in conversion; export a DXF from AutoCAD for a complete build';
 
+/** The checklist item that says no layer is a wall or a column (the builder's `area_empty`: a floor needs an item on a layer
+ *  of the role wall or column). */
+export const NO_WALLS_ITEM = 'no-walls';
+export const NO_WALLS_TEXT = `No layer is marked as walls or columns, so there is nothing to build: give the layers that draw the walls the role ${roleLabel('wall')}.`;
+
+/** At least one layer of the settings has a wall-building role (wall or column). A layer the settings do not list is 'other'. */
+export const hasWallLayer = (s: Pick<BuildSettings, 'layers'>): boolean => Object.values(s.layers).some(r => WALL_ROLES.has(r));
+
 /** The pre-build checklist (U-14.3), each line naming the step that fixes it. `votes`: each source's door votes (its
  *  drawing read), for the units warning. */
 export function checklist(d: BuildDetail, s: BuildSettings | null,
@@ -100,6 +109,10 @@ export function checklist(d: BuildDetail, s: BuildSettings | null,
   }
   if (!d.layersReviewedAt && !opts.reviewPending) {
     out.push({ id: 'layers', step: 'layers', text: 'Look through the Layers step once (nothing is built before)', level: 'block' });
+  } else if (!reread && !hasWallLayer(s)) {
+    // the layers are known (the proposal is in, no source is being read again) and the Layers step was seen, yet none is a wall
+    // or a column: the builder stops on every floor with `area_empty` (a PDF with no CAD layers: every layer came as 'other')
+    out.push({ id: NO_WALLS_ITEM, step: 'layers', text: NO_WALLS_TEXT, level: 'block' });
   }
   if (!s.floors.length) out.push({ id: 'floors', step: 'floors', text: 'Add a floor', level: 'block' });
   const sources = new Set(s.sources.map(x => x.sha1));

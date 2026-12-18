@@ -1,5 +1,6 @@
 // The pre-build checklist (docs/upload/DESIGN.md U-14.3), on the Build step before Build is enabled: each line links to
-// the step that fixes it: units not confirmed; the Layers step not seen; a floor with no wall height; a floor with no
+// the step that fixes it: units not confirmed; the Layers step not seen; no layer marked as walls or columns (PV-B: a PDF
+// with no CAD layers came with every layer 'other'); a floor with no wall height; a floor with no
 // source or an empty area; a source still being read again; a conversion loss (a warning, never a block); the rooms
 // milestone's warning line when the draft is built the earlier way (TID.checklistRules, R-12.6).
 import { CircleCheck, CircleX, TriangleAlert } from 'lucide-react';

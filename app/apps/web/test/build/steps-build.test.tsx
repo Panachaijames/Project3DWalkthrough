@@ -74,6 +74,24 @@ describe('Build', () => {
     expect(q('[data-testid=step-check]')?.hasAttribute('disabled')).toBe(false);
   });
 
+  // PV-B (18 Dec): a PDF with no CAD layers (every layer 'other') passed the Layers step unchanged and the card said "Everything
+  // needed is set." before the builder stopped on area_empty
+  it('no layer is walls or columns: the checklist says so, Build stays off, the link goes to the Layers step', async () => {
+    const mock = createMockApi();
+    const { build } = draftOf(mock, 'bank-sampeng', ['I1201.dwg'], { finish: true, reviewed: true });
+    for (const name of Object.keys(build.settings.layers)) build.settings.layers[name] = 'other';
+    const app = await openStep(mock, build.id, 'build');
+    const item = await waitFor(() => q('[data-testid=checklist-item][data-id=no-walls]'));
+    expect(item.dataset.level).toBe('block');
+    expect(text(item)).toContain('No layer is marked as walls or columns, so there is nothing to build');
+    expect(q('[data-testid=checklist-clear]')).toBeNull();
+    expect((q('[data-testid=run-build]') as HTMLButtonElement).disabled).toBe(true);
+    expect(text(item.querySelector('[data-testid=checklist-link]'))).toBe('Go to Layers');
+    await click(item.querySelector('[data-testid=checklist-link]'));
+    await waitFor(() => app.router.state.location.search === '?step=layers');
+    expect(runs(mock, build.id).filter(r => r.info.kind === 'build').length).toBe(0);      // nothing was built
+  });
+
   it('Cancel: "Stopping..." and Cancel disabled until the run stops; then Cancelled', async () => {
     const mock = createMockApi();
     const { build } = draftOf(mock, 'bank-sampeng', ['I1201.dwg'], { finish: true, reviewed: true });

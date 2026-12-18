@@ -210,6 +210,58 @@ describe('steps and the pre-build checklist (U-14.3)', () => {
     expect(checklist(detailWith({ settingsRevision: 0 }), null)).toEqual([{ id: 'reading', step: 'files', text: 'Reading the drawings...', level: 'block' }]);
   });
 
+  // PV-B (18 Dec): a PDF with no CAD layers came with every layer 'other', the Layers step was passed unchanged, the checklist said
+  // "Everything needed is set." and Build failed in half a second with the builder's area_empty
+  describe('no layer is marked as walls or columns', () => {
+    const NEW = setRules('new')(BANK);                                       // no rules line, so the list holds only what is under test
+    const PDF_LAYERS = {                                                     // the owner's PDF: every layer 'other'
+      '0': 'other', Defpoints: 'other', 'PDF \u00b7 0.1 pt': 'other', 'PDF \u00b7 0.25 pt': 'other', 'PDF \u00b7 0.55 pt': 'other',
+      'PDF \u00b7 0.7 pt': 'other', 'PDF \u00b7 1 pt': 'other', 'PDF \u00b7 fill': 'other',
+    } as BuildSettings['layers'];
+    const withLayers = (layers: BuildSettings['layers']): BuildSettings => ({ ...NEW, layers });
+    const NO_WALLS = {
+      id: 'no-walls', step: 'layers', level: 'block',
+      text: 'No layer is marked as walls or columns, so there is nothing to build: give the layers that draw the walls the role Walls.',
+    };
+    const blocked = (items: ReturnType<typeof checklist>) => items.some(i => i.level === 'block');   // BuildStep's `blocked`
+
+    it('all layers other: one blocking line to the Layers step, so Build is off', () => {
+      const items = checklist(detailWith({}), withLayers(PDF_LAYERS));
+      expect(items).toEqual([NO_WALLS]);
+      expect(blocked(items)).toBe(true);
+      expect(roleLabel('wall')).toBe('Walls');                              // the text names the role as the Layers step shows it
+      expect(checklist(detailWith({}), NEW)).toEqual([]);                    // the bank's own layers: still clear
+    });
+
+    it('one wall layer clears it; so does one column layer; a glass, door or furniture layer does not', () => {
+      expect(checklist(detailWith({}), withLayers({ ...PDF_LAYERS, 'PDF \u00b7 0.7 pt': 'wall' }))).toEqual([]);
+      expect(checklist(detailWith({}), withLayers({ ...PDF_LAYERS, 'PDF \u00b7 fill': 'column' }))).toEqual([]);
+      for (const role of ['glass', 'window', 'door', 'screen', 'stair', 'railing', 'furniture', 'room-outline', 'ignore'] as const) {
+        expect(checklist(detailWith({}), withLayers({ ...PDF_LAYERS, '0': role })), role).toEqual([NO_WALLS]);
+      }
+      expect(blocked(checklist(detailWith({}), withLayers({ ...PDF_LAYERS, '0': 'wall' })))).toBe(false);
+    });
+
+    it('an empty layer list means every layer is other (the builder reads an unlisted layer so): blocks too', () => {
+      expect(checklist(detailWith({}), withLayers({}))).toEqual([NO_WALLS]);
+    });
+
+    it('layers not known yet: the line is not added on top of the reading, re-reading and Layers-not-seen lines', () => {
+      // the first reading: no proposal yet (revision 0) or no settings: the one reading line, even with every layer other
+      expect(checklist(detailWith({ settingsRevision: 0 }), withLayers(PDF_LAYERS))).toEqual([{ id: 'reading', step: 'files', text: 'Reading the drawings...', level: 'block' }]);
+      expect(checklist(detailWith({ settingsRevision: 0 }), null).map(i => i.id)).toEqual(['reading']);
+      // a source read again (a units change): that line blocks, the layers may change when it is done
+      const sha = BANK.sources[0]!.sha1;
+      const run = { id: '0003-prepare', kind: 'prepare' as const, status: 'running' as const, step: 'read:0', progress: 0.5, steps: [], messages: [], error: null,
+        queuedAt: '', startedAt: '', finishedAt: null, cancelRequested: false, only: [sha] };
+      expect(checklist(detailWith({ run }), withLayers(PDF_LAYERS)).map(i => i.id)).toEqual(['reread']);
+      // the Layers step not seen yet: its own line sends staff there; the new line waits until they have been
+      expect(checklist(detailWith({ layersReviewedAt: null }), withLayers(PDF_LAYERS)).map(i => i.id)).toEqual(['layers']);
+      // ... a review being saved counts as seen
+      expect(checklist(detailWith({ layersReviewedAt: null }), withLayers(PDF_LAYERS), { reviewPending: true })).toEqual([NO_WALLS]);
+    });
+  });
+
   it('a failed run says what to change', () => {
     expect(errorAdvice('align_failed')).toMatch(/grid or two points/);
     expect(errorAdvice('area_empty')).toMatch(/Floors step/);
