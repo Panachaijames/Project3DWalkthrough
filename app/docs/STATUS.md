@@ -48,9 +48,11 @@ CAD without its layers, so every line arrives sorted by pen width only and the a
 Files step now says so and asks for the DWG or DXF (the suite's DWG builds). Reading such a file by itself is not built.
 
 **What you run to see it on the live site (yours: no agent runs these).** In `app`: `npm run build:web` and
-`npm run build:offline:template`, then restart the server (`Stop-ScheduledTask` and `Start-ScheduledTask` with the task
-name `Walkthrough hosted server`). Until then the live site reads and builds a picture PDF already (the builder is used as
-it is on disk), but with the old screens and without the picture under the saved model.
+`npm run build:offline:template`, then restart the server: press Ctrl+C in the window where it runs and start it again
+with `node tools/hosting/run-hosted.mjs` (leave that window open). On this PC the server is started by hand: the log-on
+task of the runbook's part d, step 4 (`Walkthrough hosted server`) was never made, so `Stop-ScheduledTask` and
+`Start-ScheduledTask` find nothing (18 Dec). Until then the live site reads and builds a picture PDF already (the builder
+is used as it is on disk), but with the old screens and without the picture under the saved model.
 
 **Not built in this step:** a JPG or PNG uploaded as it is (save it as a PDF for now), doors and glass from a picture, room
 names, the picture in a draft's preview (it shows after Save). Record: `app/docs/contract-issues/PI.md`.
@@ -67,8 +69,8 @@ prototype failed once under load and passed alone. Versions you have already sav
 
 **What you run, after the review and the merge (yours: no agent runs these).** The live site serves this working copy from
 `app` on this PC (`docs/hosting/RUNBOOK.md` part k): `git pull` (or merge the branch), then in `app`
-`npm run build:web` and `npm run build:offline:template`, then restart the server (`Stop-ScheduledTask` and
-`Start-ScheduledTask` with the task name `Walkthrough hosted server`). Until you do, the old API refuses the new members of
+`npm run build:web` and `npm run build:offline:template`, then restart the server (Ctrl+C in its window, then
+`node tools/hosting/run-hosted.mjs` again; see the 18 Dec section above). Until you do, the old API refuses the new members of
 a version's record, and the client links refuse the new offline file (the old template has no word for models, finishes or
 fittings: it says so in a sentence). The **Library** (`data/library/`) starts with ten finishes and seven name rules and
 no models, and is written when staff first change it; it is never committed (`app/.gitignore`).
