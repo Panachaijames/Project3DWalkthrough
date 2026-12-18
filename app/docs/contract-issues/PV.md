@@ -28,7 +28,7 @@ the role "other". The page also has no scale written on it; the reader proposed 
 | PV-A | The rules of a printed page (`pdf/printed.py`), the reader's fill tone, the four layers, the scale guess, the notes, the cache key | `8d905fe` |
 | PV-C | Wording: the Files step's "Proposed" line, no "close to walls" chip on the lettering, the upload page's sentence | `ad98760` |
 | PV-D | A browser spec that uploads the owner's file through the real screens (`tests/e2e/pv-printed.spec.ts`) | `b274925` |
-| PV-A, follow-up | Size limits, so a very large printed page is read as before instead of running out of time | the commit after this record |
+| PV-A, follow-up | Size limits, so a very large printed page is read as before instead of running out of time | `6a99ca4` |
 
 ### The rules (`services/builder/walkthrough_builder/pdf/printed.py`)
 

@@ -1,6 +1,12 @@
 # Where the application stands (18 Dec 2026)
 
-**Newest (17 - 18 Dec): a plan that is only a picture can be uploaded** (step PI). You uploaded `test 01.pdf`, a plan saved
+**Newest (18 Dec, afternoon): a PDF printed from CAD without layers builds by itself** (step PV). You uploaded
+`Pres 33 Model (1).pdf`, printed from AutoCAD through the Adobe PDF printer, and the build stopped: the walls are in it
+as solid black fills, mixed with the lettering, and nothing marked them as walls. The app now reads such a page by its
+drawing: walls from the solid black fills, one floor, furniture boxes, and a guess of the scale. Upload the PDF again
+as a new project: the builder's part is live already. The section just below says what it does and what it cannot.
+
+**Before that (17 - 18 Dec): a plan that is only a picture can be uploaded** (step PI). You uploaded `test 01.pdf`, a plan saved
 from Photoshop as one picture, and the app refused it; it now reads it and builds it: walls from the solid black, floors
 from the coloured areas, a furniture box for each white shape, and the picture itself under the 3D model. It is built,
 tested once in full and read through once, and was merged into `main` on 18 Dec at your word (a fast-forward; nothing is
@@ -15,6 +21,63 @@ copy: after each update build the screens and the client's offline template agai
 are in the section, "What you run").
 Earlier: box editing and the 3ds Max round trip (24-25 Nov, reviewed 8 Dec; merged into `main` on 8 Dec), the section
 after the next one.
+
+## Added on 18 Dec: a PDF printed from CAD without layers (step PV)
+
+**What happened.** `Pres 33 Model (1).pdf` read, the Build step said "Everything needed is set", and the build stopped
+with "Level 1: its area holds nothing on a wall or column layer". A PDF printed through a printer has no layers and no
+real text: every letter is a small black shape, and the walls are solid black fills cut into triangles. The app had put
+all of them on one layer with the role "other". Your `Pres-3 Model (2).pdf` of 17 Dec is the same kind.
+
+**What it does now.** Drop such a PDF on the Files step. The app reads the page by its drawing:
+
+* the **walls** from the solid black fills (the lettering, the dimension figures and the title are set aside);
+* **one floor** under the outline round the walls, with the door and window gaps closed;
+* a **furniture box** for each group of lines that stands free inside the floor;
+* a **guess of the scale** from the door widths and the thinnest walls, which the Files step states as a guess.
+
+The four new layers arrive with their roles on the Layers step (`PRINTED-WALL`, `PRINTED-FLOOR`, `PRINTED-FURNITURE`,
+`PRINTED-LETTERING`), so there is nothing to set there. Then Floors, Build, Check and Save as for a DWG.
+
+**Your two files**, with the proposed settings untouched:
+
+| | Pres 33 Model (1).pdf | Pres-3 Model (2).pdf |
+|---|---|---|
+| Scale proposed | 1:200 (right) | 1:100 (the truth is about 1:106: it was printed "fit to paper") |
+| Walls | 17 | 13 |
+| Floor | one plate, 270 m2 | one plate, 246 m2 |
+| Furniture boxes | 39 | 43 |
+| Time | about 15 s | about 16 s |
+
+For the second file set the scale with "Set the scale from a known length" on the Floors step: click the two ends of a
+dimension on the plan and type its figure.
+
+**What a printed PDF cannot give.** It does not say which lines are doors or glass: doors and windows are found where
+their lines are clear, other gaps stay open. The rooms have no names (the lettering is shapes, not text). No furniture
+kinds. Still wrong by eye on your files: a corner sofa, twin beds with their nightstand, or a round table with its
+chairs each come out as ONE big box; wardrobes, vanities and other built-in units against walls get no box; the floor's
+edge is wavy on the open sides (the bays, the corridor). A printed PDF whose walls are two thin lines with no fill is
+not read this way: it keeps the old advice (upload the DWG, or mark the pen widths that draw the walls). The rules were
+set on these two files, which are nearly the same plan from the same printer; another office's print may read worse.
+
+**Also fixed: the Build step no longer says "Everything needed is set" when no layer is marked as walls or columns.**
+It shows a blocking line and sends you to the Layers step.
+
+**A very large printed PDF** (about six times your page or more) is read the old way instead of running out of time,
+and the Files step says so.
+
+**What you run to see all of it on the live site (yours: no agent runs these).** The reading and building of a printed
+PDF is live already (the builder is used as it is on disk; an old draft keeps its old reading, so start a new project).
+The new line on the Build step and the corrected wording on the upload page, the Files step and the Layers step show
+after the screens are built again: in `app`, `npm run build:web`, then restart the server (Ctrl+C in its window, then
+`node tools/hosting/run-hosted.mjs`).
+
+**Checked (18 Dec):** the builder's PDF, picture and suggester tests in this working copy with your two files
+(221 passed; after the size limits the printed-PDF tests 26 and the other PDF tests 85), the staff app's build tests
+(190), types clean, and three browser tests: your `Pres 33 Model (1).pdf` from upload to the Check step in under a
+minute, and the two older PDF tests. NOT run again for this step: the whole builder, API, unit and browser suites (their
+last full run was this morning, for step PI). About 1.7 hours of agent working time. Record:
+`app/docs/contract-issues/PV.md`.
 
 ## Added on 18 Dec: a plan that is only a picture (step PI)
 
@@ -44,9 +107,8 @@ and the outdoor bar (the glass front between them is thin lines), a few dark mar
 planters at the left edge come out as slivers of floor. The reader's rules were set on this one picture; another picture
 drawn differently may read worse.
 
-**Your second PDF of 17 Dec, `Pres-3 Model (2).pdf`**, is a different case and still does not build: it was printed from
-CAD without its layers, so every line arrives sorted by pen width only and the app cannot tell walls from furniture. The
-Files step now says so and asks for the DWG or DXF (the suite's DWG builds). Reading such a file by itself is not built.
+**Your second PDF of 17 Dec, `Pres-3 Model (2).pdf`**, is a different case: it was printed from CAD without its layers.
+It did not build in this step; it builds since step PV, later the same day (the section above).
 
 **What you run to see it on the live site (yours: no agent runs these).** In `app`: `npm run build:web` and
 `npm run build:offline:template`, then restart the server: press Ctrl+C in the window where it runs and start it again
@@ -114,7 +176,7 @@ changes until `hosting.env` holds the line `WALKTHROUGH_STORE=supabase`. The ste
   width, so hatching is set to "ignore" on the Layers step; then Floors, Build and Check as for a DWG. A PDF has lines
   only, no blocks (furniture and doors are read from their lines, as in a DWG without blocks), and only one real file (the show
   house DH3) has been tried. **A picture saved as PDF** is read since 18 Dec (the section "Added on 18 Dec"); a PDF printed without
-  its layers says so on the Files step.
+  its layers is read by its drawing since 18 Dec (step PV, the first section above).
 * **The downloads follow**: the furniture list gets a `model` column only when a model is used; the client's offline
   file carries the models, finishes, light, colours and views (clients can watch Present and change nothing); the 3ds Max
   script gains the structure colours as materials, a **Swap in models...** button and an **Add finishes...** button
@@ -145,7 +207,8 @@ become the app's tests (step FVM); until then they are not called done.
    on purpose, what has not run, and the open points.
 2. **Your look**: the sun, the night's lights and glow, the panels' words, the budget line's amber and red, and the frame
    rate with models and shadows on this PC's GPU were set by eye and tested only as formulas.
-3. **The live site's update**, yours (above). The branch was merged into `main` on 18 Dec (a fast-forward, not pushed).
+3. **The live site's update**, yours (above). The branch was merged into `main` on 18 Dec (a fast-forward, not pushed);
+   step PV of the same afternoon is on the branch `first-version-rest` only, in the commits after that merge.
 
 **The review (14 - 17 Dec):** six readers and their checkers found 40 problems, 37 of them real: 4 high, 11 medium, 22 low.
 All four high ones are fixed: a box turned past a half turn was flipped when its 3ds Max file came back with only a move;
