@@ -6,6 +6,7 @@
 // the card's page list ("The pages were not listed" instead of "Reading the pages..." for ever).
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { proposalNote } from '@/build/PdfPages';
 import { setPdf } from '@/build/settingsEdit';
 import { setUploadOptionsForTests } from '@/pages/UploadPage';
 import type { ConversionReport, PdfPage } from '@/upload/contracts';
@@ -68,7 +69,7 @@ describe('the upload page', () => {
     await waitFor(() => q('[data-testid=upload-page]'));
     expect(q('[data-testid=file-input]')?.getAttribute('accept')).toBe('.dwg,.dxf,.pdf');
     expect(text(q('[data-testid=drop-zone]'))).toContain('Drop .dwg, .dxf or .pdf files here, or');
-    expect(text(q('[data-testid=upload-page]'))).toContain('a PDF printed from CAD with its layers');
+    expect(text(q('[data-testid=upload-page]'))).toContain('a PDF of the plan (printed from CAD, or a coloured plan saved as a picture)');
     await pick([pdfFile('GF plans.pdf'), new File(['x'], 'picture.png')]);
     expect(text(q('[data-testid=upload-refused]'))).toBe('Only .dwg, .dxf and .pdf files can be uploaded: picture.png');
     await waitFor(() => q('[data-testid=upload-row][data-state=done]'));
@@ -472,6 +473,33 @@ describe('a picture page (step PI, 17 Dec)', () => {
     await openPdf();
     expect(introText()).toBe(`${FIRST_SENTENCE} ${NO_BLOCKS}`);
     expect(proposedText()).toBe('Proposed: the pages that name rooms.');
+  });
+
+  // 18 Dec (step PV): a PDF printed without layers has no layers and no texts to name rooms by, so its proposal is the busiest page
+  const printedPage = (n: number): PdfPage => ({ n, title: '', size: [1191, 842], paths: 3800, layers: 0, scaleText: null });
+
+  it('a proposal of pages with no layers (a PDF printed without them) says "the pages with the most lines", never "name rooms"; one page with layers brings the old sentence back', async () => {
+    await openPictures([printedPage(1), printedPage(2), printedPage(3)]);                    // the mock proposes pages 1 and 2
+    expect(ticked()).toEqual([1, 2]);
+    expect(proposedText()).toBe('Proposed: the pages with the most lines.');
+    expect(introText()).toBe(`${FIRST_SENTENCE} ${NO_BLOCKS}`);                             // a vector page: the "no blocks" sentence stays
+    expect(text(q('[data-testid=pdf-page][data-n="1"]'))).toContain('3,800 paths \u00B7 0 layers');
+    await closeAll();
+    await openPictures([printedPage(1), vectorPage(2, 'FIRST FLOOR PLAN'), printedPage(3)]);
+    expect(proposedText()).toBe('Proposed: the pages that name rooms.');
+  });
+
+  it('the proposal note by what the page list says: one / several pages with no layers, a picture, vector pages with layers, and nothing before the list is in', () => {
+    const list = [printedPage(1), printedPage(2), vectorPage(3, 'PLAN'), picturePage(4, 1000, 600)];
+    expect(proposalNote(list, [1])).toBe('Proposed: the page with the most lines.');
+    expect(proposalNote(list, [1, 2])).toBe('Proposed: the pages with the most lines.');
+    expect(proposalNote(list, [3])).toBe('Proposed: the pages that name rooms.');
+    expect(proposalNote(list, [2, 3])).toBe('Proposed: the pages that name rooms.');
+    expect(proposalNote(list, [4])).toBe('Proposed: the first picture page.');
+    expect(proposalNote(list, [1, 4])).toBe('Proposed: the pages that name rooms.');          // no single rule proposes both: the old sentence
+    expect(proposalNote(null, [1])).toBeNull();                                              // the list is not in: nothing is claimed
+    expect(proposalNote(list, [9])).toBeNull();                                              // a proposed page the list does not hold
+    expect(proposalNote(list, [])).toBeNull();
   });
 
   it('the size line follows the scale field live (one decimal) and shows nothing for a scale that is not valid; the note is shown with it', async () => {

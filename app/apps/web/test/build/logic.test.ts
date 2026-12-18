@@ -11,7 +11,7 @@ import { closeToWalls, layerRows } from '@/build/LayersStep';
 import {
   MAX_PDF_SCALE, MIN_PDF_SCALE, pictureMetres, pictureOf, pictureSizeText, pictureWidthErrorText, pictureWidthRange, scaleForWidth,
 } from '@/build/PdfPages';
-import { CLOSE_TO_WALLS, PICTURE_LINES_LAYER, roleHelp, roleLabel, ROLES } from '@/build/roles';
+import { CLOSE_TO_WALLS, closeToWallsExempt, PICTURE_LINES_LAYER, PRINTED_LETTERING_LAYER, roleHelp, roleLabel, ROLES } from '@/build/roles';
 import { defaultLabel } from '@/build/SaveStep';
 import {
   addFloor, addSetAside, boxArea, confirmUnits, defaultWallHeight, floorIssues, itemRef, moveFloor, namingIssues, parseNumber,
@@ -296,6 +296,17 @@ describe('the Layers step\'s rows and chip', () => {
     const near = new Map([[1, 40], [2, 3], [3, 5]]);                                          // all three have items within 1 m of the walls
     const role = (n: string) => (n === 'PICTURE-WALL' ? 'wall' : 'ignore') as 'wall' | 'ignore';
     expect([...closeToWalls([plan], role, () => near)]).toEqual(['A-FLOR', 'PICTURE-LINES-2']);   // the exception is the exact name only
+  });
+
+  it('close to walls: a printed page\'s PRINTED-LETTERING layer never gets the chip either (18 Dec, step PV); both exempt names come from closeToWallsExempt, other names do not', () => {
+    expect(PRINTED_LETTERING_LAYER).toBe('PRINTED-LETTERING');
+    expect([PICTURE_LINES_LAYER, PRINTED_LETTERING_LAYER].map(closeToWallsExempt)).toEqual([true, true]);
+    expect(['PRINTED-WALL', 'PRINTED-FLOOR', 'PRINTED-FURNITURE', 'PICTURE-WALL', 'printed-lettering', 'PRINTED-LETTERING-2'].map(closeToWallsExempt))
+      .toEqual([false, false, false, false, false, false]);
+    const plan = { layers: ['PRINTED-WALL', 'PRINTED-LETTERING', 'A-FLOR', 'PRINTED-LETTERING-2', 'PICTURE-LINES'], count: 0 } as unknown as DecodedPlan;
+    const near = new Map([[1, 40], [2, 3], [3, 5], [4, 7]]);                                  // all four have items within 1 m of the walls
+    const role = (n: string) => (n === 'PRINTED-WALL' ? 'wall' : 'ignore') as 'wall' | 'ignore';
+    expect([...closeToWalls([plan], role, () => near)]).toEqual(['A-FLOR', 'PRINTED-LETTERING-2']);
   });
 });
 

@@ -1,5 +1,5 @@
 // /projects/:projectId/builds/new (docs/upload/DESIGN.md U-2 screen 4, U-5, U-14.1): a drop zone and a file picker
-// (.dwg, .dxf, or a layered .pdf printed from CAD, several at once); per file its name, size, a progress bar by part, Retry (not for a file the API refuses
+// (.dwg, .dxf, or a .pdf of the plan: printed from CAD with or without layers, or one picture; several at once); per file its name, size, a progress bar by part, Retry (not for a file the API refuses
 // outright) / Remove; for a project whose latest version was built from uploads "Use the files of v<n> again"; then
 // createBuild with the uploaded sources (in the order picked) -> the Build page. Files go one at a time, each with two
 // parts in flight (upload/upload.ts); leaving the page pauses them, and picking a file again (after a reload, or after
@@ -157,7 +157,7 @@ export function UploadPage() {
         <div>
           <h1 className="text-xl font-semibold">Upload drawings</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {fromBuild ? 'Other files for the draft: its settings are taken over.' : 'DWG files, DXF exported from AutoCAD, or a PDF printed from CAD with its layers; several at once (one per floor, or one sheet with every floor).'}
+            {fromBuild ? 'Other files for the draft: its settings are taken over.' : 'DWG files, DXF exported from AutoCAD, or a PDF of the plan (printed from CAD, or a coloured plan saved as a picture); several at once (one per floor, or one sheet with every floor).'}
           </p>
         </div>
 

@@ -38,6 +38,12 @@ export const CLOSE_TO_WALLS = 'close to walls: ignoring it can change which door
 export const CLOSE_TO_WALLS_M = 1.0;
 /** A picture page's lettering and outlines (step PI): always close to walls, and no doors are found in a picture, so no chip. */
 export const PICTURE_LINES_LAYER = 'PICTURE-LINES';
+/** The lettering and dimension figures of a PDF printed without layers (step PV), drawn as solid shapes among the walls:
+ *  proposed `ignore` on purpose, shown on the plan and not built, so it needs no chip either. */
+export const PRINTED_LETTERING_LAYER = 'PRINTED-LETTERING';
+/** The layers proposed `ignore` on purpose that always lie close to walls: they never get the "close to walls" chip (exact names). */
+const CLOSE_TO_WALLS_EXEMPT: ReadonlySet<string> = new Set([PICTURE_LINES_LAYER, PRINTED_LETTERING_LAYER]);
+export const closeToWallsExempt = (layer: string): boolean => CLOSE_TO_WALLS_EXEMPT.has(layer);
 
 /** Where a suggestion came from (U-8.3), as the Layers step says it. */
 export const SUGGESTION_FROM: Record<'office' | 'office-similar' | 'name' | 'contents' | 'default', string> = {

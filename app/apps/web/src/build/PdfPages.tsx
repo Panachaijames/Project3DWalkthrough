@@ -24,9 +24,12 @@ export const PDF_PAGES_STOPPED = 'The pages were not listed: the reading stopped
  *  no lines to read doors from: `PICTURE_INTRO` says what a picture gives). */
 export const PDF_INTRO = 'Tick the plan pages to read, one floor per page, and confirm the drawing scale.';
 export const PDF_NO_BLOCKS = 'A PDF has lines and texts only, no blocks: furniture and doors are read from their lines, as in a DWG without blocks.';
-/** The note under the intro while the proposal is unconfirmed: which pages were proposed (a picture proposes its first page). */
+/** The note under the intro while the proposal is unconfirmed: which pages were proposed (a picture proposes its first page;
+ *  a page with no layers, a PDF printed without them, has no room names to go by: it is the page with the most lines). */
 export const PDF_PROPOSED = 'Proposed: the pages that name rooms.';
 export const PDF_PROPOSED_PICTURE = 'Proposed: the first picture page.';
+export const PDF_PROPOSED_LINES = 'Proposed: the page with the most lines.';
+export const PDF_PROPOSED_LINES_MANY = 'Proposed: the pages with the most lines.';
 
 /** The scale as a number when the text is a whole number from 20 to 1000, else null. */
 export function parsePdfScale(text: string): number | null {
@@ -108,6 +111,20 @@ export function pictureWidthErrorText(size: PdfPage['size']): string {
   return r ? `A picture this size can be ${r.min.toFixed(1)} m to ${r.max.toFixed(1)} m wide.` : '';
 }
 
+/** The note under the intro, true of the pages that were proposed (`proposed`: the saved choice, still unconfirmed); null when
+ *  nothing can be claimed yet: the page list is not in, a proposed page is not in it, or no page was proposed. Every proposed
+ *  page a picture: the first picture page. Every one a vector page with no layers (a PDF printed without them; room names are
+ *  read from layers, so such a page never "names rooms"): the page with the most lines. Anything else: the pages that name rooms. */
+export function proposalNote(pages: readonly Pick<PdfPage, 'n' | 'title' | 'paths' | 'layers'>[] | null | undefined,
+  proposed: readonly number[]): string | null {
+  if (!pages || proposed.length === 0) return null;
+  const listed = proposed.map(n => pages.find(p => p.n === n));
+  if (listed.some(p => !p)) return null;
+  if (listed.every(p => pictureOf(p!))) return PDF_PROPOSED_PICTURE;
+  if (listed.every(p => !pictureOf(p!) && p!.layers === 0)) return proposed.length === 1 ? PDF_PROPOSED_LINES : PDF_PROPOSED_LINES_MANY;
+  return PDF_PROPOSED;
+}
+
 const plural = (n: number, one: string) => `${formatNumber(n)} ${one}${n === 1 ? '' : 's'}`;
 const byNumber = (a: number, b: number) => a - b;
 
@@ -160,10 +177,10 @@ export function PdfPages({ src, setting, disabled, reread }: {
   const blocked = disabled || ticked.size === 0 || tooMany || scale === null;
   // picture pages (step PI): the intro when any LISTED page is one; the real-size block for the first TICKED one
   const anyPicture = !!pages && pages.some(p => pictureOf(p));
-  // every listed page is a picture: the "no blocks, doors from lines" sentence does not apply; every page of the SAVED proposal
-  // is one: the proposal is "the first picture page", not "the pages that name rooms" (nothing is claimed until the list is in)
+  // every listed page is a picture: the "no blocks, doors from lines" sentence does not apply
   const allPictures = !!pages && pages.length > 0 && pages.every(p => pictureOf(p));
-  const proposedPictures = !!pages && savedPages.length > 0 && savedPages.every(n => { const p = pages.find(x => x.n === n); return !!p && !!pictureOf(p); });
+  // what the SAVED proposal was (nothing is claimed until the list is in; `proposalNote`)
+  const proposedNote = saved && !setting?.unitsConfirmed ? proposalNote(pages, savedPages) : null;
   const picturePage = pages?.find(p => ticked.has(p.n) && pictureOf(p)) ?? null;
   const widthText = edit?.width;
   const widthTyped = widthText === undefined || widthText.trim() === '' ? NaN : Number(widthText);
@@ -191,9 +208,7 @@ export function PdfPages({ src, setting, disabled, reread }: {
     <div className="grid gap-2 rounded-md bg-muted/40 p-3 text-sm" data-testid="pdf-pages">
       <p>{allPictures ? PDF_INTRO : `${PDF_INTRO} ${PDF_NO_BLOCKS}`}</p>
       {anyPicture && <p data-testid="pdf-picture-intro">{PICTURE_INTRO}</p>}
-      {saved && !setting?.unitsConfirmed && (
-        <p className="text-xs text-muted-foreground" data-testid="pdf-proposed">{proposedPictures ? PDF_PROPOSED_PICTURE : PDF_PROPOSED}</p>
-      )}
+      {proposedNote && <p className="text-xs text-muted-foreground" data-testid="pdf-proposed">{proposedNote}</p>}
 
       {pages ? (
         <>
