@@ -376,7 +376,7 @@ describe('a picture page (step PI, 17 Dec)', () => {
   const vectorPage = (n: number, title: string): PdfPage => ({ n, title, size: [1191, 842], paths: 4100, layers: 28, scaleText: '1:100' });
   const INTRO = 'A picture page is read by its colours: solid black as walls and columns, each flat coloured area as a floor, each white shape on a coloured floor as a furniture box. '
     + 'Doors, glass and room names cannot be read from a picture.';
-  const NOTE = 'A picture has no scale of its own: the proposed scale is a guess from the furniture\'s size. Type the real width of the whole picture, or a scale you know.';
+  const NOTE = 'A picture has no scale of its own: the proposed scale is a guess from the furniture\'s size. Type the real width of the whole picture, a scale you know, or set it on the Floors step from a length you know.';
   // page 1 is the picture (1472 x 872 points = 519.3 x 307.6 mm: 51.9 x 30.8 m at 1:100); the mock proposes pages 1 and 2 at 1:100
   const MIXED = [picturePage(1, 1472, 872), vectorPage(2, 'FIRST FLOOR PLAN'), picturePage(3, 1000, 600)];
   const scaleField = () => q('[data-testid=pdf-scale]') as HTMLInputElement;

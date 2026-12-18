@@ -9,14 +9,14 @@ import { blockOf, findItems, keyIndex } from '@/build/CheckStep';
 import { diffRows, sameAs } from '@/build/DiffPanel';
 import { closeToWalls, layerRows } from '@/build/LayersStep';
 import {
-  pictureMetres, pictureOf, pictureSizeText, pictureWidthErrorText, pictureWidthRange, scaleForWidth,
+  MAX_PDF_SCALE, MIN_PDF_SCALE, pictureMetres, pictureOf, pictureSizeText, pictureWidthErrorText, pictureWidthRange, scaleForWidth,
 } from '@/build/PdfPages';
 import { CLOSE_TO_WALLS, roleHelp, roleLabel, ROLES } from '@/build/roles';
 import { defaultLabel } from '@/build/SaveStep';
 import {
   addFloor, addSetAside, boxArea, confirmUnits, defaultWallHeight, floorIssues, itemRef, moveFloor, namingIssues, parseNumber,
   removeFloor, restoreSetAside, roleOf, RULES_EARLIER_TEXT, setFurnitureWord, setOpeningFix, setOutlineEdge, setRoles, setRules,
-  setUnits, updateFloor,
+  scaleFromLength, scaleMeasuredText, scaleNewText, SCALE_MAX, SCALE_MIN, SCALE_RANGE_ERROR, SCALE_TOO_CLOSE, setUnits, updateFloor,
 } from '@/build/settingsEdit';
 import { checklist, errorAdvice, LOSS_WARNING, reachable, rereadText, RULES_ITEM } from '@/build/steps';
 import { projectIdProblem, slugify } from '@/lib/slug';
@@ -356,5 +356,56 @@ describe('picture pages (step PI, 17 Dec)', () => {
     expect(pictureSizeText(A4, 100)).toBe('At 1:100 this picture is 21.0 m wide and 29.7 m high.');
     expect(pictureSizeText(SIZE, null)).toBe('');
     expect(pictureSizeText([0, 5], 100)).toBe('');
+  });
+});
+
+describe('the scale from a known length (step PI, PI-4)', () => {
+  it('scaleFromLength: round(scale * real / measured): the real length twice the measured one doubles the scale', () => {
+    expect(scaleFromLength(100, 5, 10)).toBe(200);                                         // really twice as long: the sheet is twice as big
+    expect(scaleFromLength(100, 10, 5)).toBe(50);
+    expect(scaleFromLength(100, 5, 5)).toBe(100);                                          // the same scale back
+    expect(scaleFromLength(250, 3.2, 3.2)).toBe(250);
+    expect(scaleFromLength(100, 4.1, 12.3)).toBe(300);                                     // 12.3 / 4.1 is 3.0000000000000004 in floats
+  });
+
+  it('scaleFromLength rounds to the nearest whole number (halves up)', () => {
+    expect(scaleFromLength(100, 5, 5.2)).toBe(104);
+    expect(scaleFromLength(100, 3, 3.1)).toBe(103);                                        // 103.33
+    expect(scaleFromLength(100, 3, 3.05)).toBe(102);                                       // 101.67
+    expect(scaleFromLength(100, 4, 4.025)).toBe(101);                                      // 100.625
+    expect(scaleFromLength(101, 2, 1)).toBe(51);                                           // 50.5 rounds up
+  });
+
+  it('scaleFromLength: 20 and 1000 are in, 19 and 1001 are out (after rounding)', () => {
+    expect(SCALE_MIN).toBe(20);
+    expect(SCALE_MAX).toBe(1000);
+    expect(SCALE_MIN).toBe(MIN_PDF_SCALE);                                                 // the Files step's range is the same one
+    expect(SCALE_MAX).toBe(MAX_PDF_SCALE);
+    expect(scaleFromLength(100, 10, 2)).toBe(20);
+    expect(scaleFromLength(100, 10, 1.96)).toBe(20);                                       // 19.6 rounds to 20
+    expect(scaleFromLength(100, 10, 1.94)).toBeNull();                                     // 19.4 rounds to 19
+    expect(scaleFromLength(100, 10, 1.9)).toBeNull();
+    expect(scaleFromLength(100, 1, 10)).toBe(1000);
+    expect(scaleFromLength(100, 1, 10.004)).toBe(1000);                                    // 1000.4 rounds to 1000
+    expect(scaleFromLength(100, 1, 10.006)).toBeNull();                                    // 1000.6 rounds to 1001
+    expect(scaleFromLength(100, 1, 11)).toBeNull();
+    expect(scaleFromLength(100, 0.05, 50)).toBeNull();                                     // 100000
+  });
+
+  it('scaleFromLength: zero, negative and not-a-number inputs give null, whichever of the three it is', () => {
+    for (const bad of [0, -1, -0.01, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(scaleFromLength(bad, 5, 5), `scale ${bad}`).toBeNull();
+      expect(scaleFromLength(100, bad, 5), `measured ${bad}`).toBeNull();
+      expect(scaleFromLength(100, 5, bad), `real ${bad}`).toBeNull();
+    }
+  });
+
+  it('the sentences: two decimals for the measured length, the new scale, the two refusals', () => {
+    expect(scaleMeasuredText(4.2, 100)).toBe('Measured: 4.20 m at 1:100.');
+    expect(scaleMeasuredText(12.3456, 250)).toBe('Measured: 12.35 m at 1:250.');
+    expect(scaleMeasuredText(0.051, 20)).toBe('Measured: 0.05 m at 1:20.');
+    expect(scaleNewText(200)).toBe('New scale: 1:200');
+    expect(SCALE_RANGE_ERROR).toBe('No scale from 1:20 to 1:1000 gives that length: check the two points and the number.');
+    expect(SCALE_TOO_CLOSE).toBe('The two points are too close together to measure.');
   });
 });

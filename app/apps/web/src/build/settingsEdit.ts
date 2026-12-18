@@ -92,6 +92,30 @@ export const setPdf = (sha1: Sha1, pdf: PdfSetting): Change => s => ({
     : src)),
 });
 
+// ----------------------------------------------------------------- the scale from a length known on the plan (step PI, PI-4)
+/** The API's range for a PDF's scale (1:N, N whole): PdfPages' MIN_PDF_SCALE / MAX_PDF_SCALE are these (settingsEdit cannot
+ *  import PdfPages: it imports this file). */
+export const SCALE_MIN = 20;
+export const SCALE_MAX = 1000;
+/** A length measured on the sheet shorter than this (m) is refused: two clicks on one point, not a length. */
+export const MIN_MEASURED = 0.05;
+
+/** The scale (whole, 20 - 1000) at which a length that measured `measuredM` metres on the plan drawn at 1:`scaleNow` is
+ *  `realM` metres: round(scaleNow * realM / measuredM). null when one of the three is not a finite number above 0, or the
+ *  result is outside 20 - 1000. */
+export function scaleFromLength(scaleNow: number, measuredM: number, realM: number): number | null {
+  if (![scaleNow, measuredM, realM].every(v => Number.isFinite(v) && v > 0)) return null;
+  const n = Math.round((scaleNow * realM) / measuredM);
+  return n >= SCALE_MIN && n <= SCALE_MAX ? n : null;
+}
+
+/** `Measured: <d> m at 1:<N>.` (two decimals). */
+export const scaleMeasuredText = (measuredM: number, scale: number) => `Measured: ${measuredM.toFixed(2)} m at 1:${scale}.`;
+/** `New scale: 1:<N>`. */
+export const scaleNewText = (scale: number) => `New scale: 1:${scale}`;
+export const SCALE_RANGE_ERROR = `No scale from 1:${SCALE_MIN} to 1:${SCALE_MAX} gives that length: check the two points and the number.`;
+export const SCALE_TOO_CLOSE = 'The two points are too close together to measure.';
+
 /** A floor's set-up changed. A new key takes the floor's doors and windows added by hand with it (OR, R2-2: the API
  *  refuses an added opening on no floor, so a renamed floor left every later save refused, with no row to remove it
  *  from, as the Check step lists a floor's fixes by its key). A key another floor has already is refused: the settings

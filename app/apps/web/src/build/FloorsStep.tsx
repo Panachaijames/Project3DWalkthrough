@@ -8,6 +8,9 @@
 // from), the project defaults and the build options (outline-wall suggestions, how furniture pieces are read, the
 // furniture size limits, the offset with its Reset: U-10.4, U-10.5, U-9.6; UR, V2-1; the size limits after the final
 // check of 9 Nov). Locked while a source is read again (U-7.4). Names from the drawing are text.
+// Step PI, PI-4 (18 Dec): for a floor whose source is a PDF with a saved choice, "Set the scale from a known length": the
+// two ends of a length known on the sheet are clicked, its real length typed, and the new scale (round(N * real / measured))
+// is saved as the PDF's scale, which reads the file again. Nothing is saved before "Use this scale".
 // The rooms milestone (docs/rooms/DESIGN.md R-5.1, R-12.6): the line that says which way the draft is built, each floor's
 // ceiling height (placeholder: the default), and the fold "Earlier build rules" with its two controls.
 // The door finder's second round (docs/doors/DESIGN.md DR-3.1.3 - 3.1.4; O3): the fold's first select sets the door finder
@@ -15,10 +18,11 @@
 // shown include what the API refuses of the round's settings. After OR's delta check (D-1): a key another floor has is
 // refused and the Key field says which floor has it; a door or window added on a key no floor has is listed among the
 // issues with its Remove.
-import { ArrowDown, ArrowUp, Crosshair, Plus, SquareDashed, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, Crosshair, Plus, Ruler, SquareDashed, Trash2 } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { proposeAreas, PlanCanvas } from '@/plan';
 import type { Vec2 } from '@walkthrough/viewer';
 import type { AreaProposal, Bbox, BuildSettings, Flag, FloorAlign, FloorArea, FloorSetup, LevelTag } from '@/upload/contracts';
@@ -31,15 +35,70 @@ import { RulesLine } from './RulesLine';
 import {
   addFloor, boxArea, ceilingsOn, defaultCeilingHeight, doorsIssues, defaultWallHeight, finderOf, FINDER_CHOICE_TEXT, FIRST_FINDER_LEAVES_OUT, floorIssues,
   furnitureIssues, keyUsedText, moveFloor, namingIssues, removeFloor, roleOf, roomsIssues, round3, rulesOf, setCeilings, setDefaults, setFinder,
-  setFurnitureLimits, setOffice, setOptions, setPieceLayer, setProject, setRules, updateFloor, DEFAULT_MATCH, DEFAULT_PAD,
+  setFurnitureLimits, setOffice, setOptions, setPieceLayer, setPdf, setProject, setRules, updateFloor, DEFAULT_MATCH, DEFAULT_PAD,
+  MIN_MEASURED, SCALE_RANGE_ERROR, SCALE_TOO_CLOSE, scaleFromLength, scaleMeasuredText, scaleNewText,
 } from './settingsEdit';
+import { runGoing } from './steps';
 import { TID } from './testids';
 
 export const PAD_HELP = 'how far outside the box a line may reach';
 export const MATCH_HELP = 'all: a line must lie wholly inside; any: one point inside is enough, for a plan that touches its neighbours';
 
 type PickTarget = { floor: number; pair: 0 | 1; side: 0 | 1 };
-type Tool = { kind: 'pan' } | { kind: 'box'; floor: number } | { kind: 'point'; target: PickTarget };
+/** 'measure': the two ends of a length known on the floor's sheet (the canvas's 'draw-line'), for the scale of a PDF. */
+type Tool = { kind: 'pan' } | { kind: 'box'; floor: number } | { kind: 'point'; target: PickTarget } | { kind: 'measure'; floor: number };
+const PAN: Tool = { kind: 'pan' };
+
+/** Step PI, PI-4: the button, the hint, and the test ids of the scale-from-a-length form (testids.ts is frozen: the ids live
+ *  here). The sentences of the form are in settingsEdit.ts (scaleMeasuredText, scaleNewText, SCALE_RANGE_ERROR, SCALE_TOO_CLOSE). */
+export const SCALE_MEASURE_LABEL = 'Set the scale from a known length';
+export const SCALE_HINT = 'Click the two ends of a length you know (a dimension line, a wall), then type its real length. Esc starts again.';
+export const SCALE_TID = {
+  measure: 'scale-measure', form: 'scale-form', real: 'scale-real', newScale: 'scale-new', error: 'scale-error', apply: 'scale-apply', cancel: 'scale-cancel',
+} as const;
+
+/** A length measured on the sheet, at the scale the sheet was read at; `id` tells one measurement from the next. */
+interface Measured { id: number; floor: number; scale: number; length: number }
+
+/** The small form under the tool row after the two ends are clicked: the measured length, the real length typed, the scale
+ *  that gives (live), and the two buttons. The real length is local; nothing is saved until "Use this scale". */
+function ScaleForm({ measured, scale, editable, onApply, onCancel }: {
+  measured: number; scale: number; editable: boolean; onApply: (scale: number) => void; onCancel: () => void;
+}) {
+  const id = useId();
+  const [realText, setRealText] = useState('');
+  const typed = realText.trim() === '' ? null : Number(realText);
+  const next = typed === null ? null : scaleFromLength(scale, measured, typed);
+  const refused = typed !== null && next === null;
+  const canApply = editable && next !== null && next !== scale;
+  return (
+    <div className="grid gap-2 rounded-md bg-muted/40 p-3 text-sm" data-testid={SCALE_TID.form}>
+      <p className="text-xs font-medium" data-testid="scale-measured">{scaleMeasuredText(measured, scale)}</p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <label className="text-xs font-medium text-muted-foreground" htmlFor={id}>Real length (m)</label>
+        <Input
+          id={id}
+          type="number"
+          step={0.01}
+          className="h-8 w-28"
+          value={realText}
+          disabled={!editable}
+          aria-invalid={refused}
+          autoFocus
+          onChange={e => setRealText(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && canApply && next !== null) onApply(next); }}
+          data-testid={SCALE_TID.real}
+        />
+        {next !== null && <p className="text-xs font-medium" data-testid={SCALE_TID.newScale}>{scaleNewText(next)}</p>}
+      </div>
+      {refused && <p className="text-xs font-medium text-destructive" data-testid={SCALE_TID.error}>{SCALE_RANGE_ERROR}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" disabled={!canApply} onClick={() => { if (next !== null) onApply(next); }} data-testid={SCALE_TID.apply}>Use this scale</Button>
+        <Button size="sm" variant="outline" onClick={onCancel} data-testid={SCALE_TID.cancel}>Cancel</Button>
+      </div>
+    </div>
+  );
+}
 
 const fmtLevel = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
 const size = (b: Bbox) => `${round3(b[2] - b[0])} x ${round3(b[3] - b[1])} m`;
@@ -414,11 +473,11 @@ function BuildOptions({ settings, editable }: { settings: BuildSettings; editabl
 }
 
 export function FloorsStep() {
-  const { settings, editable: canEdit, detail, change } = useBuildContext();
+  const { settings, editable: canEdit, detail, change, saverState } = useBuildContext();
   const lock = useLockText();
   const editable = canEdit && !lock;
   const [current, setCurrent] = useState(0);
-  const [tool, setTool] = useState<Tool>({ kind: 'pan' });
+  const [tool, setTool] = useState<Tool>(PAN);
   const [preview, setPreview] = useState<FloorArea | null>(null);
   const [mark, setMark] = useState<LevelTag | null>(null);
   const [again, setAgain] = useState<Record<string, Bbox[]>>({});
@@ -429,6 +488,31 @@ export function FloorsStep() {
   const sheetSrc = detail.sources.find(s => s.sha1 === sheetSha1);
   const { plan, loading } = usePlan(sheetSrc);
   const drawing = useDrawing(sheetSrc);
+
+  // Step PI, PI-4: the scale from a known length. The sheet is the current floor's own, a PDF with a saved choice; the sheet
+  // on screen was read at that choice's scale only when no run is going and no change waits to be saved.
+  const cur = Math.min(current, Math.max(0, floors.length - 1));
+  const measureSha1 = floor?.source;
+  const measureSetting = settings?.sources.find(s => s.sha1 === measureSha1);
+  const savedPdf = measureSetting?.kind === 'pdf' ? measureSetting.pdf ?? null : null;
+  const measureAllowed = !!savedPdf && editable && !runGoing(detail.run);
+  const unsaved = !!saverState && saverState.status !== 'saved';
+  const [measured, setMeasured] = useState<Measured | null>(null);
+  const [measureError, setMeasureError] = useState<string | null>(null);
+  const measureCount = useRef(0);
+  const measuring = tool.kind === 'measure';
+  const dropMeasure = () => { setMeasured(null); setMeasureError(null); };
+  // the tool ends when the floor changes, a reading starts or the sheet stops being a PDF's; Esc drops the measurement (the
+  // canvas drops a first end by itself)
+  useEffect(() => {
+    if (tool.kind === 'measure' && (tool.floor !== cur || !measureAllowed)) setTool(PAN);
+  }, [tool, cur, measureAllowed]);
+  useEffect(() => {
+    if (!measuring) return undefined;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMeasured(null); setMeasureError(null); } };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [measuring]);
 
   if (!settings) return <p className="text-sm text-muted-foreground" data-testid="floors-step">Reading the drawings...</p>;
   const issues = [...floorIssues(settings), ...roomsIssues(settings), ...doorsIssues(settings)];
@@ -475,6 +559,25 @@ export function FloorsStep() {
     change(updateFloor(fi, { align: { method: 'points', pairs } }));
     setTool({ kind: 'pan' });
   };
+  const onLine = (a: Vec2, b: Vec2) => {
+    if (tool.kind !== 'measure' || !savedPdf) return;
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (!Number.isFinite(length) || length < MIN_MEASURED) { setMeasured(null); setMeasureError(SCALE_TOO_CLOSE); return; }
+    setMeasureError(null);
+    setMeasured({ id: ++measureCount.current, floor: tool.floor, scale: savedPdf.scale, length });
+  };
+  const startMeasure = () => {
+    dropMeasure();
+    setTool(measuring ? PAN : { kind: 'measure', floor: cur });
+  };
+  const applyScale = (scale: number) => {
+    if (!savedPdf || !measureSha1) return;
+    change(setPdf(measureSha1, { pages: savedPdf.pages, scale }));
+    dropMeasure();
+    setTool(PAN);
+  };
+  // the measurement shows only on the floor and at the scale it was made at
+  const form = tool.kind === 'measure' && measured && measured.floor === tool.floor && savedPdf && measured.scale === savedPdf.scale ? measured : null;
   const proposeAgain = () => {
     if (!plan || !sheetSha1) return;
     const walls = new Set<number>();
@@ -530,20 +633,29 @@ export function FloorsStep() {
       <section className="grid content-start gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="truncate text-sm font-medium" data-testid="floors-sheet-name">{sheetSrc?.name ?? ''}</p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {savedPdf && sheetSha1 === measureSha1 && (
+              <Button size="sm" variant={measuring ? 'default' : 'outline'} aria-pressed={measuring} disabled={!measureAllowed || unsaved} onClick={startMeasure} data-testid={SCALE_TID.measure}>
+                <Ruler aria-hidden="true" />
+                {SCALE_MEASURE_LABEL}
+              </Button>
+            )}
             <Button size="sm" variant="outline" disabled={!plan} onClick={proposeAgain} data-testid="propose-again">Propose areas again on the wall layers</Button>
           </div>
         </div>
         {/* the hint's line is always there, so the sheet never moves when a tool starts (UR, V2-13: it moved 24 px down
             under a box being aimed, and back up after the drag) */}
-        <p className="flex h-6 items-center text-xs font-medium" data-testid="floors-tool-line">
+        <p className={cn('flex items-center text-xs font-medium', measuring ? 'min-h-6' : 'h-6')} data-testid="floors-tool-line">
           {tool.kind !== 'pan' ? (
             <span data-testid="floors-tool">
-              {tool.kind === 'box' ? 'Drag a box round the floor\'s plan.' : `Click the point ${tool.target.side === 0 ? 'on the first floor\'s sheet' : 'on this floor\'s sheet'}.`}
-              <Button size="sm" variant="link" className="h-auto p-0 pl-2 text-xs" onClick={() => setTool({ kind: 'pan' })}>Stop</Button>
+              {tool.kind === 'box' ? 'Drag a box round the floor\'s plan.' : tool.kind === 'measure' ? SCALE_HINT
+                : `Click the point ${tool.target.side === 0 ? 'on the first floor\'s sheet' : 'on this floor\'s sheet'}.`}
+              <Button size="sm" variant="link" className="h-auto p-0 pl-2 text-xs" onClick={() => setTool(PAN)}>Stop</Button>
             </span>
           ) : <span className="font-normal text-muted-foreground">Wheel: zoom · drag: move the sheet · F: fit</span>}
         </p>
+        {form && <ScaleForm key={form.id} measured={form.length} scale={form.scale} editable={editable} onApply={applyScale} onCancel={() => { dropMeasure(); setTool(PAN); }} />}
+        {measuring && measureError && <p className="text-xs font-medium text-destructive" data-testid={SCALE_TID.error}>{measureError}</p>}
         <div className="h-[520px] overflow-hidden rounded-lg border bg-white" data-testid="floors-canvas">
           {plan ? (
             <PlanCanvas
@@ -554,9 +666,10 @@ export function FloorsStep() {
               focus={focus}
               selected={new Set()}
               setAside={new Set()}
-              tool={tool.kind === 'box' ? 'draw-box' : tool.kind === 'point' ? 'pick-point' : 'pan'}
+              tool={tool.kind === 'box' ? 'draw-box' : tool.kind === 'point' ? 'pick-point' : tool.kind === 'measure' ? 'draw-line' : 'pan'}
               onBox={onBox}
               onPick={onPick}
+              onLine={onLine}
             />
           ) : (
             <p className="p-4 text-sm text-muted-foreground">{loading ? 'Loading the sheet...' : 'No sheet to show.'}</p>

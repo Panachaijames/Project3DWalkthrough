@@ -9,13 +9,13 @@ import { Input } from '@/components/ui/input';
 import { formatNumber } from '@/lib/format';
 import type { BuildSourceInfo, PdfPage, SourceSetting } from '@/upload/contracts';
 import { useBuildContext, useConversion } from './context';
-import { setPdf } from './settingsEdit';
+import { SCALE_MAX, SCALE_MIN, setPdf } from './settingsEdit';
 import { proposalIn } from './steps';
 
 /** The API refuses more pages than this in one choice (and a scale outside 20 - 1000, or one that is not whole). */
 export const MAX_PDF_PAGES = 50;
-export const MIN_PDF_SCALE = 20;
-export const MAX_PDF_SCALE = 1000;
+export const MIN_PDF_SCALE = SCALE_MIN;
+export const MAX_PDF_SCALE = SCALE_MAX;
 export const DEFAULT_PDF_SCALE = 100;
 export const PDF_SCALE_ERROR = 'A whole number from 20 to 1000';
 /** In place of "Reading the pages..." when the reading stopped before the page list was written (the run panel above says why). */
@@ -44,7 +44,7 @@ export function paperSize(size: PdfPage['size']): string {
 export const PICTURE_INTRO = 'A picture page is read by its colours: solid black as walls and columns, each flat coloured area as a floor, '
   + 'each white shape on a coloured floor as a furniture box. Doors, glass and room names cannot be read from a picture.';
 export const PICTURE_SCALE_NOTE = 'A picture has no scale of its own: the proposed scale is a guess from the furniture\'s size. '
-  + 'Type the real width of the whole picture, or a scale you know.';
+  + 'Type the real width of the whole picture, a scale you know, or set it on the Floors step from a length you know.';
 
 /** The pixel size a picture page's title names, or null when the page is not a picture page: the title must be exactly
  *  `Picture <W> × <H> px` and the page must have no paths (a vector page that happens to be titled so is not a picture). */

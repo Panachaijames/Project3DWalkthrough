@@ -3,14 +3,14 @@
 // change re-reading one source and locking Floors), Layers (role labels and help, the close-to-walls chip, filters,
 // apply to the rows shown, 400 rows windowed, layersReviewed with the first save), Floors (keys, levels rising, an area
 // from a proposal or drawn, pad / match under Advanced, the level-tag list, align methods with points picked, the office
-// select, a new floor). U7's canvas is replaced by test/build/fake-plan.tsx.
+// select, a new floor; PI-4: the scale from a known length). U7's canvas is replaced by test/build/fake-plan.tsx.
 import path from 'node:path';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { notMappedYet } from '@/build/LayersStep';
 import { ROLES } from '@/build/roles';
 import type { DrawingRead } from '@/upload/contracts';
-import { choose, click, enter, settle, text, typeInto, waitFor } from '../helpers';
+import { choose, click, enter, press, settle, text, typeInto, waitFor } from '../helpers';
 import { createMockApi } from '../mock-api/core';
 import { FIXTURES_DIR, readJson } from '../mock-api/fixtures';
 import { closeAll, draftOf, fastClocks, openApp, q, qa, settingsPuts, waitForPut } from './app';
@@ -276,5 +276,262 @@ describe('Floors', () => {
     await waitForPut(mock, s => s.floors.length === 3 && s.floors[2]!.key === 'L3');
     await choose(q('[data-testid=project-details] [data-testid=office-select]'), 'dwp-revit');
     await waitForPut(mock, s => s.office === 'dwp-revit');
+  });
+});
+
+describe('Floors: the scale from a known length (step PI, PI-4, 18 Dec)', () => {
+  const SCALE_HINT = 'Click the two ends of a length you know (a dimension line, a wall), then type its real length. Esc starts again.';
+  const RANGE_ERROR = 'No scale from 1:20 to 1:1000 gives that length: check the two points and the number.';
+  const TOO_CLOSE = 'The two points are too close together to measure.';
+
+  /** A draft of the given files, read and adopted (a PDF's proposal: pages 1 and 2 at 1:100, floors L1 and L2 on it), the Floors step open. */
+  async function openScale(names: string[] = ['plans.pdf']) {
+    const mock = createMockApi();
+    const { build, sources } = draftOf(mock, 'bank-sampeng', names, { finish: true });
+    const app = await openApp(`/projects/bank-sampeng/builds/${build.id}?step=floors`, { mock });
+    await waitFor(() => qa('[data-testid=floor-card]').length >= 2 && !(q('[data-testid=floor-level]') as HTMLInputElement).disabled);
+    await waitFor(() => q('[data-testid=fake-canvas]'));
+    return { app, mock, build, sources };
+  }
+  const fcard = (i: number) => q(`[data-testid=floor-card][data-index="${i}"]`)!;
+  const measureButton = () => q('[data-testid=scale-measure]') as HTMLButtonElement | null;
+  const real = () => q('[data-testid=scale-real]') as HTMLInputElement | null;
+  const apply = () => q('[data-testid=scale-apply]') as HTMLButtonElement | null;
+  const none = (...ids: string[]) => { for (const id of ids) expect(q(`[data-testid=${id}]`), id).toBeNull(); };
+  /** The two clicks on the plan: the canvas reports the line (sheet metres). */
+  const line = (a: [number, number], b: [number, number]) => act(async () => { lastCanvas().onLine!(a, b); });
+  /** Presses the button and draws a line 4.2 m long (at 1:100), so the form is open. */
+  async function measure4m20() {
+    await click(measureButton());
+    await waitFor(() => lastCanvas().tool === 'draw-line');
+    await line([1, 1], [5.2, 1]);
+    await waitFor(() => q('[data-testid=scale-form]'));
+  }
+
+  it('the button is there for a floor whose source is a PDF with a saved choice, and not for a DWG floor or a DWG draft', async () => {
+    await openScale(['I1201.dwg', 'plans.pdf']);                                   // floors: L1 on the DWG, L2 and L3 on the PDF
+    expect(qa('[data-testid=floor-card]').length).toBe(3);
+    none('scale-measure');                                                          // the first floor's sheet is the DWG's
+    await click(fcard(1));
+    await waitFor(() => measureButton());
+    expect(text(measureButton())).toBe('Set the scale from a known length');
+    expect(measureButton()!.disabled).toBe(false);
+    await click(fcard(0));
+    await waitFor(() => !measureButton());
+    await closeAll();
+    fakePlan.reset();
+    await openScale(['I1201.dwg', 'I1202.dwg']);
+    none('scale-measure', 'scale-form');
+  });
+
+  it('pressing it gives the canvas draw-line and puts the hint on the tool line; no form and nothing saved yet; pressing again stops', async () => {
+    const { mock } = await openScale();
+    expect(text(q('[data-testid=floors-tool-line]'))).toContain('Wheel: zoom');
+    await click(measureButton());
+    await waitFor(() => lastCanvas().tool === 'draw-line');
+    expect(text(q('[data-testid=floors-tool]'))).toBe(`${SCALE_HINT}Stop`);
+    expect(typeof lastCanvas().onLine).toBe('function');
+    none('scale-form', 'scale-error');
+    await click(measureButton());
+    await waitFor(() => lastCanvas().tool === 'pan');
+    await click(measureButton());
+    await waitFor(() => lastCanvas().tool === 'draw-line');
+    await click(q('[data-testid=floors-tool] button'));                                // Stop
+    await waitFor(() => lastCanvas().tool === 'pan');
+    await settle(100);
+    expect(settingsPuts(mock).length).toBe(0);
+  });
+
+  it('a line of a known length opens the form: "Measured: 4.20 m at 1:100.", an empty real-length field, no new scale yet, Use this scale disabled', async () => {
+    await openScale();
+    await measure4m20();
+    expect(text(q('[data-testid=scale-form]'))).toContain('Measured: 4.20 m at 1:100.');
+    expect(real()!.value).toBe('');
+    expect(real()!.getAttribute('step')).toBe('0.01');
+    expect(text(q('[data-testid=scale-form] label'))).toBe('Real length (m)');
+    none('scale-new', 'scale-error');
+    expect(apply()!.disabled).toBe(true);
+    expect(text(apply())).toBe('Use this scale');
+    expect(text(q('[data-testid=scale-cancel]'))).toBe('Cancel');
+    expect(lastCanvas().tool).toBe('draw-line');                                        // the tool stays: two more clicks measure again
+    // a second line replaces the first (a fresh form, its field empty again)
+    await typeInto(real(), '8.4');
+    await line([0, 0], [3, 4]);
+    await waitFor(() => text(q('[data-testid=scale-form]')).includes('Measured: 5.00 m at 1:100.'));
+    expect(real()!.value).toBe('');
+  });
+
+  it('typing the real length shows the new scale live: 8.4 m for 4.2 m is 1:200, 4.3 m is 1:102 (rounded), the same length is the same scale (not usable)', async () => {
+    await openScale();
+    await measure4m20();
+    await typeInto(real(), '8.4');
+    expect(text(q('[data-testid=scale-new]'))).toBe('New scale: 1:200');
+    expect(apply()!.disabled).toBe(false);
+    none('scale-error');
+    await typeInto(real(), '4.3');
+    expect(text(q('[data-testid=scale-new]'))).toBe('New scale: 1:102');                // 102.38
+    await typeInto(real(), '4.2');
+    expect(text(q('[data-testid=scale-new]'))).toBe('New scale: 1:100');
+    expect(apply()!.disabled).toBe(true);                                               // the saved scale already
+    await typeInto(real(), '');
+    none('scale-new', 'scale-error');
+    expect(apply()!.disabled).toBe(true);
+  });
+
+  it('Use this scale sends ONE settings change: the saved pages and the new scale, in millimetres, confirmed; the form closes, the tool is pan, the lock says the file is read again', async () => {
+    const { mock, build, sources } = await openScale();
+    mock.uploads.config.hold = true;
+    await measure4m20();
+    await typeInto(real(), '8.4');
+    await click(apply());
+    const put = await waitForPut(mock, s => s.sources[0]!.pdf?.scale === 200);
+    expect(put.settings.sources[0]).toMatchObject({ sha1: sources[0]!.sha1, units: 'mm', unitsConfirmed: true, pdf: { pages: [1, 2], scale: 200 } });
+    none('scale-form', 'scale-error');
+    await waitFor(() => lastCanvas().tool === 'pan');
+    const lock = await waitFor(() => q('[data-testid=floors-locked]'));
+    expect(text(lock)).toBe('Reading plans.pdf again in millimetres...');
+    expect(measureButton()!.disabled).toBe(true);                                       // a reading is going
+    mock.uploads.config.hold = false;
+    await waitFor(() => !q('[data-testid=floors-locked]'));
+    await waitFor(() => !measureButton()!.disabled);
+    expect(settingsPuts(mock, build.id).length).toBe(1);                                // one change, one save
+    expect(mock.uploads.build('bank-sampeng', build.id)!.runs.at(-1)!.info.only).toEqual([sources[0]!.sha1]);
+    // the next measurement is at the new scale
+    await click(measureButton());
+    await waitFor(() => lastCanvas().tool === 'draw-line');
+    await line([0, 0], [8.4, 0]);
+    await waitFor(() => text(q('[data-testid=scale-form]')).includes('Measured: 8.40 m at 1:200.'));
+  });
+
+  it('Enter in the field uses the scale too (once)', async () => {
+    const { mock } = await openScale();
+    await measure4m20();
+    await typeInto(real(), '2.1');
+    await press(real(), 'Enter');
+    await waitForPut(mock, s => s.sources[0]!.pdf?.scale === 50);
+    await settle(100);
+    expect(settingsPuts(mock).length).toBe(1);
+  });
+
+  it('a length no scale from 20 to 1000 gives: the error, no new scale, Use this scale disabled; a good length clears it', async () => {
+    const { mock } = await openScale();
+    await measure4m20();
+    for (const bad of ['0.1', '500', '0', '-3']) {                                     // 2.4, 11905, and 0 and below
+      await typeInto(real(), bad);
+      expect(text(q('[data-testid=scale-error]')), bad).toBe(RANGE_ERROR);
+      none('scale-new');
+      expect(apply()!.disabled, bad).toBe(true);
+    }
+    await typeInto(real(), '0.84');                                                      // 1:20, the edge
+    expect(text(q('[data-testid=scale-new]'))).toBe('New scale: 1:20');
+    none('scale-error');
+    expect(apply()!.disabled).toBe(false);
+    await typeInto(real(), '42');                                                        // 1:1000, the other edge
+    expect(text(q('[data-testid=scale-new]'))).toBe('New scale: 1:1000');
+    await typeInto(real(), '42.1');                                                      // 1002
+    expect(text(q('[data-testid=scale-error]'))).toBe(RANGE_ERROR);
+    await settle(100);
+    expect(settingsPuts(mock).length).toBe(0);
+  });
+
+  it('two points under 0.05 m apart: the refusal in words, no form field; the tool stays and the next good line opens the form', async () => {
+    const { mock } = await openScale();
+    await click(measureButton());
+    await waitFor(() => lastCanvas().tool === 'draw-line');
+    await line([1, 1], [1.03, 1]);
+    expect(text(await waitFor(() => q('[data-testid=scale-error]')))).toBe(TOO_CLOSE);
+    none('scale-form', 'scale-real', 'scale-apply');
+    expect(lastCanvas().tool).toBe('draw-line');
+    await line([1, 1], [1.05, 1]);                                                        // 0.05 m is long enough
+    await waitFor(() => q('[data-testid=scale-form]'));
+    none('scale-error');
+    expect(text(q('[data-testid=scale-form]'))).toContain('Measured: 0.05 m at 1:100.');
+    await line([2, 2], [2, 2.01]);
+    await waitFor(() => q('[data-testid=scale-error]'));
+    none('scale-form');                                                                   // the refusal drops the earlier form
+    await settle(100);
+    expect(settingsPuts(mock).length).toBe(0);
+  });
+
+  it('Cancel drops the measurement and sends nothing; the tool goes back to pan', async () => {
+    const { mock } = await openScale();
+    await measure4m20();
+    await typeInto(real(), '8.4');
+    await click(q('[data-testid=scale-cancel]'));
+    none('scale-form');
+    await waitFor(() => lastCanvas().tool === 'pan');
+    await settle(150);
+    expect(settingsPuts(mock).length).toBe(0);
+    await measure4m20();                                                                   // a new measurement starts empty
+    expect(real()!.value).toBe('');
+  });
+
+  it('Esc with the form open drops the measurement (the tool stays for the next one); Esc with the refusal shown clears it; nothing is sent', async () => {
+    const { mock } = await openScale();
+    await measure4m20();
+    await press(document.body, 'Escape');
+    none('scale-form');
+    expect(lastCanvas().tool).toBe('draw-line');
+    await line([1, 1], [1.01, 1]);
+    await waitFor(() => q('[data-testid=scale-error]'));
+    await press(document.body, 'Escape');
+    none('scale-error');
+    await click(q('[data-testid=floors-tool] button'));
+    await waitFor(() => lastCanvas().tool === 'pan');
+    await press(document.body, 'Escape');                                                  // no tool, no listener: nothing happens
+    await settle(100);
+    expect(settingsPuts(mock).length).toBe(0);
+  });
+
+  it('switching floor or tool drops the measurement and the tool: another floor card, the box tool, the point tool', async () => {
+    const { mock } = await openScale();
+    await measure4m20();
+    await click(fcard(1));                                       // another floor
+    await waitFor(() => lastCanvas().tool === 'pan');
+    none('scale-form');
+    await measure4m20();                                                                   // floor 2 now
+    await click(fcard(0));
+    await waitFor(() => lastCanvas().tool === 'pan');
+    none('scale-form');
+    await measure4m20();
+    await click(fcard(0).querySelector('[data-testid=area-draw]'));   // the box tool
+    await waitFor(() => lastCanvas().tool === 'draw-box');
+    none('scale-form');
+    await click(fcard(0).querySelector('[data-testid=area-draw]'));
+    await waitFor(() => lastCanvas().tool === 'pan');
+    await click(fcard(1));
+    await choose(fcard(1).querySelector('[data-testid=align-method]'), 'points');
+    await waitFor(() => q('[data-testid=align-pick-0-0]'));
+    await waitFor(() => !measureButton()!.disabled);                                      // the alignment is saved
+    await measure4m20();                                                                   // on floor 2
+    await click(q('[data-testid=align-pick-0-0]'));                                       // the point tool
+    await waitFor(() => lastCanvas().tool === 'pick-point');
+    none('scale-form');
+    await settle(100);
+    expect(settingsPuts(mock).filter(p => p.settings.sources[0]!.pdf?.scale !== 100).length).toBe(0);   // no scale was saved
+  });
+
+  it('the other tools work as before on a PDF floor: a box drawn, two points picked', async () => {
+    const { mock } = await openScale();
+    await click(fcard(0).querySelector('[data-testid=area-draw]'));
+    await waitFor(() => lastCanvas().tool === 'draw-box');
+    await act(async () => { lastCanvas().onBox!([5, 6, 1, 2]); });
+    await waitForPut(mock, s => JSON.stringify(s.floors[0]!.area) === JSON.stringify({ kind: 'box', bbox: [1, 2, 5, 6], pad: 0.5, match: 'all' }));
+    expect(lastCanvas().tool).toBe('pan');
+    await choose(fcard(1).querySelector('[data-testid=align-method]'), 'points');
+    await waitFor(() => q('[data-testid=align-pick-0-1]'));
+    await click(q('[data-testid=align-pick-0-1]'));
+    await waitFor(() => lastCanvas().tool === 'pick-point');
+    await act(async () => { lastCanvas().onPick!([75.25, 2]); });
+    await waitForPut(mock, s => s.floors[1]!.align.method === 'points' && (s.floors[1]!.align as { pairs: number[][][] }).pairs[0]![1]![0] === 75.25);
+  });
+
+  it('the button waits for a change that is not saved yet', async () => {
+    const { mock } = await openScale();
+    expect(measureButton()!.disabled).toBe(false);
+    await enter(fcard(0).querySelector('[data-testid=floor-name]'), 'Ground');
+    expect(measureButton()!.disabled).toBe(true);
+    await waitForPut(mock, s => s.floors[0]!.name === 'Ground');
+    await waitFor(() => !measureButton()!.disabled);
   });
 });
