@@ -217,8 +217,10 @@ def two_pages_pdf() -> bytes:
     ])
 
 
-def test_a_one_page_picture_pdf_is_told_to_upload_the_dwg_or_dxf(tmp_path: Path) -> None:
-    """A Photoshop PDF (one page, one picture, no lines, no text): no other page to tick, so no "tick other pages"."""
+def test_a_one_page_blank_pdf_is_told_to_upload_the_dwg_or_dxf_or_a_picture(tmp_path: Path) -> None:
+    """A blank one-page PDF (no lines, no text, no picture): no other page to tick, so no "tick other pages". Step PI (18
+    Dec): a picture page is read now (test_pi_pdf.py), so the sentence says the page is blank and that a picture of the
+    plan is welcome."""
     from pypdf import PdfWriter
     w = PdfWriter()
     w.add_blank_page(842, 595)
@@ -228,10 +230,9 @@ def test_a_one_page_picture_pdf_is_told_to_upload_the_dwg_or_dxf(tmp_path: Path)
     with pytest.raises(PdfStepError) as e:
         convert(pdf, tmp_path / 'out')
     assert e.value.code == 'convert_failed'
-    assert str(e.value) == ('Page 1 of photo.pdf holds no lines or texts to read: the file is a picture (a scan, or an image '
-                            'saved as PDF) or blank, not a drawing plotted from CAD. Upload the DWG or DXF, or a PDF plotted '
-                            'from AutoCAD or Revit.')
-    assert 'tick other pages' not in str(e.value)
+    assert str(e.value) == ('Page 1 of photo.pdf holds no lines or texts to read and no picture: it is blank. Upload the DWG '
+                            'or DXF, a PDF plotted from AutoCAD or Revit, or a picture of the plan.')
+    assert 'tick other pages' not in str(e.value).lower()
 
 
 def test_a_blank_page_beside_a_page_with_lines_still_says_to_tick_other_pages(tmp_path: Path) -> None:
@@ -242,5 +243,4 @@ def test_a_blank_page_beside_a_page_with_lines_still_says_to_tick_other_pages(tm
     with pytest.raises(PdfStepError) as e:
         convert(pdf, tmp_path / 'out', pages=[1], scale=100)
     assert e.value.code == 'bad_settings'
-    assert str(e.value) == ('Page 1 of two.pdf holds no lines or texts to read (a scanned page is a picture): tick other '
-                            'pages, or upload a PDF printed from CAD.')
+    assert str(e.value) == 'Page 1 of two.pdf holds no lines or texts to read and no picture: it is blank. Tick other pages.'

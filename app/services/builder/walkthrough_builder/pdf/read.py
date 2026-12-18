@@ -14,7 +14,10 @@ None. Painting with `n` (a clipping path) draws nothing.
 Layers: `BDC /OC /<name>` looks the name up in the resources' /Properties: an OCG gives its /Name, an OCMD its first
 OCG's; other marked content (`BMC`, `BDC` with another tag) inherits the layer around it, and `EMC` closes the innermost.
 A form object (`Do`) runs with its own resources (else its caller's), its /Matrix and its own /OC when it has one, at most
-12 deep; a form that calls itself stops there. Images are ignored.
+12 deep; a form that calls itself stops there. An image (`Do` of an /Image XObject; step PI, 18 Dec 2026) is not drawn but
+RECORDED with the transform it is drawn under (`PdfImage`): a page with no painted path, no text and one image covering
+half of the page or more is a PICTURE page (`picture_image`), listed by the scan as `Picture <W> × <H> px` (U+00D7; the
+pixels as shown), 0 paths, 0 layers, scale text '' (`page_info`). Inline images (`BI ... EI`) are not recorded.
 
 A page has a WORK BUDGET (FVR, R4-6): the operators run over the page and every form it draws, the paths painted plus the
 texts shown, and the forms run, each counted once per use (a form drawn 8 times 8 deep is 8^8 paths from a few KB of file).
@@ -91,6 +94,16 @@ class PdfText:
 
 
 @dataclass
+class PdfImage:
+    """An image drawn on the page (step PI): its XObject (pypdf's, for decoding), the transform that maps the unit square
+    onto the shown page (row 0 of the image at v = 1, as PDF draws it) and its size in pixels as stored."""
+    xobj: Any
+    matrix: Matrix
+    width: int
+    height: int
+
+
+@dataclass
 class Page:
     n: int
     size: tuple[float, float]
@@ -100,6 +113,7 @@ class Page:
     layers: list[str] = field(default_factory=list)
     ops: int = 0                         # the work the page took (the budget's counters)
     forms: int = 0
+    images: list[PdfImage] = field(default_factory=list)
 
 
 # ------------------------------------------------------------------------------------------------------------- matrices
@@ -528,6 +542,9 @@ class _Interp:
         if depth >= FORM_DEPTH:
             return
         xobj = self._resource(resources, '/XObject', name)
+        if xobj is not None and xobj.get('/Subtype') == '/Image':
+            self.page.images.append(PdfImage(xobj, self.ctm, int(xobj.get('/Width') or 0), int(xobj.get('/Height') or 0)))
+            return
         if xobj is None or xobj.get('/Subtype') != '/Form':
             return
         ref = getattr(xobj, 'indirect_reference', None)
@@ -619,9 +636,56 @@ def title_of(texts: list[PdfText]) -> str:
     return title[:TITLE_CHARS].rstrip()
 
 
+#: step PI: an image covering this share of the page (its box on the page) makes a page with no path and no text a picture
+PICTURE_COVER = 0.5
+
+
+def image_box(img: PdfImage) -> tuple[float, float, float, float]:
+    """The box (x0, y0, x1, y1) in shown page points of the unit square the image is drawn over."""
+    pts = [apply(img.matrix, u, v) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def shown_pixels(img: PdfImage) -> tuple[int, int]:
+    """The image's (width, height) in pixels as it is shown: swapped when it is drawn a quarter turn round."""
+    a, b, c, d = img.matrix[:4]
+    return (img.height, img.width) if abs(a) + abs(d) < abs(b) + abs(c) else (img.width, img.height)
+
+
+def picture_image(p: Page) -> PdfImage | None:
+    """Step PI: the image of a PICTURE page (no painted path, no text, an image over PICTURE_COVER of the page or more:
+    the one covering most), else None."""
+    if p.painted or p.texts or not p.images:
+        return None
+    w, h = p.size
+    if w <= 0 or h <= 0:
+        return None
+    best, cover = None, 0.0
+    for img in p.images:
+        if img.width <= 0 or img.height <= 0:
+            continue
+        x0, y0, x1, y1 = image_box(img)
+        c = max(0.0, min(x1, w) - max(x0, 0.0)) * max(0.0, min(y1, h) - max(y0, 0.0)) / (w * h)
+        if c > cover:
+            best, cover = img, c
+    return best if cover >= PICTURE_COVER else None
+
+
+def picture_title(img: PdfImage) -> str:
+    """The page list's marker of a picture page (the staff app reads it: PdfPages.tsx `pictureOf`)."""
+    W, H = shown_pixels(img)
+    return f'Picture {W} \u00d7 {H} px'
+
+
 def page_info(p: Page) -> dict[str, Any]:
-    """PdfPage (upload-contracts.ts)."""
-    return {'n': p.n, 'title': title_of(p.texts), 'size': [round(p.size[0], 3), round(p.size[1], 3)],
+    """PdfPage (upload-contracts.ts). A picture page (step PI): titled `Picture <W> × <H> px`, 0 paths, 0 layers, scale
+    text ''."""
+    size = [round(p.size[0], 3), round(p.size[1], 3)]
+    pic = picture_image(p)
+    if pic is not None:
+        return {'n': p.n, 'title': picture_title(pic), 'size': size, 'paths': 0, 'layers': 0, 'scaleText': ''}
+    return {'n': p.n, 'title': title_of(p.texts), 'size': size,
             'paths': p.painted, 'layers': len(p.layers), 'scaleText': scale_text(p.texts)}
 
 

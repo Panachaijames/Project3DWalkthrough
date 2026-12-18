@@ -10,7 +10,8 @@
   scale, so a scale change is a plain rescale of the sheet.
 * **What is written**: a subpath of two points as a LINE, longer ones as an LWPOLYLINE (closed when the PDF closed it), on
   the layer `layers.path_layer`; a text as TEXT (its start, height, angle) on its CAD layer. Paths painted only with `n`
-  (clipping) were never read.
+  (clipping) were never read. A PICTURE page (step PI) is the picture reader's walls, floors, furniture and line-work
+  on the layers PICTURE-WALL / -AREA / -FURNITURE / -LINES (`picture_page.write`).
 R2010 (UTF-8 names and texts); ezdxf (pinned) writes it.
 """
 from __future__ import annotations
@@ -33,7 +34,10 @@ def page_origins(reader: Any) -> list[float]:
     return origins([page_size(page)[0] for page in reader.pages])
 
 
-def write_dxf(reader: Any, pages: list[int], scale: int, out: Path) -> dict[str, Any]:
+def write_dxf(reader: Any, pages: list[int], scale: int, out: Path,
+              pictures: dict[int, Any] | None = None) -> dict[str, Any]:
+    """`pictures` (step PI): {page number: picture_page.PicturePage, read} of the PICTURE pages among `pages`, written on
+    the four PICTURE layers (picture_page.write) at the page's place instead of its (absent) paths and texts."""
     t0 = time.time()
     k = MM_PER_PT * scale
     origins = page_origins(reader)
@@ -52,7 +56,17 @@ def write_dxf(reader: Any, pages: list[int], scale: int, out: Path) -> dict[str,
             made.add(name)
         return name
 
+    picture_counts: dict[int, dict[str, int]] = {}
     for n in pages:
+        if pictures and n in pictures:
+            from .picture_page import write as write_picture  # noqa: PLC0415 - numpy, shapely: for picture pages only
+            x0 = origins[n - 1]
+            w, h = page_size(reader.pages[n - 1])
+            placed.append({'n': n, 'x0': round(x0 * k, 1), 'width': round(w * k, 1), 'height': round(h * k, 1)})
+            got = write_picture(msp, pictures[n], x0, k, layer)
+            counts['entities'] += got['entities']
+            picture_counts[n] = got
+            continue
         p = read_page(reader, n, keep=True)
         x0 = origins[n - 1]
         placed.append({'n': n, 'x0': round(x0 * k, 1), 'width': round(p.size[0] * k, 1), 'height': round(p.size[1] * k, 1)})
@@ -76,4 +90,5 @@ def write_dxf(reader: Any, pages: list[int], scale: int, out: Path) -> dict[str,
             counts['texts'] += 1
     out.parent.mkdir(parents=True, exist_ok=True)
     doc.saveas(out)
-    return {**counts, 'layers': len(made), 'pages': placed, 'seconds': round(time.time() - t0, 2)}
+    return {**counts, 'layers': len(made), 'pages': placed, 'seconds': round(time.time() - t0, 2),
+            'pictures': picture_counts}

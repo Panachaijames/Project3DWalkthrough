@@ -7,6 +7,11 @@ suggester reads these names too.
     `<layer> · fill`                a path only filled (a column's or a wall's solid poche)
     `<layer>`                       texts (room names, tags), which have no width
 A path outside every PDF layer takes the layer `PDF`. Characters a DXF layer name cannot hold become `_`.
+
+A PICTURE page (step PI, 18 Dec 2026; `picture_page.py`) is written on four layers, the same names on every page, each
+proposed its role by the suggester whatever its counts (`PICTURE_ROLES`): PICTURE-WALL (solid hatches) wall,
+PICTURE-AREA (the floors' outlines) room-outline, PICTURE-FURNITURE (one outline per piece) furniture, PICTURE-LINES (the
+stroke outlines: lettering, line-work) ignore.
 """
 from __future__ import annotations
 
@@ -17,6 +22,15 @@ NO_LAYER = 'PDF'
 WIDTH_STEP = 0.05
 _BAD = re.compile(r'[<>/\\":;?*|=`\x00-\x1f\x7f]')
 _SPLIT = re.compile(r'^(?P<base>.*) · (?:(?P<w>[0-9]+(?:\.[0-9]+)?) pt(?P<dashed> dashed)?|(?P<fill>fill))$')
+PICTURE_WALL, PICTURE_AREA, PICTURE_FURNITURE, PICTURE_LINES = ('PICTURE-WALL', 'PICTURE-AREA', 'PICTURE-FURNITURE',
+                                                                'PICTURE-LINES')
+#: the picture layers' roles and the evidence the suggester gives for them
+PICTURE_ROLES: dict[str, tuple[str, str]] = {
+    PICTURE_WALL: ('wall', 'the walls and columns read from a picture (its solid dark shapes)'),
+    PICTURE_AREA: ('room-outline', 'the floors read from a picture (its flat coloured areas)'),
+    PICTURE_FURNITURE: ('furniture', 'the furniture read from a picture (the white shapes on its floors)'),
+    PICTURE_LINES: ('ignore', "the rest of a picture's line-work (lettering, outlines): shown on the plan, not built"),
+}
 
 
 def clean(name: str) -> str:

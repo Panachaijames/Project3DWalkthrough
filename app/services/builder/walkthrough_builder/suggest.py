@@ -25,7 +25,9 @@ step was seen once (U-8.3). Contents, in this order (layer 0 gets none: it holds
   when they are door or window tags (D1, W2) or numbers; circles with short labels -> grid.
 A layered PDF's layers (step FV, FV-6) are named `<CAD layer> · <width> pt` (pdf/layers.py): the name rules read the CAD
 layer, and on a wall or column layer a class thinner than half of its widest class, or dashed, is suggested `ignore`
-("thin lines on a wall layer: hatching?", `width_rule`).
+("thin lines on a wall layer: hatching?", `width_rule`). A PDF's PICTURE page (step PI) is written on four layers of
+fixed names, each suggested its role by its name alone after the office memory, whatever its counts
+(pdf/layers.PICTURE_ROLES: PICTURE-WALL wall, PICTURE-AREA room-outline, PICTURE-FURNITURE furniture, PICTURE-LINES ignore).
 Only the evidence that tells roles apart (dimensions, level tags, door swings, texts, grid bubbles) is quoted against a
 name; fills, line pairs and furniture families only suggest a role when no name rule matched (a stair, a railing or a
 cabinet pairs lines too). Evidence sentences quote layer, block and text names: untrusted, shown as text only. Owner: U2.
@@ -325,6 +327,9 @@ def suggest_one(f: LayerFacts, office: dict | None, exact: dict, norm: dict) -> 
     if f.normalised in norm:
         e = norm[f.normalised]
         return {'role': e['role'], 'from': 'office-similar', 'evidence': [_office_why(office or {}, e, True, f.name)]}
+    if f.name in pdf_layers.PICTURE_ROLES:                 # step PI: a picture page's layers, whatever their counts
+        role, why = pdf_layers.PICTURE_ROLES[f.name]
+        return {'role': role, 'from': 'name', 'evidence': [why]}
     named = by_name(f)
     if named is not None:
         role, why = named

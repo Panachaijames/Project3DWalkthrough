@@ -10,6 +10,16 @@
    ConversionReport, verdict `ok`, `converter` null, `pdf.pages` the scan) and `convert.log`.
 A page out of range or a scale out of 1:20 - 1:1000 is `bad_settings`; a file pypdf cannot open, `convert_failed`; both
 with a plain sentence.
+
+Step PI (PI-1 stage B, 18 Dec 2026): a chosen PICTURE page (the scan titles it `Picture <W> × <H> px`, propose.is_picture)
+is decoded and read by the picture reader (`picture_page.py`, `picture.py`) BEFORE the scale is settled: on the first
+reading, a proposal of picture pages takes its scale from the first picture's furniture (`picture_page.guess_scale`,
+1:100 without a guess). Its walls, floors, furniture and line-work go into `plan.dxf` on the four PICTURE layers; the
+conversion's notes are the reader's own for staff (with the vector PDF's note too when vector pages were read with it);
+the picture itself and `pictures.json` are written beside `plan.dxf` and named in the result (`pictures`). Refused, each
+with a sentence: a picture above 40 megapixels or one in which no wall and no floor is read (`convert_failed` on a first
+reading, `bad_settings` for staff's choice), a picture that cannot be decoded or is drawn at a slant (`convert_failed`),
+pages with no lines, no texts and no picture (blank).
 """
 from __future__ import annotations
 
@@ -24,7 +34,8 @@ from . import dxf as D
 from . import propose as P
 from . import read as R
 
-SCAN_FORMAT = 'pdf-scan/2'                  # /2: page sizes to 0.001 pt (the proposal's floor boxes are placed from them)
+SCAN_FORMAT = 'pdf-scan/3'                  # /2: page sizes to 0.001 pt (the proposal's floor boxes are placed from them);
+                                            # /3: picture pages titled `Picture <W> × <H> px` (step PI)
 
 
 class PdfStepError(ValueError):
@@ -67,6 +78,37 @@ def _scan(reader: Any, cache: Path | None, log: Callable[[str], None]) -> dict[s
     return got
 
 
+#: what a readable plan picture looks like (the refusal of a picture in which nothing is read)
+READABLE = ('a plan picture is read by its colours: solid black or dark grey walls on a white or light background, '
+            'ideally with each floor a flat colour and the furniture drawn white on it')
+
+
+def _read_pictures(reader: Any, pages: list[int], infos: list[dict[str, Any]], name: str, code: str,
+                   log: Callable[[str], None]) -> dict[int, Any]:
+    """Step PI: the chosen picture pages decoded and read -> {n: PicturePage with its read}."""
+    from . import picture as PIC  # noqa: PLC0415 - numpy, Pillow, shapely: only a picture page needs them
+    from . import picture_page as PP  # noqa: PLC0415
+    out = {}
+    for n in pages:
+        if not P.is_picture(infos[n - 1]):
+            continue
+        try:
+            pp = PP.load(reader, R.read_page(reader, n, keep=False), name)
+            pp.read = PIC.read_picture(pp.image)
+        except PIC.PictureError as exc:
+            raise PdfStepError(code, str(exc)) from exc
+        except R.PdfError as exc:
+            raise PdfStepError('convert_failed', f'{name[:1].upper()}{name[1:]} cannot be read: {exc}.') from exc
+        r = pp.read
+        if not r.walls and not r.areas:
+            raise PdfStepError(code, f'Page {n} of {name} is a picture in which no walls and no floors could be read: '
+                                     f'{READABLE}.')
+        log(f'Page {n} is a picture of {pp.size[0]} \u00d7 {pp.size[1]} pixels: {len(r.walls)} walls, {len(r.areas)} '
+            f'floor areas, {len(r.furniture)} furniture pieces read in {r.seconds} s.')
+        out[n] = pp
+    return out
+
+
 def convert_pdf(pdf: Path, out_dir: Path, *, pages: list[int] | None, scale: int | None, source: dict[str, Any],
                 scan_cache: Path | None = None, log: Callable[[str], None] = print) -> dict[str, Any]:
     t0 = time.time()
@@ -84,6 +126,7 @@ def convert_pdf(pdf: Path, out_dir: Path, *, pages: list[int] | None, scale: int
         raise PdfStepError('convert_failed', f'{source.get("name", "The PDF")} has no pages to read: upload a PDF printed '
                                              f'from CAD.')
     proposed = not pages
+    scale_given = scale is not None
     if proposed:
         pages, found = P.propose_pages(infos, scanned['roomNames'])
         scale = scale or found
@@ -92,33 +135,50 @@ def convert_pdf(pdf: Path, out_dir: Path, *, pages: list[int] | None, scale: int
     bad = [n for n in pages if not 1 <= n <= count]
     if bad:
         raise PdfStepError('bad_settings', f'The PDF has {count} page{"s" if count != 1 else ""}: there is no page {bad[0]}.')
+    # step PI: the picture pages are read before the scale is settled (a proposal of pictures takes the first one's guess)
+    pictures = _read_pictures(reader, pages, infos, source.get('name') or 'the PDF',
+                              'convert_failed' if proposed else 'bad_settings', log)
+    all_pictures = bool(pictures) and len(pictures) == len(pages)
+    guessed = False
+    if proposed and all_pictures and not scale_given:
+        from .picture_page import guess_scale  # noqa: PLC0415
+        scale = guess_scale(pictures[pages[0]]) or P.DEFAULT_SCALE
+        guessed = True
     if scale is None or not R.SCALE_MIN <= int(scale) <= R.SCALE_MAX:
         raise PdfStepError('bad_settings', f'The scale 1:{scale} is outside 1:{R.SCALE_MIN} - 1:{R.SCALE_MAX}.')
     scale = int(scale)
     out_dir.mkdir(parents=True, exist_ok=True)
     plan = out_dir / 'plan.dxf'
     try:
-        written = D.write_dxf(reader, pages, scale, plan)
+        written = D.write_dxf(reader, pages, scale, plan, pictures=pictures)
     except R.PdfError as exc:
         raise PdfStepError('convert_failed', f'{source.get("name", "The PDF")} cannot be read: {exc}.') from exc
     listed = ', '.join(str(n) for n in pages)
     if not written['entities']:
         plural = 's' if len(pages) != 1 else ''
-        # the tail: another page of the file with paths could be ticked, or none could (a one-page picture saved as PDF, a
-        # blank file, or every page a picture): then "tick other pages" would send staff nowhere
-        if any(i['paths'] > 0 for i in infos if i['n'] not in pages):
-            tail = ' (a scanned page is a picture): tick other pages, or upload a PDF printed from CAD.'
+        # the tail: another page of the file with paths or a picture could be ticked, or none could (a blank file)
+        if any(i['paths'] > 0 or P.is_picture(i) for i in infos if i['n'] not in pages):
+            tail = f': {"they are" if plural else "it is"} blank. Tick other pages.'
         else:
-            tail = (': the file is a picture (a scan, or an image saved as PDF) or blank, not a drawing plotted from CAD. '
-                    'Upload the DWG or DXF, or a PDF plotted from AutoCAD or Revit.')
+            tail = (f': {"they are" if plural else "it is"} blank. Upload the DWG or DXF, a PDF plotted from AutoCAD or '
+                    f'Revit, or a picture of the plan.')
         raise PdfStepError('convert_failed' if proposed else 'bad_settings',
                            f'Page{plural} {listed} of {source.get("name", "the PDF")} hold{"" if plural else "s"} no lines '
-                           f'or texts to read{tail}')
+                           f'or texts to read and no picture{tail}')
     which =(f'Read page{"s" if len(pages) != 1 else ""} {listed} of {count} at 1:{scale}'
-             + (': the pages that name rooms. Tick the plan pages and confirm the scale on the Files step.'
-                if proposed else '.'))
-    notes = [which, 'A PDF has lines and texts only, no blocks: furniture and doors are read from their lines, as in a DWG '
-                    'without blocks.']
+             + ((': the first picture page' if all_pictures else ': the pages that name rooms')
+                + '. Tick the plan pages and confirm the scale on the Files step.' if proposed else '.'))
+    notes = [which]
+    if not all_pictures:
+        notes.append('A PDF has lines and texts only, no blocks: furniture and doors are read from their lines, as in a DWG '
+                     'without blocks.')
+    sidecar: list[str] = []
+    if pictures:
+        from . import picture_page as PP  # noqa: PLC0415
+        for n in sorted(pictures):
+            notes += PP.notes(pictures[n], scale, guessed, len(pictures) > 1)
+        sidecar = PP.sidecar(out_dir, list(pictures.values()), scale, D.page_origins(reader))
+        sidecar = sidecar[-1:] + sidecar[:-1]                # pictures.json first
     report = {
         'format': 'conversion-report/1',
         'source': {**source, 'kind': 'pdf', 'formatVersion': R.format_version(reader)},
@@ -132,10 +192,17 @@ def convert_pdf(pdf: Path, out_dir: Path, *, pages: list[int] | None, scale: int
         'pdf': {'pages': infos},
     }
     jsonfile.write(out_dir / 'conversion.json', report)
-    (out_dir / 'convert.log').write_text(
-        '\n'.join([which, f'{written["entities"]} entities ({written["texts"]} texts) on {written["layers"]} layers '
-                   f'in {written["seconds"]} s.', f'The scan took {scanned.get("seconds", 0)} s.']) + '\n',
-        encoding='utf-8')
+    lines = [which, f'{written["entities"]} entities ({written["texts"]} texts) on {written["layers"]} layers '
+                    f'in {written["seconds"]} s.', f'The scan took {scanned.get("seconds", 0)} s.']
+    for n in sorted(pictures):
+        pp, c = pictures[n], written['pictures'].get(n, {})
+        lines.append(f'Page {n}: a picture of {pp.size[0]} x {pp.size[1]} px ({pp.stored}), decoded in {pp.seconds} s and '
+                     f'read in {pp.read.seconds} s: {c.get("walls", 0)} wall hatches, {c.get("areas", 0)} floor outlines, '
+                     f'{c.get("furniture", 0)} furniture outlines, {c.get("lines", 0)} line outlines '
+                     f'({c.get("lineVertices", 0)} vertices); guess {pp.read.px_per_metre_guess} px/m.')
+    if sidecar:
+        lines.append('Beside the plan: ' + ', '.join(sidecar) + '.')
+    (out_dir / 'convert.log').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     log(which)
     return {'pdf': {'pages': pages, 'scale': scale, 'proposed': proposed}, 'entities': written['entities'],
-            'formatVersion': report['source']['formatVersion']}
+            'formatVersion': report['source']['formatVersion'], 'pictures': sidecar}
