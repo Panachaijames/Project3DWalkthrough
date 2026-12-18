@@ -325,11 +325,14 @@ def test_the_note_needs_every_chosen_vector_page_to_have_no_layers(tmp_path: Pat
 @pytest.mark.acceptance
 @pytest.mark.heavy
 def test_the_owners_pres_3_pdf_printed_without_layers_says_so_on_its_first_reading(tmp_path: Path) -> None:
-    """The owner's Pres-3 model, printed to PDF: one page, 15,979 lines on 6 pen-width groups, no layers (18 Dec)."""
+    """The owner's Pres-3 model, printed to PDF: one page, 15,979 lines on 6 pen-width groups, no layers (18 Dec). Moved
+    on purpose by step PV (18 Dec): its walls are solid fills, so it is read by its drawing (test_pv_printed.py) and the
+    notes say so in place of NO_LAYERS; the log still says no page has layers."""
     if not PRES3.is_file():
         pytest.skip(f'the owner\'s Pres-3 PDF is not there ({PRES3})')
     convert(PRES3, tmp_path / 'out')
     notes, log = notes_and_log(tmp_path / 'out')
     assert notes[0].startswith('Read page 1 of 1 at 1:') and notes[1] == NO_BLOCKS_SENTENCE, notes
-    assert notes[2] == NO_LAYERS_SENTENCE and 'No page read has layers.' in log.splitlines()
+    assert notes[2].startswith('This PDF has no layers (it was printed to PDF), so it was read by its drawing: ')
+    assert NO_LAYERS_SENTENCE not in notes and 'No page read has layers.' in log.splitlines()
 

@@ -12,9 +12,9 @@
   there and renames the folder to `read-<rv>-<used units>/`, and, for a read whose units the reader chose
   (`units: null`), writes the `auto` pointer beside it. A rename that finds the target already complete keeps the
   existing entry. A conversion is committed the same way (`libredwg-0.14.tmp-<runId>/` -> `libredwg-0.14/`).
-* **A PDF's picture pages** (step PI, PI-3): a conversion entry (`<pdf key>/pdf-2/`) may also hold `pictures.json` and
-  `picture-<n>.jpg|png` (CONVERSION_EXTRA_RE), listed in its `.done` and checked as the other files; an entry without
-  them is written and judged exactly as before.
+* **A PDF's picture pages** (step PI, PI-3): a conversion entry (`<pdf key>/<job.PDF_FOLDER>/`, `pdf-3` since step PV)
+  may also hold `pictures.json` and `picture-<n>.jpg|png` (CONVERSION_EXTRA_RE), listed in its `.done` and checked as
+  the other files; an entry without them is written and judged exactly as before.
 * **The cached conversion report** keeps the lost blocks' insert positions in the DRAWING's units (the units are known
   only after the read); `losscheck.publish()` turns them into sheet metres for the copies the run publishes.
 * **Eviction** (`evict`, by the worker at the start of each run while it holds the machine lock): whole `<sha1>/`

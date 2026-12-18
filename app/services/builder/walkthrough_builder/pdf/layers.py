@@ -12,6 +12,11 @@ A PICTURE page (step PI, 18 Dec 2026; `picture_page.py`) is written on four laye
 proposed its role by the suggester whatever its counts (`PICTURE_ROLES`): PICTURE-WALL (solid hatches) wall,
 PICTURE-AREA (the floors' outlines) room-outline, PICTURE-FURNITURE (one outline per piece) furniture, PICTURE-LINES (the
 stroke outlines: lettering, line-work) ignore.
+
+A PRINTED page (step PV, 18 Dec 2026; `printed.py`: no layers, its walls solid black fills) keeps its line-work on the
+`PDF · <width> pt` layers as any page; what the rules read goes on four layers proposed by name (`PRINTED_ROLES`,
+`named_role`): PRINTED-WALL (solid hatches) wall, PRINTED-FLOOR (the plate's outline) room-outline, PRINTED-FURNITURE (one
+outline per piece) furniture, PRINTED-LETTERING (the lettering and marks drawn as fills, as they are) ignore.
 """
 from __future__ import annotations
 
@@ -31,6 +36,26 @@ PICTURE_ROLES: dict[str, tuple[str, str]] = {
     PICTURE_FURNITURE: ('furniture', 'the furniture read from a picture (the white shapes on its floors)'),
     PICTURE_LINES: ('ignore', "the rest of a picture's line-work (lettering, outlines): shown on the plan, not built"),
 }
+#: step PV (18 Dec 2026): a PRINTED page (a vector page with no layers whose walls are solid black fills, pdf/printed.py)
+#: keeps its line-work on the `PDF · <width> pt` layers and its fills that are neither walls nor lettering on `PDF · fill`;
+#: what its rules read goes on four layers of fixed names, the same on every page, proposed their roles as a picture's are
+PRINTED_WALL, PRINTED_FLOOR, PRINTED_FURNITURE, PRINTED_LETTERING = ('PRINTED-WALL', 'PRINTED-FLOOR', 'PRINTED-FURNITURE',
+                                                                    'PRINTED-LETTERING')
+PRINTED_ROLES: dict[str, tuple[str, str]] = {
+    PRINTED_WALL: ('wall', 'the walls and columns read from the solid black fills of a PDF printed without layers'),
+    PRINTED_FLOOR: ('room-outline', 'the floor read from a PDF printed without layers: the outline round its walls, with '
+                                    'the door and window gaps closed'),
+    PRINTED_FURNITURE: ('furniture', 'the furniture read from a PDF printed without layers: one outline per piece, from its '
+                                     'line-work and the solid shapes standing free in the rooms'),
+    PRINTED_LETTERING: ('ignore', 'the lettering, dimension figures and small marks of a PDF printed without layers, drawn '
+                                  'as solid shapes: shown on the plan, not built'),
+}
+
+
+def named_role(name: str) -> tuple[str, str] | None:
+    """(role, evidence) of a layer this reader names for its role (a picture's, step PI; a printed page's, step PV): the
+    suggester proposes it whatever the layer holds. None for any other name."""
+    return PICTURE_ROLES.get(name) or PRINTED_ROLES.get(name)
 
 
 def clean(name: str) -> str:

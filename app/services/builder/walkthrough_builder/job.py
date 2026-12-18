@@ -11,9 +11,9 @@ stdout and stderr. The API reads job.json; nothing else passes between them (U-3
 * **A layered PDF (step FV, FV-6):** `convert:i` runs `step.py pdf` (pdf/convert.py) under the reading limits, on every
   prepare (a page or scale change re-reads it): the page scan (cached per file in `<cache>/<sha1>/pdf-scan-1.json`), the
   first reading's proposal of plan pages when the spec names none, and the chosen pages as one DXF in millimetres. Its
-  conversion and its reads are cached under `pdf_key` (the file's sha1 with the pages and the scale), so the cache's
-  rules hold unchanged; then `read:i` in `mm`. The pages and scale each PDF was read at go to `suggest` (the proposal
-  carries them, unconfirmed) and the build takes them from the settings.
+  conversion and its reads are cached under `pdf_key` (the file's sha1 with the pages, the scale and, from step PV, the
+  reader's version PDF_FOLDER), so the cache's rules hold unchanged; then `read:i` in `mm`. The pages and scale each
+  PDF was read at go to `suggest` (the proposal carries them, unconfirmed) and the build takes them from the settings.
 * **Steps (U-3.1):** prepare: per source `convert:i` (DWG: dwg2dxf), `check:i` (DWG: the loss check, and beside it in a
   second Job Object the ezdxf audit that completes the conversion's success rule; then the conversion is committed to
   the cache), `read:i` (U2's read_source into a staging folder renamed to read-<rv>-<used>), then `suggest` (U2's
@@ -159,16 +159,20 @@ def _limit(spec: dict, key: str) -> dict:
 
 #: the cache folder of a PDF's conversion (beside a DWG's `libredwg-<version>/`, under the choice's key). 'pdf-2' (step PI,
 #: PI-3, 18 Dec 2026): the entry also holds a picture page's pictures (cache.CONVERSION_EXTRA_RE); 'pdf-1' entries, some
-#: written without them, are no longer hit (a cached read is kept: only a picture PDF's pages are read again, do_build)
-PDF_FOLDER = 'pdf-2'
+#: written without them, are no longer hit (a cached read is kept: only a picture PDF's pages are read again, do_build).
+#: 'pdf-3' (step PV, 18 Dec 2026): a page printed to PDF without layers is read by its drawing (pdf/printed.py: walls,
+#: floor, furniture and lettering on layers of their own), so a conversion made by the old rules must never be used again,
+#: nor the READ of one: a PDF's reads are cached under `pdf_key`, not under its conversion, and the key names this folder
+PDF_FOLDER = 'pdf-3'
 #: the layers of a PDF's picture page (pdf/layers.py PICTURE_LAYERS share it): a drawing with one was read from a picture
 PICTURE_LAYER_PREFIX = 'PICTURE-'
 
 
 def pdf_key(sha1: str, choice: dict) -> str:
-    """The cache key of a PDF read at these pages and this scale (40 hex digits, as a source's sha1)."""
+    """The cache key of a PDF read at these pages and this scale by this version of the PDF reader (PDF_FOLDER; step PV:
+    the reads cached under the key of a 'pdf-2' conversion are not hit), 40 hex digits, as a source's sha1."""
     pages = ','.join(str(int(n)) for n in sorted(set(choice['pages'])))
-    return hashlib.sha1(f'{sha1}|pdf|{pages}|{int(choice["scale"])}'.encode('ascii')).hexdigest()
+    return hashlib.sha1(f'{sha1}|pdf|{pages}|{int(choice["scale"])}|{PDF_FOLDER}'.encode('ascii')).hexdigest()
 
 
 def plan_steps(spec: dict) -> list[dict]:

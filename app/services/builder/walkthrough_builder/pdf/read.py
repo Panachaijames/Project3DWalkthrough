@@ -81,6 +81,11 @@ class PdfPath:
     subpaths: list[tuple[list[Pt], bool]]
     filled: bool = False
     dashed: bool = False
+    # step PV (18 Dec 2026), for the rules of a printed page (pdf/printed.py); nothing else reads them:
+    tone: float | None = None            # a filled path's fill lightness, 0 black ... 1 white; None: not filled, or a
+                                         # colour the reader cannot judge (a pattern, Lab, a separation, an odd operand)
+    even_odd: bool = False               # filled by the even-odd rule (`f*`, `B*`, `b*`)
+    curved: bool = False                 # drawn with a Bezier curve (`c`, `v`, `y`) somewhere
 
 
 @dataclass
@@ -263,7 +268,11 @@ class _Interp:
         self.ctm: Matrix = IDENTITY
         self.lw = 1.0
         self.dashed = False
+        self.tone: float | None = 0.0       # the fill colour's lightness (step PV): black, DeviceGray, as PDF starts
+        self.ncomp: int | None = 1          # the fill colour space's components; None: a space the tone is not judged in
         self.stack: list[tuple[Matrix, float, bool, Any, float, float, float, float, float]] = []
+        self.tones: list[tuple[float | None, int | None]] = []
+        self.curved = False
         # text state (kept in the graphics state, as PDF says)
         self.font: Any = None
         self.size = 0.0
@@ -292,11 +301,57 @@ class _Interp:
 
     def push(self) -> None:
         self.stack.append((self.ctm, self.lw, self.dashed, self.font, self.size, self.tc, self.tw, self.th, self.rise))
+        self.tones.append((self.tone, self.ncomp))
         self.stack_tl = self.tl
 
     def pop(self) -> None:
         if self.stack:
             self.ctm, self.lw, self.dashed, self.font, self.size, self.tc, self.tw, self.th, self.rise = self.stack.pop()
+            self.tone, self.ncomp = self.tones.pop()
+
+    # -- the fill colour (step PV): its lightness only, for the rules of a printed page
+    def _space(self, name: Any, resources: Any) -> int | None:
+        """The components of the fill colour space `cs` names: the device spaces, CalGray / CalRGB and ICCBased by /N;
+        None for any other (Pattern, Lab, Indexed, Separation, DeviceN) or one that does not read."""
+        n = str(name)
+        if n in ('/DeviceGray', '/G'):
+            return 1
+        if n in ('/DeviceRGB', '/RGB'):
+            return 3
+        if n in ('/DeviceCMYK', '/CMYK'):
+            return 4
+        obj = self._resource(resources, '/ColorSpace', name)
+        try:
+            if isinstance(obj, list) and obj:
+                kind = str(obj[0])
+                if kind == '/ICCBased' and len(obj) > 1:
+                    comps = int(obj[1].get_object().get('/N'))
+                    return comps if comps in (1, 3, 4) else None
+                if kind == '/CalGray':
+                    return 1
+                if kind == '/CalRGB':
+                    return 3
+            elif obj is not None and str(obj) in ('/DeviceGray', '/DeviceRGB', '/DeviceCMYK'):
+                return {'/DeviceGray': 1, '/DeviceRGB': 3, '/DeviceCMYK': 4}[str(obj)]
+        except (TypeError, ValueError, AttributeError, KeyError, IndexError):
+            return None
+        return None
+
+    def set_tone(self, args: list, comps: int | None) -> None:
+        """The fill's lightness from numeric operands in a space of `comps` components (None: not judged)."""
+        try:
+            v = [float(x) for x in args]
+        except (TypeError, ValueError):
+            self.tone = None
+            return
+        if comps is None or len(v) != comps or any(not 0.0 <= x <= 1.0 for x in v):
+            self.tone = None
+        elif comps == 1:
+            self.tone = v[0]
+        elif comps == 3:
+            self.tone = 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2]
+        else:
+            self.tone = max(0.0, 1.0 - min(1.0, 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2] + v[3]))
 
     # -- paths
     def _end_sub(self, closed: bool) -> None:
@@ -320,6 +375,7 @@ class _Interp:
     def curve(self, p1: Pt, p2: Pt, p3: Pt) -> None:
         a = self.at
         b, c, d = apply(self.ctm, *p1), apply(self.ctm, *p2), apply(self.ctm, *p3)
+        self.curved = True
         if self.cur is None:
             self.cur = [a]
         for i in range(1, CURVE_CHORDS + 1):
@@ -345,6 +401,7 @@ class _Interp:
             self.close()
         self._end_sub(False)
         subs, self.subpaths = self.subpaths, []
+        curved, self.curved = self.curved, False
         if op == b'n' or not subs:
             return
         stroke = op in (b'S', b's', b'B', b'B*', b'b', b'b*')
@@ -357,7 +414,9 @@ class _Interp:
             self.layer_seen[name] = None
         if self.keep:
             width = round(self.lw * scale_of(self.ctm), 4) if stroke else None
-            self.page.paths.append(PdfPath(name, width, subs, fill, self.dashed and stroke))
+            tone = round(self.tone, 4) if fill and self.tone is not None else None
+            self.page.paths.append(PdfPath(name, width, subs, fill, self.dashed and stroke, tone,
+                                           fill and op in (b'f*', b'B*', b'b*'), curved))
 
     # -- texts
     def show(self, parts: Iterable[Any]) -> None:
@@ -486,6 +545,18 @@ class _Interp:
         elif op == b'd':
             arr = args[0] if args else []
             self.dashed = bool(arr) and any(float(x) > 0 for x in arr)
+        elif op in (b'g', b'rg', b'k'):                      # step PV: the fill colour's lightness, in a device space
+            self.ncomp = {b'g': 1, b'rg': 3, b'k': 4}[op]
+            self.set_tone(args, self.ncomp)
+        elif op == b'cs':                                    # a new fill space starts at its initial colour: black in a
+            self.ncomp = self._space(args[0], resources) if args else None   # gray or RGB space and DeviceCMYK; else
+            self.tone = 0.0 if self.ncomp in (1, 3) or (args and str(args[0]) == '/DeviceCMYK') else None  # not judged
+        elif op in (b'sc', b'scn'):
+            if args and not all(isinstance(x, (int, float)) or type(x).__name__ in ('FloatObject', 'NumberObject')
+                                for x in args):
+                self.tone = None                             # a pattern's name: not a colour the rules can judge
+            else:
+                self.set_tone(args, self.ncomp)
         elif op == b'BDC':
             name = None
             if len(args) >= 2 and str(args[0]) == '/OC':
