@@ -438,6 +438,42 @@ describe('a picture page (step PI, 17 Dec)', () => {
     none('pdf-picture-intro', 'pdf-picture-size', 'pdf-picture-width');
   });
 
+  // 18 Dec: two sentences that were wrong for a picture. The intro's "no blocks, doors from lines" sentence holds for a vector page only;
+  // the proposal note says "the first picture page" when every page of the saved proposal (the mock proposes pages 1 and 2) is one.
+  const FIRST_SENTENCE = 'Tick the plan pages to read, one floor per page, and confirm the drawing scale.';
+  const NO_BLOCKS = 'A PDF has lines and texts only, no blocks: furniture and doors are read from their lines, as in a DWG without blocks.';
+  const introText = () => text(q('[data-testid=pdf-pages] > p:first-child'));
+  const proposedText = () => text(q('[data-testid=pdf-proposed]'));
+
+  it('every page of the PDF is a picture: the intro stops after its first sentence and the proposal is "the first picture page"; the picture intro stays', async () => {
+    await openPictures([picturePage(1, 1472, 872), picturePage(2, 1000, 600), picturePage(3, 1000, 600)]);
+    expect(introText()).toBe(FIRST_SENTENCE);
+    expect(text(q('[data-testid=pdf-pages]'))).not.toContain('lines and texts only');
+    expect(text(q('[data-testid=pdf-pages]'))).not.toContain('as in a DWG without blocks');
+    expect(text(q('[data-testid=pdf-picture-intro]'))).toBe(INTRO);
+    expect(proposedText()).toBe('Proposed: the first picture page.');
+  });
+
+  it('a vector page in the PDF keeps the "no blocks" sentence even when every proposed page is a picture; the proposal then still names the first picture page', async () => {
+    await openPictures([picturePage(1, 1472, 872), picturePage(2, 1000, 600), vectorPage(3, 'SECTIONS')]);
+    expect(ticked()).toEqual([1, 2]);
+    expect(introText()).toBe(`${FIRST_SENTENCE} ${NO_BLOCKS}`);
+    expect(text(q('[data-testid=pdf-picture-intro]'))).toBe(INTRO);
+    expect(proposedText()).toBe('Proposed: the first picture page.');
+  });
+
+  it('a vector page among the proposed pages: both sentences stay as they were for a vector PDF', async () => {
+    await openPictures(MIXED);                                                                // proposed 1 (picture) and 2 (vector)
+    expect(introText()).toBe(`${FIRST_SENTENCE} ${NO_BLOCKS}`);
+    expect(proposedText()).toBe('Proposed: the pages that name rooms.');
+  });
+
+  it('a vector-only PDF keeps both sentences', async () => {
+    await openPdf();
+    expect(introText()).toBe(`${FIRST_SENTENCE} ${NO_BLOCKS}`);
+    expect(proposedText()).toBe('Proposed: the pages that name rooms.');
+  });
+
   it('the size line follows the scale field live (one decimal) and shows nothing for a scale that is not valid; the note is shown with it', async () => {
     await openPictures(MIXED);
     expect(sizeLine()).toBe('At 1:100 this picture is 51.9 m wide and 30.8 m high.');

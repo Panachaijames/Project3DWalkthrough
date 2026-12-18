@@ -11,7 +11,7 @@ import { closeToWalls, layerRows } from '@/build/LayersStep';
 import {
   MAX_PDF_SCALE, MIN_PDF_SCALE, pictureMetres, pictureOf, pictureSizeText, pictureWidthErrorText, pictureWidthRange, scaleForWidth,
 } from '@/build/PdfPages';
-import { CLOSE_TO_WALLS, roleHelp, roleLabel, ROLES } from '@/build/roles';
+import { CLOSE_TO_WALLS, PICTURE_LINES_LAYER, roleHelp, roleLabel, ROLES } from '@/build/roles';
 import { defaultLabel } from '@/build/SaveStep';
 import {
   addFloor, addSetAside, boxArea, confirmUnits, defaultWallHeight, floorIssues, itemRef, moveFloor, namingIssues, parseNumber,
@@ -236,6 +236,14 @@ describe('the Layers step\'s rows and chip', () => {
     const role = (n: string) => (n === 'A-WALL' ? 'wall' : 'ignore') as 'wall' | 'ignore';
     const result = closeToWalls([plan], role, () => near);
     expect([...result]).toEqual(['A-FLOR']);
+  });
+
+  it('close to walls: a picture\'s PICTURE-LINES layer never gets the chip, though it is ignored and always near the walls; a layer of another name does', () => {
+    expect(PICTURE_LINES_LAYER).toBe('PICTURE-LINES');
+    const plan = { layers: ['PICTURE-WALL', 'PICTURE-LINES', 'A-FLOR', 'PICTURE-LINES-2'], count: 0 } as unknown as DecodedPlan;
+    const near = new Map([[1, 40], [2, 3], [3, 5]]);                                          // all three have items within 1 m of the walls
+    const role = (n: string) => (n === 'PICTURE-WALL' ? 'wall' : 'ignore') as 'wall' | 'ignore';
+    expect([...closeToWalls([plan], role, () => near)]).toEqual(['A-FLOR', 'PICTURE-LINES-2']);   // the exception is the exact name only
   });
 });
 

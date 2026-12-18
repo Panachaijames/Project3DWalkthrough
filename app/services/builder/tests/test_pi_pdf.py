@@ -31,6 +31,7 @@ from shapely.geometry import Point, Polygon, box
 
 import kit
 import test_u1_support as S
+from test_fvr_pdf import NO_LAYERS_SENTENCE, unlayered_pdf
 from walkthrough_builder import cache, jsonfile, suggest
 from walkthrough_builder.pdf import layers as L
 from walkthrough_builder.pdf import propose as P
@@ -179,6 +180,32 @@ def test_the_notes_are_the_reader_s_and_the_proposal_guesses_the_scale(pdf: Path
     log = (tmp_path / 'first' / 'convert.log').read_text(encoding='utf-8')
     assert 'Page 1: a picture of 800 x 560 px (DCTDecode)' in log and '3 wall hatches, 2 floor outlines, 11 furniture' in log
     assert 'Beside the plan: pictures.json, picture-1.jpg.' in log
+
+
+def test_a_picture_only_pdf_gets_no_no_layers_note_and_a_vector_page_beside_it_does(pdf: Path, tmp_path: Path) -> None:
+    """A picture has no layers by nature: the "no layers" note (a printed vector PDF) is for the vector pages only. With an
+    unlayered vector page chosen as well it comes after the no-blocks note and before the picture's own notes."""
+    _convert(pdf, tmp_path / 'alone', pages=[1], scale=100)
+    notes = jsonfile.read(tmp_path / 'alone' / 'conversion.json')['notes']
+    assert not any('has no layers' in n for n in notes), notes
+    assert 'No page read has layers.' not in (tmp_path / 'alone' / 'convert.log').read_text(encoding='utf-8')
+    first = _convert(pdf, tmp_path / 'first')                                        # the first reading too
+    assert first['pdf']['proposed'] and not any(
+        'has no layers' in n for n in jsonfile.read(tmp_path / 'first' / 'conversion.json')['notes'])
+    w = PdfWriter()
+    w.append(PdfReader(pdf))
+    w.append(PdfReader(io.BytesIO(unlayered_pdf())))
+    both = tmp_path / 'both.pdf'
+    with open(both, 'wb') as f:
+        w.write(f)
+    infos = R.scan(R.open_pdf(both))[0]
+    assert [i['layers'] for i in infos] == [0, 0] and [P.is_picture(i) for i in infos] == [True, False]
+    _convert(both, tmp_path / 'both-out', pages=[1, 2], scale=100)
+    notes = jsonfile.read(tmp_path / 'both-out' / 'conversion.json')['notes']
+    assert notes[0] == 'Read pages 1, 2 of 2 at 1:100.', notes[0]
+    assert notes[1].startswith('A PDF has lines and texts only, no blocks') and notes[2] == NO_LAYERS_SENTENCE, notes[:3]
+    assert notes[3].startswith('Read as a picture of 800 x 560 pixels'), notes[3]
+    assert 'No page read has layers.' in (tmp_path / 'both-out' / 'convert.log').read_text(encoding='utf-8').splitlines()
 
 
 def test_the_picture_and_pictures_json_are_written_beside_the_plan(pdf: Path, tmp_path: Path) -> None:

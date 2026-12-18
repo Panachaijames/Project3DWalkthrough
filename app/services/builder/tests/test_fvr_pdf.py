@@ -19,12 +19,14 @@ from pathlib import Path
 import pytest
 
 import kit
+import test_u1_support as S
 from test_fv_pdf_fixture import facts, made  # noqa: F401 (the module's fixtures, used by name)
 from walkthrough_builder import jsonfile
 from walkthrough_builder.pdf import read as R
-from walkthrough_builder.pdf.convert import PdfStepError, convert_pdf
+from walkthrough_builder.pdf.convert import NO_LAYERS, PdfStepError, convert_pdf
 
 DH3 = kit.PROJECT / 'DH3 TYPE L_Show house.pdf'
+PRES3 = kit.PROJECT / '.claude' / 'scratch' / 'pi' / 'owner2' / 'Pres-3 Model (2).pdf'      # a Revit / Photoshop PDF of the owner's
 
 
 # ---------------------------------------------------------------------------------------------------- hand-made files
@@ -244,3 +246,90 @@ def test_a_blank_page_beside_a_page_with_lines_still_says_to_tick_other_pages(tm
         convert(pdf, tmp_path / 'out', pages=[1], scale=100)
     assert e.value.code == 'bad_settings'
     assert str(e.value) == 'Page 1 of two.pdf holds no lines or texts to read and no picture: it is blank. Tick other pages.'
+
+
+# ---------------------------------------------------------------------------------------------------- no layers (18 Dec)
+NO_LAYERS_SENTENCE = ('This PDF has no layers (it was printed to PDF, not exported with its layers): its lines are grouped by pen '
+                      'width only, so the app cannot tell walls from furniture. Upload the DWG or DXF when there is one; '
+                      'otherwise give the pen widths that draw the walls the role Walls on the Layers step.')
+NO_BLOCKS_SENTENCE = ('A PDF has lines and texts only, no blocks: furniture and doors are read from their lines, as in a DWG '
+                      'without blocks.')
+BOX = b'2 w 100 100 m 500 100 l 500 400 l 100 400 l h S'
+
+
+def unlayered_pdf() -> bytes:
+    """One page that draws a box, with no optional-content layers at all: what a printer driver makes."""
+    return pdf_of([
+        b'<< /Type /Catalog /Pages 2 0 R >>',
+        b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents 4 0 R >>',
+        stream(BOX + b'\n'),
+    ])
+
+
+def one_layered_one_not_pdf() -> bytes:
+    """Page 1 draws its box in a layer (Plan.dwg$0$A-WALL); page 2 draws the same box with no layer."""
+    return pdf_of([
+        b'<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [7 0 R] /D << /Order [7 0 R] >> >> >>',
+        b'<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents 5 0 R /Resources << /Properties << /L1 7 0 R >> >> >>',
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents 6 0 R >>',
+        stream(b'/OC /L1 BDC ' + BOX + b' EMC\n'),
+        stream(BOX + b'\n'),
+        b'<< /Type /OCG /Name (Plan.dwg$0$A-WALL) >>',
+    ])
+
+
+def notes_and_log(out: Path) -> tuple[list[str], str]:
+    return jsonfile.read(out / 'conversion.json')['notes'], (out / 'convert.log').read_text(encoding='utf-8')
+
+
+def test_a_pdf_with_no_layers_says_so_after_the_no_blocks_note(tmp_path: Path) -> None:
+    pdf = tmp_path / 'printed.pdf'
+    pdf.write_bytes(unlayered_pdf())
+    assert [i['layers'] for i in R.scan(R.open_pdf(pdf))[0]] == [0]                  # the file as built: no layers, one box
+    assert NO_LAYERS == NO_LAYERS_SENTENCE
+    convert(pdf, tmp_path / 'out', pages=[1], scale=100)
+    notes, log = notes_and_log(tmp_path / 'out')
+    assert notes == ['Read page 1 of 1 at 1:100.', NO_BLOCKS_SENTENCE, NO_LAYERS_SENTENCE]
+    assert 'No page read has layers.' in log.splitlines()
+    code, out = S.check_file('conversion', tmp_path / 'out' / 'conversion.json')
+    assert code == 0, out
+    # the first reading (the proposal) carries it too, and the source token's note (notes[0]) is the same kind of sentence
+    convert(pdf, tmp_path / 'first')
+    notes, _ = notes_and_log(tmp_path / 'first')
+    assert notes[0].startswith('Read page 1 of 1 at 1:') and notes[1:] == [NO_BLOCKS_SENTENCE, NO_LAYERS_SENTENCE]
+
+
+def test_a_layered_pdf_gets_no_such_note(made: Path, tmp_path: Path) -> None:  # noqa: F811
+    pdf = made / 'fv-plan.pdf'
+    assert all(i['layers'] > 0 for i in R.scan(R.open_pdf(pdf))[0])
+    convert(pdf, tmp_path / 'out')
+    notes, log = notes_and_log(tmp_path / 'out')
+    assert notes[1] == NO_BLOCKS_SENTENCE and not any('has no layers' in n for n in notes), notes
+    assert 'No page read has layers.' not in log
+
+
+def test_the_note_needs_every_chosen_vector_page_to_have_no_layers(tmp_path: Path) -> None:
+    pdf = tmp_path / 'mixed.pdf'
+    pdf.write_bytes(one_layered_one_not_pdf())
+    assert [i['layers'] for i in R.scan(R.open_pdf(pdf))[0]] == [1, 0]
+    for pages, said in (([1, 2], False), ([1], False), ([2], True)):                   # a layered page among them: no note
+        out = tmp_path / f'out-{"-".join(map(str, pages))}'
+        convert(pdf, out, pages=pages, scale=100)
+        notes, log = notes_and_log(out)
+        assert (NO_LAYERS_SENTENCE in notes) is said, (pages, notes)
+        assert ('No page read has layers.' in log) is said, (pages, log)
+
+
+@pytest.mark.acceptance
+@pytest.mark.heavy
+def test_the_owners_pres_3_pdf_printed_without_layers_says_so_on_its_first_reading(tmp_path: Path) -> None:
+    """The owner's Pres-3 model, printed to PDF: one page, 15,979 lines on 6 pen-width groups, no layers (18 Dec)."""
+    if not PRES3.is_file():
+        pytest.skip(f'the owner\'s Pres-3 PDF is not there ({PRES3})')
+    convert(PRES3, tmp_path / 'out')
+    notes, log = notes_and_log(tmp_path / 'out')
+    assert notes[0].startswith('Read page 1 of 1 at 1:') and notes[1] == NO_BLOCKS_SENTENCE, notes
+    assert notes[2] == NO_LAYERS_SENTENCE and 'No page read has layers.' in log.splitlines()
+

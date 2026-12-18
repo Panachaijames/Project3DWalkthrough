@@ -20,6 +20,9 @@ the picture itself and `pictures.json` are written beside `plan.dxf` and named i
 with a sentence: a picture above 40 megapixels or one in which no wall and no floor is read (`convert_failed` on a first
 reading, `bad_settings` for staff's choice), a picture that cannot be decoded or is drawn at a slant (`convert_failed`),
 pages with no lines, no texts and no picture (blank).
+
+A vector PDF printed through a printer driver has no layers (18 Dec 2026): when every chosen vector page has `layers == 0`
+in the scan, the notes carry `NO_LAYERS` after the no-blocks note, and convert.log says "No page read has layers.".
 """
 from __future__ import annotations
 
@@ -77,6 +80,12 @@ def _scan(reader: Any, cache: Path | None, log: Callable[[str], None]) -> dict[s
             pass
     return got
 
+
+#: the note on a vector PDF in which no chosen vector page has layers (printed to PDF, not exported with its layers): the third
+#: note, after "Read page ..." and the no-blocks note, before any picture notes (notes[0] is read by the plan's source token)
+NO_LAYERS = ('This PDF has no layers (it was printed to PDF, not exported with its layers): its lines are grouped by pen width '
+             'only, so the app cannot tell walls from furniture. Upload the DWG or DXF when there is one; otherwise give the pen '
+             'widths that draw the walls the role Walls on the Layers step.')
 
 #: what a readable plan picture looks like (the refusal of a picture in which nothing is read)
 READABLE = ('a plan picture is read by its colours: solid black or dark grey walls on a white or light background, '
@@ -169,9 +178,16 @@ def convert_pdf(pdf: Path, out_dir: Path, *, pages: list[int] | None, scale: int
              + ((': the first picture page' if all_pictures else ': the pages that name rooms')
                 + '. Tick the plan pages and confirm the scale on the Files step.' if proposed else '.'))
     notes = [which]
+    unlayered = False
     if not all_pictures:
         notes.append('A PDF has lines and texts only, no blocks: furniture and doors are read from their lines, as in a DWG '
                      'without blocks.')
+        # a PDF printed through a driver has no layers: every line lands on `PDF · <width> pt`, nothing can be proposed as a
+        # wall, and the build would fail later with "holds nothing on a wall or column layer": say it here, once
+        flat = [n for n in pages if not P.is_picture(infos[n - 1])]
+        unlayered = bool(flat) and all(infos[n - 1].get('layers') == 0 for n in flat)
+        if unlayered:
+            notes.append(NO_LAYERS)
     sidecar: list[str] = []
     if pictures:
         from . import picture_page as PP  # noqa: PLC0415
@@ -194,6 +210,8 @@ def convert_pdf(pdf: Path, out_dir: Path, *, pages: list[int] | None, scale: int
     jsonfile.write(out_dir / 'conversion.json', report)
     lines = [which, f'{written["entities"]} entities ({written["texts"]} texts) on {written["layers"]} layers '
                     f'in {written["seconds"]} s.', f'The scan took {scanned.get("seconds", 0)} s.']
+    if unlayered:
+        lines.append('No page read has layers.')
     for n in sorted(pictures):
         pp, c = pictures[n], written['pictures'].get(n, {})
         lines.append(f'Page {n}: a picture of {pp.size[0]} x {pp.size[1]} px ({pp.stored}), decoded in {pp.seconds} s and '

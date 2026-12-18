@@ -26,7 +26,7 @@ import { formatNumber } from '@/lib/format';
 import { sourceToken, useBuildContext } from './context';
 import { NativeSelect } from './fields';
 import {
-  CLOSE_TO_WALLS, CLOSE_TO_WALLS_M, isRole, roleHelp, roleLabel, ROLES, SUGGESTION_FROM, SUGGESTION_FROM_SHORT, suggestionToCheck,
+  CLOSE_TO_WALLS, CLOSE_TO_WALLS_M, isRole, PICTURE_LINES_LAYER, roleHelp, roleLabel, ROLES, SUGGESTION_FROM, SUGGESTION_FROM_SHORT, suggestionToCheck,
   WALL_ROLES,
 } from './roles';
 import { holdsFurniture, LOOSE_FURNITURE_HELP, LOOSE_FURNITURE_TEXT, roleOf, setHoldsFurniture, setRoles } from './settingsEdit';
@@ -92,7 +92,7 @@ function mergeRead(r: LayerRow['read'], l: LayerRead): NonNullable<LayerRow['rea
   };
 }
 
-/** The layers set to `ignore` that have items close to wall-role lines in any source (U-8.1). */
+/** The layers set to `ignore` that have items close to wall-role lines in any source (U-8.1); never a picture's PICTURE-LINES. */
 export function closeToWalls(plans: (DecodedPlan | null)[], role: (layer: string) => LayerRole,
   near: typeof nearLayers = nearLayers): Set<string> {
   const out = new Set<string>();
@@ -103,7 +103,7 @@ export function closeToWalls(plans: (DecodedPlan | null)[], role: (layer: string
     if (!walls.size) continue;
     for (const [i, count] of near(plan, walls, CLOSE_TO_WALLS_M)) {
       const n = plan.layers[i];
-      if (n !== undefined && count > 0 && role(n) === 'ignore') out.add(n);
+      if (n !== undefined && n !== PICTURE_LINES_LAYER && count > 0 && role(n) === 'ignore') out.add(n);
     }
   }
   return out;

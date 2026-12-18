@@ -36,6 +36,8 @@ export const WALL_ROLES: ReadonlySet<LayerRole> = new Set<LayerRole>(['wall', 'c
 export const CLOSE_TO_WALLS = 'close to walls: ignoring it can change which doors and windows are found';
 /** How near (m) counts as close (U-8.1). */
 export const CLOSE_TO_WALLS_M = 1.0;
+/** A picture page's lettering and outlines (step PI): always close to walls, and no doors are found in a picture, so no chip. */
+export const PICTURE_LINES_LAYER = 'PICTURE-LINES';
 
 /** Where a suggestion came from (U-8.3), as the Layers step says it. */
 export const SUGGESTION_FROM: Record<'office' | 'office-similar' | 'name' | 'contents' | 'default', string> = {
