@@ -59,8 +59,19 @@ LETTERS = {
 }
 
 
-def printed_pdf(scale: int = 100) -> bytes:
-    """The synthetic printed page at 1:scale (see the module's docstring)."""
+def printed_pdf(scale: int = 100, pages: int = 1) -> bytes:
+    """The synthetic printed page at 1:scale (see the module's docstring), `pages` times."""
+    content = printed_content(scale)
+    kids = ' '.join(f'{3 + 2 * i} 0 R' for i in range(pages))
+    objs = [b'<< /Type /Catalog /Pages 2 0 R >>', f'<< /Type /Pages /Kids [{kids}] /Count {pages} >>'.encode()]
+    for i in range(pages):
+        objs += [f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents {4 + 2 * i} 0 R >>'.encode(),
+                 stream(content)]
+    return pdf_of(objs)
+
+
+def printed_content(scale: int = 100) -> bytes:
+    """The synthetic printed page's content stream at 1:scale."""
     m = pt_per_m(scale)
 
     def P(x: float, y: float) -> str:
@@ -104,13 +115,7 @@ def printed_pdf(scale: int = 100) -> bytes:
     out.append('0.18 w ' + ' '.join(f'{P(4.6 + i * 0.3, 2.4)} m {P(4.8 + i * 0.3, 2.4)} l S' for i in range(10)))
     out.append(f'[2 2] 0 d {P(4.5, 3.8)} m {P(7.5, 3.8)} l S [] 0 d')                         # a dashed line
     out.append(f'{P(0, -0.6)} m {P(8.2, -0.6)} l S ' + ' '.join(f'{P(x, -0.5)} m {P(x, -0.7)} l S' for x in (0, 4.1, 8.2)))
-    content = ('\n'.join(out) + '\n').encode('ascii')
-    return pdf_of([
-        b'<< /Type /Catalog /Pages 2 0 R >>',
-        b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents 4 0 R >>',
-        stream(content),
-    ])
+    return ('\n'.join(out) + '\n').encode('ascii')
 
 
 @pytest.fixture(scope='module')
@@ -328,6 +333,102 @@ def test_a_layered_pdf_gets_no_printed_layer(made: Path, tmp_path: Path) -> None
     notes = jsonfile.read(tmp_path / 'out' / 'conversion.json')['notes']
     assert not any(n.startswith('PRINTED-') for n in _by_layer(tmp_path / 'out' / 'plan.dxf'))
     assert not any('read by its drawing' in n or 'is a guess' in n for n in notes), notes
+
+
+# ---------------------------------------------------------------------------------------------------- the budget
+# PV-A follow-up: the rules' budget (printed.MAX_PAGE_PATHS ... MAX_TOTAL) tripped on the synthetic page by small limits
+TOO_LARGE = re.compile(r'Page 1 was read as a PDF without layers, not by its drawing: it is too large to read that way in '
+                       r'time \(([\d,]+) (.+), more than 1\)\.$')
+NOTE_NO_FURNITURE = re.compile(r'This PDF has no layers \(it was printed to PDF\), so it was read by its drawing: the walls '
+                               r'from its solid black fills \(about \d+ m of wall\), one floor under the walls\' outline '
+                               r'\((\d+) m\u00b2\); the furniture was left out, as the page holds too many lines to look '
+                               r'for it in time \((\d+)\)\.$')
+
+
+@pytest.mark.parametrize(('limit', 'what'), [('MAX_PAGE_PATHS', 'lines and fills'), ('MAX_FILLS', 'solid fills'),
+                                             ('MAX_FILL_POINTS', 'corners of solid fills'), ('MAX_LINES', 'stroke lines'),
+                                             ('MAX_SHAPES', 'fill shapes')])
+def test_a_page_past_the_budget_is_read_as_before_and_says_why(page_pdf: Path, tmp_path: Path,
+                                                               monkeypatch: pytest.MonkeyPatch, limit: str, what: str) -> None:
+    with monkeypatch.context() as mp:                   # the page as before: the rules find nothing to read
+        mp.setattr(PV, 'read_printed', lambda page: None)
+        _convert(page_pdf, tmp_path / 'before', pages=[1], scale=100)
+    monkeypatch.setattr(PV, limit, 1)
+    out = tmp_path / 'out'
+    _convert(page_pdf, out, pages=[1], scale=100)
+    notes = jsonfile.read(out / 'conversion.json')['notes']
+    assert notes[:3] == ['Read page 1 of 1 at 1:100.', NO_BLOCKS_SENTENCE, NO_LAYERS_SENTENCE], notes
+    hit = TOO_LARGE.match(notes[3])
+    assert hit and hit.group(2) == what and len(notes) == 4, notes
+    assert _by_layer(out / 'plan.dxf') == _by_layer(tmp_path / 'before' / 'plan.dxf')     # written as before
+    assert not any(n.startswith('PRINTED-') for n in _by_layer(out / 'plan.dxf'))
+    log = (out / 'convert.log').read_text(encoding='utf-8').splitlines()
+    assert (f'Page 1 holds {hit.group(1)} {what}, more than the 1 read by the rules of a printed PDF in time: read as '
+            f'before.') in log, log
+    code, text = S.check_file('conversion', out / 'conversion.json')
+    assert code == 0, text
+
+
+def test_a_page_of_too_many_lines_keeps_its_walls_and_floor_and_leaves_its_furniture_out(
+        page_pdf: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    lines = len(PV.stroke_lines(_page(page_pdf)))
+    monkeypatch.setattr(PV, 'MAX_FURNITURE_LINES', lines - 1)
+    out = tmp_path / 'first'
+    got = _convert(page_pdf, out)
+    assert got['pdf'] == {'pages': [1], 'scale': 100, 'proposed': True}          # the scale still guessed
+    notes = jsonfile.read(out / 'conversion.json')['notes']
+    assert notes[1] == NO_BLOCKS_SENTENCE and NO_LAYERS_SENTENCE not in notes
+    hit = NOTE_NO_FURNITURE.match(notes[2])
+    assert hit and 33 <= int(hit.group(1)) <= 35 and int(hit.group(2)) == lines, notes[2]
+    assert notes[3:] == [NOTE_CANNOT, NOTE_SCALE], notes[3:]
+    layers = _by_layer(out / 'plan.dxf')
+    assert layers[L.PRINTED_WALL] == Counter({'HATCH': 1}) and layers[L.PRINTED_FLOOR] == Counter({'LWPOLYLINE': 1})
+    assert L.PRINTED_FURNITURE not in layers
+    assert sum(layers['PDF · fill'].values()) == 2                     # the white fill and the disc, written as before
+    assert {'PDF · 0.5 pt', 'PDF · 0.35 pt'} <= set(layers)            # the bed's and the chairs' lines, as before
+    log = (out / 'convert.log').read_text(encoding='utf-8')
+    assert (f'Page 1 holds {lines} stroke lines, more than the {lines - 1} searched for furniture: its walls and floor are '
+            f'read, its furniture is not looked for.') in log.splitlines(), log
+    assert f'1 floor outlines, the furniture not looked for ({lines} stroke lines)' in log
+    code, text = S.check_file('conversion', out / 'conversion.json')
+    assert code == 0, text
+
+
+def test_past_the_total_budget_the_pages_left_are_read_as_before(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pdf = tmp_path / 'three.pdf'
+    pdf.write_bytes(printed_pdf(pages=3))
+    page = _page(pdf)
+    share = PV.share(page, page.painted)
+    assert 0 < share < 0.01                                              # the page is far inside the budget
+    monkeypatch.setattr(PV, 'MAX_TOTAL', 2.5 * share)                    # room for two pages
+    out = tmp_path / 'out'
+    _convert(pdf, out, pages=[1, 2, 3], scale=100)
+    notes = jsonfile.read(out / 'conversion.json')['notes']
+    assert notes[:4] == ['Read pages 1, 2, 3 of 3 at 1:100.', NO_BLOCKS_SENTENCE, NO_LAYERS_SENTENCE,
+                         'Page 3 was read as a PDF without layers, not by its drawing: the printed pages before it hold as '
+                         'much as can be read that way in time.'], notes
+    assert notes[4].startswith('Page 1: This PDF has no layers (it was printed to PDF), so it was read by its drawing')
+    assert notes[6].startswith('Page 2: This PDF has no layers (it was printed to PDF), so it was read by its drawing')
+    assert len(notes) == 8 and not any(n.startswith('Page 3: This PDF') for n in notes), notes
+    layers = _by_layer(out / 'plan.dxf')
+    assert layers[L.PRINTED_WALL] == Counter({'HATCH': 2}) and layers[L.PRINTED_FLOOR] == Counter({'LWPOLYLINE': 2})
+    assert layers[L.PRINTED_FURNITURE] == Counter({'LWPOLYLINE': 8})
+    log = (out / 'convert.log').read_text(encoding='utf-8').splitlines()
+    assert any(x.startswith('Page 3: the printed pages before it hold as much as the rules of a printed PDF read in time (')
+               and x.endswith('): read as before.') for x in log), log
+    assert sum(x.startswith('Page ') and 'printed without layers, read by its drawing' in x for x in log) == 2
+    code, text = S.check_file('conversion', out / 'conversion.json')
+    assert code == 0, text
+
+
+def test_the_budget_holds_the_owner_s_pages_far_inside() -> None:
+    """The owner's two printed pages sit far inside every limit: at most 15,979 paths, 3,937 dark fills of 24,867
+    corners, 12,177 stroke lines, 292 fill shapes (PV-A's measurements; the acceptance tests below read them)."""
+    owner = {'MAX_PAGE_PATHS': 15_979, 'MAX_FILLS': 3_937, 'MAX_FILL_POINTS': 24_867, 'MAX_LINES': 12_177,
+             'MAX_SHAPES': 292, 'MAX_FURNITURE_LINES': 12_177}
+    assert all(getattr(PV, k) >= 6 * v for k, v in owner.items()), {k: getattr(PV, k) / v for k, v in owner.items()}
+    assert PV.MAX_TOTAL >= 4 * max(v / getattr(PV, k) for k, v in owner.items() if k in (
+        'MAX_PAGE_PATHS', 'MAX_FILLS', 'MAX_FILL_POINTS', 'MAX_LINES'))                  # many such pages together
 
 
 # ---------------------------------------------------------------------------------------------------- the roles

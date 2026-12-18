@@ -36,6 +36,10 @@ triangles). Pure functions of a read page (`read.Page`, keep=True), page points 
   lanky (a curtain's line run past a desk) loses its longest line until it comes apart; a frame filling little of its
   rectangle (a door's leaf and swing) is left out; a piece inside another is a part of it; a frame round pieces (a rug)
   is left out, its pieces kept. Each outline is the convex hull of its lines.
+* **The budget** (MAX_PAGE_PATHS ... MAX_TOTAL): a page holding more paths, dark fills, corners of them, stroke lines or
+  fill shapes than the rules read in time is read as before (`TooBig`); one holding more stroke lines than
+  MAX_FURNITURE_LINES keeps its walls and floor, its furniture is not looked for; once the chosen pages before it hold
+  MAX_TOTAL pages at the limit (`share`), a page is read as before (`convert.py`).
 """
 from __future__ import annotations
 
@@ -63,6 +67,31 @@ ROW_MIN = 3                     # a row of letters has this many members ...
 ROW_HATCH_MIN = 5               # ... or this many when most of its area is hatch pieces
 HATCH_SHARE = 0.5               # a component with this share of its area from hatch pieces is made of hatch pieces
 MIN_WALL_W0 = 60.0              # the rules apply from this many w0 of wall length ...
+
+# the rules' budget (PV-A follow-up, 18 Dec 2026): the rules run inside the PDF's reading limits (300 s, 4096 MB for the
+# whole reading: `job.DEFAULT_LIMITS['read']`), and a timeout there would fail a reading that used to pass. Past a budget
+# the page is read as before (its lines by pen width, the NO_LAYERS note), never refused. Counted, not timed: a file
+# always reads the same way. Measured on the office PC on the owner's two printed pages (15,500 - 16,000 paths, 2,871 -
+# 3,937 dark fills of 20,500 - 24,867 corners, 243 - 292 fill shapes, 11,064 - 12,177 stroke lines; the rules 2.5 - 3.6 s,
+# reading the page again 1 s) and on those pages copied side by side 2 - 20 times: about 3 - 4 s more a copy up to 12
+# copies (33 s), growing faster beyond (20 copies: 147 s). A page at a limit is about six of the owner's pages: some 30 s
+# of the rules and of its reading.
+MAX_PAGE_PATHS = 100_000        # paths on the page (the scan's count, checked before the page is read again)
+MAX_FILLS = 25_000              # its dark fills (checked before they are merged) ...
+MAX_FILL_POINTS = 160_000       # ... their corners ...
+MAX_LINES = 150_000             # ... and its stroke lines (the floor follows them; a path can hold many)
+MAX_SHAPES = 2_500              # the fill shapes the dark fills merge into (checked before they are sorted)
+MAX_FURNITURE_LINES = 80_000    # stroke lines past which the furniture is not looked for (the walls and floor still are)
+MAX_TOTAL = 4.0                 # all the chosen printed pages together, in pages at the limit (`share`): a page past it is
+                                # read as before
+
+
+class TooBig(Exception):
+    """A page past one of the rules' budgets: it is read as before."""
+
+    def __init__(self, what: str, count: int, limit: int) -> None:
+        super().__init__(f'{count:,} {what}, more than the {limit:,} read by the rules')
+        self.what, self.count, self.limit = what, count, limit
 
 
 @dataclass
@@ -296,9 +325,41 @@ def classify(comps: list[Comp], w0: float) -> None:
             c.kind, c.why = 'lettering', 'short, not hatch'
 
 
+def _counts(page: Page) -> tuple[int, int, int]:
+    """The page's dark fills, their corners and its stroke lines (as `stroke_lines` makes them, near enough)."""
+    fills = points = lines = 0
+    for p in page.paths:
+        if p.filled and p.tone is not None and p.tone <= DARK:
+            fills += 1
+            points += sum(len(pts) for pts, _ in p.subpaths)
+        if p.width is not None and not p.dashed:
+            lines += sum(1 for pts, _ in p.subpaths if len(pts) >= 2)
+    return fills, points, lines
+
+
+def page_budget(page: Page) -> None:
+    """TooBig when the page holds more dark fills, corners of them or stroke lines than the rules read in time."""
+    fills, points, lines = _counts(page)
+    for count, limit, what in ((fills, MAX_FILLS, 'solid fills'), (points, MAX_FILL_POINTS, 'corners of solid fills'),
+                               (lines, MAX_LINES, 'stroke lines')):
+        if count > limit:
+            raise TooBig(what, count, limit)
+
+
+def share(page: Page, paths: int) -> float:
+    """How much of a page at the limit the page is: its largest share of MAX_PAGE_PATHS (`paths`, the scan's count),
+    MAX_FILLS, MAX_FILL_POINTS and MAX_LINES (MAX_TOTAL counts these over the chosen pages)."""
+    fills, points, lines = _counts(page)
+    return max(paths / MAX_PAGE_PATHS, fills / MAX_FILLS, points / MAX_FILL_POINTS, lines / MAX_LINES)
+
+
 def read_printed(page: Page) -> Printed | None:
+    """The page's solid fills sorted (module doc), None when the rules do not apply; TooBig past the budget."""
     import shapely  # noqa: PLC0415
+    page_budget(page)
     comps = components(fill_pieces(page))
+    if len(comps) > MAX_SHAPES:
+        raise TooBig('fill shapes', len(comps), MAX_SHAPES)
     w0 = thinnest(comps)
     if not w0:
         return None
@@ -410,6 +471,7 @@ CLOSE_M = 1.0                   # m: the floor closes gaps up to twice this (a d
 OPEN_M = 0.3                    # m: ... then loses parts narrower than twice this (a line's stub)
 PART_SHARE = 0.25               # a separate part of the floor is kept from this share of the largest
 FLOOR_SIMPLIFY_M = 0.02
+STRIP_M = 0.01                  # m: a joined line counts as a strip this wide each side
 
 
 def _pt_per_m(scale: int) -> float:
@@ -444,8 +506,9 @@ def attached(pr: Printed, lines: list[tuple[int, Any]], scale: int) -> list[int]
     tol = TOUCH_M * ppm
     W = shapely.union_all(pr.walls)
     zone = W.buffer(ZONE_M * ppm, quad_segs=2)
+    shapely.prepare(zone)
     geoms = np.asarray([g for _, g in lines], dtype=object)
-    inzone = shapely.within(geoms, zone)
+    inzone = shapely.contains(zone, geoms)
     tree = STRtree(geoms)
     seed = set(int(j) for j in tree.query(W, predicate='dwithin', distance=tol)) & set(np.nonzero(inzone)[0].tolist())
     a, b = tree.query(geoms, predicate='dwithin', distance=tol)
@@ -474,10 +537,14 @@ def floor_outline(pr: Printed, page: Page, scale: int, lines: list[tuple[int, An
     ppm = _pt_per_m(scale)
     lines = stroke_lines(page) if lines is None else lines
     joined = [lines[j][1] for j in attached(pr, lines, scale)]
-    strips = list(shapely.buffer(joined, 0.01 * ppm, quad_segs=1, cap_style='flat')) if joined else []
-    F = shapely.union_all(list(pr.walls) + strips)
     r = CLOSE_M * ppm
-    C = F.buffer(r, quad_segs=4).buffer(-r, quad_segs=4)     # round: a mitred closing leaves diagonal gaps open
+    # the closing (round: a mitred one leaves diagonal gaps open), each wall and line grown on its own (a line as a strip
+    # of STRIP_M each side) and the growths joined: the same shape as growing their union, but GEOS grows one shape of
+    # 100,000 corners very slowly (40 s against 2 s for five copies of the owner's page)
+    grown = list(shapely.buffer(list(pr.walls), r, quad_segs=4))
+    if joined:
+        grown += list(shapely.buffer(joined, r + STRIP_M * ppm, quad_segs=4))
+    C = shapely.union_all(grown).buffer(-r, quad_segs=4)
     filled = [Polygon(p.exterior) for p in _polys(C)]
     o = OPEN_M * ppm
     opened = _polys(shapely.union_all(filled).buffer(-o, join_style='mitre').buffer(o, join_style='mitre'))
@@ -500,11 +567,13 @@ class PrintedPage:
     furniture: list[Any] = field(default_factory=list)
     guess: dict[str, Any] | None = None
     seconds: float = 0.0
+    lines_left: int = 0                         # the page's stroke lines when the furniture was not looked for (budget)
 
     @property
     def taken(self) -> set[int]:
-        """The page's paths the rules wrote in their own way (the walls as hatches, the filled furniture as outlines)."""
-        return self.read.wall_paths | self.read.furniture_paths
+        """The page's paths the rules wrote in their own way (the walls as hatches, the filled furniture as outlines; with
+        the furniture not looked for, its fills are written as before)."""
+        return self.read.wall_paths | (set() if self.lines_left else self.read.furniture_paths)
 
 
 def _ring(coords: Any, to_mm) -> list[tuple[float, float]]:
