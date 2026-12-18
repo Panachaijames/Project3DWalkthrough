@@ -10,8 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { notMappedYet } from '@/build/LayersStep';
 import { ROLES } from '@/build/roles';
 import type { DrawingRead } from '@/upload/contracts';
+import { timing } from '@/upload/timing';
 import { choose, click, enter, press, settle, text, typeInto, waitFor } from '../helpers';
 import { createMockApi } from '../mock-api/core';
+import type { MockFetchOptions } from '../mock-api/fetch';
 import { FIXTURES_DIR, readJson } from '../mock-api/fixtures';
 import { closeAll, draftOf, fastClocks, openApp, q, qa, settingsPuts, waitForPut } from './app';
 import { fakePlan, lastCanvas } from './fake-plan';
@@ -285,10 +287,10 @@ describe('Floors: the scale from a known length (step PI, PI-4, 18 Dec)', () => 
   const TOO_CLOSE = 'The two points are too close together to measure.';
 
   /** A draft of the given files, read and adopted (a PDF's proposal: pages 1 and 2 at 1:100, floors L1 and L2 on it), the Floors step open. */
-  async function openScale(names: string[] = ['plans.pdf']) {
+  async function openScale(names: string[] = ['plans.pdf'], fetch?: MockFetchOptions) {
     const mock = createMockApi();
     const { build, sources } = draftOf(mock, 'bank-sampeng', names, { finish: true });
-    const app = await openApp(`/projects/bank-sampeng/builds/${build.id}?step=floors`, { mock });
+    const app = await openApp(`/projects/bank-sampeng/builds/${build.id}?step=floors`, { mock, fetch });
     await waitFor(() => qa('[data-testid=floor-card]').length >= 2 && !(q('[data-testid=floor-level]') as HTMLInputElement).disabled);
     await waitFor(() => q('[data-testid=fake-canvas]'));
     return { app, mock, build, sources };
@@ -526,12 +528,46 @@ describe('Floors: the scale from a known length (step PI, PI-4, 18 Dec)', () => 
     await waitForPut(mock, s => s.floors[1]!.align.method === 'points' && (s.floors[1]!.align as { pairs: number[][][] }).pairs[0]![1]![0] === 75.25);
   });
 
+  // The saver's quiet time is 20 ms here and the mock answers in a few microtasks, so on a busy machine a typed change can be
+  // saved before the next line of the test looks (the typing and Enter took 400 - 800 ms): each state of "not saved yet" is
+  // therefore held open by the test, not left to a race. (a) Waiting out the quiet time: a quiet time no clock reaches.
+  // (b) On its way: the PUT is held at a gate until the test lets it go.
   it('the button waits for a change that is not saved yet', async () => {
-    const { mock } = await openScale();
-    expect(measureButton()!.disabled).toBe(false);
-    await enter(fcard(0).querySelector('[data-testid=floor-name]'), 'Ground');
-    expect(measureButton()!.disabled).toBe(true);
-    await waitForPut(mock, s => s.floors[0]!.name === 'Ground');
-    await waitFor(() => !measureButton()!.disabled);
+    // (a) the change is made and nothing has been sent: the quiet time (ten minutes) cannot end in this test
+    timing.settingsDebounceMs = 600_000;
+    try {
+      const { mock } = await openScale();
+      expect(measureButton()!.disabled).toBe(false);
+      await enter(fcard(0).querySelector('[data-testid=floor-name]'), 'Ground');
+      expect(measureButton()!.disabled).toBe(true);
+      await settle(100);
+      expect(measureButton()!.disabled).toBe(true);
+      expect(settingsPuts(mock).length).toBe(0);
+    } finally {
+      timing.settingsDebounceMs = 20;                                                   // fastClocks' value; afterEach restores the real one
+    }
+    await closeAll();
+    fakePlan.reset();
+    // (b) the change is sent and the API has not answered: the button stays disabled until the answer comes
+    let held = false;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>(r => { release = r; });
+    try {
+      const { mock } = await openScale(['plans.pdf'], {
+        intercept: async (m, p) => { if (m === 'PUT' && p.endsWith('/settings')) { held = true; await gate; } return undefined; },
+      });
+      expect(measureButton()!.disabled).toBe(false);
+      await enter(fcard(0).querySelector('[data-testid=floor-name]'), 'Ground');
+      await waitFor(() => held);                                                        // the save is on its way, unanswered
+      expect(measureButton()!.disabled).toBe(true);
+      await settle(100);
+      expect(measureButton()!.disabled).toBe(true);
+      expect(settingsPuts(mock).length).toBe(0);                                        // the mock has not had it yet
+      release();
+      await waitForPut(mock, s => s.floors[0]!.name === 'Ground');
+      await waitFor(() => !measureButton()!.disabled);                                  // saved: the button is back
+    } finally {
+      release();
+    }
   });
 });
