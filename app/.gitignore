@@ -41,6 +41,8 @@ data/.staging/
 # is where `--out fixtures/fv/made` puts them (the tests use a temp folder); the patterns catch a stray copy anywhere under
 # fixtures/fv/. Not the real files in PROJECT (Chair.glb, furniture_test/): those are the project root's, not this folder's.
 fixtures/fv/made/
+# step PI (17 Dec): the synthetic plan picture of tools/pi/make-test-picture.py, made at test time, never committed
+fixtures/pi/made/
 fixtures/fv/**/*.glb
 fixtures/fv/**/*.fbx
 fixtures/fv/**/*.pdf
