@@ -44,7 +44,8 @@ two thin lines. There is one test picture, so the reader is not called general.
 | PI-4 | `1d5d54d` | The scale of a PDF from a length known on the plan (Floors step) |
 | PI-1 stage B | `2e4c23a` | The reader wired into the PDF path: a picture page reads and builds through the worker |
 | PI-3 | `927c5ec` | The plan picture under the saved model; the browser walk `tests/e2e/pi-picture.spec.ts` |
-| Fix round | (the commit after this file) | Two Files-step sentences, the "close to walls" chip, a note for a PDF with no layers |
+| Fix round | `3feb6af` | Two Files-step sentences, the "close to walls" chip, a note for a PDF with no layers |
+| Full run | `44791e0` | The scale button's "not saved yet" test no longer races the saver (section 8) |
 
 ## 3. How a picture page travels (the facts another step needs)
 
@@ -124,3 +125,54 @@ batch is in section 8.
   glazing are thin lines, so the walls could be read as the picture's are, but the floors need the rooms closed across
   the glazing. Its DWG builds today.
 * More pictures: the reader's rules were set on one picture.
+
+## 8. The one full run (18 Dec)
+
+Run once, at `3feb6af`, by two agents side by side: half a (the references, types, unit, API, builder, contracts; no
+port) and half b (the acceptance runner and the whole browser suite; web 5800, API 8800). Notes and logs:
+`.claude/scratch/pi/full/a/` and `full/b/`. "Before" is the FV batch's run of 14 Dec (`FVI.md`).
+
+| Check | Result | Before |
+|---|---|---|
+| References remade (`npm run make:reference`) | 14 of 14 on the second run (the first: 13 of 14, see below) | 14 of 14 |
+| `npm run typecheck` | exit 0 | exit 0 |
+| Unit (`npm run test:unit`) | 2303 tests in 142 files: 2302 passed, 1 failed (below) | 2214 (2244 on 17 Dec) |
+| API (`WT_INTEGRATION=1 npm run test:api`) | 1955 passed, 2 skipped, 1 xfailed | 1770 / 1 / 1 |
+| Builder (`WT_INTEGRATION=1 WT_ACCEPTANCE=1 npm run test:builder`) | 1326 passed, none skipped | 1254 |
+| Contracts | additive against all four bases (59 operations, 126 schemas now); a fresh OpenAPI export equals `apps/web/openapi.json` byte for byte; `check:pins` ok | the same |
+| Acceptance runner | `12 step(s), 1 failed`: the known `reference-checks` (FVI.md section 3, item 7); the two Revit cases fail as expected; every stamp as on 14 Dec | the same |
+| Prototype tests (inside the runner) | all pass but one hotel check (55 of 56), which passed alone (56 of 56) | 56 of 56 |
+| Whole browser suite (`npm run test:e2e`) | 388 tests: 376 passed, 12 skipped, 0 failed (47.7 min) | 386: 357 passed, 17 failed, 12 skipped |
+
+What it found:
+
+* **One unit test failed, and the fault was the test's.** `test/build/steps-prepare.test.tsx`, "the button waits for a
+  change that is not saved yet" (new with PI-4), looked at the scale button right after typing a floor name. The tests'
+  quiet time before a save is 20 ms and the mock API answers at once, while the typing took 400 - 800 ms on the busy
+  machine: the change was already saved and the button rightly enabled. The saver has no state in which a change is
+  unsaved and its status says saved (`upload/settingsSaver.ts`). The test now holds both unsaved states open itself: a
+  quiet time no clock reaches, then a PUT held at a gate (`44791e0`). The file then ran five times in a row on the busy
+  machine (24 passed each time) and its folder once (182 passed); the whole unit suite was not run again.
+* **A flake in a prototype.** The hotel viewer's "Ghost goes through a wall that stops Walk" is a 0.16 s timed check; it
+  failed once while the other half's tests ran and passed alone. This step changes no prototype.
+* **The first `make:reference` run** counted the other agent's notes, written under `.claude/scratch/` while it ran, as
+  a changed prototype folder (the check scans every file outside `app/` and `.git/`). FVI's slip again: next time the
+  second half writes nothing inside the project folder until the marker is there.
+* The skips and the xfail are by design: `test_be_max_send_block.py ... [acc-9nov]` (the 9 Nov copy that Windows
+  emptied), `test_supabase_store.py::test_live_round_trip_under_its_own_prefix` (needs `WT_SUPABASE_LIVE=1` and the
+  owner's own project; new since FVI), the strict xfail that waits for step BEM, and the browser suite's 12 mock-only
+  arms.
+* The 17 browser failures of 14 Dec are gone (furniture 68 passed, web 19, the stairs with `WT_ROOMS_NO_STAIRS` set).
+  `pi-picture.spec.ts` passed both tests: the synthetic picture in 31 s, the owner's file in 1.1 min.
+* The old versions walk as before: `compare-upload-walk.mjs` gives the same split and the same values as on 14 Dec (4
+  of 8 identical; the others differ only in the panel height the Present row added and in the two stamps FV moved on
+  purpose). No wall, door or glass probe differs.
+* Seen and left alone: 217 git-ignored files in `PROJECT/node_modules/.vitest-cache/` from the 14 Dec review's runs (a
+  cache that belongs in `%TEMP%`), and this step's temp in `%TEMP%/wt-pi/` (the full run's half b alone 0.9 GB).
+
+Not run: `npm run gen:api` (it rewrites tracked files; the export it starts from was compared instead), the viewer
+harness, and the prototype and mock arms of the browser suite (nothing of theirs changed).
+
+**Agent working time: about 5.1 hours** for the whole step: building it and the fix round 2.2 h, the racy test 0.2 h,
+the full run 1.1 h and 1.6 h for its two halves. The part of stage A lost when the session was cut on 17 Dec is not
+counted. The step was not estimated in hours.

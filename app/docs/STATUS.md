@@ -1,13 +1,67 @@
-# Where the application stands (17 Dec 2026)
+# Where the application stands (18 Dec 2026)
 
-**Newest (8-14 Dec): the rest of the first working version** (furniture models, finishes, light and light fittings, colours
+**Newest (17 - 18 Dec): a plan that is only a picture can be uploaded** (step PI). You uploaded `test 01.pdf`, a plan saved
+from Photoshop as one picture, and the app refused it; it now reads it and builds it: walls from the solid black, floors
+from the coloured areas, a furniture box for each white shape, and the picture itself under the 3D model. It is on the
+branch `first-version-rest`, built, tested once in full and read through once. The section just below says what it does,
+what a picture cannot give, and what you run to see it on the live site.
+
+**Before that (8-14 Dec): the rest of the first working version** (furniture models, finishes, light and light fittings, colours
 per kind of structure, saved views and Present, the layered PDF as input) is built on the branch `first-version-rest`
 and has had its one full test run (14 Dec) and its one review (14 - 17 Dec; the review's fixes are in). Everything is in
-the section just below. **Nothing is deployed
+the section "Added on 14 Dec". **Nothing is deployed
 and nothing is pushed.** After the branch is merged and you pull it into the working copy the live site serves, build the
 screens and the client's offline template again and restart the server (the commands are in the section, "What you run").
 Earlier: box editing and the 3ds Max round trip (24-25 Nov, reviewed 8 Dec; merged into `main` on 8 Dec), the section
 after the next one.
+
+## Added on 18 Dec: a plan that is only a picture (step PI)
+
+**What it does.** Drop a PDF whose page is one picture (a plan saved from Photoshop, an image exported as PDF) on the
+Files step. The app reads the picture by its colours:
+
+* **solid black or dark grey** becomes walls and columns;
+* **each flat coloured area** becomes a floor;
+* **each white shape on a coloured floor** becomes a furniture box;
+* everything else (lettering, outlines, plants) is kept so the plan on screen still shows the whole drawing.
+
+The Files step says what it read and proposes a scale. **A picture has no scale of its own**: the proposal is a guess from
+the size of the chairs, so correct it. Either type the real width of the whole picture (or a scale you know) on the Files
+step, or on the Floors step press **Set the scale from a known length**, click the two ends of a length you know and type
+it. Then Layers (the four picture layers arrive with their roles), Floors, Build, Check and Save as for a DWG. In the saved
+version tick **Plan picture**: the picture lies on the floor under the 3D model.
+
+**Your `test 01.pdf`**, read at 1:220 (your boundary line of 38.95 m; the app's own guess was 1:244): 15 walls and columns,
+one floor plate of 481 m2 (the indoor bar 215 m2, the outdoor bar 160 m2, the kitchen), 227 furniture boxes. It reads in
+about 5 seconds and builds in about 9. In a browser it goes from upload to the saved 3D view with the picture under it, and
+the walls stand on the picture's black walls.
+
+**What a picture cannot give.** No doors and no glass: a gap between two wall ends becomes an open passage, and you can add
+doors on the Check step. No room names. No kinds of furniture: every box is "Other furniture" at one height, which you can
+change. Walls drawn as two thin lines are not seen as walls. On your picture this shows: one floor runs through the indoor
+and the outdoor bar (the glass front between them is thin lines), a few dark marks in the kitchen stand as walls, and the
+planters at the left edge come out as slivers of floor. The reader's rules were set on this one picture; another picture
+drawn differently may read worse.
+
+**Your second PDF of 17 Dec, `Pres-3 Model (2).pdf`**, is a different case and still does not build: it was printed from
+CAD without its layers, so every line arrives sorted by pen width only and the app cannot tell walls from furniture. The
+Files step now says so and asks for the DWG or DXF (the suite's DWG builds). Reading such a file by itself is not built.
+
+**What you run to see it on the live site (yours: no agent runs these).** In `app`: `npm run build:web` and
+`npm run build:offline:template`, then restart the server (`Stop-ScheduledTask` and `Start-ScheduledTask` with the task
+name `Walkthrough hosted server`). Until then the live site reads and builds a picture PDF already (the builder is used as
+it is on disk), but with the old screens and without the picture under the saved model.
+
+**Not built in this step:** a JPG or PNG uploaded as it is (save it as a PDF for now), doors and glass from a picture, room
+names, the picture in a draft's preview (it shows after Save). Record: `app/docs/contract-issues/PI.md`.
+
+**Checked once for the whole step (18 Dec):** types clean, unit 2303, the builder's 1326, the API's 1955, every acceptance
+step as on 14 Dec, the eight old versions walk as before, and the whole browser suite (388: 376 passed, 12 skipped by
+design, none failed; the 17 that failed on 14 Dec pass). One unit test failed in that run: a new test of this step looked
+at the scale button a moment too late on a busy machine. The fault was in the test, not in the app; the test was made
+steady and then passed five times in a row (the whole unit suite was not run again). One timed check in the old hotel
+prototype failed once under load and passed alone. Versions you have already saved do not change. It took AI agents about
+5 hours of working time. Details: `app/docs/contract-issues/PI.md`, section 8.
 
 ## Added on 14 Dec: the rest of the first working version (step FV)
 
@@ -56,9 +110,8 @@ changes until `hosting.env` holds the line `WALKTHROUGH_STORE=supabase`. The ste
   confirm the scale (it proposes the page that names a room, at the scale it finds); each layer arrives split by line
   width, so hatching is set to "ignore" on the Layers step; then Floors, Build and Check as for a DWG. A PDF has lines
   only, no blocks (furniture and doors are read from their lines, as in a DWG without blocks), and only one real file (the show
-  house DH3) has been tried. **A picture saved as PDF is refused** (17 Dec, the owner's `test 01.pdf` from Photoshop: one JPEG, no
-  lines): the message now says the file is a picture and asks for the DWG or DXF, or a PDF plotted from AutoCAD or Revit.
-  Reading plans from pictures stays the later tier 3.
+  house DH3) has been tried. **A picture saved as PDF** is read since 18 Dec (the section "Added on 18 Dec"); a PDF printed without
+  its layers says so on the Files step.
 * **The downloads follow**: the furniture list gets a `model` column only when a model is used; the client's offline
   file carries the models, finishes, light, colours and views (clients can watch Present and change nothing); the 3ds Max
   script gains the structure colours as materials, a **Swap in models...** button and an **Add finishes...** button
