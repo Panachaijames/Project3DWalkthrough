@@ -4,7 +4,8 @@ Under the build's lock, so a double click or a client retry gets 409 build_saved
 version: the build still open, no run going, a finished build run (409 not_built), not stale (409 stale: the settings
 changed since the run in more than the office, `builds.is_stale`; the office as saved now is the version's), its outputs
 checked again (422 invalid_output: the worker reads untrusted drawings), then `create_version` with VersionDraft
-{ label, 'cad', model.source, model.json as built, stages, presentation, topview.png, the Max script, source/
+{ label, 'cad', model.source, model.json as built, stages, presentation, topview.png (and, step PI, each floor's plan
+picture `plan-<i>.jpg|png` that model.pictureFrame names and the run wrote: `plan_picture_assets`), the Max script, source/
 {inputs.json, conversion-<sha12>.json per source, build-report.json, openings.json, pieces.json, flags.json},
 carry the latest version's heights when asked, project_data = the settings }; the build is marked saved at once, then
 project-settings.json (office, naming, the offset pinned to the model's, U-9.6) and, when asked and the build has an
@@ -20,13 +21,14 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter
+from pathlib import Path
 from typing import Any
 
 from .. import views
 from ..builtmodel import ModelInvalid
 from ..errors import ApiError
 from ..jobs.base import JobRunner
-from ..jsonio import dumps_pretty, iso_utc, loads_strict
+from ..jsonio import RASTER_MEDIA_TYPES, dumps_pretty, iso_utc, loads_strict, media_type_of
 from ..models import VersionDetail
 from ..models_upload import OfficeLayer, OfficeMapping, RunApiRecord, SaveBuildRequest
 from ..store.base import Naming, ProjectSettingsFile, Store, VersionDraft
@@ -38,6 +40,8 @@ log = logging.getLogger('walkthrough_api.drafts')
 
 MAX_LABEL = 200
 MAX_NAMES = 10
+#: a plan picture the builder writes beside model.json for a floor read from a PDF's picture page (step PI, PI-3)
+PLAN_PICTURE_RE = re.compile(r'^plan-[0-9]{1,3}\.(jpg|png)$')
 _SPACES = re.compile(r'\s+')
 XREF_SEP = '$0$'
 
@@ -74,6 +78,39 @@ def remember(store: Store, office_id: str, project_id: str, layers: dict[str, st
     mapping = mapping.model_copy(update={'layers': out, 'updated_at': now})
     store.write_office(mapping)
     return mapping
+
+
+def plan_picture_assets(out: Path, model: Any) -> dict[str, bytes]:
+    """Step PI (PI-3): the plan pictures a build wrote for its picture floors, as the version's assets: one per
+    `model.pictureFrame` floor whose file is a plain `plan-<i>.jpg|png` (PLAN_PICTURE_RE: no path parts) and a regular
+    file directly in the run's out folder (no link leading out of it) holding a raster picture. Anything else is left
+    out: the model keeps its frame and the viewer shows no picture for that floor."""
+    frames = model.get('pictureFrame') if isinstance(model, dict) else None
+    if not isinstance(frames, dict):
+        return {}
+    found: dict[str, bytes] = {}
+    try:
+        base = out.resolve()
+    except OSError:
+        return {}
+    for key, pf in frames.items():
+        name = pf.get('file') if isinstance(pf, dict) else None
+        if not isinstance(name, str) or not PLAN_PICTURE_RE.fullmatch(name) or name in found:
+            continue
+        path = out / name
+        try:
+            if path.is_symlink() or not path.is_file() or path.resolve().parent != base:
+                log.info('plan picture %s of floor %s is not in the run\'s out folder: left out', name, key)
+                continue
+            data = path.read_bytes()
+        except OSError as exc:
+            log.info('plan picture %s of floor %s could not be read (%s): left out', name, key, type(exc).__name__)
+            continue
+        if media_type_of(data) not in RASTER_MEDIA_TYPES:
+            log.info('plan picture %s of floor %s is not a picture: left out', name, key)
+            continue
+        found[name] = data
+    return found
 
 
 def save_build(store: Store, jobs: JobRunner, project_id: str, build_id: str, body: SaveBuildRequest) -> VersionDetail:
@@ -120,10 +157,12 @@ def save_build(store: Store, jobs: JobRunner, project_id: str, build_id: str, bo
         meta = store.get_project(project_id)
         carry = meta.latest_version if body.carry_heights and meta.latest_version in meta.versions else None
         ms_name = settings['project']['maxFileName']
+        assets: dict[str, bytes] = {'topview.png': (out / 'topview.png').read_bytes()}
+        assets.update(plan_picture_assets(out, model))
         draft = VersionDraft(
             label=label, source_kind='cad', source_files=list(model['source']), model_json=model_raw,
             stages_json=(out / 'stages.json').read_bytes(), presentation=loads_strict((out / 'presentation.json').read_bytes()),
-            assets={'topview.png': (out / 'topview.png').read_bytes()}, downloads={ms_name: (out / ms_name).read_bytes()},
+            assets=assets, downloads={ms_name: (out / ms_name).read_bytes()},
             source=source, carry_overrides_from=carry, project_data=dumps_pretty(settings))
         try:
             version = store.create_version(project_id, draft)

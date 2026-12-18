@@ -157,8 +157,12 @@ def _limit(spec: dict, key: str) -> dict:
         return dict(d)
 
 
-#: the cache folder of a PDF's conversion (beside a DWG's `libredwg-<version>/`, under the choice's key)
-PDF_FOLDER = 'pdf-1'
+#: the cache folder of a PDF's conversion (beside a DWG's `libredwg-<version>/`, under the choice's key). 'pdf-2' (step PI,
+#: PI-3, 18 Dec 2026): the entry also holds a picture page's pictures (cache.CONVERSION_EXTRA_RE); 'pdf-1' entries, some
+#: written without them, are no longer hit (a cached read is kept: only a picture PDF's pages are read again, do_build)
+PDF_FOLDER = 'pdf-2'
+#: the layers of a PDF's picture page (pdf/layers.py PICTURE_LAYERS share it): a drawing with one was read from a picture
+PICTURE_LAYER_PREFIX = 'PICTURE-'
 
 
 def pdf_key(sha1: str, choice: dict) -> str:
@@ -851,9 +855,12 @@ class Run:
         got = res['pdf']
         choice = {'pages': [int(n) for n in got['pages']], 'scale': int(got['scale'])}
         out = work / 'out'
+        # step PI (PI-3): a picture page's picture and pictures.json go into the entry too (only the names the cache takes)
+        extras = {n: out / n for n in (res.get('pictures') or []) if isinstance(n, str)
+                  and cache.CONVERSION_EXTRA_RE.fullmatch(n) and (out / n).is_file()}
         st['conv'] = cache.commit_conversion(root, pdf_key(s['sha1'], choice), PDF_FOLDER, {
             'plan.dxf': out / 'plan.dxf', 'convert.log': out / 'convert.log',
-            'conversion.json': out / 'conversion.json'}, self.rec['runId'])
+            'conversion.json': out / 'conversion.json'}, self.rec['runId'], extras=extras)
         st.update(pdf=choice, report=jsonfile.read(st['conv'] / 'conversion.json'), formatVersion=res.get('formatVersion'))
         pages = ', '.join(str(n) for n in choice['pages'])
         self.message(f'Read page{"s" if len(choice["pages"]) != 1 else ""} {pages} of {s["name"]} at 1:{choice["scale"]}'
@@ -872,6 +879,51 @@ class Run:
             st['conv'] = d
             st['report'] = jsonfile.read(d / 'conversion.json')
         return d
+
+    def picture_conversion(self, i: int, s: dict, drawing: dict) -> Path | None:
+        """Step PI (PI-3): the conversion folder of a PDF read from a picture page, when it holds pictures.json; else
+        None. Only a drawing with a PICTURE- layer is looked at, so a vector PDF's build goes exactly as before; when the
+        cache no longer has such a conversion (trimmed while the read was kept) its pages are read again, and a failure
+        there only leaves the plan picture out."""
+        if not any(isinstance(layer, dict) and str(layer.get('name') or '').startswith(PICTURE_LAYER_PREFIX)
+                   for layer in drawing.get('layers') or []):
+            return None
+        d = self.cached_conversion(s)
+        if d is None:
+            self.message(f'The pages of {s["name"]} are read again for the plan picture (the drawing cache no longer had '
+                         f'them).')
+            try:
+                self.do_pdf(i, s, 'ensure', publish_failure=False)
+            except RunError as exc:
+                self.message(f'The plan picture of {s["name"]} could not be read again ({exc.message}); the build goes on '
+                             f'without it.', 'warn')
+                return None
+            d = self.state(s).get('conv')
+        if d is None or not (Path(d) / 'pictures.json').is_file():
+            return None
+        return Path(d)
+
+    def copy_pictures(self, conv: Path, dest: Path) -> None:
+        """Step PI (PI-3): pictures.json and the pictures it names (only names the cache holds, only files there) from a
+        PDF's conversion into `dest` (`<build tmp>/pictures/<source sha1>/`, where out/planpicture.py looks). A
+        pictures.json that does not read is still copied: the build says so in its log and builds without the picture."""
+        names: list[str] = []
+        try:
+            doc = jsonfile.read(conv / 'pictures.json')
+            for page in (doc.get('pages') or []) if isinstance(doc, dict) else []:
+                n = page.get('file') if isinstance(page, dict) else None
+                if (isinstance(n, str) and n != 'pictures.json' and cache.CONVERSION_EXTRA_RE.fullmatch(n)
+                        and (conv / n).is_file() and n not in names):
+                    names.append(n)
+        except (OSError, ValueError, AttributeError, TypeError):
+            names = []
+        try:
+            dest.mkdir(parents=True, exist_ok=True)
+            for n in ['pictures.json', *names]:
+                shutil.copyfile(conv / n, dest / n)
+        except OSError as exc:
+            self.message(f'The plan picture could not be handed to the build ({type(exc).__name__}); the build goes on '
+                         f'without it.', 'warn')
 
     def ensure_dxf(self, i: int, s: dict, step: str) -> Path:
         """The DXF to read: the upload itself, the cached conversion, or a new conversion (checked) when the cache was
@@ -1048,6 +1100,7 @@ class Run:
         self.check_stop()
         self.step_start('ensure')
         contexts = []
+        pictures_from: dict[str, Path] = {}                  # step PI (PI-3): source sha1 -> its conversion with pictures
         for setting in settings.get('sources') or []:
             self.check_stop()
             if setting.get('sha1') not in by_sha:
@@ -1063,6 +1116,10 @@ class Run:
                                'ensure')
             d = self.ensure_read(i, s, units, 'ensure')
             drawing = jsonfile.read(d / 'drawing.json')
+            if s['kind'] == 'pdf':
+                conv = self.picture_conversion(i, s, drawing)
+                if conv is not None:
+                    pictures_from[s['sha1']] = conv
             conv_path = None
             dxf_sha1 = None
             if s['kind'] == 'dwg':
@@ -1079,6 +1136,8 @@ class Run:
         paths = self.spec.get('paths') or {}
         build_tmp = self.fresh(self.tmp / 'build')
         (build_tmp / 'openings-data').mkdir()
+        for sha, conv in pictures_from.items():              # found by the build child through ctx['tmpDir']
+            self.copy_pictures(conv, build_tmp / 'pictures' / sha)
         ctx = {'spec': self.spec, 'sources': contexts,
                'converter': self.converter() if any(c['kind'] == 'dwg' for c in contexts) else None,
                'previousRunModel': self.previous_model(paths.get('previousRun')),

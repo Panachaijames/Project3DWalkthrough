@@ -23,7 +23,9 @@ and written into the DXF and beside it.
 * **The sidecar** (for the 3D view's plan picture): `picture-<n>.jpg` (the PDF's own bytes when the picture is a plain
   JPEG shown upright) or `picture-<n>.png` (RGB), and `pictures.json` {format 'picture-pages/1', scale, pages: [{n, file,
   size [W, H], mmPerPx [sx, sy], topLeftMm [X, Y]}]}, drawing millimetres with y up: the pixel (px, py) lies at
-  (X + px * sx, Y - py * sy).
+  (X + px * sx, Y - py * sy). A picture over 4096 px on its long side is written reduced to 4096 (`picture-<n>.jpg`,
+  JPEG quality 90; step PI, PI-3): size and mmPerPx are the file's. The worker keeps these files in the conversion's cache
+  entry and hands them to the build, which writes the model's pictureFrame (out/planpicture.py).
 """
 from __future__ import annotations
 
@@ -52,6 +54,10 @@ SKEW = 1e-6                                      # a transform's off-axis share 
 AREA_SMOOTH_MM = 80.0
 AREA_SIMPLIFY_MM = 10.0
 AREA_MIN_MM2 = 1e6                               # parts under 1 m2 are dropped (the builder ignores such outlines)
+# The sidecar picture (the 3D view's plan picture, step PI, PI-3): at most 4096 px on its long side (a WebGL texture's
+# common limit); a larger one is reduced and written as a JPEG.
+SIDECAR_MAX_PX = 4096
+SIDECAR_JPEG_QUALITY = 90
 
 
 @dataclass
@@ -232,21 +238,32 @@ def write(msp: Any, pp: PicturePage, origin_pt: float, k: float, layer) -> dict[
 
 
 def sidecar(out_dir: Path, pps: list[PicturePage], scale: int, origins: list[float]) -> list[str]:
-    """The pictures and pictures.json in `out_dir` -> the files' names (pictures.json last); [] for no picture."""
+    """The pictures and pictures.json in `out_dir` -> the files' names (pictures.json last); [] for no picture.
+    Step PI, PI-3: a picture longer than SIDECAR_MAX_PX on a side is written reduced to that (Pillow LANCZOS, JPEG quality
+    SIDECAR_JPEG_QUALITY, `picture-<n>.jpg`); its size and mm per pixel describe the file written, its top left is the
+    same."""
     if not pps:
         return []
     k = MM_PER_PT * scale
     names, pages = [], []
     for pp in sorted(pps, key=lambda p: p.n):
-        if pp.jpeg is not None:
+        W0, H0 = pp.size
+        W, H = W0, H0
+        if max(W0, H0) > SIDECAR_MAX_PX:
+            f = SIDECAR_MAX_PX / max(W0, H0)
+            W, H = max(1, min(SIDECAR_MAX_PX, round(W0 * f))), max(1, min(SIDECAR_MAX_PX, round(H0 * f)))
+            name = f'picture-{pp.n}.jpg'
+            pp.image.convert('RGB').resize((W, H), Image.LANCZOS).save(out_dir / name, 'JPEG',
+                                                                        quality=SIDECAR_JPEG_QUALITY)
+        elif pp.jpeg is not None:
             name = f'picture-{pp.n}.jpg'
             (out_dir / name).write_bytes(pp.jpeg)
         else:
             name = f'picture-{pp.n}.png'
             pp.image.save(out_dir / name, 'PNG')
         names.append(name)
-        W, H = pp.size
-        pages.append({'n': pp.n, 'file': name, 'size': [W, H], 'mmPerPx': [round(pp.sx * k, 6), round(pp.sy * k, 6)],
+        sx, sy = pp.sx * W0 / W, pp.sy * H0 / H          # page points per pixel OF THE FILE (the same when not reduced)
+        pages.append({'n': pp.n, 'file': name, 'size': [W, H], 'mmPerPx': [round(sx * k, 6), round(sy * k, 6)],
                       'topLeftMm': [round((pp.x0 + origins[pp.n - 1]) * k, 3), round(pp.y1 * k, 3)]})
     jsonfile.write(out_dir / 'pictures.json', {'format': 'picture-pages/1', 'scale': int(scale), 'pages': pages})
     return names + ['pictures.json']

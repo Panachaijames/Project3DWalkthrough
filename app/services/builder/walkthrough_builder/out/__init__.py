@@ -17,6 +17,8 @@ against) and never building a cache path of its own:
 | report.json | the BuildReport as U3 returns it |
 | inputs.json | VersionInputs: build, run, settings revision, built at, sources (bytes, kind, units, verdict, dxfSha1), converter,
 |               builder (version, Python, packages, vendored files), seconds |
+| plan-<i>.jpg / .png | step PI (PI-3): only for a floor built from a PDF's picture page, its picture (out/planpicture.py,
+|               which also writes model.pictureFrame); no other build has one |
 
 Everything is computed before anything is written (a Max script that refuses the model, MaxScriptRefused, leaves the
 folder untouched), then each file is written atomically. Returns {output name: path}. The build's date (the script's
@@ -42,6 +44,7 @@ from . import diff as _diff
 from . import maxscript as _ms
 from . import overlay as _overlay
 from . import pictures as _pictures
+from . import planpicture as _planpicture
 from . import presentation as _presentation
 from . import replay as _replay
 
@@ -128,6 +131,7 @@ def write_outputs(result: BuildResult, ctx: BuildContext, log, *, profile: str =
     when = _now()
     built_at = when.strftime('%Y-%m-%dT%H:%M:%SZ')
     date = _ms.date_text(when.astimezone())               # the build's date, in this machine's time zone
+    plan_files = _planpicture.plan_pictures(result, ctx, log)   # step PI: model.pictureFrame, only for picture floors
     mb = model_bytes(model)
     stamp = hashlib.sha1(mb).hexdigest()[:12]
     files: dict[str, bytes] = {'model.json': mb}
@@ -165,6 +169,7 @@ def write_outputs(result: BuildResult, ctx: BuildContext, log, *, profile: str =
     seconds = dict(result.get('seconds') or {})
     seconds['outputs'] = round(time.perf_counter() - t0, 2)
     files['inputs.json'] = dumps(inputs_record(ctx, built_at, seconds))
+    files.update(plan_files)                             # plan-<i>.jpg|png: none unless a floor has a plan picture
     written: dict[str, Path] = {}
     for name, data in files.items():
         p = out_dir / name

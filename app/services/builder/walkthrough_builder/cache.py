@@ -12,6 +12,9 @@
   there and renames the folder to `read-<rv>-<used units>/`, and, for a read whose units the reader chose
   (`units: null`), writes the `auto` pointer beside it. A rename that finds the target already complete keeps the
   existing entry. A conversion is committed the same way (`libredwg-0.14.tmp-<runId>/` -> `libredwg-0.14/`).
+* **A PDF's picture pages** (step PI, PI-3): a conversion entry (`<pdf key>/pdf-2/`) may also hold `pictures.json` and
+  `picture-<n>.jpg|png` (CONVERSION_EXTRA_RE), listed in its `.done` and checked as the other files; an entry without
+  them is written and judged exactly as before.
 * **The cached conversion report** keeps the lost blocks' insert positions in the DRAWING's units (the units are known
   only after the read); `losscheck.publish()` turns them into sheet metres for the copies the run publishes.
 * **Eviction** (`evict`, by the worker at the start of each run while it holds the machine lock): whole `<sha1>/`
@@ -34,6 +37,8 @@ from . import READER_VERSION, jsonfile
 
 DONE = '.done'
 CONVERSION_FILES = ('plan.dxf', 'convert.log', 'conversion.json')
+#: what else a conversion entry may hold (step PI, PI-3): a PDF's picture pages beside its plan.dxf
+CONVERSION_EXTRA_RE = re.compile(r'^(pictures\.json|picture-[0-9]{1,4}\.(jpg|png))$')
 READ_FILES = ('items.pkl', 'drawing.json', 'plan.json.gz')
 UNITS = ('mm', 'cm', 'm', 'in', 'ft')
 SHA1_RE = re.compile(r'^[0-9a-f]{40}$')
@@ -144,10 +149,28 @@ def converter_folder(version: str) -> str:
     return f'libredwg-{version}'
 
 
+def _conversion_names(folder: Path) -> tuple[str, ...]:
+    """The names a conversion entry's `.done` may list: CONVERSION_FILES plus the extras it lists (step PI), when every
+    other name it lists is an extra's (CONVERSION_EXTRA_RE); else CONVERSION_FILES alone (and `complete` then judges the
+    entry as before)."""
+    try:
+        files = jsonfile.read(folder / DONE)['files']
+        listed = set(files) if isinstance(files, dict) else set()
+    except (OSError, ValueError, KeyError, TypeError):
+        return CONVERSION_FILES
+    extras = listed - set(CONVERSION_FILES)
+    if not extras or not set(CONVERSION_FILES) <= listed:
+        return CONVERSION_FILES
+    if not all(isinstance(n, str) and CONVERSION_EXTRA_RE.fullmatch(n) for n in extras):
+        return CONVERSION_FILES
+    return CONVERSION_FILES + tuple(sorted(extras))
+
+
 def conversion_entry(root: Path, sha1: str, folder: str) -> Path | None:
-    """The complete conversion folder of a source (touched), else None."""
+    """The complete conversion folder of a source (touched), else None. Its `.done` lists CONVERSION_FILES and, for a
+    PDF's picture pages (step PI), the extras of CONVERSION_EXTRA_RE, each checked by size and sha1 as the rest."""
     d = Path(root) / _check_sha1(sha1) / folder
-    if complete(d, CONVERSION_FILES):
+    if complete(d, _conversion_names(d)):
         touch(d)
         return d
     return None
@@ -161,15 +184,22 @@ def conversion_staging(root: Path, sha1: str, folder: str, run_id: str) -> Path:
     return d
 
 
-def commit_conversion(root: Path, sha1: str, folder: str, files: dict[str, Path], run_id: str) -> Path:
+def commit_conversion(root: Path, sha1: str, folder: str, files: dict[str, Path], run_id: str,
+                      extras: dict[str, Path] | None = None) -> Path:
     """Moves `files` ({'plan.dxf': path, 'convert.log': path, 'conversion.json': path}) into the cache as one complete
-    entry and returns its folder."""
+    entry and returns its folder. `extras` (step PI: a PDF's picture pages, `pictures.json` and `picture-<n>.jpg|png`,
+    names of CONVERSION_EXTRA_RE only) go into the same entry and its `.done`; without them the entry is as before."""
     if set(files) != set(CONVERSION_FILES):
         raise ValueError(f'a conversion entry holds {CONVERSION_FILES}, not {sorted(files)}')
+    extras = dict(extras or {})
+    bad = sorted(str(n) for n in extras if not isinstance(n, str) or not CONVERSION_EXTRA_RE.fullmatch(n))
+    if bad:
+        raise ValueError(f'a conversion entry holds no file named {bad[0]!r}')
+    names = CONVERSION_FILES + tuple(sorted(extras))
     staging = conversion_staging(root, sha1, folder, run_id)
-    for name, src in files.items():
+    for name, src in {**files, **extras}.items():
         shutil.move(str(src), str(staging / name))
-    return _commit(staging, Path(root) / sha1 / folder, CONVERSION_FILES)
+    return _commit(staging, Path(root) / sha1 / folder, names)
 
 
 # ============================================================================================================ reads

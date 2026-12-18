@@ -1040,7 +1040,9 @@ which keep their own, from the parts' `follow`; the stair width from the first f
 * **Kinds:** the bank's 11 `KINDS` lines and its 7 materials stay fixed; a case line and a material are written only for
   a kind outside them that the model uses (pane, balustrade, low, builtin, deck, post), so the bank's bytes cannot move.
   `plinth` slabs build from `z0 = -level`. `fit`, `stairs.panels`, `sheetShift` are not read; `pictureFrame` is read
-  only by a profile that asks for picture lines (the hotel's; an uploaded model never has one).
+  only by a profile that asks for picture lines (the hotel's; the upload profile does not, so a `pictureFrame` changes
+  an uploaded model's script only in its model-data stamp; an uploaded model has a `pictureFrame` only for floors
+  built from a PDF's picture page, step PI).
 * **Refusals:** the bank's checks plus the hotel's "two holes touch" (every model goes through it; the bank's model
   passes it, which its golden proves).
 * **Texts:** a `MaxTexts` profile (JSON in `fixtures/upload/max-texts/`, owned by U4) carries `header` (verbatim lines
